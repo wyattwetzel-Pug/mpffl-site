@@ -20,12 +20,12 @@
   const DEFAULT_TEAM = "wyatt";
   const MY_TEAM_KEY = "mpffl.myTeam";
   let myTeam = DEFAULT_TEAM;
-  // Only this team may choose its toppers and holdovers. Until teams have real sign-ins it is the
-  // "Your team" choice, which anyone at this computer can change; a sign-in should replace it here.
-  const signedIn = () => myTeam;
-  // The website's admin, who alone ranks the teams. A sign-in should protect this too.
+  // Only this team may choose its toppers and holdovers. Online it is the team the signed-in account was
+  // given (none when signed out). On this computer it is the "Your team" choice, which anyone here can change.
+  const signedIn = () => (ONLINE ? window.ACCOUNT.team() : myTeam);
+  // The website's admin, who alone ranks the teams. Online it is the commissioner's account.
   const ADMIN = "wyatt";
-  const isAdmin = () => !ONLINE && signedIn() === ADMIN;
+  const isAdmin = () => (ONLINE ? window.ACCOUNT.isAdmin() : signedIn() === ADMIN);
   try {
     const saved = localStorage.getItem(MY_TEAM_KEY);
     if (saved && Object.hasOwn(teams, saved)) myTeam = saved;
@@ -468,7 +468,8 @@
       `<a href="${base}${key === first ? "" : "/" + key}"${key === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("");
     const choices = allTeams().sort((a, b) => a.name.localeCompare(b.name))
       .map((t) => `<option value="${t.id}"${t.id === team.id ? " selected" : ""}>${esc(t.name)}</option>`).join("");
-    const owner = mine ? `<label class="myteam">Your team <select class="yearpick" id="my-team">${choices}</select></label>` : "";
+    // An account with a team opens on it; only visitors and this computer pick one from the menu.
+    const owner = mine && !(ONLINE && window.ACCOUNT.team()) ? `<label class="myteam">Your team <select class="yearpick" id="my-team">${choices}</select></label>` : "";
     return `<div class="teamhero" ${tone(team.division)}>` +
       (team.photoFull ? `<div class="fullslot"><img class="fullphoto" src="${esc(team.photoFull)}" alt="${esc(team.name)}"></div>`
         : team.photo ? `<div class="crest portrait"><img src="${esc(team.photo)}" alt="${esc(team.name)}"></div>`
@@ -930,8 +931,9 @@
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
     const known = name === "teams" && Object.hasOwn(teams, id || "");
     const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
-      : ["home", "free", "transactions", "divisions", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules"].includes(name) ? name : "my";
+      : ["home", "free", "transactions", "divisions", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
     const teamShown = current === "my" ? myTeam : known ? id : "";
+    accountLink.dataset.page = "account";
     seasonMenu(current);
     const past = Object.hasOwn(EVENTS, current) && eventYear !== UPCOMING;
     document.body.dataset.page = teamShown ? "team" : current;
@@ -964,11 +966,12 @@
       }
     }
     else if (current === "rules") page.innerHTML = window.RULES;
+    else if (current === "account") page.innerHTML = window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "free") page.innerHTML = window.FREE_AGENCY.render();
     else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
     else page.innerHTML = home();
-    for (const a of document.querySelectorAll("nav a, #more-menu a")) {
+    for (const a of document.querySelectorAll("nav a, #more-menu a, #account-link")) {
       if (a.dataset.page === (current === "teams" || current === "divisions" ? "home" : current)) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
@@ -1024,6 +1027,8 @@
     const viewing = !name || name === "my" ? myTeam : name === "teams" ? id : "";
     if (viewing !== chosen.team) chosen = { team: "", year: L.season };
     trophyYear = "all";
+    // Online, a co-owner may have changed the team's choices since they were last read.
+    if (ONLINE && location.hash.endsWith("/finances")) window.AUCTION.load();
     render();
     window.scrollTo(0, 0);
   });
@@ -1152,6 +1157,8 @@
   window.AUCTION.attach({
     host: auctionHost, season: L.season + 1, state: () => built.state, capFor: E.capFor, esc, money, amount, position, avatar,
     changed: () => { if (!page.hidden) render(); }, signedIn,
+    tokens: (teamId) => bukTokens(teamId).held,
+    oneYearSalary: (player) => window.BUK.oneYear([player], [], window.PAST?.auctions?.[L.season]?.players || [])[0]?.salary ?? 0,
     rankings: () => espn?.rankings || {}, badge, slots: () => espn?.slots,
   });
 
@@ -1170,6 +1177,28 @@
     get: () => ({ state: built.state, problems: built.problems, records }),
     saved: useRecords,
   });
+  // Sign-ins (online only). A change of account changes whose choices can be made and what is read.
+  const accountLink = document.getElementById("account-link");
+  const showAccount = () => {
+    accountLink.hidden = !window.ACCOUNT.on;
+    accountLink.textContent = window.ACCOUNT.signedIn() ? "Account" : "Sign in";
+  };
+  function accountChanged() {
+    const mine = window.ACCOUNT.team();
+    if (mine && Object.hasOwn(teams, mine)) myTeam = mine;
+    showAccount();
+    window.AUCTION.load();
+    window.STATS.load();
+    render();
+  }
+  window.ACCOUNT.attach({
+    esc, teams: allTeams, changed: accountChanged,
+    // Redraws the Account page only, so a form being filled in elsewhere is left alone.
+    redraw: () => { if (location.hash.startsWith("#account")) render(); },
+  });
+  showAccount();
+  // A signed-in owner starts on their own team.
+  if (ONLINE && Object.hasOwn(teams, window.ACCOUNT.team())) myTeam = window.ACCOUNT.team();
   render();
   refreshEspn();
   window.AUCTION.load(); // for holdovers on team pages

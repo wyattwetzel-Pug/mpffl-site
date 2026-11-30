@@ -117,8 +117,9 @@
     const retry = h.auction.unsaved() ? ' <button type="button" class="retry" data-resave>Save again</button>' : "";
     const problem = h.auction.problem() ? `<p class="notice bad" role="alert">${h.esc(h.auction.problem())}${retry}</p>` : "";
     const own = team.id === h.signedIn();
-    const offline = !own ? `<p class="note"><b>Only ${h.esc(team.name)} can choose these.</b></p>`
-      : h.auction.ready() ? "" : `<p class="note">${window.MPFFL_ONLINE ? "Choices open here once team sign-ins are added."
+    const visitor = window.MPFFL_ONLINE && !window.ACCOUNT.signedIn() ? ' <a href="#account">Sign in</a> if this is your team.' : "";
+    const offline = !own ? `<p class="note"><b>Only ${h.esc(team.name)} can choose these.</b>${visitor}</p>`
+      : h.auction.ready() ? "" : `<p class="note">${window.MPFFL_ONLINE ? "Loading your saved choices… If this stays, reload the page."
         : 'To make a choice, open the site with "Start MPFFL".'}</p>`;
     const now = byYear(team, next);
     const tokenUsed = h.holdovers(team.id).some((k) => k.buk); // counted with the holdovers
@@ -186,7 +187,7 @@
     });
     const only = own || !tokens.held ? "" : ` Only ${h.esc(team.name)} can use it.`;
     const closed = own && tokens.held && !h.auction.ready()
-      ? `<p class="note">${window.MPFFL_ONLINE ? "Choices open here once team sign-ins are added." : 'To make a choice, open the site with "Start MPFFL".'}</p>` : "";
+      ? `<p class="note">${window.MPFFL_ONLINE ? "Loading your saved choices… If this stays, reload the page." : 'To make a choice, open the site with "Start MPFFL".'}</p>` : "";
     const body = rows.length ? h.table([["1-year player"], ["BUK price", 1]], rows)
       : '<p class="sub">No players on 1-year deals on the ESPN roster.</p>';
     return `<section class="card money"><h2>BUK Token</h2><p class="note">${status}${only}</p>${body}${closed}` +

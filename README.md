@@ -158,6 +158,18 @@ For seasons after the Legacy Tab (2025), the site works honors out itself (`seas
 ## BUK Tokens
 Each team's **Finances** tab lists its players on 1-year deals (on the ESPN roster, with no contract) and each one's BUK price. A salary is the player's 2026 auction bid, even if he was dropped and picked up since; anyone not in the auction counts as a pickup at $0. The team Lineup tab shows the same salaries. After week 14, the site gives a token to each team outside the 7 playoff spots (4 division winners, then 3 by record) and adds recorded trades; the team can then use it, with "Your team" set to it. A BUK choice is saved with the auction and counts like a holdover (`site/buk.js`, `setBuk` in `site/auction-page.js`).
 
+## Accounts on the web copy
+Owners sign up on the online site (email and password; a Google button appears once Google is switched on in Supabase). The commissioner gives each account a team on the **Account** page; several accounts can share a team. A signed-in owner's site opens on their team, and their holdover, topper and BUK Token choices are saved in Supabase. The live auction and draft are not online yet. Choices saved online are separate from the ones saved on this Mac by "Start MPFFL".
+
+Setting it up (once):
+1. Supabase > SQL Editor: run all of `database/setup.sql`.
+2. Supabase > Authentication > Sign In / Providers > Email: turn **Confirm email** off (the free email service cannot send to league members).
+3. Supabase > Authentication > URL Configuration: set **Site URL** to the web address of the site, and add it under Redirect URLs.
+4. Publish (commit and push), sign up on the site, then in the SQL Editor run, with your own email:
+   `update public.profiles set is_admin = true, team_id = 'wyatt' where email = 'you@example.com';`
+
+`site/online-config.js` holds the project's address and publishable key, which are public by design; the database rules decide who may read or change what. Never put the secret key in these files. A free Supabase project is paused after a week without visits; the publishing timer visits it.
+
 ## Putting it on the web
 The web copy is view only: everyone can look, nothing can be saved. The auction, draft room and rank editing say they open once team sign-ins exist, which still has to be built (it needs an online service that saves; GitHub Pages only shows pages). Saving still happens on this Mac with "Start MPFFL".
 

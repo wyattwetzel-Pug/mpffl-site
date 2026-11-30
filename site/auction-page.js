@@ -78,13 +78,94 @@
     if (a.block) amount = A.floor(a.block);
   }
 
-  async function load() {
-    if (window.MPFFL_ONLINE) {
-      loadProblem = "The auction opens here once team sign-ins are added. To see an earlier auction, pick its year at the top.";
-      draw();
-      ctx.changed();
-      return;
+  /* ---------- saving online ---------- */
+
+  // Online, only each team's choices are saved (one row for a player). The live auction is not online yet.
+  const online = () => Boolean(window.MPFFL_ONLINE);
+  let shared = {}; // the choices as last read from or written to the database
+  const CHOICE = ["name", "pos", "nfl", "sleeper", "choice", "buk", "rookie", "pick"];
+  const details = (keeper) => Object.fromEntries(CHOICE.filter((f) => keeper[f] !== undefined).map((f) => [f, keeper[f]]));
+  const copy = (value) => JSON.parse(JSON.stringify(value));
+
+  // Prices are always worked out here from the rules, never taken from the database.
+  function readChoices(rows) {
+    const keepers = {};
+    const used = {};
+    for (const row of rows) { // oldest first, so a team over its BUK Tokens keeps the earliest
+      const d = row.details || {};
+      if (!ctx.state().teams[row.team_id] || typeof d.name !== "string") continue;
+      const keeper = { ...details(d), team: row.team_id, price: 0 };
+      if (d.rookie) {
+        if (!Number.isInteger(d.pick) || d.pick < 1 || d.pick > A.ROOKIE_PICKS || !POSITIONS.includes(d.pos)) continue;
+        keeper.price = A.rookiePrice(d.pos, d.pick);
+      } else if (d.buk) {
+        used[row.team_id] = (used[row.team_id] || 0) + 1;
+        if (used[row.team_id] > ctx.tokens(row.team_id)) continue;
+        keeper.salary = ctx.oneYearSalary(keeper);
+        keeper.price = A.bukPrice(d.pos, keeper.salary);
+      } else {
+        const found = A.findContract(world(), row.player_key, A.expiring);
+        if (!found) continue;
+        if (d.choice === "holdover") keeper.price = A.holdoverPrice(found.player.pos, found.player.salary);
+      }
+      keepers[row.player_key] = keeper;
     }
+    return keepers;
+  }
+
+  async function loadOnline() {
+    if (saving) return;
+    if (!window.ACCOUNT.member()) {
+      a = null;
+      loadProblem = window.ACCOUNT.signedIn() ? "Your account has not been given a team yet." : "Sign in to make your choices.";
+    } else {
+      try {
+        const rows = await window.ACCOUNT.choices(ctx.season);
+        if (saving) return;
+        adopt(null);
+        a.keepers = readChoices(rows);
+        shared = copy(a.keepers);
+        loadProblem = "";
+      } catch (error) {
+        a = null;
+        loadProblem = `Saved choices could not be read. ${error.message}`;
+      }
+    }
+    draw();
+    ctx.changed();
+  }
+
+  async function saveOnline() {
+    if (saving) return;
+    saving = true;
+    try {
+      // Write whatever differs from the database, until nothing does.
+      for (;;) {
+        const key = [...new Set([...Object.keys(shared), ...Object.keys(a.keepers)])]
+          .find((k) => JSON.stringify(shared[k]) !== JSON.stringify(a.keepers[k]));
+        if (!key) break;
+        const now = a.keepers[key] && copy(a.keepers[key]);
+        if (now) {
+          await window.ACCOUNT.putChoice({ season: ctx.season, player_key: key, team_id: now.team, details: details(now) });
+          shared[key] = now;
+        } else {
+          await window.ACCOUNT.dropChoice(ctx.season, key);
+          delete shared[key];
+        }
+      }
+      saveProblem = "";
+      saving = false;
+    } catch (error) {
+      saving = false;
+      await loadOnline(); // show what is really saved
+      saveProblem = `Not saved. ${error.message} Make your choice again.`;
+    }
+    draw();
+    ctx.changed();
+  }
+
+  async function load() {
+    if (online()) return loadOnline();
     try {
       const response = await fetch("/api/auction", { cache: "no-store" });
       if (!response.ok) throw new Error();
@@ -103,6 +184,7 @@
   }
 
   async function save() {
+    if (online()) return saveOnline();
     dirty = true;
     if (saving) return;
     saving = true;
@@ -488,6 +570,12 @@
 
   function draw() {
     if (ctx.host.hidden) return;
+    if (online()) { // the live auction on owners' own devices is still to be built
+      document.body.classList.remove("auctionwide");
+      ctx.host.innerHTML = `<h1>Auction</h1><p class="sub">${ctx.season} season.</p><section class="card"><p>The live auction will open here on your own devices. ` +
+        "Make holdover and BUK Token choices on your team’s Finances tab. To see an earlier auction, pick its year at the top.</p></section>";
+      return;
+    }
     const focused = ctx.host.contains(document.activeElement) ? document.activeElement.id : "";
     const ready = a && !loadProblem;
     const showLive = Boolean(ready) && tab === "live";
@@ -659,7 +747,8 @@
     ready: () => Boolean(a) && !loadProblem,
     problem: () => saveProblem || message,
     unsaved: () => Boolean(saveProblem),
-    retry: () => { save(); },
+    // Online, a failed save has already been replaced by what is really saved.
+    retry: () => { if (online()) { saveProblem = ""; load(); } else save(); },
     keeper: (key) => (a ? A.keeperOf(world(), a, key) : undefined),
     holdovers: (teamId) => (a ? A.holdovers(world(), a, teamId) : []),
     locked: (key) => Boolean(a) && locked(key),

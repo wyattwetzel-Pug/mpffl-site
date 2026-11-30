@@ -44,6 +44,13 @@ jobs:
       - run: python3 -I tools/transactions.py
         continue-on-error: true
 
+      # A visit now and then keeps the free sign-in service from being paused for inactivity.
+      - run: >
+          curl --fail --silent --show-error -o /dev/null
+          -H "apikey: sb_publishable_tybHZfOXHPnXwxgssaqp3A_URZl6lDX"
+          "https://twvqvauxjjfqnwelysif.supabase.co/rest/v1/league_state?select=kind"
+        continue-on-error: true
+
       - run: python3 -I tools/publish.py
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

@@ -1,0 +1,287 @@
+/* Accounts on the online site: signing up and in (Supabase), the commissioner giving each account a team,
+   and reading and saving what teams choose. Nothing here runs on the local "Start MPFFL" site.
+   What an account may read or change is enforced by the database rules in database/setup.sql. */
+(function () {
+  "use strict";
+
+  const config = window.MPFFL_ACCOUNTS;
+  const on = Boolean(window.MPFFL_ONLINE && config?.url && config?.key);
+  const KEY = "mpffl.session";
+  const FRESH = 60 * 1000; // how often an open account page checks whether a team has been given
+
+  let session = null; // { access_token, refresh_token, expires_at, user: { id, email } }
+  let profile = null; // { email, team_id, is_admin }; the last one read is kept with the sign-in
+  let ctx; // { teams(), esc, redraw(), changed() }
+  let google = false; // whether Google sign-in is switched on in Supabase
+  let mode = "in"; // the form shown: "in" to sign in, "up" to create an account
+  let email = "";
+  let message = "";
+  let busy = false;
+  let people = null; // every account, for the commissioner
+  let checked = 0;
+
+  try { session = JSON.parse(localStorage.getItem(KEY)); } catch { session = null; }
+  profile = session?.profile || null; // so the site opens on the right team straight away
+
+  function keep(next) {
+    session = next;
+    try {
+      if (next) localStorage.setItem(KEY, JSON.stringify(next));
+      else localStorage.removeItem(KEY);
+    } catch { /* storage is blocked, so the sign-in lasts until reload */ }
+  }
+
+  const fromTokens = (t, user) => ({
+    access_token: t.access_token, refresh_token: t.refresh_token,
+    expires_at: Math.floor(Date.now() / 1000) + Number(t.expires_in || 3600), user: user || t.user || null,
+    profile: session?.profile,
+  });
+
+  // Coming back from Google, the sign-in arrives in the address. Take it and tidy the address.
+  let fromAddress = "";
+  if (on && /[#&](access_token|error_description)=/.test(location.hash)) {
+    const found = new URLSearchParams(location.hash.slice(1));
+    if (found.get("access_token")) {
+      keep(fromTokens({ access_token: found.get("access_token"), refresh_token: found.get("refresh_token"), expires_in: found.get("expires_in") }));
+    } else fromAddress = found.get("error_description");
+    history.replaceState(null, "", `${location.pathname}${location.search}#account`);
+  }
+
+  async function send(path, { method = "GET", body, token, prefer } = {}) {
+    const headers = { apikey: config.key };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (prefer) headers.Prefer = prefer;
+    let response;
+    try {
+      response = await fetch(config.url + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" });
+    } catch {
+      throw new Error("Could not reach the sign-in service. Check your internet connection.");
+    }
+    const text = await response.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+    if (!response.ok) {
+      const error = new Error(data?.msg || data?.message || data?.error_description || `The sign-in service answered ${response.status}.`);
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  // The pass that proves who is signed in, renewed shortly before it runs out.
+  let renewing = null;
+  async function token() {
+    if (!session) throw new Error("Please sign in.");
+    if (session.expires_at - 60 > Date.now() / 1000) return session.access_token;
+    renewing ||= send("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: session.refresh_token } })
+      .then((next) => { keep(fromTokens(next, next.user || session?.user)); })
+      .catch((error) => {
+        // Only a refused pass signs the person out; a lost connection can be tried again.
+        if (error.status === 400 || error.status === 401 || error.status === 403) { keep(null); profile = null; ctx?.changed(); }
+        throw error;
+      })
+      .finally(() => { renewing = null; });
+    await renewing;
+    return session.access_token;
+  }
+
+  const rest = async (path, options = {}) => send(`/rest/v1/${path}`, { ...options, token: session ? await token() : undefined });
+
+  /* ---------- who is signed in ---------- */
+
+  async function loadProfile() {
+    if (!session) return;
+    checked = Date.now();
+    const before = JSON.stringify([profile, people]);
+    try {
+      if (!session.user) {
+        const user = await send("/auth/v1/user", { token: await token() });
+        keep({ ...session, user });
+      }
+      const rows = await rest(`profiles?select=id,email,team_id,is_admin&id=eq.${session.user.id}`);
+      profile = rows[0] || { email: session.user.email, team_id: null, is_admin: false };
+      keep({ ...session, profile });
+      people = profile.is_admin ? await rest("profiles?select=id,email,team_id,is_admin&order=created_at") : null;
+      if (message.startsWith("Could not")) message = "";
+    } catch (error) {
+      if (error.status === 401) { keep(null); profile = null; }
+      message = error.message;
+    }
+    if (JSON.stringify([profile, people]) !== before) ctx.changed();
+    else ctx.redraw(true);
+  }
+
+  async function submit(address, password) {
+    if (busy) return;
+    busy = true;
+    email = address;
+    message = "";
+    ctx.redraw(true);
+    try {
+      const body = { email: address, password };
+      const data = mode === "up"
+        ? await send(`/auth/v1/signup?redirect_to=${encodeURIComponent(home())}`, { method: "POST", body })
+        : await send("/auth/v1/token?grant_type=password", { method: "POST", body });
+      if (data?.access_token) {
+        keep(fromTokens(data));
+        await loadProfile();
+      } else {
+        mode = "in";
+        message = "Account made. Check your email for a confirmation link, then sign in.";
+      }
+    } catch (error) {
+      message = /invalid login/i.test(error.message) ? "That email and password do not match an account." : error.message;
+    }
+    busy = false;
+    ctx.redraw(true);
+  }
+
+  const home = () => location.origin + location.pathname;
+
+  async function signOut() {
+    const pass = session?.access_token;
+    keep(null);
+    profile = null;
+    people = null;
+    message = "";
+    mode = "in"; // the next person on this device starts at a blank sign-in
+    email = "";
+    ctx.changed();
+    if (pass) await send("/auth/v1/logout", { method: "POST", token: pass }).catch(() => {});
+  }
+
+  async function assign(id, teamId) {
+    message = "";
+    try {
+      const changed = await rest(`profiles?id=eq.${encodeURIComponent(id)}`,
+        { method: "PATCH", body: { team_id: teamId || null }, prefer: "return=representation" });
+      if (!changed?.length) throw new Error("Only the commissioner can assign teams.");
+      message = "Saved.";
+    } catch (error) {
+      message = `Not saved. ${error.message}`;
+    }
+    await loadProfile();
+    ctx.redraw(true);
+  }
+
+  /* ---------- what teams save ---------- */
+
+  const choices = (season) => rest(`team_choices?select=player_key,team_id,details,updated_at&season=eq.${season}&order=updated_at`);
+
+  async function putChoice(row) {
+    const saved = await rest("team_choices?on_conflict=season,player_key", {
+      method: "POST", body: { ...row, updated_at: new Date().toISOString() }, prefer: "resolution=merge-duplicates,return=representation",
+    });
+    if (!saved?.length) throw new Error("That choice was not accepted.");
+  }
+
+  async function dropChoice(season, key) {
+    const gone = await rest(`team_choices?season=eq.${season}&player_key=eq.${encodeURIComponent(key)}`,
+      { method: "DELETE", prefer: "return=representation" });
+    if (!gone?.length) throw new Error("That choice could not be removed.");
+  }
+
+  const state = async (kind) => (await rest(`league_state?select=data&kind=eq.${kind}`))[0]?.data || null;
+
+  async function saveState(kind, data) {
+    const saved = await rest("league_state?on_conflict=kind", {
+      method: "POST", body: { kind, data, updated_at: new Date().toISOString() }, prefer: "resolution=merge-duplicates,return=representation",
+    });
+    if (!saved?.length) throw new Error("That was not accepted.");
+  }
+
+  /* ---------- the Account page ---------- */
+
+  const note = () => (message ? `<p class="notice${/^(Saved|Account made)/.test(message) ? "" : " bad"}" role="status">${ctx.esc(message)}</p>` : "");
+  const card = (body) => `<section class="card account">${body}</section>`;
+
+  function signInForm() {
+    const up = mode === "up";
+    const tabs = [["in", "Sign in"], ["up", "Create account"]].map(([key, label]) =>
+      `<button type="button" data-account-mode="${key}" aria-pressed="${mode === key}">${label}</button>`).join("");
+    const other = google ? '<p class="or"><span>or</span></p><button type="button" class="google" data-account="google">Continue with Google</button>' : "";
+    return card(`<div class="toggle">${tabs}</div>${note()}<form id="account-form">` +
+      `<label class="field">Email<input type="email" id="account-email" name="email" value="${ctx.esc(email)}" autocomplete="email" required></label>` +
+      `<label class="field">Password<input type="password" id="account-password" name="password" minlength="${up ? 8 : 1}" ` +
+      `autocomplete="${up ? "new-password" : "current-password"}" required></label>` +
+      `<button type="submit" class="primary"${busy ? " disabled" : ""}>${busy ? "One moment…" : up ? "Create account" : "Sign in"}</button></form>` +
+      `${other}<p class="note">${up ? "Use at least 8 characters. After you sign up, the commissioner gives your account a team."
+        : "Forgot your password? Ask the commissioner."}</p>`);
+  }
+
+  function peopleTable() {
+    if (!people) return "";
+    const teams = ctx.teams().map((t) => [t.id, t.name]).sort((a, b) => a[1].localeCompare(b[1]));
+    const rows = people.map((p) => {
+      const options = [["", "No team"], ...teams].map(([id, label]) =>
+        `<option value="${id}"${(p.team_id || "") === id ? " selected" : ""}>${ctx.esc(label)}</option>`).join("");
+      return `<tr><td class="player">${ctx.esc(p.email)}${p.is_admin ? ' <span class="tag">Commissioner</span>' : ""}</td>` +
+        `<td class="num"><select class="yearpick" id="assign-${ctx.esc(p.id)}" data-assign="${ctx.esc(p.id)}" aria-label="Team for ${ctx.esc(p.email)}">${options}</select></td></tr>`;
+    }).join("");
+    const waiting = people.filter((p) => !p.team_id).length;
+    return card(`<h2>Accounts</h2><p class="note">Give each account its team. A team can have more than one account. ` +
+      `${waiting ? `<b>${waiting} waiting for a team.</b>` : ""} Check with the person before you assign an email you do not recognize.</p>` +
+      `<div class="scroll"><table><thead><tr><th>Email</th><th class="num">Team</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  }
+
+  function render() {
+    if (!on) return '<h1>Account</h1><p class="sub">Accounts work on the online site.</p>';
+    if (session && Date.now() - checked > FRESH) loadProfile();
+    if (!session) return `<h1>Account</h1><p class="sub">Sign in to make your team’s choices.</p>${signInForm()}`;
+    const team = ctx.teams().find((t) => t.id === profile?.team_id);
+    const status = !profile ? "<p>Checking your account…</p>"
+      : team ? `<p>Your team: <a href="#my"><b>${ctx.esc(team.name)}</b></a></p><p class="note">My Team opens on it. Make holdover and BUK Token choices on its Finances tab.</p>`
+        : '<p><b>Waiting for the commissioner to give you a team.</b></p><button type="button" data-account="check">Check again</button>';
+    return `<h1>Account</h1><p class="sub">Signed in as ${ctx.esc(profile?.email || session.user?.email || "")}.</p>` +
+      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + peopleTable();
+  }
+
+  function attach(helpers) {
+    ctx = helpers;
+    if (!on) return;
+    message = fromAddress;
+    const page = document.getElementById("page");
+    page.addEventListener("submit", (event) => {
+      if (event.target.id !== "account-form") return;
+      event.preventDefault();
+      const form = event.target.elements;
+      submit(form.email.value.trim(), form.password.value);
+    });
+    page.addEventListener("input", (event) => { if (event.target.id === "account-email") email = event.target.value; });
+    page.addEventListener("change", (event) => {
+      if (event.target.dataset.assign) assign(event.target.dataset.assign, event.target.value);
+    });
+    page.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-account], button[data-account-mode]");
+      if (!button) return;
+      if (button.dataset.accountMode) {
+        mode = button.dataset.accountMode;
+        message = "";
+        ctx.redraw(true);
+      } else if (button.dataset.account === "out") signOut();
+      else if (button.dataset.account === "check") loadProfile();
+      else if (button.dataset.account === "google") {
+        location.href = `${config.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(home())}`;
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && session && Date.now() - checked > FRESH) loadProfile();
+    });
+    // The Google button appears by itself once Google is switched on in Supabase.
+    send("/auth/v1/settings").then((s) => { if (s?.external?.google) { google = true; ctx.redraw(true); } }).catch(() => {});
+    loadProfile();
+  }
+
+  window.ACCOUNT = {
+    on,
+    attach,
+    render,
+    signedIn: () => on && Boolean(session),
+    team: () => (on && session ? profile?.team_id || "" : ""),
+    isAdmin: () => on && Boolean(session && profile?.is_admin),
+    // League members (an account with a team, or the commissioner) can see and save team choices.
+    member: () => on && Boolean(session && (profile?.team_id || profile?.is_admin)),
+    choices, putChoice, dropChoice, state, saveState,
+  };
+})();

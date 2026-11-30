@@ -31,6 +31,17 @@
   const adopt = (data) => { ranks = { teams: { ...data?.teams } }; };
 
   async function load() {
+    // Online, ranks the commissioner has saved there replace the copy published with the site.
+    if (window.ACCOUNT?.on) {
+      try {
+        const kept = await window.ACCOUNT.state("ranks");
+        if (kept) {
+          if (!saving) adopt(kept);
+          h.changed();
+          return;
+        }
+      } catch { /* fall back to the published copy */ }
+    }
     try {
       const response = await fetch(window.MPFFL_ONLINE ? "ranks.json" : "/api/ranks", { cache: "no-store" });
       if (!response.ok) throw new Error();
@@ -48,6 +59,18 @@
     dirty = true;
     if (saving) return;
     saving = true;
+    while (dirty && window.MPFFL_ONLINE) {
+      dirty = false;
+      try {
+        await window.ACCOUNT.saveState("ranks", ranks);
+        unsaved = false;
+        if (message) { message = ""; h.changed(); }
+      } catch (error) {
+        unsaved = true;
+        message = `Not saved. ${error.message}`;
+        h.changed();
+      }
+    }
     while (dirty) {
       dirty = false;
       try {
