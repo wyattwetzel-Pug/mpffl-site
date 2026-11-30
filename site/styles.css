@@ -1898,7 +1898,10 @@ body .boxside h1::before { content: none; }
 #account-link[hidden] { display: none; }
 #account-link[aria-current="page"], #account-link:hover { background: var(--green); color: var(--on-green); text-decoration: none; }
 #account-link:not([hidden]) + #season { margin-left: 0; }
-.account { max-width: 560px; }
+.account { max-width: 640px; }
+/* Long emails wrap and the team menu stays narrow, so the commissioner's list fits its card. */
+.account td.player { white-space: normal; overflow-wrap: anywhere; }
+#page .account select.yearpick { width: 150px; height: 36px; margin: 0; padding: 0 28px 0 12px; font-size: 14px; background-position: right 10px center, 0 0; }
 .account .toggle { display: flex; gap: 8px; margin-bottom: 16px; }
 .account form { display: grid; gap: 14px; }
 .account .field { display: grid; gap: 6px; }
