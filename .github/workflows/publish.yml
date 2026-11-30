@@ -1,0 +1,53 @@
+# Puts the site on the web with GitHub Pages, and refreshes the ESPN scores on a timer.
+name: Publish the site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7,22,37,52 * * * *" # about every 15 minutes; GitHub can run these late
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Sleeper's player list (for photos) is large and changes slowly, so it is fetched once a day.
+      - id: day
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - id: players
+        uses: actions/cache@v4
+        with:
+          path: League Data/sleeper/players.json
+          key: sleeper-players-${{ steps.day.outputs.date }}
+      - if: steps.players.outputs.cache-hit != 'true'
+        run: curl --fail --silent --show-error --create-dirs -o "League Data/sleeper/players.json" https://api.sleeper.app/v1/players/nfl
+
+      # If ESPN cannot be read, the site is still published with the last saved copy.
+      - run: python3 -I tools/espn.py
+        continue-on-error: true
+      - run: python3 -I tools/transactions.py
+        continue-on-error: true
+
+      - run: python3 -I tools/publish.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

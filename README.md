@@ -1,0 +1,190 @@
+# MPFFL website
+
+## Open it
+Double-click **Start MPFFL** (`Start MPFFL.command`). A Terminal window opens and the site appears in your web browser. Keep that window open while using the site. Nothing is online.
+
+## My Team, lineups and matchups
+Analytics, Awards and Moves are in the three-lines menu under the top bar, on the right.
+
+The site opens on **My Team**. Pick a different team with the "Your team" menu; the browser remembers it. To see any other team, click its row on **Standings**. Every team page opens on **Lineup** (its roster), with **Contracts** as the tab beside it.
+
+Each team's **Lineup** tab shows this week's matchup and full roster from ESPN (league 1865381540, which is set to viewable to the public, so no password is used). While the site is open through Start MPFFL it checks ESPN about once a minute. Each check also saves a copy in `site/espn.js`, which is shown when there is no connection. To refresh that copy by hand:
+
+```bash
+python3 -I tools/espn.py
+```
+
+This season's standings, schedules, records and champion also come from ESPN, so score changes in the sheet no longer show for the current season. Contracts, salaries, picks, awards and the 2025 results still come from the sheet.
+
+In the playoffs, ESPN's winners' bracket is shown as Wild Card, Conference Championship and Super Bowl; other games show as Consolation. That has been tried only with sample games, so check it after week 14.
+
+ESPN does not officially support this connection, so a change on its side could stop it. Moving to CBS means replacing `tools/espn.py`. ESPN teams are matched to site teams at the top of that file.
+
+To only look, you can also double-click `site/index.html`. Moves cannot be recorded that way, and lineups show the last saved copy.
+
+## Moving your players
+On your own team's Lineup tab (the team picked in "Your team"), tap a position next to a player, then tap a highlighted position, as on ESPN. **These moves are not sent to ESPN.** They are a plan kept in that browser for the current week, with a list of what to change on ESPN. Players whose games have started are locked. The matchup box above always compares both starting lineups (including your unsent moves), and its **League** button shows every matchup that week. Clicking a matchup opens it as a box score: scores, players still to play, minutes left, and both teams' starters and benches.
+
+## Auction (for next season)
+The **Auction** page runs the auction from one screen. It needs Start MPFFL.
+
+1. **Auction Pool:** every free player by position (no contract for next season, not held over and not yet won), ranked by this season's ESPN fantasy points (refreshed about hourly). Click one to see the player profile.
+2. **Live Auction:** team budgets on the left, the player on the block in the middle, and your team and roster summary on the right. Press **Nominate** on a player, tap a team under **Team Budgets** to bid for it (it starts on "Your team"), then press **Place Bid**; **+ $1 / $5 / $10** raise the amount first, or type it. Press **Sold** when bidding ends. The page asks about toppers and opened players, stops bids a team cannot afford, and can undo. The tabs under the player show the Player Pool, the Nomination Queue (with timeouts), the Draft Board and My Bids. The bid clock only shows the time; nothing sells by itself. Est. $ is what the same place at the position sold for in the previous auction.
+3. **Auction setup** (folded at the bottom of the live screen): choose the settings, including the bid clock, declare holdovers, including rookies (every other player coming off contract has a topper automatically; rookies get none), open contracted players to bidding, and randomize the nomination order.
+4. **Results:** a card for each team with what it has spent, what is left (FAB) and its three dearest auction players. **View Full Roster** shows every player, including those already under contract, and is where you tick who gets a 3-year contract. **All Players** lists every auction result, dearest first; search finds a player or team, and **Download Results** saves a spreadsheet.
+
+Everything is saved after each change in `records/auction.json`, with backups. **Clear the auction** (in Auction setup) erases it, so use it after practicing.
+
+Money comes from the site's contracts and recorded moves. Results do not become team contracts yet. Before the auction, refresh the player list: download https://api.sleeper.app/v1/players/nfl to `League Data/sleeper/players.json`, then run:
+
+```bash
+python3 -I tools/players.py
+```
+
+**Planned:** every owner bidding from their own device. That needs the site online with a sign-in for each team.
+
+**Planned:** a sign-in for each team. Until then the "only your own team" lock on toppers and holdovers follows the "Your team" menu, which anyone at this computer can switch, and the server does not check it. A sign-in should replace `signedIn` in `site/app.js` and be checked by the server.
+
+## Trophy Case
+The **Awards** page has three views. **Award Winners** shows one season: the champion's banner over a card each for MVP, Coach of the Year, Super Bowl MVP, League Winner of the Year, Game of the Year, Runner Up (the Super Bowl loser, from the scores), The 8/9 Classic (the winner of the Week 15 game between the two teams in neither bracket, first played in 2026; add the winner by hand) and Comeback Team of the Year. Awards without a winner read "Not yet awarded"; any other award in the sheet gets a card once someone wins it. One "New Award" box follows, held for an award still to be chosen (`OPEN_AWARDS` in `site/app.js`). **Award History** lists every season side by side. **Records** is worked out from the weekly scores: thirty-six league marks, from the highest score to the most 50-point losses. A menu above them shows all of them or one kind: Scoring, Single Games, Wins & Streaks, or Defense & Margins (`RECORD_GROUPS` in `site/app.js`; a new record needs adding to a group). A second menu picks a team: every box then shows that team's own best (or worst) mark, and says "League record" where the team holds it. Single-game records and playoff points and the counts of 150-point games, games under 100, 50-point results and results by under 5 include the playoffs; season records, career wins and points, and streaks (counted within one season) are regular season only; weekly high and low scores count finished regular season weeks; best and worst records and point differentials, and both fewest-points marks, wait for a finished season. Career points for and against use the Legacy Tab totals plus later scores, as on the Stats tab.
+
+**Rookie prospects** have the same player popup as NFL players: on the Draft page, click a prospect's photo or name. It shows their college seasons, game log, next game and schedule, read live from ESPN's free college football data, with fantasy points worked out in standard scoring (there is no college ADP or projection). A prospect is matched to ESPN by the number in their photo's address in `site/prospect-art.js`.
+
+Each team's **Trophy Case** shows a banner for every award the team or its players won. The menu at the top right of the tab starts on **All Time**, which stacks the awards newest first, or shows one season. Awards come from the sheet's Awards tab. An award banner shows the player's headshot, or an action photo that stands out of the top: put the cut-out (a see-through PNG) in `site/photos/awards/` and add it to `ACTION_PHOTOS` in `site/app.js`. A player can have several, which spread along the banner (a phone shows only the last one listed). An award won by an owner shows the team photo in a circle, or one cut-out listed in `OWNER_CUTOUTS`. Originals are kept in `Player Photos/`. To change a winner the sheet already has, add it to `AWARD_CHANGES` in `tools/import_sheet.py` so the next import keeps it.
+
+## Cuts held
+On each team's **Finances** tab, the right half of the draft pick card has a place for the conditional and unconditional cuts the team holds. It is blank for now; the counts are to be filled in after the 2026 season.
+
+## Standings
+The four divisions come first; scroll down for **Full Standings**, all 16 teams with their division record, ordered by record, then head-to-head among tied teams, then points scored. The season menu changes both.
+
+## Free Agency
+**Free Agency** lists everyone nobody has in the ESPN league (free agents and players on waivers) by position, ordered by ESPN's projected points for this week, with each player's game, season points and injury status. It refreshes every few minutes while Start MPFFL is running. Players with no NFL team and no projection are left out. Claims are still made on ESPN.
+
+## Transactions
+**Transactions** lists this season's trades, signings (including waiver claims) and cuts (what ESPN calls drops) from ESPN, newest first and grouped by day. A pickup that also cuts a player shows as two rows. Tabs, search and the Team, Type and Date range filters narrow the list; the summary counts follow the Team and Date range filters. Signings are marked $0 for 2026, as the rules say a pickup without bidding costs nothing; bidding starts in 2027. **Contracts** shows the contract trades and cuts recorded on this site, which ESPN does not know about. The list refreshes every few minutes while Start MPFFL is running. To refresh the saved copy by hand, run `python3 -I "tools/transactions.py"`.
+
+## Team names
+Under each team's name on **My Team** and the other team pages is "Team" and the name that team uses on ESPN. A rename on ESPN shows up here the next time the site reads ESPN. Without any ESPN data the line shows the team's division.
+
+## Division stats
+**Full Division Stats** on the Standings page opens a page like the sheet's Divisonal tab: each division's teams side by side with a Total column, for all time or one season. Wins and losses are regular season only, counted from the weekly scores (the tab's own records are not used, as they were left half filled in); the other 2025 numbers are the tab's. "All time" adds this season's ESPN results. Like the Stats tab, it reads the tab when you run the import, and `LEGACY_THROUGH` says which season the tab covers.
+
+## Past auctions
+The season menu at the top right of the **Auction** page shows earlier auctions. One with a list opens on **Results**, laid out like the coming auction's: a card for each team with what it spent and its dearest players, **All Players** by price, search, and a spreadsheet download. Its **Auction Pool** tab shows every player bought, by position, ranked by the season before's fantasy points, with the winning team and price. 2025 has no list, so it shows every player who played in 2024, ranked by 2024 points with the league's scoring, with that year's rookies last. The 2026 list was typed from the draft board screenshots into `League Data/auctions/2026.txt`. To correct it or add another year (`<year>.txt`, same layout), edit the file and run:
+
+```bash
+python3 -I "tools/past_auctions.py"
+```
+
+## Stats
+Each team's **Stats** tab shows career wins, losses, win % and points (all time or one season; regular season only, with records counted from the weekly scores rather than the sheet), the honors from the sheet's Legacy Tab, and a table of all teams, for all time or any one season; tap a column heading to sort it best to worst. The first column is the admin's rank, 1 to 16: with "Your team" set to the admin (`ADMIN` in `site/app.js`, now Wyatt), press **Edit ranks** and choose each team's number. Ranks are saved in `records/ranks.json`. Until teams have sign-ins, anyone at this computer could switch "Your team" to the admin. The Legacy Tab covers 2025; "All time" adds this season's ESPN results. After you update the Legacy Tab to include a later season, change `LEGACY_THROUGH` in `tools/import_sheet.py` so that season is not counted twice, then run the import.
+
+## Rookie draft
+**Draft → Draft Room** runs next season's two-round slow draft. It needs Start MPFFL. The clock and next picks are across the top, the draft order is on the left, the rookies in the middle, and your picks and roster needs on the right. Roster needs counts the players each team already has signed for the draft season, compared with the team that has the most.
+
+1. Set which team has each of picks 1–16 (the real order comes from the playoffs and consolation bracket; "Fill from standings" is only a starting point). Traded picks go to their holder automatically.
+2. Each pick has 12 hours. Only the team on the clock (the one picked in "Your team") can make it. Round 2 goes in the same order as round 1.
+3. Start. Pick from the rookie list or type a name. Picks can be skipped, made up later and undone. The clock shows time left but never picks or skips by itself.
+
+Each team can then hold over its drafted rookies on its Finances tab. The draft is saved in `records/draft.json`.
+
+The rookie list is players whose first NFL season is the draft year, so refresh it after the NFL draft (see Auction).
+
+**Draft → Prospects** lists college players who may enter the next NFL draft, by position, and drops them once drafted. They can also be picked in the Draft Room. The list in `site/prospects.js` is a blend of public superflex rankings read on November 25, 2026, and does not update by itself. After changing it, run `python3 -I "tools/prospect_art.py"` to find the school logos and player photos (they load from ESPN).
+
+## Finances
+Each team's **Finances** tab shows the cap by season, every salary by year, spending by position, contracts ending this season (each can be held over or sent to the auction, where the team has the topper automatically; the choice is shared with the Auction page, and only the team picked in "Your team" can make its own), recorded trades and cuts, and the rookie draft picks the team holds. Holdover prices are set at the top of `site/auction-engine.js`; change them there if a rule changes. Free agent budgets (FAB) start in 2027 on CBS, so the tab says so; balances will need to be added then.
+
+## Record trades and cuts
+1. Open the Moves page by adding `#moves` to the end of the site's address (`http://127.0.0.1:8130/#moves`). It is not in any menu.
+2. Choose trade or cut, and when it happened (in season or offseason).
+3. Check "What changes", then press Save.
+
+Only the most recent move can be undone; undo repeatedly to go further back. Records are saved in `records/moves.json`, with a backup in `records/backups/` before each change.
+
+**Record each move in one place.** The site adds recorded moves on top of the sheet. If you also change the sheet and rebuild, the move shows as "needs review" or, for cap money, counts alongside your sheet edit.
+
+What the site checks:
+- No trades after the deadline until the offseason
+- Teams can only send players and rookie picks they hold
+- Conditional and unconditional cuts only in the offseason
+- Next season's cap: a warning in 2026, blocked from 2027
+
+Not checked: who owns toppers, holdovers, practice squad spots, cuts and BUK Tokens, and free agent money balances. Trades are between two teams.
+
+## Update it from the Google Sheet
+1. In Google Sheets choose File → Download → Microsoft Excel (.xlsx).
+2. Save it as `League Data/MPFFBL.xlsx`, replacing the old copy.
+3. In Terminal, from this folder, run:
+
+```bash
+python3 -I tools/import_sheet.py
+```
+
+4. Reload the website.
+
+The script stops with a message if a draft pick is held by nobody or by two teams, or if an opponent name is not recognized.
+
+## 2025 player details
+The History tab's 2025 NFL teams, ages (on September 4, 2025) and bye weeks come from Sleeper's public data, saved in `League Data/sleeper/`. A player's team is the one in their first 2025 game. After changing player names, run these two:
+
+```bash
+python3 -I tools/sleeper.py
+```
+
+```bash
+python3 -I tools/import_sheet.py
+```
+
+Player photos use the same data (`ids.json`). New players need both commands run again, with a fresh `players.json`.
+
+## Who had a player in 2025
+Trades since 2025 are listed at the top of `tools/import_sheet.py` under `TEAM_IN_2025`. Add a line for each player, then run the import script.
+
+## Team photos
+Originals go in `Team Photos/`. The site uses two crops in `site/photos/`: a square one named `<team>.jpg` for the small circles (for example `rob-t.jpg`) and the whole person named `<team>-full.jpg` for the team page. After adding one, run `python3 -I tools/import_sheet.py`.
+
+## Fixes the script applies to the sheet
+These are listed at the top of `tools/import_sheet.py`. Delete each one after correcting the sheet.
+
+- Rob T, 2025 week 5 and 2026 week 8: scores are entered in reverse order
+- Rob T, 2026 week 13: opponent is Zane x Charlie (the tab says Lucca, who is playing Leif)
+- Wyatt, 2028 picks: still holds the 2nd round pick (the tab says N/A)
+
+## Honors from ESPN
+For seasons after the Legacy Tab (2025), the site works honors out itself (`seasonHonors` in `site/app.js`): highest scorer, #1 seed and playoff appearances once week 14 is final; playoff record, title appearances and titles from the playoff scores; MVPs, COTY and awards once those awards are entered. The champion also appears on the Awards page and Trophy Case after the Super Bowl. "—" means not decided yet. The GOTW record comes only from the sheet. If next year's sheet adds a season to the Legacy Tab, raise `LEGACY_THROUGH` so it is not counted twice. This was tried with made-up playoffs, so check it against ESPN in week 15.
+
+## BUK Tokens
+Each team's **Finances** tab lists its players on 1-year deals (on the ESPN roster, with no contract) and each one's BUK price. A salary is the player's 2026 auction bid, even if he was dropped and picked up since; anyone not in the auction counts as a pickup at $0. The team Lineup tab shows the same salaries. After week 14, the site gives a token to each team outside the 7 playoff spots (4 division winners, then 3 by record) and adds recorded trades; the team can then use it, with "Your team" set to it. A BUK choice is saved with the auction and counts like a holdover (`site/buk.js`, `setBuk` in `site/auction-page.js`).
+
+## Putting it on the web
+The web copy is view only: everyone can look, nothing can be saved. The auction, draft room and rank editing say they open once team sign-ins exist, which still has to be built (it needs an online service that saves; GitHub Pages only shows pages). Saving still happens on this Mac with "Start MPFFL".
+
+`tools/publish.py` builds the web copy in `dist/`, and `.github/workflows/publish.yml` runs it on GitHub after every upload and about every 15 minutes, with fresh ESPN scores. `.gitignore` lists what stays on this Mac: the spreadsheet, downloaded data, original photos, notes and records (except `records/ranks.json`).
+
+First time:
+1. Install GitHub Desktop (desktop.github.com) and sign in.
+2. File > Add Local Repository, choose the `MPFFL Site` folder, type a summary such as "First version" and press **Commit to main**.
+3. Press **Publish repository**, name it `mpffl-site` (the account already has a repository called `MPFFL`, for the older website; leave that one alone), and untick **Keep this code private** (free GitHub Pages needs a public repository, so anyone can see these files).
+4. On github.com open the repository: **Settings > Pages**, and under "Build and deployment" set Source to **GitHub Actions**.
+5. Open the **Actions** tab, choose **Publish the site**, press **Run workflow**. The address appears under Settings > Pages (`https://<username>.github.io/mpffl-site/`).
+
+Domain (the domain's owner does the first step):
+1. Where the domain was bought, add a DNS record: type `CNAME`, name `mpffl`, value `<username>.github.io`. For the bare domain instead of a subdomain, add four `A` records: 185.199.108.153, 185.199.109.153, 185.199.110.153 and 185.199.111.153.
+2. On GitHub: **Settings > Pages > Custom domain**, enter the full name (for example `mpffl.example.com`), save, and tick **Enforce HTTPS** once it can be ticked (this can take up to a day).
+
+To update the web copy after a change: in GitHub Desktop press **Commit to main**, then **Push origin**. If the repository sees no uploads for 60 days, GitHub pauses the timer; the Actions tab has a button to turn it back on.
+
+## Where things are
+| Path | Contents |
+|---|---|
+| `site/` | The website. `rules.js` holds the rules text; `data.js` and `moves.js` are made by scripts. |
+| `records/` | Recorded trades and cuts (created with the first save) |
+| `tools/` | The local server and the scripts that read the sheet, Sleeper and ESPN |
+| `League Data/` | Downloaded copy of the sheet |
+| `MPFFL Rules Review.md` | Rule decisions and open items |
+| `MPFFL Data Review.md` | Problems found in the sheet |
+
+## Not built yet
+Putting it online, bidding from each owner's device, turning auction results into contracts, free agent contracts, FAB balances, and who holds cuts, toppers and practice squad spots.

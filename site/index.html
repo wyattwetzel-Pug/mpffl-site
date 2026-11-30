@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>MPFFL</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;family=Barlow+Condensed:wght@700;800&amp;family=Inter:wght@400;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#my"><img src="art/laurel.svg" alt="" width="56" height="49"><span>MPFFL</span></a>
+    <nav aria-label="Main">
+      <a href="#my" data-page="my">My Team</a>
+      <a href="#home" data-page="home">Standings</a>
+      <a href="#free" data-page="free">Free Agency</a>
+      <a href="#transactions" data-page="transactions">Transactions</a>
+      <a href="#auction" data-page="auction">Auction</a>
+      <a href="#draft" data-page="draft">Draft</a>
+      <a href="#rules" data-page="rules">Rules</a>
+    </nav>
+    <select id="season" aria-label="Season" hidden></select>
+  </header>
+  <div class="more">
+    <button type="button" id="more-button" aria-expanded="false" aria-controls="more-menu" aria-label="More pages">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div id="more-menu" hidden>
+      <a href="#analytics" data-page="analytics">Analytics</a>
+      <a href="#awards" data-page="awards">Awards</a>
+    </div>
+  </div>
+  <main id="page" tabindex="-1"></main>
+  <main id="moves-page" hidden></main>
+  <main id="auction-page" hidden></main>
+  <footer id="footer"></footer>
+  <script src="data.js"></script>
+  <script src="moves.js"></script>
+  <script src="espn.js"></script>
+  <script src="rules.js"></script>
+  <script src="engine.js"></script>
+  <script src="players.js"></script>
+  <script src="prospects.js"></script>
+  <script src="prospect-art.js"></script>
+  <script src="auction-engine.js"></script>
+  <script src="auction-live.js"></script>
+  <script src="auction-page.js"></script>
+  <script src="past.js"></script>
+  <script src="past-auction.js"></script>
+  <script src="draft-engine.js"></script>
+  <script src="draft-page.js"></script>
+  <script src="moves-page.js"></script>
+  <script src="profile.js"></script>
+  <script src="lineup.js"></script>
+  <script src="buk.js"></script>
+  <script src="finances.js"></script>
+  <script src="stats.js"></script>
+  <script src="free-agency.js"></script>
+  <script src="transactions.js"></script>
+  <script src="transactions-page.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

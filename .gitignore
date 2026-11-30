@@ -1,0 +1,19 @@
+# Only what the website needs goes to GitHub. Everything listed here stays on this Mac.
+.DS_Store
+.claude/
+dist/
+__pycache__/
+*.tmp
+
+# The league spreadsheet, downloaded data and original photos
+League Data/
+Player Photos/
+Team Photos/
+
+# Working notes
+MPFFL Data Review.md
+MPFFL Rules Review.md
+
+# Saved records, except the team ranks the website shows
+records/*
+!records/ranks.json

@@ -1,0 +1,1185 @@
+(function () {
+  "use strict";
+
+  const L = window.LEAGUE;
+  const E = window.ENGINE;
+  const seasons = [L.season, L.season - 1];
+  const page = document.getElementById("page");
+  const movesHost = document.getElementById("moves-page");
+  const auctionHost = document.getElementById("auction-page");
+  let shownSeason = L.season;
+  let records = window.MOVES || { revision: 0, moves: [] };
+  let built = E.build(L, records.moves);
+  let teams = built.state.teams; // team data with recorded moves applied
+  let editable = false; // true when "Start MPFFL" is running and can save
+  // True in the copy published on the web (tools/publish.py sets it): visitors can look, and nothing is saved.
+  const ONLINE = Boolean(window.MPFFL_ONLINE);
+  const allTeams = () => L.teams.map((t) => teams[t.id]);
+
+  // There are no logins yet, so "My Team" is a choice remembered in this browser.
+  const DEFAULT_TEAM = "wyatt";
+  const MY_TEAM_KEY = "mpffl.myTeam";
+  let myTeam = DEFAULT_TEAM;
+  // Only this team may choose its toppers and holdovers. Until teams have real sign-ins it is the
+  // "Your team" choice, which anyone at this computer can change; a sign-in should replace it here.
+  const signedIn = () => myTeam;
+  // The website's admin, who alone ranks the teams. A sign-in should protect this too.
+  const ADMIN = "wyatt";
+  const isAdmin = () => !ONLINE && signedIn() === ADMIN;
+  try {
+    const saved = localStorage.getItem(MY_TEAM_KEY);
+    if (saved && Object.hasOwn(teams, saved)) myTeam = saved;
+  } catch { /* storage is blocked, so use the default */ }
+
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (n) => (n < 0 ? "-$" : "$") + Math.abs(n);
+  // The same amount for a column of figures: a fixed width, so the dollar signs sit in a straight line.
+  // "long" is for a column whose figures reach four digits.
+  const amount = (n, long) => `<span class="usd${long ? " long" : ""}">${n < 0 ? "<i>-</i>" : ""}$${Math.abs(n)}</span>`;
+  const link = (id) => `<a href="#teams/${id}">${esc(teams[id].name)}</a>`;
+  const tone = (division) => `style="--tone: var(--${esc(division)})"`;
+
+  // The owner's photo in a small circle; the team's initial shows until a photo is added.
+  const avatar = (team) => `<span class="face team-face" aria-hidden="true">${esc(team.name[0])}` +
+    (team.photo ? `<img src="${esc(team.photo)}" alt="" onerror="this.remove()">` : "") + "</span>";
+
+  function table(headings, rows) {
+    const head = headings.map(([text, numeric, extra]) =>
+      `<th class="${numeric ? "num" : ""}${extra ? " extra" : ""}">${text}</th>`).join("");
+    return `<div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  }
+
+  /* Regular season record from the weekly scores. */
+  function record(team, season) {
+    const r = { w: 0, l: 0, t: 0, pf: 0, pa: 0, beat: {} };
+    for (const g of team.seasons[season]) {
+      if (g.round || g.week > L.regularWeeks || g.pf === null) continue;
+      r.pf += g.pf;
+      r.pa += g.pa;
+      if (g.pf > g.pa) {
+        r.w++;
+        r.beat[g.opponent] = (r.beat[g.opponent] || 0) + 1;
+      } else if (g.pf < g.pa) r.l++;
+      else r.t++;
+    }
+    r.pct = (r.w + r.t / 2) / Math.max(1, r.w + r.l + r.t);
+    return r;
+  }
+
+  const recordText = (r) => `${r.w}-${r.l}${r.t ? "-" + r.t : ""}`;
+
+  // Regular season record against the other teams in the same division.
+  function divisionRecord(team, season) {
+    const games = team.seasons[season].filter((g) => teams[g.opponent]?.division === team.division);
+    return record({ seasons: { [season]: games } }, season);
+  }
+
+  /* Order by record, then head-to-head among the tied teams, then points scored. */
+  function standings(list, season) {
+    const rows = list.map((team) => ({ team, r: record(team, season) }));
+    for (const row of rows) {
+      row.h2h = rows.filter((o) => o !== row && o.r.pct === row.r.pct)
+        .reduce((sum, o) => sum + (row.r.beat[o.team.id] || 0) - (o.r.beat[row.team.id] || 0), 0);
+    }
+    return rows.sort((a, b) => b.r.pct - a.r.pct || b.h2h - a.h2h || b.r.pf - a.r.pf);
+  }
+
+  const lastWeek = (season) => Math.max(0, ...allTeams().flatMap((t) =>
+    t.seasons[season].filter((g) => g.pf !== null && !g.round).map((g) => g.week)));
+
+  // Declared holdovers are money spent in the season being auctioned.
+  const holdovers = (teamId) => window.AUCTION.holdovers(teamId);
+  const committed = (team, year) => E.committed(team, year) +
+    (year === L.season + 1 ? holdovers(team.id).reduce((sum, k) => sum + k.price, 0) : 0);
+  const capFor = (team, year) => E.capFor(built.state, team, year);
+
+  const regularDone = (season) => allTeams()
+    .every((t) => { const r = record(t, season); return r.w + r.l + r.t >= L.regularWeeks; });
+  // The playoff teams by the standings: the 4 division winners, then the 3 best of the rest.
+  function playoffSeeds(season) {
+    const order = standings(allTeams(), season).map((row) => row.team);
+    const winners = order.filter((t, i) => order.findIndex((o) => o.division === t.division) === i);
+    return [...winners, ...order.filter((t) => !winners.includes(t)).slice(0, 3)];
+  }
+
+  /* A season's honors for a team, worked out from the scores and the awards given. "—" until decided.
+     Seasons the sheet covers use the sheet instead. */
+  function seasonHonors(teamId, season) {
+    const team = teams[teamId];
+    const done = regularDone(season);
+    const league = allTeams();
+    const playoffGames = (t) => t.seasons[season].filter((g) => g.round && g.round !== "Consolation");
+    // Once ESPN has set the bracket it says who is in; the top seed has a bye in the first round.
+    const bracket = league.some((t) => playoffGames(t).length);
+    const first = done ? standings(league, season)[0].team.id : "";
+    const mine = playoffGames(team);
+    const played = mine.filter((g) => g.pf !== null);
+    const titleSet = league.some((t) => playoffGames(t).some((g) => g.round === "Title"));
+    const titleGame = mine.find((g) => g.round === "Title");
+    const titleOver = league.some((t) => playoffGames(t).some((g) => g.round === "Title" && g.pf !== null));
+    const most = done ? Math.max(...league.map((t) => record(t, season).pf)) : 0;
+    const awarded = (title) => {
+      const rows = awardRows().filter((a) => a.title === title && Number(a.row.Year) === season);
+      return rows.length ? rows.filter((a) => OWNER_COLUMNS.some((c) => a.row[c] && namesTeam(a.row[c], team))).length : "—";
+    };
+    const [bpoty, coty] = [awarded("MVP"), awarded("Coach of the Year")];
+    return {
+      highScorer: done ? Number(record(team, season).pf === most) : "—",
+      oneSeed: done ? Number(first === teamId) : "—",
+      playoffs: !done ? "—"
+        : Number(bracket ? mine.length > 0 || first === teamId : playoffSeeds(season).includes(team)),
+      playoffRecord: played.length ? `${played.filter((g) => g.pf > g.pa).length}-${played.filter((g) => g.pf < g.pa).length}` : "",
+      titleGames: titleSet ? Number(Boolean(titleGame)) : "—",
+      titles: titleOver ? Number(Boolean(titleGame) && titleGame.pf > titleGame.pa) : "—",
+      bpoty, coty,
+      awards: bpoty === "—" && coty === "—" ? "—" : (Number(bpoty) || 0) + (Number(coty) || 0),
+    };
+  }
+
+  /* BUK Tokens for the next auction. Each team that misses the playoffs earns one when the regular
+     season ends; trades recorded on the site then move them. */
+  function bukTokens(teamId) {
+    const season = L.season;
+    const done = regularDone(season);
+    const playoffs = playoffSeeds(season);
+    const earned = done && !playoffs.some((t) => t.id === teamId) ? 1 : 0;
+    const traded = records.moves.filter((m) => m.type === "trade" && m.season === season && !built.problems[m.id])
+      .reduce((sum, m) => {
+        const mine = m.sides.findIndex((s) => s.team === teamId);
+        return mine < 0 ? sum : sum + (m.sides[1 - mine].buk || 0) - (m.sides[mine].buk || 0);
+      }, 0);
+    return { done, earned, traded, held: done ? Math.max(0, earned + traded) : 0 };
+  }
+
+  // A team's players on 1-year deals, from this season's ESPN roster.
+  function oneYearPlayers(teamId) {
+    const roster = espn && espn.season === L.season ? espn.teams[teamId]?.players || [] : [];
+    const contracts = allTeams().flatMap((t) => t.players.filter((p) => p.through >= L.season));
+    return window.BUK.oneYear(roster, contracts, window.PAST?.auctions?.[L.season]?.players || []);
+  }
+
+  function champion(season) {
+    return allTeams().find((t) => t.seasons[season].some((g) => g.round === "Title" && g.pf > g.pa));
+  }
+
+  const ICONS = {
+    trophy: '<path d="M12 6h16v9a8 8 0 0 1-16 0Z"/><path d="M12 9H6v2a7 7 0 0 0 7 7M28 9h6v2a7 7 0 0 1-7 7M20 23v7M14 34h12M16 30h8v4h-8Z"/>',
+    target: '<circle cx="19" cy="21" r="14"/><circle cx="19" cy="21" r="8"/><circle cx="19" cy="21" r="2.5"/><path d="M19 21 33 7M29 6v5h5"/>',
+    coins: '<ellipse cx="24" cy="10" rx="10" ry="4"/><path d="M14 10v18c0 2 4 4 10 4s10-2 10-4V10M14 16c0 2 4 4 10 4s10-2 10-4M14 22c0 2 4 4 10 4s10-2 10-4"/><ellipse cx="12" cy="28" rx="7" ry="3"/><path d="M5 28v6c0 2 3 3 7 3s7-1 7-3"/>',
+    tag: '<path d="M22 6h12v12L18 34 6 22Z"/><circle cx="28" cy="12" r="2"/>',
+    bars: '<path d="M8 34v-7M17 34V21M26 34V14M35 34V6" stroke-width="5" stroke-linecap="butt"/>',
+  };
+  const icon = (name) => `<svg class="icon" viewBox="0 0 40 40" aria-hidden="true">${ICONS[name]}</svg>`;
+  const CROWN = '<svg class="crown" viewBox="0 0 24 18" role="img" aria-label="League leader">' +
+    '<path d="M2 4l5 4 5-7 5 7 5-4-2 10H4ZM4 15h16v2H4Z"/></svg>';
+  const points = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  function home() {
+    const champ = champion(shownSeason);
+    const league = standings(allTeams(), shownSeason);
+    // League leader: whoever tops the full standings, so ties break on head-to-head, then points.
+    const leader = league[0];
+    const byPoints = [...league].sort((a, b) => b.r.pf - a.r.pf);
+    const high = byPoints[0];
+    const low = byPoints[byPoints.length - 1];
+    const stat = (name, label, row, value) =>
+      `<div class="highlight">${icon(name)}<div><span>${label}</span>` +
+      `<a href="#teams/${row.team.id}">${esc(row.team.name)} (${value})</a></div></div>`;
+
+    // The winner of the season before the one shown has a gold name.
+    const holder = seasons.includes(shownSeason - 1) ? champion(shownSeason - 1) : undefined;
+    const row = ({ team, r }, i, extra = "") => {
+      const top = team.id === leader.team.id;
+      const defending = holder && team.id === holder.id;
+      const style = defending ? ` class="champion${top ? " leader" : ""}" title="Defending champion"` : top ? ' class="leader"' : "";
+      return `<tr${style}><td>${i + 1}</td><td class="team"><div class="playercell">${avatar(team)}${link(team.id)}${top ? CROWN : ""}` +
+        `${defending ? '<span class="sr-only"> (defending champion)</span>' : ""}</div></td>` +
+        `${extra}<td>${recordText(r)}</td>${extra ? `<td class="wide">${recordText(divisionRecord(team, shownSeason))}</td>` +
+          `<td class="wide">${Math.round(r.pct * 100)}%</td>` : ""}` +
+        `<td>${points(r.pf)}</td><td>${points(r.pa)}</td></tr>`;
+    };
+    const cards = L.divisions.map((division) => {
+      const list = allTeams().filter((t) => t.division === division);
+      const rows = standings(list, shownSeason).map((entry, i) => row(entry, i));
+      return `<section class="card division" ${tone(division)}><h2>${esc(division)}</h2>` +
+        `<div class="scroll"><table class="standings"><thead><tr><th>#</th><th>Team</th><th>W-L</th><th>For</th><th>Against</th></tr></thead>` +
+        `<tbody>${rows.join("")}</tbody></table></div></section>`;
+    });
+    // Every team in one table, in the same order the divisions use.
+    const everyone = league.map((entry, i) => row(entry, i, `<td class="wide"><span class="divname" ${tone(entry.team.division)}>` +
+      `<i class="dot"></i>${esc(entry.team.division)}</span></td>`));
+    const full = `<section class="card fulltable"><h2>Full Standings</h2><div class="scroll"><table class="standings full"><thead><tr>` +
+      '<th>#</th><th>Team</th><th class="wide">Division</th><th>W-L</th><th class="wide">Division record</th><th class="wide">Win %</th>' +
+      '<th>For</th><th>Against</th></tr></thead>' +
+      `<tbody>${everyone.join("")}</tbody></table></div>` +
+      '<p class="note">All teams by record, then head-to-head among tied teams, then points scored. Regular season only.</p></section>';
+    const note = champ
+      ? `${shownSeason} champion: <em>${link(champ.id)}.</em>`
+      : `Regular season through <em>Week ${lastWeek(shownSeason)}.</em>`;
+    return `<div class="hero"><div><h1>Standings</h1><p class="sub">${note}</p></div>` +
+      `<div class="highlights">${stat("trophy", "League leader", leader, recordText(leader.r))}` +
+      `${stat("target", "Highest scoring", high, points(high.r.pf))}` +
+      `${stat("bars", "Lowest scoring", low, points(low.r.pf))}</div><a class="divbutton" href="#divisions">Full Division Stats</a></div>` +
+      `<div class="divisions">${cards.join("")}</div>${full}`;
+  }
+
+  // NFL logos load from Sleeper's image server. If one cannot load (no internet), a circle in the team's two colours shows.
+  const NFL_COLORS = {
+    ARI: "#97233f #ffb612", ATL: "#a71930 #101820", BAL: "#241773 #9e7c0c", BUF: "#00338d #c60c30",
+    CAR: "#0085ca #101820", CHI: "#0b162a #c83803", CIN: "#fb4f14 #101820", CLE: "#311d00 #ff3c00",
+    DAL: "#003594 #869397", DEN: "#fb4f14 #002244", DET: "#0076b6 #b0b7bc", GB: "#203731 #ffb612",
+    HOU: "#03202f #a71930", IND: "#002c5f #a2aaad", JAX: "#006778 #d7a22a", KC: "#e31837 #ffb81c",
+    LAC: "#0080c6 #ffc20e", LAR: "#003594 #ffa300", LV: "#101820 #a5acaf", MIA: "#008e97 #fc4c02",
+    MIN: "#4f2683 #ffc62f", NE: "#002244 #c60c30", NO: "#101820 #d3bc8d", NYG: "#0b2265 #a71930",
+    NYJ: "#125740 #ffffff", PHI: "#004c54 #a5acaf", PIT: "#101820 #ffb612", SEA: "#002244 #69be28",
+    SF: "#aa0000 #b3995d", TB: "#d50a0a #34302b", TEN: "#0c2340 #4b92db", WAS: "#5a1414 #ffb612",
+  };
+  const badge = (nfl) => {
+    const known = Object.hasOwn(NFL_COLORS, nfl);
+    const [a, b] = (known ? NFL_COLORS[nfl] : "#8a857a #c9c4b8").split(" ");
+    const logo = known ? `<img src="https://sleepercdn.com/images/team_logos/nfl/${nfl.toLowerCase()}.png" alt="" ` +
+      `referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('fallback');this.remove()">` : "";
+    return `<span class="nfl${known ? "" : " fallback"}" style="--a:${a};--b:${b}" aria-hidden="true">${logo}</span>`;
+  };
+  // Player photos also come from Sleeper. The initials show if a photo cannot load.
+  const sleeperIds = { ...L.photos, ...Object.fromEntries(L.teams.flatMap((t) => t.players.map((p) => [p.name, p.sleeper]))) };
+  const face = (name) => {
+    const id = sleeperIds[name];
+    const initials = name.split(" ").slice(0, 2).map((word) => word[0]).join("");
+    const photo = /^\d+$/.test(id || "") ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${id}.jpg" alt="" ` +
+      'referrerpolicy="no-referrer" onerror="this.remove()">' : "";
+    return `<span class="face" aria-hidden="true">${esc(initials)}${photo}</span>`;
+  };
+  // A player's photo and name; clicking either opens the player popup.
+  const playerName = (name, extra = "") =>
+    `<button type="button" class="playerlink" data-player="${esc(name)}">${face(name)}<span><span class="pname">${esc(name)}</span>${extra}</span></button>`;
+  // In the order shown. A team page opens on the first one.
+  const TEAM_TABS = [["lineup", "Lineup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
+    ["stats", "Stats"]];
+  const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
+  const sorted = (players) => [...players].sort((a, b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || b.salary - a.salary);
+  const position = (pos) => `<span class="pos pos-${esc(pos)}">${esc(pos)}</span>`;
+  const card = (title, body, extra = "") => `<section class="card ${extra}"><h2>${title}</h2>${body}</section>`;
+
+  // For a past season, NFL team, age and bye come from Sleeper (the sheet only has current ones).
+  function contractsTable(players, season = L.season) {
+    const current = season === L.season;
+    const rows = sorted(players).map((p) => {
+      const info = current ? p : p.y2025 || {};
+      return `<tr><td>${position(p.pos)}</td><td class="player">` +
+        playerName(p.name, p.through === season ? ' <span class="tag">Expiring</span>' : "") +
+        `</td><td class="extra">${info.nfl ? badge(info.nfl) + esc(info.nfl) : "—"}</td><td class="num extra">${info.age ?? "—"}</td>` +
+        `<td class="num">${amount(p.salary)}</td><td class="num">${p.through}</td><td class="num extra">${info.bye ?? "—"}</td></tr>`;
+    });
+    return rows.length
+      ? table([["Pos"], ["Player"], ["NFL", 0, 1], ["Age", 1, 1], ["Salary", 1], ["Last year", 1], ["Bye", 1, 1]], rows)
+      : `<p class="sub">No contracts recorded for ${season}.</p>`;
+  }
+
+  // Contracts signed in the first season (2025) run through 2026 (two-year deals, since removed) or 2027.
+  const FIRST_SEASON = 2025;
+  function playersIn(team, season) {
+    if (season === L.season) return team.players;
+    if (season !== FIRST_SEASON) return [];
+    // team2025 is set for players who have changed MPFFL teams since then.
+    return L.teams.flatMap((t) => t.players.filter((p) =>
+      (p.through === FIRST_SEASON + 1 || p.through === FIRST_SEASON + 2) && (p.team2025 || t.id) === team.id));
+  }
+
+  const ROUND_NAMES = { "Round 1": "Wild Card", "Round 2": "Conference Championship", Title: "Super Bowl", Consolation: "Consolation" };
+
+  function schedule(team, season) {
+    const next = team.seasons[season].find((g) => g.pf === null);
+    const rows = team.seasons[season].map((g) => {
+      const played = g.pf !== null;
+      const outcome = !played ? (g === next ? '<span class="tag">Next</span>' : "")
+        : g.pf > g.pa ? '<span class="win">W</span>' : g.pf < g.pa ? '<span class="loss">L</span>' : "T";
+      const week = g.round ? ROUND_NAMES[g.round] : g.week;
+      return `<tr><td>${esc(week)}</td><td class="player">${link(g.opponent)}</td>` +
+        `<td class="num">${played ? `${g.pf.toFixed(2)}–${g.pa.toFixed(2)}` : "Upcoming"}</td><td class="num">${outcome}</td></tr>`;
+    });
+    return table([["Wk"], ["Opponent"], ["Score", 1], ["", 1]], rows);
+  }
+
+  // A past season's card also shows that season's record.
+  const scheduleCard = (team, year) => card(`${year} Schedule` +
+    (year === L.season ? "" : ` <span class="tag">${recordText(record(team, year))}</span>`), schedule(team, year), "schedule");
+
+  /* ---------- trophy case ---------- */
+
+  const OWNER_COLUMNS = ["Team", "Coach", "Owner", "Winner"];
+  // The order of one season's banners; other awards follow.
+  const AWARD_ORDER = ["Champion", "League Winner of the Year", "MVP", "Super Bowl MVP", "Coach of the Year"];
+  const STAT_LABELS = { Preseason: "Preseason rank", "End of season": "End of season rank", Loser: "Beat" };
+  const SPELLING = { "Travis Eitienne": "Travis Etienne" }; // as typed in the sheet
+
+  const listedRows = () => L.awards.flatMap((award) => award.rows.map((values) =>
+    ({ title: award.title, row: Object.fromEntries(award.columns.map((c, i) => [c, values[i]])) })));
+  // The awards in the sheet, plus a champion for any later season whose Super Bowl has been played.
+  function awardRows() {
+    const rows = listedRows();
+    for (const season of seasons) {
+      const winner = champion(season);
+      if (!winner || rows.some((a) => a.title === "Champion" && Number(a.row.Year) === season)) continue;
+      const r = record(winner, season);
+      rows.push({ title: "Champion", row: { Year: String(season), Team: winner.name, Record: recordText(r),
+        "Points Scored": String(Math.round(r.pf)), "Points Against": String(Math.round(r.pa)) } });
+    }
+    return rows;
+  }
+  const namesTeam = (value, team) => value === team.name || String(value).startsWith(team.name + " ");
+
+  // A team's awards are those that name it as team, coach, owner or winner, which includes awards won by its players.
+  const awardsWon = (team) => awardRows().filter(({ row }) => OWNER_COLUMNS.some((c) => row[c] && namesTeam(row[c], team)));
+
+  const awardPlayer = (name) => `<button type="button" class="playerlink" data-player="${esc(SPELLING[name] || name)}" ` +
+    `data-sleeper="${esc(sleeperIds[name] || "")}">${esc(SPELLING[name] || name)}</button>`;
+  // Action photos with the background cut away, which stand out of the top of the banner, listed left to right.
+  // Keyed by the sheet's spelling.
+  const ACTION_PHOTOS = {
+    "Travis Eitienne": ["photos/awards/travis-etienne.png"],
+    "Jaxon Smith-Njigba": ["photos/awards/jaxon-smith-njigba-2.png", "photos/awards/jaxon-smith-njigba-3.png",
+      "photos/awards/jaxon-smith-njigba.png"],
+    "Jonathan Taylor": ["photos/awards/jonathan-taylor-2.png", "photos/awards/jonathan-taylor-3.png",
+      "photos/awards/jonathan-taylor.png"],
+    "Derrick Henry": ["photos/awards/derrick-henry-2.png", "photos/awards/derrick-henry-3.png",
+      "photos/awards/derrick-henry.png"],
+  };
+  // One cut-out of an owner, for the banners of awards the owner won. Keyed by team id.
+  const OWNER_CUTOUTS = { "will-t": "photos/awards/will-t.png" };
+  // The large pictures of a player: the action photos if there are any, otherwise the headshot.
+  const cutout = (name) => {
+    const photos = ACTION_PHOTOS[name];
+    if (photos) {
+      const images = photos.map((src) => `<img class="cutout action" src="${src}" alt="${esc(SPELLING[name] || name)}">`).join("");
+      return photos.length > 1 ? `<div class="actions">${images}</div>` : images;
+    }
+    return /^\d+$/.test(sleeperIds[name] || "") ? `<img class="cutout" src="https://sleepercdn.com/content/nfl/players/${sleeperIds[name]}.jpg" alt="" ` +
+      'referrerpolicy="no-referrer" onerror="this.remove()">' : "";
+  };
+
+  function banner({ title, kicker = title, name, season, stats = [], picture = "" }) {
+    const facts = stats.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${value}</dd></div>`).join("");
+    return `<section class="trophyhero${title ? "" : " bare"}"><img class="trophyart" src="art/trophy.svg" alt="">` +
+      `<div class="trophytext"><p class="kicker">${esc(kicker)}</p><h3>${name}</h3><p class="year">${esc(season)}</p>` +
+      `${facts ? `<dl>${facts}</dl>` : ""}</div>${picture}</section>`;
+  }
+
+  function awardBanner(team, { title, row }) {
+    // An owner's award shows the cut-out if there is one, otherwise the team photo in a circle.
+    const owner = OWNER_CUTOUTS[team.id] ? `<img class="cutout action" src="${OWNER_CUTOUTS[team.id]}" alt="${esc(team.name)}">`
+      : team.photo ? `<img class="ownershot" src="${esc(team.photo)}" alt="">` : "";
+    const stats = Object.entries(row).filter(([c]) => c !== "Year" && c !== "Player" && !OWNER_COLUMNS.includes(c))
+      .map(([c, value]) => [STAT_LABELS[c] || c, c === "Best Player" ? awardPlayer(value) : esc(value)]);
+    return banner({ title, name: row.Player ? awardPlayer(row.Player) : esc(team.name), season: `${row.Year} season`, stats,
+      picture: row.Player ? cutout(row.Player) : owner });
+  }
+
+  function accolades(team) {
+    const year = trophyYear;
+    const place = (title) => (AWARD_ORDER.indexOf(title) + 1 || AWARD_ORDER.length + 1);
+    const won = awardsWon(team).filter(({ row }) => year === "all" || Number(row.Year) === year)
+      .sort((a, b) => b.row.Year - a.row.Year || place(a.title) - place(b.title));
+    const none = () => {
+      const waiting = year === L.season;
+      return banner({ title: "", kicker: "Trophy Case", name: waiting ? "Still to be won" : "No awards yet",
+        season: waiting ? `${year} awards come after the season` : year === "all" ? `Nothing for ${team.name} or its players so far` : `${year} season` });
+    };
+    const years = [["all", "All Time"], ...seasons.map((s) => [s, `${s} Season`])]
+      .map(([value, label]) => `<option value="${value}"${value === year ? " selected" : ""}>${label}</option>`).join("");
+    // Over all time the banners stack newest first, so older awards are pushed to the bottom.
+    return '<div class="trophycase"><header class="trophyhead"><img src="art/laurel.svg" alt=""><div><h2>Trophy Case</h2>' +
+      "<p>Team accomplishments, league awards, and historical results.</p></div>" +
+      `<select class="yearpick" id="trophy-year" aria-label="Trophy Case years">${years}</select></header>` +
+      (won.length ? won.map((award) => awardBanner(team, award)).join("") : none()) + "</div>";
+  }
+
+  // The rookie draft picks a team holds and, beside them, its cuts, shown on its Finances tab.
+  // Who holds which cuts is settled once the season is over, so those places are blank until then.
+  function pickCard(team) {
+    const rows = Object.entries(built.state.picks).map(([year, list]) => {
+      const mine = list.filter((p) => p.holder === team.id).sort((a, b) => a.round - b.round);
+      const text = mine.map((p) => {
+        const round = p.round === 1 ? "1st" : "2nd";
+        return p.from === team.id ? round : `${round} (from ${link(p.from)})`;
+      }).join(", ");
+      return `<tr><td><b>${year}</b></td><td>${text || "None"}</td></tr>`;
+    });
+    const cuts = ["Conditional", "Unconditional"].map((name) => `<tr><td><b>${name}</b></td><td class="num">—</td></tr>`);
+    const tokens = bukTokens(team.id);
+    cuts.push(`<tr><td><b>BUK Token</b></td><td class="num">${tokens.done ? tokens.held : "—"}</td></tr>`);
+    return `<section class="card money picks"><div><h2>Rookie draft picks</h2>${table([["Year"], ["Picks held"]], rows)}</div>` +
+      `<div class="cutsheld"><h2>Cuts &amp; tokens</h2>${table([["Type"], ["Held", 1]], cuts)}` +
+      `<p class="note">Updated after the ${L.season} season.</p></div></section>`;
+  }
+
+  // The year chosen on a team's Contracts tab; it starts over on another team.
+  let chosen = { team: "", year: L.season };
+
+  function teamTab(team, tab) {
+    if (tab === "lineup") {
+      return `<div class="teamcolumns withlineup"><div class="roster">${window.LINEUP.render(team)}</div>` +
+        `${scheduleCard(team, L.season)}</div>`;
+    }
+    if (tab === "finances") return window.FINANCES.render(team);
+    if (tab === "stats") return window.STATS.render(team);
+    if (tab === "accolades") return accolades(team);
+    if (chosen.team !== team.id) chosen = { team: team.id, year: L.season };
+    const year = chosen.year;
+    const current = year === L.season;
+    const players = playersIn(team, year);
+    const total = players.reduce((sum, p) => sum + p.salary, 0);
+    const dead = !current ? [] : team.dead.map((d) =>
+      `<tr><td>${position(d.pos)}</td><td class="player">${playerName(d.player)}</td><td>${esc(E.CUT_TYPES[d.how])}</td><td>` +
+      Object.entries(d.charges).map(([y, amount]) => `${y}: ${money(amount)}`).join(", ") + "</td></tr>");
+    const options = [...seasons].sort((a, b) => b - a)
+      .map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y} Season</option>`).join("");
+    const picker = `<select class="yearpick" id="team-year" aria-label="Contract year">${options}</select>`;
+    const note = current ? "" : `<p class="note">Showing the two- and three-year contracts signed in ${year} (${players.length}, ${money(total)}), ` +
+      "under their 2025 team where known, otherwise the team that holds them now. Contracts since cut are not in the sheet. " +
+      `NFL team, age and bye are from Sleeper's ${year} data.</p>`;
+    return `<div class="teamcolumns"><div class="roster">` +
+      `<section class="card contracts"><div class="cardhead"><h2>Contracts</h2>${picker}</div>${contractsTable(players, year)}${note}</section>` +
+      (dead.length ? card("Cut players still on the books", table([["Pos"], ["Player"], ["Cut"], ["Charges"]], dead)) : "") +
+      `</div>${scheduleCard(team, year)}</div>`;
+  }
+
+  // The line under a team's name: what the team is called on ESPN, or its division until ESPN has been read.
+  function subtitle(team) {
+    const name = espn?.teams[team.id]?.name;
+    if (!name) return `${team.division} Division`;
+    return /^team\b/i.test(name) ? name : `Team ${name}`;
+  }
+
+  // "mine" is the My Team page: the same layout, with a menu for choosing which team is yours.
+  function teamPage(team, wanted, mine = false) {
+    const now = L.season;
+    const first = TEAM_TABS[0][0];
+    // Old addresses: the Roster tab became Lineup, and picks moved onto Finances.
+    const asked = { roster: "lineup", picks: "finances" }[wanted] || wanted;
+    const tab = TEAM_TABS.some(([key]) => key === asked) ? asked : first;
+    const next = committed(team, now + 1);
+    const room = capFor(team, now + 1) - next;
+    const stat = (name, value, label, extra = "", style = "") =>
+      `<div class="stat${style}">${icon(name)}<div><b>${value}</b><span>${label}</span>${extra}</div></div>`;
+    const base = mine ? "#my" : `#teams/${team.id}`;
+    const tabs = TEAM_TABS.map(([key, label]) =>
+      `<a href="${base}${key === first ? "" : "/" + key}"${key === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+    const choices = allTeams().sort((a, b) => a.name.localeCompare(b.name))
+      .map((t) => `<option value="${t.id}"${t.id === team.id ? " selected" : ""}>${esc(t.name)}</option>`).join("");
+    const owner = mine ? `<label class="myteam">Your team <select class="yearpick" id="my-team">${choices}</select></label>` : "";
+    return `<div class="teamhero" ${tone(team.division)}>` +
+      (team.photoFull ? `<div class="fullslot"><img class="fullphoto" src="${esc(team.photoFull)}" alt="${esc(team.name)}"></div>`
+        : team.photo ? `<div class="crest portrait"><img src="${esc(team.photo)}" alt="${esc(team.name)}"></div>`
+        : '<div class="crest"><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 14l13 12 11-19 11 19 13-12-6 27H14ZM14 45h36v5H14Z"/>' +
+          '<circle cx="8" cy="11" r="4"/><circle cx="32" cy="5" r="4"/><circle cx="56" cy="11" r="4"/></svg></div>') +
+      `<div class="who"><h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}</h1><p>${esc(subtitle(team))}</p></div>` +
+      '<div class="teamstats">' +
+      stat("trophy", recordText(record(team, now)), `${now} Record`) +
+      stat("coins", money(committed(team, now)), `Committed, ${now}`) +
+      stat("tag", money(next), `Committed for ${now + 1}`,
+        `<small>${room < 0 ? money(-room) + " over the cap" : money(room) + " of room"}</small>`, room < 0 ? " over" : "") +
+      `</div></div><div class="tabs">${tabs}${owner}</div>${teamTab(team, tab)}`;
+  }
+
+  function capSection() {
+    const lastYear = Math.max(...allTeams().flatMap((t) => t.players.map((p) => p.through)));
+    const years = [];
+    for (let y = L.season; y <= lastYear; y++) years.push(y);
+    const rows = allTeams()
+      .sort((a, b) => committed(b, L.season + 1) - committed(a, L.season + 1))
+      .map((t) => {
+        const cells = years.map((y) => {
+          const total = committed(t, y);
+          const flag = y > L.season && total > capFor(t, y);
+          return `<td class="num${flag ? " over" : ""}">${amount(total)}${flag ? "<small>over</small>" : ""}</td>`;
+        }).join("");
+        const room = capFor(t, L.season + 1) - committed(t, L.season + 1);
+        return `<tr><td><div class="playercell">${avatar(t)}${link(t.id)}</div></td>${cells}` +
+          `<td class="num${room < 0 ? " over" : ""}">${amount(room)}</td></tr>`;
+      });
+    const headings = [["Team"], ...years.map((y) => [y, 1]), [`${L.season + 1} room`, 1]];
+    return `<p class="sub">Contracts, cut-player charges and declared holdovers, against a ${money(L.cap)} cap ` +
+      `adjusted for traded cap money. ` +
+      `Starting with ${L.season + 1}, teams must be at or under the cap before the auction.</p>` +
+      `<section class="card">${table(headings, rows)}</section>` +
+      `<p class="sub">Not included yet: players without contracts, free agent pickups, and cuts or cap trades that have not been recorded on the Moves page.</p>`;
+  }
+
+  /* ---------- awards page ---------- */
+
+  let awardYear = L.season; // the Awards page has its own year menu
+  // The six cards under the champion, in order. Any other award is added once it has a winner.
+  const AWARD_CARDS = ["MVP", "Coach of the Year", "Super Bowl MVP", "League Winner of the Year", "Game of the Year", "Runner Up", "The 8/9 Classic",
+    "Comeback Team of the Year"];
+  const OPEN_AWARDS = 1; // boxes held for awards that have not been chosen yet
+  // Awards that need explaining, and the first season of those that did not exist from the start.
+  const AWARD_NOTES = { "The 8/9 Classic": "Winner of the Week 15 game between the 8th and 9th pick teams" };
+  const AWARD_STARTS = { "The 8/9 Classic": 2026 };
+  const noWinner = (title, year) => (year < AWARD_STARTS[title] ? "No game played" : "Not yet awarded");
+  const AWARD_VIEWS = [["", "Award Winners"], ["history", "Award History"], ["records", "Records"]];
+  const lined = (paths) => `<svg viewBox="0 0 32 32" aria-hidden="true">${paths}</svg>`;
+  const AWARD_ICONS = {
+    "MVP": lined('<path d="M5 11l5.5 5L16 7l5.5 9 5.5-5-3 13H8ZM8 28h16"/>'),
+    "Coach of the Year": lined('<path d="M4 11h24v6h-9a7.5 7.5 0 1 1-12.5-1H4ZM14 11v6"/><circle cx="12" cy="20" r="2"/>'),
+    "Super Bowl MVP": lined('<path d="M16 4l3.600 7.800 8.400 1-6.200 5.800 1.700 8.400L16 22.800 8.500 27l1.700-8.400L4 12.800l8.400-1Z"/>'),
+    "League Winner of the Year": lined('<path d="M10 5h12v8a6 6 0 0 1-12 0ZM10 8H5c0 5 2 7 6 7M22 8h5c0 5-2 7-6 7M16 19v6M10 27h12"/>'),
+    "Game of the Year": lined('<path d="M10 10h12c4 0 7 5 7 11 0 5-4 5-6 2l-2-3H11l-2 3c-2 3-6 3-6-2 0-6 3-11 7-11ZM11 13v5M8.500 15.500h5"/><circle cx="21" cy="14" r="1"/><circle cx="23.500" cy="17" r="1"/>'),
+    "Runner Up": '<i class="laurelicon" aria-hidden="true"></i>',
+    "The 8/9 Classic": lined('<path d="M7 25C5 15 13 5 25 7c2 10-6 20-18 18ZM12.500 19.500l7-7M13.500 15.500l3 3M16.500 12.500l3 3"/>'),
+    "Comeback Team of the Year": lined('<path d="M4 24l8-9 5 4L28 8M20 8h8v8"/>'),
+    shield: lined('<path d="M16 4l10 4v8c0 6-4 10-10 12-6-2-10-6-10-12V8Z"/>'),
+    flame: lined('<path d="M16 28c-5 0-9-3.500-9-8.500 0-4 3-6.500 5-9 1.500-2 2-4 2-6.500 4 2.500 6.500 6 6 10 1.500-.500 2.500-2 3-3.500 1.500 2.500 2 5.500 2 9C25 24.500 21 28 16 28Z"/>'),
+    slide: lined('<path d="M4 8l8 9 5-4 11 11M20 24h8v-8"/>'),
+    other: lined('<circle cx="16" cy="12" r="8"/><path d="M11 18.500L9 28l7-4 7 4-2-9.500"/>'),
+  };
+  const NOBODY = '<span class="awardface nobody" aria-hidden="true"><svg viewBox="0 0 64 64">' +
+    '<circle cx="32" cy="25" r="12"/><path d="M9 64c1-16 10-23 23-23s22 7 23 23Z"/></svg></span>';
+
+  const ownerNamed = (value) => allTeams().find((t) => namesTeam(value, t));
+  const ownerLink = (value) => {
+    const team = ownerNamed(value);
+    return team ? `<a href="#teams/${team.id}">${esc(value)}</a>` : esc(value);
+  };
+  const teamFace = (value) => {
+    const team = ownerNamed(value);
+    return `<span class="awardface">${team ? avatar(team) : ""}</span>`;
+  };
+
+  // The runner up is whoever lost the Super Bowl, so it comes from the scores.
+  function runnerUp(year) {
+    for (const team of allTeams()) {
+      const game = (team.seasons[year] || []).find((g) => g.round === "Title" && g.pf !== null && g.pf < g.pa);
+      if (game) return { team, game };
+    }
+    return null;
+  }
+
+  // What the facts beside a winner's name say.
+  function awardDetail(row) {
+    if (row.Preseason) return [`Rank ${esc(row.Preseason)} → ${esc(row["End of season"])}`, row.Owner ? ownerLink(row.Owner) : ""];
+    if (row.Loser) return [`Beat ${ownerLink(row.Loser)}`, esc(row.Game || "")];
+    // The column that names the winner is already the card's heading.
+    const named = row.Player ? "Player" : OWNER_COLUMNS.find((c) => row[c]);
+    return Object.entries(row).filter(([c, v]) => v && c !== "Year" && c !== named)
+      .map(([c, v]) => OWNER_COLUMNS.includes(c) ? ownerLink(v) : c === "Points Scored" ? `${esc(v)} points`
+        : c === "Fantasy Points" ? `${esc(v)} fantasy points` : c === "Record" ? `${esc(v)} record` : `${esc(c)}: ${esc(v)}`);
+  }
+
+  // Everyone who won an award in a season: their picture, name and facts.
+  function winners(title, year) {
+    const rows = awardRows().filter((a) => a.title === title && Number(a.row.Year) === year);
+    if (!rows.length && title === "Runner Up") {
+      const found = runnerUp(year);
+      if (!found) return [];
+      const { team, game } = found;
+      return [{ picture: teamFace(team.name), name: link(team.id), plain: team.name,
+        facts: [`Lost the Super Bowl ${game.pf.toFixed(2)}–${game.pa.toFixed(2)}`] }];
+    }
+    return rows.map(({ row }) => {
+      if (row.Player) {
+        return { picture: `<span class="awardface">${face(row.Player)}</span>`, name: awardPlayer(row.Player),
+          plain: SPELLING[row.Player] || row.Player, facts: awardDetail(row) };
+      }
+      const who = row.Team || row.Coach || row.Winner || row.Owner || "";
+      return { picture: teamFace(who), name: ownerLink(who), plain: who, facts: awardDetail(row) };
+    });
+  }
+
+  const awardTitles = (year) => [...AWARD_CARDS, ...L.awards.map((a) => a.title)
+    .filter((t) => t !== "Champion" && !AWARD_CARDS.includes(t) && (year === undefined || winners(t, year).length))];
+
+  const awardTile = (title, body) => `<section class="awardcard"><header><span class="awardicon">${AWARD_ICONS[title] || AWARD_ICONS.other}</span>` +
+    `<h2>${esc(title)}</h2></header>${body}</section>`;
+  const awardEntry = (picture, name, season, facts = []) => `<div class="awardwinner">${picture}<div><b>${name}</b><span>${esc(season)}</span>` +
+    `${facts.filter(Boolean).length ? `<p>${facts.filter(Boolean).join(" · ")}</p>` : ""}</div></div>`;
+
+  function championBanner(year) {
+    const row = awardRows().find((a) => a.title === "Champion" && Number(a.row.Year) === year)?.row;
+    const team = row && ownerNamed(row.Team);
+    const stats = row ? Object.entries(row).filter(([c, v]) => v && c !== "Year" && c !== "Team")
+      .map(([c, v]) => `<div><dt>${esc(c)}</dt><dd>${c === "Best Player" ? awardPlayer(v) : esc(v)}</dd></div>`).join("") : "";
+    return `<section class="titlebanner${row ? "" : " waiting"}"><img class="titleart" src="art/trophy.svg" alt="">` +
+      `<div class="titletext"><p class="kicker">League Champion</p><h2>${row ? ownerLink(row.Team) : "Not Yet Awarded"}</h2>` +
+      `<p class="year">${year} Season</p>${stats ? `<dl>${stats}</dl>` : ""}</div>` +
+      `${team?.photo ? `<img class="titleshot" src="${esc(team.photo)}" alt="">` : ""}</section>`;
+  }
+
+  function awardWinners() {
+    const cards = awardTitles(awardYear).map((title) => {
+      const found = winners(title, awardYear);
+      return awardTile(title, found.length
+        ? found.map((w) => awardEntry(w.picture, w.name, `${awardYear} Season`, w.facts)).join("")
+        : awardEntry(NOBODY, noWinner(title, awardYear), `${awardYear} Season`,
+          [awardYear < AWARD_STARTS[title] ? "" : AWARD_NOTES[title]]));
+    });
+    const open = Array(OPEN_AWARDS).fill(awardTile("New Award", awardEntry(NOBODY, "Coming soon", `${awardYear} Season`)));
+    return `${championBanner(awardYear)}<div class="awardgrid">${[...cards, ...open].join("")}</div>`;
+  }
+
+  // Every season side by side, newest first.
+  function awardHistory() {
+    const titles = ["Champion", ...awardTitles()];
+    const rows = titles.map((title) => `<tr><th scope="row"><span class="awardicon">` +
+      `${AWARD_ICONS[title === "Champion" ? "League Winner of the Year" : title] || AWARD_ICONS.other}</span>${esc(title)}</th>` +
+      seasons.map((year) => {
+        const found = winners(title, year);
+        return `<td>${found.length ? found.map((w) => `<div class="pastwinner">${w.picture}${w.name}</div>`).join("") : `<span class="none">${noWinner(title, year)}</span>`}</td>`;
+      }).join("") + "</tr>");
+    return `<section class="card awardhistory"><table><thead><tr><th scope="col">Award</th>` +
+      `${seasons.map((y) => `<th scope="col">${y} Season</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></section>`;
+  }
+
+  // The Records tab's menu. "All Records" shows every box; each other choice shows its own, in this order.
+  const RECORD_GROUPS = [
+    ["all", "All Records"],
+    ["scoring", "Scoring", ["Highest Score", "Lowest Score", "Highest Playoff Score", "Most Points in a Season",
+      "Fewest Points in a Season", "Most Career Points", "Most Weekly High Scores", "Most Weekly Low Scores",
+      "Most 150-Point Games", "Most Games Under 100", "Lowest Playoff Score", "Most Playoff Points",
+      "Longest 100-Point Streak"]],
+    ["games", "Single Games", ["Biggest Win", "Closest Win", "Highest Scoring Game", "Lowest Scoring Game",
+      "Most Points in a Loss", "Fewest Points in a Win", "Closest Playoff Win"]],
+    ["wins", "Wins & Streaks", ["Most Career Wins", "Best Season Record", "Worst Season Record", "Longest Win Streak",
+      "Longest Losing Streak", "Most Close Wins",
+      "Best Start to a Season", "Most Career Losses", "Most Close Losses"]],
+    ["defense", "Defense & Margins", ["Most Points Against", "Fewest Points Against", "Best Point Differential",
+      "Worst Point Differential", "Most 50-Point Wins", "Most 50-Point Losses", "Most Career Points Against"]],
+  ];
+  let recordGroup = "all";
+  let recordTeam = ""; // a team id shows that team's own marks; empty shows the league records
+
+  // League records, worked out from every weekly score on file.
+  function leagueRecords() {
+    const games = allTeams().flatMap((team) => Object.entries(team.seasons).flatMap(([year, list]) =>
+      list.filter((g) => g.pf !== null).map((g) => ({ ...g, team, year: Number(year) }))));
+    const lines = allTeams().flatMap((team) => Object.keys(team.seasons).map(Number)
+      .map((year) => ({ team, year, ...record(team, year) })).filter((r) => r.w + r.l + r.t));
+    const when = (g) => `${g.year} ${g.round ? ROUND_NAMES[g.round] : `Week ${g.week}`}`;
+    // The leader of a list, with anyone level with it counted. With a team chosen it is that team's best,
+    // and "held" says whether it is also the league record.
+    const top = (list, score, mark = score) => {
+      const sorted = [...list].sort((a, b) => score(b) - score(a));
+      const own = recordTeam ? sorted.filter((x) => x.team.id === recordTeam) : sorted;
+      if (!own.length) return null;
+      const level = (x) => Math.abs(mark(x) - mark(own[0])) < 1e-9;
+      return { first: own[0], level: own.filter(level).length - 1, held: Boolean(recordTeam) && level(sorted[0]) };
+    };
+    const wins = games.filter((g) => g.pf > g.pa);
+    const share = (r) => (r.w + r.t / 2) / (r.w + r.l + r.t);
+    // A season still being played cannot hold the best record yet.
+    const full = lines.filter((r) => r.w + r.l + r.t >= L.regularWeeks);
+    const score = (g) => `${g.pf.toFixed(2)}–${g.pa.toFixed(2)} vs ${link(g.opponent)}`;
+    const soFar = (r) => (r.w + r.l + r.t < L.regularWeeks ? `${r.year} Season so far` : `${r.year} Season`);
+    const losses = games.filter((g) => g.pf < g.pa);
+    // Runs of regular season games that all pass a test (a win, a loss, a score), one season at a time.
+    const streaks = (test) => lines.flatMap(({ team, year }) => {
+      const played = team.seasons[year].filter((g) => g.pf !== null && !g.round && g.week <= L.regularWeeks)
+        .sort((a, b) => a.week - b.week);
+      const runs = [];
+      let run = null;
+      for (const g of played) {
+        if (test(g)) {
+          if (!run) runs.push(run = { team, year, n: 0, from: g.week });
+          run.n += 1;
+          run.to = g.week;
+        } else run = null;
+      }
+      if (run && played.length < L.regularWeeks) run.going = true;
+      return runs;
+    });
+    // Between runs of the same length, the earlier one set the mark.
+    const won = (g) => g.pf > g.pa;
+    const lost = (g) => g.pf < g.pa;
+    const longest = (test, only = () => true) => top(streaks(test).filter(only), (r) => r.n * 1e6 - r.year * 100 - r.from, (r) => r.n);
+    const span = (r) => `${r.year} Weeks ${r.from}–${r.to}`;
+    const some = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`; // "1 win", "2 wins"
+    const inARow = (r, ...what) => [`${some(r.n, ...what)} in a row`, ...(r.going ? ["Still going"] : [])];
+    // Career marks add every season together. Points through the sheet's last season are its own totals,
+    // so they match each team's Stats tab.
+    const careers = allTeams().map((team) => {
+      const mine = lines.filter((r) => r.team === team);
+      const old = L.legacy?.teams[team.id];
+      const sum = (list, key) => list.reduce((total, r) => total + r[key], 0);
+      const points = (key) => (old ? old[key] + sum(mine.filter((r) => r.year > L.legacy.through), key) : sum(mine, key));
+      const count = (test) => games.filter((g) => g.team === team && test(g)).length;
+      return { team, w: sum(mine, "w"), l: sum(mine, "l"), t: sum(mine, "t"), pf: points("pf"), pa: points("pa"),
+        big: count((g) => g.pf >= 150), small: count((g) => g.pf < 100),
+        blowouts: count((g) => g.pf - g.pa >= 50), squeakers: count((g) => g.pf > g.pa && g.pf - g.pa < 5),
+        blownOut: count((g) => g.pa - g.pf >= 50), heartbreaks: count((g) => g.pa > g.pf && g.pa - g.pf < 5),
+        playoffPoints: games.filter((g) => g.team === team && g.round && g.round !== "Consolation")
+          .reduce((total, g) => total + g.pf, 0) };
+    });
+    // The top and bottom score of each finished regular season week, counted for the teams that had them.
+    const weekly = {};
+    for (const g of games) {
+      if (!g.round && g.week <= L.regularWeeks) (weekly[`${g.year}-${g.week}`] ||= []).push(g);
+    }
+    const marks = (team, pick) => Object.values(weekly).filter((week) => week.length === L.teams.length &&
+      week.some((g) => g.team === team && g.pf === pick(...week.map((x) => x.pf)))).length;
+    for (const r of careers) {
+      r.highs = marks(r.team, Math.max);
+      r.lows = marks(r.team, Math.min);
+    }
+    const margin = (r) => r.pf - r.pa;
+    const signed = (n) => `${n < 0 ? "\u2212" : "+"}${Math.abs(n).toFixed(2)}`;
+    const allTime = () => "All Time";
+    const playoffGames = games.filter((g) => g.round && g.round !== "Consolation");
+    const items = [
+      ["Super Bowl MVP", "Highest Score", top(games, (g) => g.pf), (g) => [`${g.pf.toFixed(2)} points`], when],
+      ["other", "Lowest Score", top(games, (g) => -g.pf), (g) => [`${g.pf.toFixed(2)} points`], when],
+      ["MVP", "Biggest Win", top(wins, (g) => g.pf - g.pa), (g) => [`By ${(g.pf - g.pa).toFixed(2)}`, score(g)], when],
+      ["Game of the Year", "Closest Win", top(wins, (g) => g.pa - g.pf), (g) => [`By ${(g.pf - g.pa).toFixed(2)}`, score(g)], when],
+      ["League Winner of the Year", "Most Points in a Season", top(lines, (r) => r.pf), (r) => [`${r.pf.toFixed(2)} points`, "Regular season"], soFar],
+      ["Runner Up", "Best Season Record", top(full, (r) => share(r) * 1e7 + r.pf / 100), (r) => [recordText(r), "Regular season"], soFar],
+      ["The 8/9 Classic", "Highest Scoring Game", top(wins, (g) => g.pf + g.pa), (g) => [`${(g.pf + g.pa).toFixed(2)} combined`, score(g)], when],
+      ["Runner Up", "Most Points in a Loss", top(losses, (g) => g.pf), (g) => [`${g.pf.toFixed(2)} points`, score(g)], when],
+      ["Coach of the Year", "Fewest Points in a Win", top(wins, (g) => -g.pf), (g) => [`${g.pf.toFixed(2)} points`, score(g)], when],
+      ["flame", "Longest Win Streak", longest(won), (r) => inARow(r, "win"), span],
+      ["slide", "Longest Losing Streak", longest(lost), (r) => inARow(r, "loss", "losses"), span],
+      ["other", "Fewest Points in a Season", top(full, (r) => -r.pf), (r) => [`${r.pf.toFixed(2)} points`, "Regular season"], soFar],
+      ["MVP", "Most Career Wins", top(careers, (r) => r.w * 1000 - r.l, (r) => r.w), (r) => [some(r.w, "win"), `${recordText(r)} regular season`], allTime],
+      ["League Winner of the Year", "Most Career Points", top(careers, (r) => r.pf), (r) => [`${r.pf.toFixed(2)} points`, "Regular season"], allTime],
+      ["Super Bowl MVP", "Most 150-Point Games", top(careers, (r) => r.big), (r) => [some(r.big, "game"), "Includes playoffs"], allTime],
+      ["The 8/9 Classic", "Highest Playoff Score", top(playoffGames, (g) => g.pf), (g) => [`${g.pf.toFixed(2)} points`, score(g)], when],
+      ["shield", "Most Points Against", top(lines, (r) => r.pa), (r) => [`${r.pa.toFixed(2)} points against`, "Regular season"], soFar],
+      ["slide", "Worst Season Record", top(full, (r) => -share(r) * 1e7 - r.pf / 100, share), (r) => [recordText(r), "Regular season"], soFar],
+      ["The 8/9 Classic", "Lowest Scoring Game", top(wins, (g) => -g.pf - g.pa), (g) => [`${(g.pf + g.pa).toFixed(2)} combined`, score(g)], when],
+      ["flame", "Most Weekly High Scores", top(careers, (r) => r.highs), (r) => [some(r.highs, "week"), "Regular season"], allTime],
+      ["slide", "Most Weekly Low Scores", top(careers, (r) => r.lows), (r) => [some(r.lows, "week"), "Regular season"], allTime],
+      ["Comeback Team of the Year", "Best Point Differential", top(full, margin), (r) => [signed(margin(r)), "Regular season"], soFar],
+      ["other", "Worst Point Differential", top(full, (r) => -margin(r)), (r) => [signed(margin(r)), "Regular season"], soFar],
+      ["shield", "Fewest Points Against", top(full, (r) => -r.pa), (r) => [`${r.pa.toFixed(2)} points against`, "Regular season"], soFar],
+      ["slide", "Most Games Under 100", top(careers, (r) => r.small), (r) => [some(r.small, "game"), "Includes playoffs"], allTime],
+      ["other", "Lowest Playoff Score", top(playoffGames, (g) => -g.pf), (g) => [`${g.pf.toFixed(2)} points`, score(g)], when],
+      ["Game of the Year", "Closest Playoff Win", top(playoffGames.filter((g) => g.pf > g.pa), (g) => g.pa - g.pf), (g) => [`By ${(g.pf - g.pa).toFixed(2)}`, score(g)], when],
+      ["MVP", "Most 50-Point Wins", top(careers, (r) => r.blowouts), (r) => [`${some(r.blowouts, "win")} by 50 or more`, "Includes playoffs"], allTime],
+      ["Coach of the Year", "Most Close Wins", top(careers, (r) => r.squeakers), (r) => [`${some(r.squeakers, "win")} by under 5`, "Includes playoffs"], allTime],
+      ["shield", "Most Career Points Against", top(careers, (r) => r.pa), (r) => [`${r.pa.toFixed(2)} points against`, "Regular season"], allTime],
+      ["League Winner of the Year", "Most Playoff Points", top(careers, (r) => r.playoffPoints), (r) => [`${r.playoffPoints.toFixed(2)} points`, "Playoff games"], allTime],
+      ["flame", "Longest 100-Point Streak", longest((g) => g.pf >= 100), (r) => inARow(r, "game of 100 or more", "games of 100 or more"), span],
+      ["Comeback Team of the Year", "Best Start to a Season", longest(won, (r) => r.from === 1),
+        (r) => [`${r.n}-0 to open the season`, ...(r.going ? ["Still going"] : [])], span],
+      ["slide", "Most Career Losses", top(careers, (r) => r.l * 1000 - r.w, (r) => r.l), (r) => [some(r.l, "loss", "losses"), `${recordText(r)} regular season`], allTime],
+      ["Coach of the Year", "Most Close Losses", top(careers, (r) => r.heartbreaks), (r) => [`${some(r.heartbreaks, "loss", "losses")} by under 5`, "Includes playoffs"], allTime],
+      ["other", "Most 50-Point Losses", top(careers, (r) => r.blownOut), (r) => [`${some(r.blownOut, "loss", "losses")} by 50 or more`, "Includes playoffs"], allTime],
+    ];
+    const wanted = RECORD_GROUPS.find(([key]) => key === recordGroup)?.[2];
+    const shown = wanted ? wanted.map((name) => items.find((item) => item[1] === name)).filter(Boolean) : items;
+    return `<div class="awardgrid">${shown.map(([icon, title, best, facts, season]) => {
+      const tile = (body) => `<section class="awardcard"><header><span class="awardicon">${AWARD_ICONS[icon]}</span><h2>${title}</h2></header>${body}</section>`;
+      if (!best) {
+        const team = allTeams().find((t) => t.id === recordTeam);
+        return tile(team ? awardEntry(teamFace(team.name), link(team.id), "None yet") : awardEntry(NOBODY, "No games yet", "All time"));
+      }
+      const entry = best.first;
+      const held = best.held ? ['<strong class="recordheld">League record</strong>'] : [];
+      // Level marks belong to other holders in the league view, and to the same team in a team's view.
+      const more = !best.level ? [] : [recordTeam ? `${best.level + 1} times` : `Tied with ${best.level} more`];
+      return tile(awardEntry(teamFace(entry.team.name), link(entry.team.id), season(entry), [...held, ...facts(entry), ...more]));
+    }).join("")}</div><p class="divnote">From the weekly scores. Single-game records include the playoffs; season records, career marks, weekly marks and streaks are regular season only. Playoff points and the counts of 150-point games, games under 100, 50-point results and close results include the playoffs. Streaks count within one season. Best and worst records and differentials, and the fewest-points marks, count finished seasons.</p>`;
+  }
+
+  function awardsPage(wanted) {
+    const view = AWARD_VIEWS.some(([key]) => key === wanted) ? wanted : "";
+    const years = seasons.map((s) => `<option value="${s}"${s === awardYear ? " selected" : ""}>${s} Season</option>`).join("");
+    const tabs = AWARD_VIEWS.map(([key, label]) =>
+      `<a href="#awards${key ? "/" + key : ""}"${key === view ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+    const groups = RECORD_GROUPS.map(([key, label]) =>
+      `<option value="${key}"${key === recordGroup ? " selected" : ""}>${label}</option>`).join("");
+    const teamChoices = [["", "All Teams"], ...[...allTeams()].sort((a, b) => a.name.localeCompare(b.name)).map((t) => [t.id, t.name])]
+      .map(([id, name]) => `<option value="${id}"${id === recordTeam ? " selected" : ""}>${esc(name)}</option>`).join("");
+    // The menu on the left picks the season on Award Winners; Records has menus for the kind and the team.
+    const picker = view === "records" ? `<div class="recordpicks"><select class="yearpick" id="record-group" aria-label="Kind of record">${groups}</select>` +
+        `<select class="yearpick" id="record-team" aria-label="Team">${teamChoices}</select></div>`
+      : view ? "" : `<select class="yearpick" id="award-year" aria-label="Award season">${years}</select>`;
+    const sub = view === "records" ? "The best marks in league history." : "League award winners by season.";
+    return `<div class="awards"><h1>Awards</h1><p class="sub">${sub}</p>` +
+      `<div class="awardbar">${picker}<div class="awardtabs">${tabs}</div></div>` +
+      `${view === "history" ? awardHistory() : view === "records" ? leagueRecords() : awardWinners()}</div>`;
+  }
+
+  function picksSection() {
+    const sections = Object.entries(built.state.picks).map(([year, list]) => {
+      const rows = allTeams().sort((a, b) => a.name.localeCompare(b.name)).map((t) => {
+        const cell = (round) => {
+          const p = list.find((x) => x.from === t.id && x.round === round);
+          return p.holder === t.id ? '<span class="tag">own</span>' : `→ ${link(p.holder)}`;
+        };
+        return `<tr><td>${link(t.id)}</td><td>${cell(1)}</td><td>${cell(2)}</td></tr>`;
+      });
+      const traded = list.filter((p) => p.from !== p.holder).length;
+      return `<section class="card"><h2>${year} <span class="tag">${traded} traded</span></h2>` +
+        table([["Original team"], ["1st round"], ["2nd round"]], rows) + "</section>";
+    });
+    return `<p class="sub">Who holds each team's rookie draft picks. An arrow shows a pick that was traded away.</p>` +
+      `<div class="grid">${sections.join("")}</div>`;
+  }
+
+  const ANALYTICS_TABS = [["cap", "Salary Cap"], ["picks", "Draft Picks"]];
+
+  function analyticsPage(wanted) {
+    const tab = wanted === "picks" ? "picks" : "cap";
+    const tabs = ANALYTICS_TABS.map(([key, label]) =>
+      `<a href="#analytics${key === "cap" ? "" : "/" + key}"${key === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+    return `<h1>Analytics</h1><div class="tabs">${tabs}</div>${tab === "picks" ? picksSection() : capSection()}`;
+  }
+
+  let draftYear; // the Draft page's year menu; starts on the next rookie draft
+
+  const DRAFT_TABS = [["room", "Draft Room"], ["picks", "Picks & Prices"], ["prospects", "Prospects"]];
+
+  // The Draft Room and Prospects are drawn into their own element by draft-page.js once the page is in place.
+  function draftPage(wanted) {
+    const tab = DRAFT_TABS.some(([key]) => key === wanted) ? wanted : "room";
+    // The Draft Room has its own heading, with the clock, and places the tabs under it.
+    if (tab === "room") return '<div id="draft-room"></div>';
+    return `<h1>Draft</h1>${draftTabs(tab)}${tab === "picks" ? draftPicks() : `<div id="draft-${tab}"></div>`}`;
+  }
+
+  const draftTabs = (tab) => `<div class="tabs">${DRAFT_TABS.map(([key, label]) =>
+    `<a href="#draft${key === "room" ? "" : "/" + key}"${key === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</div>`;
+
+  function draftPicks() {
+    const A = window.AUCTION_ENGINE;
+    const draftYears = Object.keys(built.state.picks).sort();
+    if (!draftYears.includes(draftYear)) draftYear = draftYears[0];
+    const picks = built.state.picks[draftYear];
+    const held = (team, round) => picks.filter((p) => p.holder === team.id && p.round === round)
+      .sort((a, b) => (b.from === team.id) - (a.from === team.id))
+      .map((p) => (p.from === team.id ? '<span class="tag">own</span>' : `<span class="tag">from ${link(p.from)}</span>`)).join(" ") || "—";
+    const rows = allTeams().sort((a, b) => a.name.localeCompare(b.name)).map((t) =>
+      `<tr><td><div class="playercell">${avatar(t)}${link(t.id)}</div></td><td>${held(t, 1)}</td><td>${held(t, 2)}</td>` +
+      `<td class="num"><b>${picks.filter((p) => p.holder === t.id).length}</b></td></tr>`);
+    // Rounds have one pick per team, so the price chart is split the same way.
+    const perRound = L.teams.length;
+    const prices = [1, 2].map((round) => {
+      const body = Array.from({ length: perRound }, (_, i) => {
+        const pick = (round - 1) * perRound + i + 1;
+        return `<tr><td><b>${pick}</b></td>${POSITIONS.map((pos) => `<td class="num">${amount(A.rookiePrice(pos, pick))}</td>`).join("")}</tr>`;
+      });
+      return card(`Round ${round} holdover prices`, table([["Pick"], ...POSITIONS.map((pos) => [pos, 1])], body), "draftcard");
+    }).join("");
+    const options = draftYears.map((y) => `<option value="${y}"${y === draftYear ? " selected" : ""}>${y} Draft</option>`).join("");
+    const how = '<ul class="facts-list"><li>The slow draft starts 2 weeks before the auction, with 12 hours per pick.</li>' +
+      "<li>Round 2 goes in the same order as round 1.</li>" +
+      "<li>Picks 1–7 come from the consolation bracket: its winner picks 1st.</li><li>The two teams in neither bracket play each other in Week 15: the winner picks 8th and the loser 9th.</li>" +
+      "<li>Playoff teams pick 10th to 16th, and the champion picks last.</li><li>Rookies get no topper. Any not held over go to the auction.</li></ul>" +
+      '<p><a href="#rules">Read the full rules</a></p>';
+    return '<p class="sub">Who holds each rookie pick, and what it costs to hold a rookie over.</p>' +
+      `<select class="yearpick" id="draft-year" aria-label="Draft year">${options}</select>` +
+      `<div class="teamcolumns"><div class="roster">${card(`${draftYear} picks by team`,
+        table([["Team"], ["1st round"], ["2nd round"], ["Picks", 1]], rows), "draftcard")}</div>` +
+      `<div>${card("How the draft works", how, "draftcard")}</div></div><div class="grid">${prices}</div>`;
+  }
+
+  /* The season menu at the top right. On Standings it picks the season to show. The Auction and Draft
+     pages start on the one coming up; earlier auctions show if the site has their lists. */
+  const seasonPicker = document.getElementById("season");
+  const UPCOMING = L.season + 1;
+  const EVENTS = { auction: "auction", draft: "rookie draft" };
+  let eventYear = UPCOMING;
+  let trophyYear = "all"; // the Trophy Case shows all time or one season
+  let eventPage = ""; // the page eventYear was chosen on
+  let seasonChoices = "";
+  function seasonMenu(current) {
+    const event = Object.hasOwn(EVENTS, current);
+    if (current !== eventPage) {
+      eventPage = current;
+      eventYear = UPCOMING; // arriving on a page starts on the year coming up
+    }
+    seasonPicker.hidden = !event && current !== "home";
+    const kind = current === "draft" ? "Rookie Draft" : current === "auction" ? "Auction Draft" : "Season";
+    const choices = (event ? [UPCOMING, ...seasons] : seasons).map((s) => `<option value="${s}">${s} ${kind}</option>`).join("");
+    if (choices !== seasonChoices) seasonPicker.innerHTML = seasonChoices = choices;
+    seasonPicker.value = String(event ? eventYear : shownSeason);
+  }
+  const noRecord = (current) => `<h1>${current === "auction" ? "Auction" : "Draft"}</h1><p class="sub">${eventYear} season</p>` +
+    card(`No ${eventYear} ${EVENTS[current]} on record`,
+      `<p>This site has no results from the ${eventYear} ${EVENTS[current]}. ` +
+      `Choose ${UPCOMING} ${current === "draft" ? "Rookie" : "Auction"} Draft at the top right to go back to the one coming up.</p>`);
+  seasonPicker.addEventListener("change", () => {
+    if (Object.hasOwn(EVENTS, eventPage)) eventYear = Number(seasonPicker.value);
+    else shownSeason = Number(seasonPicker.value);
+    render();
+  });
+
+  // The three-lines menu holds the pages that are not in the top bar.
+  const moreButton = document.getElementById("more-button");
+  const moreMenu = document.getElementById("more-menu");
+  function showMore(open) {
+    moreMenu.hidden = !open;
+    moreButton.setAttribute("aria-expanded", String(open));
+  }
+  moreButton.addEventListener("click", () => showMore(moreMenu.hidden));
+  // Choosing a page, clicking elsewhere or pressing Escape closes it.
+  document.addEventListener("click", (event) => {
+    if (!moreButton.contains(event.target)) showMore(false);
+  }, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || moreMenu.hidden) return;
+    showMore(false);
+    moreButton.focus();
+  });
+  window.addEventListener("hashchange", () => showMore(false));
+
+  function render() {
+    const [name, id, tab] = location.hash.slice(1).split("/");
+    // "cap" and "picks" were separate pages once; old links to them still work.
+    const old = name === "cap" || name === "picks";
+    // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
+    const known = name === "teams" && Object.hasOwn(teams, id || "");
+    const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
+      : ["home", "free", "transactions", "divisions", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules"].includes(name) ? name : "my";
+    const teamShown = current === "my" ? myTeam : known ? id : "";
+    seasonMenu(current);
+    const past = Object.hasOwn(EVENTS, current) && eventYear !== UPCOMING;
+    document.body.dataset.page = teamShown ? "team" : current;
+    document.body.classList.toggle("mine", current === "my");
+    document.body.classList.toggle("freewide", current === "free" || current === "transactions");
+    // The Auction page sets its own wide layout when it draws; every other page turns it off.
+    if (current !== "auction" || past) document.body.classList.remove("auctionwide");
+    // The Draft Room uses the whole width for its three columns.
+    document.body.classList.toggle("draftroom", current === "draft" && !past && !["picks", "prospects"].includes(id));
+    page.hidden = current === "moves" || (current === "auction" && !past);
+    movesHost.hidden = current !== "moves";
+    auctionHost.hidden = current !== "auction" || past;
+    if (past) {
+      page.innerHTML = current === "auction" && window.PAST_AUCTION.has(eventYear)
+        ? window.PAST_AUCTION.render(eventYear) : noRecord(current);
+    }
+    else if (current === "moves") window.MOVES_PAGE.open(editable);
+    else if (current === "auction") window.AUCTION.open();
+    else if (current === "my") page.innerHTML = teamPage(teams[myTeam], id, true); // here the tab follows "my/"
+    else if (current === "teams") page.innerHTML = teamPage(teams[teamShown], tab);
+    else if (current === "analytics") page.innerHTML = analyticsPage(old ? name : id);
+    else if (current === "awards") page.innerHTML = awardsPage(id);
+    else if (current === "league") page.innerHTML = window.LINEUP.league();
+    else if (current === "matchup") page.innerHTML = window.LINEUP.boxscore(id);
+    else if (current === "draft") {
+      page.innerHTML = draftPage(id);
+      for (const part of ["room", "prospects"]) {
+        const element = document.getElementById(`draft-${part}`);
+        if (element) window.DRAFT.open(element, part);
+      }
+    }
+    else if (current === "rules") page.innerHTML = window.RULES;
+    else if (current === "divisions") page.innerHTML = window.STATS.divisions();
+    else if (current === "free") page.innerHTML = window.FREE_AGENCY.render();
+    else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
+    else page.innerHTML = home();
+    for (const a of document.querySelectorAll("nav a, #more-menu a")) {
+      if (a.dataset.page === (current === "teams" || current === "divisions" ? "home" : current)) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+    // The three-lines button is marked while one of its pages is open.
+    moreButton.classList.toggle("current", Boolean(moreMenu.querySelector("[aria-current]")));
+    document.title = (teamShown ? teams[teamShown].name + " · " : "") + "MPFFL";
+  }
+
+  page.addEventListener("change", (event) => {
+    const { id, value, dataset } = event.target;
+    if (dataset.rookieKeep) { // a drafted rookie's holdover chosen on a Finances tab
+      const rookie = window.DRAFT.drafted(dataset.team).find((p) => p.key === dataset.rookieKeep);
+      if (rookie) window.AUCTION.declareRookie(dataset.team, rookie, value);
+      document.getElementById(id)?.focus();
+      return;
+    }
+    if (dataset.buk) { // a BUK Token used (or taken back) on a Finances tab
+      const player = oneYearPlayers(dataset.team).find((p) => window.AUCTION_ENGINE.keyOf(p) === dataset.buk);
+      if (player) window.AUCTION.declareBuk(dataset.team, player, value === "buk", bukTokens(dataset.team).held);
+      document.getElementById(id)?.focus();
+      return;
+    }
+    if (dataset.keep) { // a topper or holdover chosen on a Finances tab
+      window.AUCTION.declare(dataset.team, dataset.keep, value);
+      document.getElementById(id)?.focus();
+      return;
+    }
+    if (id === "award-year") awardYear = Number(value);
+    else if (id === "record-group") recordGroup = value;
+    else if (id === "record-team") recordTeam = value;
+    else if (id === "draft-year") draftYear = value;
+    else if (id === "team-year") chosen.year = Number(value);
+    else if (id === "trophy-year") trophyYear = value === "all" ? value : Number(value);
+    else if (id === "my-team") {
+      myTeam = value;
+      try { localStorage.setItem(MY_TEAM_KEY, value); } catch { /* the choice lasts until reload */ }
+    }
+    else return;
+    render();
+    document.getElementById(id).focus();
+  });
+  page.addEventListener("click", (event) => {
+    if (event.target.closest("button[data-resave]")) window.AUCTION.retry();
+  });
+  // Clicking anywhere on a team's row in the standings opens that team.
+  page.addEventListener("click", (event) => {
+    const row = event.target.closest(".standings tbody tr");
+    if (row && !event.target.closest("a, button") && !String(window.getSelection())) location.hash = row.querySelector("a").hash;
+  });
+  window.addEventListener("hashchange", () => {
+    // Leaving a team for another page puts its year back to this season.
+    const [name, id] = location.hash.slice(1).split("/");
+    const viewing = !name || name === "my" ? myTeam : name === "teams" ? id : "";
+    if (viewing !== chosen.team) chosen = { team: "", year: L.season };
+    trophyYear = "all";
+    render();
+    window.scrollTo(0, 0);
+  });
+  function useRecords(next) {
+    records = next;
+    built = E.build(L, records.moves);
+    teams = built.state.teams;
+  }
+
+  // The sheet spells a few names differently from Sleeper, so match on the Sleeper number too.
+  function findPlayer(name) {
+    const id = sleeperIds[name];
+    for (const team of allTeams()) {
+      const contract = team.players.find((p) => p.name === name || (id && p.sleeper === id));
+      if (contract) return { owner: team, contract };
+    }
+    return {};
+  }
+  window.PLAYER_PROFILE.attach({
+    season: L.season,
+    face,
+    find: findPlayer,
+    awards: (name) => L.awards.flatMap((award) => award.rows
+      .filter((row) => row.some((value, i) => award.columns[i] === "Player" && sleeperIds[value] === sleeperIds[name]))
+      .map((row) => `${row[0]} ${award.title}`)),
+  });
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-player]");
+    if (button) window.PLAYER_PROFILE.open(button.dataset.player, sleeperIds[button.dataset.player] || button.dataset.sleeper);
+    const prospect = event.target.closest("button[data-college]");
+    if (prospect) window.PLAYER_PROFILE.openCollege(prospect.dataset.college);
+  });
+
+  // ESPN supplies this season's schedules (and so the standings), lineups and matchups:
+  // the saved copy first, then live while the local server runs.
+  let espn = window.ESPN || null;
+  let espnLive = false;
+  // Lets photos and player popups work for players who are not under contract.
+  function learnPlayers() {
+    for (const team of Object.values(espn ? espn.teams : {})) {
+      for (const p of team.players) if (p.sleeper && !sleeperIds[p.name]) sleeperIds[p.name] = p.sleeper;
+    }
+  }
+  const schedulesIn = (data) => (data && data.season === L.season
+    ? L.teams.map((t) => data.teams[t.id]?.schedule) : []);
+  // The sheet's schedule stays in place for any team ESPN has not sent a full one for.
+  function useSchedules() {
+    schedulesIn(espn).forEach((games, i) => {
+      if (games && games.length >= L.regularWeeks) L.teams[i].seasons[L.season] = games;
+    });
+    useRecords(records);
+    document.getElementById("footer").textContent = (schedulesIn(espn)[0]
+      ? `${L.season} standings, schedules and lineups come from ESPN. Contracts, picks and ${L.season - 1} results come from ` +
+        `the league sheet as of ${L.updated}, plus recorded moves.`
+      : `Data from the league sheet as of ${L.updated}, plus recorded moves.`);
+  }
+  // The pages that show this week's ESPN data.
+  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .leaguewide, .boxscore, .freeagents"));
+  const showsSchedules = () => !page.hidden && ["home", "team"].includes(document.body.dataset.page);
+  const content = (data) => JSON.stringify(data && [data.week, data.teams, data.matchups, data.free]);
+  function refreshEspn() {
+    if (!location.protocol.startsWith("http")) return;
+    const update = (data, live) => {
+      const scores = JSON.stringify(schedulesIn(data)) !== JSON.stringify(schedulesIn(espn));
+      const lineups = live !== espnLive || content(data) !== content(espn);
+      espn = data;
+      espnLive = live;
+      learnPlayers();
+      if (scores) useSchedules();
+      const stale = (scores && showsSchedules()) || (lineups && lineupShown());
+      // Redrawing would close an open menu, so leave the page alone while one is selected.
+      const typing = document.activeElement?.id === "free-search"; // a redraw would move the cursor
+      if (stale && !typing && document.activeElement?.tagName !== "SELECT") render();
+      else window.LINEUP.stamp(page);
+    };
+    fetch(ONLINE ? `espn.json?at=${Date.now()}` : "/api/espn").then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((data) => update(data, !data.stale))
+      .catch(() => update(espn, false));
+  }
+  learnPlayers();
+  useSchedules();
+  window.LINEUP.attach({
+    league: L, esc, money, amount, avatar, link, badge, face, table,
+    team: (id) => teams[id], signedIn, oneYearPlayers,
+    // Where a team stands in its division this season.
+    place: (id) => standings(allTeams().filter((t) => t.division === teams[id].division), L.season)
+      .findIndex((row) => row.team.id === id) + 1,
+    espn: () => ({ data: espn, live: espnLive }),
+    redraw: render,
+  });
+  setInterval(() => { if (document.visibilityState === "visible" && !page.hidden) refreshEspn(); }, ONLINE ? 300000 : 60000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshEspn(); });
+
+  window.FREE_AGENCY.attach({ esc, espn: () => ({ data: espn, live: espnLive }), redraw: render });
+
+  window.TRANSACTIONS_PAGE.attach({
+    esc, money, teams: allTeams, team: (id) => teams[id], redraw: render,
+    moves: () => records.moves.filter((m) => !built.problems[m.id]),
+    // A contract player's position and NFL team, from the sheet.
+    player: (name) => {
+      const known = L.teams.flatMap((t) => t.players).find((p) => p.name === name);
+      return { name, pos: known?.pos || "", nfl: known?.nfl || "", sleeper: sleeperIds[name] || "" };
+    },
+    // What a recorded cut still costs, by season.
+    cutCharges: (move) => teams[move.team].dead.find((d) => d.player === move.player && d.season === move.season)?.charges || {},
+    extras: (move, side) => E.extras(L, move, side),
+  });
+
+  window.PAST_AUCTION.attach({ esc, money, position, teams: allTeams, teamName: (id) => teams[id].name, redraw: render });
+
+  window.STATS.attach({
+    league: L, esc, table, avatar, teams: allTeams, redraw: render, isAdmin, honors: seasonHonors,
+    changed: () => { if (!page.hidden && page.querySelector(".legacy")) render(); },
+    link: (id, tab) => `<a href="#teams/${id}/${tab}">${esc(teams[id].name)}</a>`,
+  });
+
+  window.FINANCES.attach({
+    league: L, esc, money, amount, table, position, playerName, capFor, holdovers, pickCard, bukTokens, oneYearPlayers,
+    redraw: render,
+    auction: window.AUCTION, teamName: (id) => teams[id].name, signedIn,
+    drafted: (teamId) => window.DRAFT.drafted(teamId),
+    moves: () => records.moves.filter((m) => !built.problems[m.id]),
+    describe: (move) => E.describe(L, move),
+  });
+
+  window.AUCTION.attach({
+    host: auctionHost, season: L.season + 1, state: () => built.state, capFor: E.capFor, esc, money, amount, position, avatar,
+    changed: () => { if (!page.hidden) render(); }, signedIn,
+    rankings: () => espn?.rankings || {}, badge, slots: () => espn?.slots,
+  });
+
+  window.DRAFT.attach({
+    year: L.season + 1, state: () => built.state, signedIn, esc, money, avatar, position, price: window.AUCTION_ENGINE.rookiePrice,
+    tabs: () => draftTabs("room"),
+    standingsWorstFirst: () => standings(allTeams(), L.season).map((row) => row.team.id).reverse(),
+    // Only team pages show anything from the draft besides the Draft Room itself.
+    changed: () => { if (!page.hidden && document.body.dataset.page === "team") render(); },
+    dropped: (key) => window.AUCTION.dropRookie(key),
+  });
+
+  window.MOVES_PAGE.attach({
+    league: L,
+    host: movesHost,
+    get: () => ({ state: built.state, problems: built.problems, records }),
+    saved: useRecords,
+  });
+  render();
+  refreshEspn();
+  window.AUCTION.load(); // for holdovers on team pages
+  window.DRAFT.load(); // for drafted rookies on team pages
+  window.STATS.load(); // the admin's team ranks
+  if (!ONLINE && location.protocol.startsWith("http")) {
+    fetch("/api/moves").then((r) => (r.ok ? r.json() : Promise.reject())).then((latest) => {
+      useRecords(latest);
+      editable = true;
+      render();
+    }).catch(() => {});
+  }
+})();

@@ -1,0 +1,338 @@
+/* The Auction subtab: team budgets, the player on the block, the pool, and your own roster.
+   auction-page.js owns the saved auction and makes the changes; this file draws them. */
+(function () {
+  "use strict";
+
+  const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
+  const STEP = 8; // how many players show at first, and each "Show more" adds
+  const PANELS = [["pool", "Player Pool"], ["queue", "Nomination Queue"], ["board", "Draft Board"], ["bids", "My Bids"]];
+  const SHOWING = [["all", "All Players"], ["topper", "With a topper"], ["opened", "Opened contracts"], ["rookie", "Rookies"]];
+  // Starting spots, if ESPN's lineup settings are not available, and who may fill each.
+  const SLOTS = [["QB", 1], ["RB", 2], ["WR", 2], ["TE", 1], ["FLEX", 2], ["SFLEX", 1], ["K", 1]];
+  const FITS = { QB: ["QB"], RB: ["RB"], WR: ["WR"], TE: ["TE"], FLEX: ["RB", "WR", "TE"], SFLEX: ["QB", "RB", "WR", "TE"], K: ["K"] };
+  const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>';
+  const PERSON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.500"/><path d="M3.500 21c.500-5 4-7.500 8.500-7.500s8 2.500 8.500 7.500Z"/></svg>';
+  const BARS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4.500v8H3zM9.800 8h4.500v13H9.800zM16.500 3H21v18h-4.500z"/></svg>';
+
+  /* page: the Auction page's own state and helpers:
+     { A, ctx(), auction(), world(), available(), amount(), money, usd, esc, name(id), teams(), button(act, label, extra), draw() } */
+  function create(page) {
+    const { A, esc, money, usd, button } = page;
+    let panel = "pool";
+    let position = ""; // "" is every position
+    let showing = "all";
+    let query = "";
+    let shown = STEP;
+    let bidder = ""; // whom the Place Bid button bids for; blank follows "Your team"
+
+    const ctx = () => page.ctx();
+    const a = () => page.auction();
+    const me = () => ctx().signedIn();
+    const bidding = () => bidder || me();
+    const team = (id) => ctx().state().teams[id];
+    const searchable = (text) => text.toLowerCase().replace(/[^a-z ]/g, "");
+    const dot = (id) => `<i class="dot" style="--tone: var(--${esc(team(id).division)})"></i>`;
+    const balance = (n) => `<span class="${n < 0 ? "short" : ""}">${usd(n)}</span>`;
+    const clockText = (ms) => {
+      const seconds = Math.max(0, Math.ceil(ms / 1000));
+      return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    };
+
+    function photo(player, large) {
+      const initials = player.name.split(" ").slice(0, 2).map((word) => word[0]).join("");
+      const source = /^\d+$/.test(player.sleeper || "")
+        ? `https://sleepercdn.com/content/nfl/players/${large ? "" : "thumb/"}${player.sleeper}.jpg` : "";
+      const image = source ? `<img src="${source}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+      return `<span class="${large ? "lotphoto" : "face"}" aria-hidden="true">${esc(initials)}${image}</span>`;
+    }
+
+    /* ---------- numbers about players ---------- */
+
+    const lastSeason = () => ctx().season - 1;
+    const points = (p) => ctx().rankings()[p.sleeper] || []; // [total, per game]
+
+    // Each player's place at the position by last season's points, among all NFL players.
+    function positionRanks() {
+      const scored = (window.PLAYERS || []).map(([, pos, , sleeper]) => ({ pos, sleeper, total: points({ sleeper })[0] }))
+        .filter((p) => p.total).sort((x, y) => y.total - x.total);
+      const counts = {};
+      return new Map(scored.map((p) => [p.sleeper, `${p.pos}${(counts[p.pos] = (counts[p.pos] || 0) + 1)}`]));
+    }
+
+    /* Free players, best first, each with an estimated price: what the same place at the position
+       sold for in the last auction ($1 once that list runs out). */
+    function pool() {
+      const prices = {};
+      for (const sale of window.PAST?.auctions[lastSeason()]?.players || []) (prices[sale.pos] ||= []).push(sale.bid);
+      for (const list of Object.values(prices)) list.sort((x, y) => y - x);
+      const score = ({ p }) => points(p)[0] || 0;
+      const unsigned = ({ p }) => !p.nfl || p.nfl === "FA";
+      const place = {};
+      return page.available().sort((x, y) => score(y) - score(x) || unsigned(x) - unsigned(y)).map((item) => {
+        const i = (place[item.p.pos] = (place[item.p.pos] ?? -1) + 1);
+        return { ...item, estimate: prices[item.p.pos] ? prices[item.p.pos][i] || 1 : null };
+      });
+    }
+
+    /* ---------- team budgets ---------- */
+
+    function budgets() {
+      const w = page.world();
+      const rows = a().order.map((id) => {
+        const s = A.summary(w, a(), id);
+        return `<tr${id === bidding() ? ' class="bidding"' : ""}><td><button type="button" id="bidder-${id}" data-act="bidder" data-team="${id}" ` +
+          `aria-pressed="${id === bidding()}">${dot(id)}${esc(team(id).name)}</button></td><td class="num">${balance(s.left)}</td></tr>`;
+      }).join("");
+      return `<section class="card budgets"><h2>Team Budgets</h2><table><thead><tr><th>Team</th><th class="num">Budget</th></tr></thead>` +
+        `<tbody>${rows}</tbody></table><p class="note">Listed in nomination order. Tap a team to place its bids.</p></section>`;
+    }
+
+    /* ---------- the player on the block ---------- */
+
+    function bidControls() {
+      const block = a().block;
+      const why = block ? A.checkBid(page.world(), a(), bidding(), page.amount()) : "Nominate a player first.";
+      const place = button("bid", "Place Bid", `class="place" id="place-bid"${why ? ` disabled title="${esc(why)}"` : ""}`);
+      const steps = [1, 5, 10].map((n) => button("step", `+ $${n}`, `class="step" id="step-${n}" data-n="${n}"${block ? "" : " disabled"}`)).join("");
+      const mine = block ? `<label class="mybid">${esc(team(bidding()).name)} bids $<input type="number" id="amount" min="${A.floor(block)}" value="${page.amount()}"></label>` +
+        `<small id="bid-why">${esc(why)}</small>` : "";
+      return `<div class="bidline">${mine}</div><div class="bidbuttons">${place}${steps}</div>`;
+    }
+
+    function decision() {
+      const block = a().block;
+      const { type, team: id, price } = block.pending;
+      const error = A.checkTake(page.world(), a());
+      const question = type === "topper" ? `${page.name(id)} has the topper. Take ${block.name} for ${money(price)}?`
+        : `Does ${page.name(id)} win ${block.name} back for ${money(price)}?`;
+      return `<div class="decision"><h3>${esc(question)}</h3>${error ? `<p class="notice bad">${esc(error)}</p>` : ""}` +
+        button("take", `Yes, ${esc(page.name(id))} pays ${money(price)}`, `class="primary"${error ? " disabled" : ""}`) +
+        button("leave", `No, ${esc(page.name(block.team))} gets him for ${money(block.bid)}`) + "</div>";
+    }
+
+    // Closing the bidding, and undoing, sit in one line under the player.
+    function lotActions() {
+      const block = a().block;
+      const parts = [];
+      if (block && !block.pending) {
+        const sold = block.bid ? `Sold to ${esc(page.name(block.team))} for ${money(block.bid)}`
+          : block.opened ? `No bids: stays with ${esc(page.name(block.opened.team))}` : "Sold";
+        parts.push(button("sold", sold, `class="primary"${block.bid || block.opened ? "" : " disabled"}`));
+      }
+      if (block) parts.push(button("cancel", "Take off the block"));
+      else parts.push(button("skip", "Skip turn"));
+      const last = a().sales[a().sales.length - 1];
+      if (!block && last) {
+        parts.push(button("undo", "Undo last"), `<span>Last: ${esc(last.name)} to ${esc(page.name(last.team))} for ${money(last.price)}</span>`);
+      }
+      for (const [id, ends] of Object.entries(a().timeouts)) {
+        if (ends > Date.now()) parts.push(`<span class="tag">${esc(page.name(id))} timeout <b data-ends="${ends}"></b></span>`);
+      }
+      return `<div class="lotactions">${parts.join("")}</div>`;
+    }
+
+    function lot() {
+      const block = a().block;
+      const [total, average] = block ? points(block) : [];
+      const box = (labelText, value) => `<div><span>${labelText}</span><b>${value}</b></div>`;
+      const stats = `<div class="statboxes">${box(`${lastSeason()} PPG`, average ? average.toFixed(1) : "—")}` +
+        `${box(`${lastSeason()} Total`, total ? total.toFixed(1) : "—")}${box("Rank", (block && positionRanks().get(block.sleeper)) || "—")}</div>`;
+      const tags = block ? [block.opened && `Opened by ${page.name(block.opened.team)} at ${money(block.opened.salary)}`,
+        block.topper && `${page.name(block.topper)} has the topper`].filter(Boolean).map((t) => `<span class="tag">${esc(t)}</span>`).join(" ") : "";
+      const who = block
+        ? `${photo(block, true)}<div class="lotinfo"><div class="lotname"><div><h2${block.name.length > 13 ? ' class="long"' : ""}>${esc(block.name)}</h2>` +
+          `<p><span>${esc(block.pos)}</span><span>${esc(block.nfl || "FA")}</span></p></div>${ctx().badge(block.nfl)}</div>${tags ? `<p class="lottags">${tags}</p>` : ""}${stats}</div>`
+        : `<span class="lotphoto empty" aria-hidden="true">${PERSON_ICON}</span><div class="lotinfo"><div class="lotname"><div><h2>Nominate a player</h2>` +
+          `<p><span>${esc(page.name(A.nominator(a())))} is up</span></p></div></div>${stats}</div>`;
+      const current = `<div class="current" role="status"><span>Current Bid</span><b>${block?.bid ? money(block.bid) : "—"}</b>` +
+        `<small>${!block ? "" : block.bid ? `${esc(page.name(block.team))} leads` : `Opens at ${money(A.floor(block))}`}</small></div>`;
+      const timed = block && !block.pending && block.until;
+      const left = timed ? block.until - Date.now() : 0;
+      const clock = `<div class="nomby"><span>Nominated By</span><b>${esc(page.name(A.nominator(a())))}</b><span>Time Remaining</span>` +
+        `<em class="${timed && left <= 0 ? "done" : ""}"${timed ? ` data-until="${block.until}"` : ""}>${timed ? clockText(left) : "—"}</em></div>`;
+      return `<section class="card lot">${who}<div class="lotbid">${current}${clock}` +
+        `${block?.pending ? decision() : bidControls()}</div>${lotActions()}</section>`;
+    }
+
+    /* ---------- the panels under it ---------- */
+
+    function poolRows() {
+      const ranks = positionRanks();
+      const q = searchable(query.trim());
+      const rookie = (p) => p.rookie === ctx().season;
+      const test = {
+        all: () => true,
+        topper: ({ p }) => Boolean(A.topperOf(page.world(), a(), A.keyOf(p))),
+        opened: ({ p }) => a().opened.includes(A.keyOf(p)),
+        rookie: ({ p }) => rookie(p),
+      }[showing];
+      const onBlock = a().block?.key;
+      const wanted = (item) => (!position || item.p.pos === position) && searchable(item.p.name).includes(q) && A.keyOf(item.p) !== onBlock;
+      const matches = pool().filter((item) => wanted(item) && test(item));
+      // A search also finds players who are not free, so it can say why.
+      if (q.length >= 2 && showing === "all") {
+        matches.push(...page.everyone().map((p) => ({ p, found: A.status(page.world(), a(), A.keyOf(p)), estimate: null }))
+          .filter((item) => !item.found.open && wanted(item)));
+      }
+      const blocked = Boolean(a().block);
+      const rows = matches.slice(0, shown).map(({ p, found, estimate }) => {
+        const [, average] = points(p);
+        const key = A.keyOf(p);
+        return `<tr><td><span class="who2">${photo(p)}<span><button type="button" class="playerlink" data-player="${esc(p.name)}" data-sleeper="${esc(p.sleeper || "")}">${esc(p.name)}</button>` +
+          `${found.text ? `<small>${esc(found.text)}</small>` : ""}<small class="phone">${esc(p.pos)} · ${esc(p.nfl || "FA")} · ${average ? average.toFixed(1) : "—"} PPG</small></span></span></td>` +
+          `<td class="mid wide">${ctx().position(p.pos)}</td><td class="wide"><span class="club">${ctx().badge(p.nfl)}${esc(p.nfl || "FA")}</span></td>` +
+          `<td class="mid wide">${average ? average.toFixed(1) : "—"}</td><td class="mid wide">${ranks.get(p.sleeper) || "—"}</td>` +
+          `<td class="mid est">${estimate === null ? "—" : money(estimate)}</td>` +
+          `<td class="end">${button("nominate", "Nominate", `class="primary" data-key="${esc(key)}" aria-label="Nominate ${esc(p.name)}"${!found.open ? ` disabled title="${esc(found.text)}"` : blocked ? ' disabled title="Finish the player on the block first."' : ""}`)}</td></tr>`;
+      }).join("");
+      const table = rows ? '<table class="pooltable"><thead><tr><th>Player</th><th class="mid wide">Pos</th><th class="wide">Team</th>' +
+        `<th class="mid wide">${lastSeason()} PPG</th><th class="mid wide">Rank</th><th class="mid">Est. $</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+        : '<p class="sub">No free players match.</p>';
+      const more = matches.length > shown ? button("morepool", `Show more (${matches.length - shown} left)`) : "";
+      const exact = matches.some(({ p }) => searchable(p.name) === q);
+      const add = blocked || exact || q.length < 3 ? "" : `<div class="addnew"><span>Not listed? Nominate “${esc(query.trim())}” as:</span>` +
+        POSITIONS.map((pos) => button("add", pos, `data-pos="${pos}"`)).join("") + "</div>";
+      return `${table}${more}${add}<p class="note">Est. $ is what the same place at the position sold for in the ${lastSeason()} auction. ` +
+        `Rank and points per game are from ${lastSeason()}.</p>`;
+    }
+
+    function poolPanel() {
+      const select = `<select id="pool-showing" data-live="showing" aria-label="Which players">` +
+        SHOWING.map(([value, text]) => `<option value="${value}"${value === showing ? " selected" : ""}>${text}</option>`).join("") + "</select>";
+      const pills = POSITIONS.map((pos) => button("livepos", pos, `id="pos-${pos}" data-pos="${pos}" aria-pressed="${position === pos}"`)).join("");
+      return `<div class="poolbar">${select}<div class="pills">${pills}</div><label class="livesearch">${SEARCH_ICON}` +
+        `<input type="search" id="search" value="${esc(query)}" placeholder="Search players..." aria-label="Search players" autocomplete="off"></label></div>` +
+        `<div id="results">${poolRows()}</div>`;
+    }
+
+    function queuePanel() {
+      const { order, turn, timeouts } = a();
+      const rows = order.map((_, i) => {
+        const id = order[(turn + i) % order.length];
+        return `<li${i ? "" : ' class="now"'}><span>${turn + i + 1}</span>${dot(id)}<b>${esc(page.name(id))}</b>${i ? "" : "<small>Nominating now</small>"}</li>`;
+      }).join("");
+      const free = page.teams().filter((t) => !timeouts[t.id]);
+      const used = Object.entries(timeouts).map(([id, ends]) =>
+        `<li><span><b>${esc(page.name(id))}</b> <small data-ends="${ends}"></small></span>${button("timeout-back", "Give back", `data-team="${id}"`)}</li>`).join("");
+      return `<ol class="queue">${rows}</ol><div class="queuefoot">${button("shuffle", "Randomize order", a().sales.length ? "disabled" : "")}</div>` +
+        `<h3>Timeouts</h3><p class="note">Each team gets one 5-minute timeout.</p><select id="timeout-team" data-set="timeout" aria-label="Start a timeout">` +
+        `<option value="">Start a timeout…</option>${free.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select>` +
+        `${used ? `<ul class="picked">${used}</ul>` : ""}`;
+    }
+
+    // Everyone a team has for the auctioned season: contracts, holdovers and auction wins.
+    function roster(id) {
+      const w = page.world();
+      return [...A.kept(w, a(), id).map((p) => ({ name: p.name, pos: p.pos, price: p.salary })),
+        ...[...A.holdovers(w, a(), id), ...A.wins(a(), id)].map((p) => ({ name: p.name, pos: p.pos, price: p.price }))]
+        .sort((x, y) => y.price - x.price);
+    }
+
+    function boardPanel() {
+      const w = page.world();
+      return `<div class="board2">${a().order.map((id) => {
+        const rows = roster(id).map((p) => `<li><small>${esc(p.pos)}</small><span>${esc(p.name)}</span><b>${usd(p.price)}</b></li>`).join("");
+        return `<section><h3>${dot(id)}${esc(page.name(id))}<b>${balance(A.summary(w, a(), id).left)}</b></h3><ul>${rows || "<li><span>No players yet</span></li>"}</ul></section>`;
+      }).join("")}</div>`;
+    }
+
+    function bidsPanel() {
+      const id = me();
+      const lots = [...(a().block ? [{ ...a().block, live: true }] : []), ...[...a().sales].reverse()];
+      const rows = lots.flatMap((lotRow) => {
+        const mine = (lotRow.bids || []).filter((b) => b.team === id);
+        const won = !lotRow.live && lotRow.team === id && lotRow.how !== "stays";
+        if (!mine.length && !won) return [];
+        const result = lotRow.live ? (lotRow.team === id ? "Leading" : `Outbid by ${page.name(lotRow.team)}`)
+          : won ? `Won for ${money(lotRow.price)}` : `${page.name(lotRow.team)} got him for ${money(lotRow.price)}`;
+        return [`<tr><td><b>${esc(lotRow.name)}</b></td><td>${esc(lotRow.pos)}</td><td class="num">${mine.length ? usd(mine[mine.length - 1].amount) : "—"}</td><td>${esc(result)}</td></tr>`];
+      }).join("");
+      return rows ? `<table><thead><tr><th>Player</th><th>Pos</th><th class="num">Your top bid</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table>`
+        : `<p class="sub">${esc(page.name(id))} has not bid on anyone yet.</p>`;
+    }
+
+    /* ---------- your side ---------- */
+
+    function squad() {
+      const id = me();
+      const summary = A.summary(page.world(), a(), id);
+      const slots = (ctx().slots() || SLOTS).filter(([slot]) => FITS[slot]);
+      const spots = slots.flatMap(([slot, count]) => Array.from({ length: count }, () => ({ slot, player: null })));
+      const bench = [];
+      // The dearest players take the starting spots; single positions come before the flexible ones.
+      for (const player of roster(id)) {
+        const open = spots.filter((s) => !s.player && FITS[s.slot].includes(player.pos)).sort((x, y) => FITS[x.slot].length - FITS[y.slot].length)[0];
+        if (open) open.player = player;
+        else bench.push({ slot: "BN", player });
+      }
+      const rows = [...spots, ...bench].map(({ slot, player }) =>
+        `<tr><td><span class="pos pos-${esc(slot)}">${slot === "SFLEX" ? "SFLX" : esc(slot)}</span></td>` +
+        `<td>${player ? esc(player.name) : "—"}</td><td class="num">${player ? usd(player.price) : "—"}</td></tr>`).join("");
+      const total = a().settings.spots;
+      const empty = Math.max(0, total - summary.players);
+      const average = empty ? Math.max(0, summary.left) / empty : null;
+      return `<section class="card squad"><h2>${PERSON_ICON}My Team (${esc(page.name(id))})</h2>` +
+        `<p class="remaining"><b class="${summary.left < 0 ? "short" : ""}">${money(summary.left)}</b> Remaining</p>` +
+        `<p>${summary.players} / ${total} Roster Spots</p><div class="spotbar" role="img" aria-label="${summary.players} of ${total} roster spots filled">` +
+        `<i style="width: ${Math.min(100, Math.round((summary.players / total) * 100))}%"></i></div>` +
+        `<table><thead><tr><th>Pos</th><th>Player</th><th class="num">Cost</th></tr></thead><tbody>${rows}</tbody></table></section>` +
+        `<section class="card rostersum"><h2>${BARS_ICON}Roster Summary</h2><dl><div><dt>Spent</dt><dd>${money(summary.cap - summary.left)}</dd></div>` +
+        `<div><dt>Remaining</dt><dd class="${summary.left < 0 ? "short" : ""}">${money(summary.left)}</dd></div>` +
+        `<div><dt>Avg/Spot</dt><dd>${average === null ? "—" : `$${average.toFixed(1)}`}</dd></div></dl></section>`;
+    }
+
+    /* ---------- page ---------- */
+
+    function view(subtabs, notices, cap) {
+      const body = panel === "queue" ? queuePanel() : panel === "board" ? boardPanel() : panel === "bids" ? bidsPanel() : poolPanel();
+      const tabs = PANELS.map(([key, text]) => button("panel", text, `id="panel-${key}" data-panel="${key}" aria-pressed="${panel === key}"`)).join("");
+      return `<div class="live"><div class="livehead"><div><p class="eyebrow">Auction draft</p><h1>League Auction</h1>` +
+        `<p class="facts"><span>${page.teams().length} Teams</span><span>${money(cap)} Budget</span><span>PPR</span></p></div>${subtabs}</div>${notices}` +
+        `<div class="livecolumns">${budgets()}<div class="livemain">${lot()}<div class="livetabs">${tabs}</div>` +
+        `<section class="card livepanel">${body}</section></div><div class="liveside">${squad()}</div></div></div>`;
+    }
+
+    const actions = {
+      bidder: (d) => { bidder = d.team; page.draw(); },
+      panel: (d) => { panel = d.panel; page.draw(); },
+      livepos: (d) => { position = position === d.pos ? "" : d.pos; shown = STEP; page.draw(); },
+      morepool: () => { shown += STEP; page.draw(); },
+    };
+
+    // Typing and menus that only change what is shown. Returns true when handled.
+    function input(el) {
+      if (el.id === "search") {
+        query = el.value;
+        shown = STEP;
+        document.getElementById("results").innerHTML = poolRows();
+        return true;
+      }
+      if (el.dataset.live === "showing") {
+        if (showing !== el.value) { showing = el.value; shown = STEP; page.draw(); }
+        return true;
+      }
+      return false;
+    }
+
+    // Keeps the Place Bid button honest while an amount is typed.
+    function typed() {
+      const why = A.checkBid(page.world(), a(), bidding(), page.amount());
+      const place = document.getElementById("place-bid");
+      place.disabled = Boolean(why);
+      place.title = why;
+      document.getElementById("bid-why").textContent = why;
+    }
+
+    function tick(host) {
+      for (const el of host.querySelectorAll("[data-until]")) {
+        const left = Number(el.dataset.until) - Date.now();
+        el.textContent = clockText(left);
+        el.classList.toggle("done", left <= 0);
+      }
+    }
+
+    return { view, actions, input, typed, tick, bidding, searched: () => query, found: () => { query = ""; bidder = ""; } };
+  }
+
+  window.AUCTION_LIVE = { create };
+})();
