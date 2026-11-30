@@ -200,7 +200,7 @@
     const up = mode === "up";
     const tabs = [["in", "Sign in"], ["up", "Create account"]].map(([key, label]) =>
       `<button type="button" data-account-mode="${key}" aria-pressed="${mode === key}">${label}</button>`).join("");
-    const other = google ? '<p class="or"><span>or</span></p><button type="button" class="google" data-account="google">Continue with Google</button>' : "";
+    const other = google ? '<p class="or"><span>or</span></p><button type="button" class="google" data-account="google">' + `${up ? "Sign up" : "Sign in"} with Google</button>` : "";
     return card(`<div class="toggle">${tabs}</div>${note()}<form id="account-form">` +
       `<label class="field">Email<input type="email" id="account-email" name="email" value="${ctx.esc(email)}" autocomplete="email" required></label>` +
       `<label class="field">Password<input type="password" id="account-password" name="password" minlength="${up ? 8 : 1}" ` +
