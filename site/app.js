@@ -311,13 +311,18 @@
     const holder = seasons.includes(shownSeason - 1) ? champion(shownSeason - 1) : undefined;
     // This season's teams carry their clinch letters.
     const letters = shownSeason === L.season ? seasonLetters(L.season) : {};
-    const letter = (id) => (letters[id] ? `<span class="clinch${letters[id] === "E" ? " out" : letters[id] === "*" ? " star" : ""}" title="${LETTERS[letters[id]]}">` +
-      `${letters[id]}<span class="sr-only"> ${LETTERS[letters[id]]}</span></span>` : "");
+    // The letter and two dashes go before the team's picture. A team without one keeps the room, so pictures line up.
+    const letter = (id) => {
+      if (shownSeason !== L.season) return "";
+      const mark = letters[id];
+      return `<span class="lead${mark ? "" : " none"}"${mark ? ` title="${LETTERS[mark]}"` : ""}><span class="clinch${mark === "*" ? " star" : ""}">${mark || "Z"}</span>` +
+        `<span class="dashes" aria-hidden="true">--</span>${mark ? `<span class="sr-only"> ${LETTERS[mark]} </span>` : ""}</span>`;
+    };
     const row = ({ team, r }, i, extra = "") => {
       const top = team.id === leader.team.id;
       const defending = holder && team.id === holder.id;
       const style = defending ? ` class="champion${top ? " leader" : ""}" title="Defending champion"` : top ? ' class="leader"' : "";
-      return `<tr${style}><td>${i + 1}</td><td class="team"><div class="playercell">${avatar(team)}${link(team.id)}${letter(team.id)}${top ? CROWN : ""}` +
+      return `<tr${style}><td>${i + 1}</td><td class="team"><div class="playercell">${letter(team.id)}${avatar(team)}${link(team.id)}${top ? CROWN : ""}` +
         `${defending ? '<span class="sr-only"> (defending champion)</span>' : ""}</div></td>` +
         `${extra}<td>${recordText(r)}</td>${extra ? `<td class="wide">${recordText(divisionRecord(team, shownSeason))}</td>` +
           `<td class="wide">${Math.round(r.pct * 100)}%</td>` : ""}` +
@@ -339,7 +344,7 @@
       `<tbody>${everyone.join("")}</tbody></table></div>` +
       '<p class="note">All teams by record, then head-to-head among tied teams, then division record, then points scored. Regular season only.</p>' +
       (shownSeason === L.season ? `<p class="note clinchkey">${Object.entries(LETTERS).map(([mark, meaning]) =>
-        `<span><span class="clinch${mark === "E" ? " out" : mark === "*" ? " star" : ""}">${mark}</span> ${meaning}</span>`).join("")}</p>` : "") + "</section>";
+        `<span><span class="clinch${mark === "*" ? " star" : ""}">${mark}</span> ${meaning}</span>`).join("")}</p>` : "") + "</section>";
     const note = champ
       ? `${shownSeason} champion: <em>${link(champ.id)}.</em>`
       : `Regular season through <em>Week ${lastWeek(shownSeason)}.</em>`;
