@@ -13,6 +13,9 @@
     regular: "Regular cut", buyout: "Buyout", conditional: "Conditional cut", unconditional: "Unconditional cut",
   };
 
+  // What a player taken off the books shows as. A drop is a 1-year player let go.
+  const CUT_LABELS = { ...CUT_TYPES, drop: "Dropped" };
+
   const money = (n) => (n < 0 ? "-$" : "$") + Math.abs(n);
   const roundName = (r) => (r === 1 ? "1st" : "2nd");
   const wholeNumber = (n) => Number.isInteger(n) && n >= 0;
@@ -99,8 +102,33 @@
     });
   }
 
+  /* A 1-year player let go. One on the contract list leaves it; one picked up during the season is on ESPN's
+     roster only, so there is nothing on the books to change. */
+  function checkDrop(state, move) {
+    const errors = [];
+    const team = state.teams[move.team];
+    if (!team) return { errors: ["Choose a team."], warnings: [] };
+    if (!move.player) errors.push("Choose a player.");
+    const listed = team.players.find((p) => p.name === move.player);
+    if (listed && listed.through > move.season) errors.push(`${move.player} is under contract through ${listed.through}. Use a cut.`);
+    const other = Object.values(state.teams).find((t) => t !== team && t.players.some((p) => p.name === move.player && p.through >= move.season));
+    if (other) errors.push(`${move.player} is under contract with ${other.name}.`);
+    return { errors, warnings: [] };
+  }
+
+  function applyDrop(state, move) {
+    if (state.teams[move.team].players.some((p) => p.name === move.player)) applyCut(state, { ...move, how: "drop" });
+  }
+
+  // A claim is a record: ESPN decides who gets the player.
+  function checkClaim(state, move) {
+    if (!state.teams[move.team] || !move.player) return { errors: ["Choose a team and a player."], warnings: [] };
+    const holder = Object.values(state.teams).find((t) => t.players.some((p) => p.name === move.player && p.through >= move.season));
+    return { errors: holder ? [`${move.player} is under contract with ${holder.name}.`] : [], warnings: [] };
+  }
+
   function givesSomething(side) {
-    return side.players.length || side.picks.length || side.nextCap || side.fab ||
+    return side.players.length || side.pickups?.length || side.picks.length || side.nextCap || side.fab ||
       OTHER_ASSETS.some(([key]) => side[key]);
   }
 
@@ -169,21 +197,20 @@
     return { errors, warnings };
   }
 
-  function check(state, move) {
-    return move.type === "trade" ? checkTrade(state, move) : checkCut(state, move);
-  }
+  const CHECKS = { trade: checkTrade, cut: checkCut, drop: checkDrop, claim: checkClaim };
+  const APPLY = { trade: applyTrade, cut: applyCut, drop: applyDrop, claim: () => {} };
 
-  function apply(state, move) {
-    if (move.type === "trade") applyTrade(state, move);
-    else applyCut(state, move);
-  }
+  const check = (state, move) => (CHECKS[move.type] || checkCut)(state, move);
+  const apply = (state, move) => (APPLY[move.type] || applyCut)(state, move);
 
   /* One plain sentence per part of a move, for the history list. */
   function describe(league, move) {
     const name = (id) => (league.teams.find((t) => t.id === id) || { name: id }).name;
     if (move.type === "cut") return [`${name(move.team)}: ${CUT_TYPES[move.how]} of ${move.player}`];
+    if (move.type === "drop") return [`${name(move.team)}: dropped ${move.player}`];
+    if (move.type === "claim") return [`${name(move.team)}: claimed ${move.player}${move.bid ? ` for ${money(move.bid)}` : ""}`];
     return move.sides.map((side, i) => {
-      const parts = [...side.players, ...extras(league, move, side)];
+      const parts = [...side.players, ...(side.pickups || []), ...extras(league, move, side)];
       return `${name(side.team)} sends ${name(move.sides[1 - i].team)}: ${parts.join(", ") || "nothing"}`;
     });
   }
@@ -218,5 +245,5 @@
     return { state, problems };
   }
 
-  window.ENGINE = { build, check, apply, clone, committed, capFor, describe, extras, money, OTHER_ASSETS, CUT_TYPES };
+  window.ENGINE = { build, check, apply, clone, committed, capFor, describe, extras, money, OTHER_ASSETS, CUT_TYPES, CUT_LABELS };
 })();

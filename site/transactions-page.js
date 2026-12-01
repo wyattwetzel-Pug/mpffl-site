@@ -10,7 +10,7 @@
   const FAB_SEASON = 2027; // free agent bidding starts with the move to CBS; until then a pickup costs $0
   // [filter, tab and menu name, row name]
   const TYPES = [["all", "All Activity"], ["trade", "Trades", "Trade"], ["signing", "Signings", "Signing"], ["cut", "Cuts", "Cut"],
-    ["contract", "Contracts"]];
+    ["contract", "Team Moves"]];
   const RANGES = [["season", "Whole Season"], ["7", "Last 7 Days"], ["30", "Last 30 Days"]];
   const VERBS = { trade: "receives", signing: "signed", cut: "cut" };
 
@@ -26,7 +26,7 @@
     search: draw('<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>'),
   };
 
-  let ctx; // { esc, money, teams(), team(id), moves(), player(name), cutCharges(move), extras(move, side), redraw() }
+  let ctx; // { esc, money, teams(), team(id), moves(), player(name), cutCharges(move), extras(move, side), panel(), undo(id), redraw() }
   let data = window.TRANSACTIONS || null;
   let live = false;
   let loading = false;
@@ -53,7 +53,8 @@
       .finally(() => {
         loading = false;
         // Leave the page alone while someone is typing or choosing.
-        const busy = ["tx-search", "tx-team", "tx-type", "tx-range"].includes(document.activeElement?.id);
+        const busy = ["tx-search", "tx-team", "tx-type", "tx-range"].includes(document.activeElement?.id) ||
+          Boolean(document.activeElement?.matches(".teammoves input, .teammoves select"));
         if (showing() && !busy) ctx.redraw();
       });
   }
@@ -78,7 +79,18 @@
   function contractRows() {
     return ctx.moves().map((move) => {
       const [year, month, date] = String(move.date || "").split("-").map(Number);
-      const base = { at: year ? new Date(year, month - 1, date).getTime() : 0, untimed: true, type: "contract", note: move.note };
+      const base = {
+        // A move entered online has a time of day; a recorded one has only its date.
+        at: move.at || (year ? new Date(year, month - 1, date).getTime() : 0), untimed: !move.at, type: "contract", note: move.note,
+        online: move.online,
+      };
+      // A player entered online comes with the details the player list had.
+      const who = () => ({ ...ctx.player(move.player), ...(move.sleeper ? { sleeper: move.sleeper, pos: move.pos, nfl: move.nfl } : {}) });
+      if (move.type === "drop" || move.type === "claim") {
+        const claim = move.type === "claim";
+        return { ...base, label: claim ? "Claim" : "Drop", icon: claim ? "signing" : "cut", badge: claim && move.bid ? `Bid ${ctx.money(move.bid)}` : "",
+          moves: [{ team: move.team, verb: claim ? "claimed" : "dropped", players: [who()] }] };
+      }
       if (move.type === "cut") {
         const charges = Object.entries(ctx.cutCharges(move)).filter(([, amount]) => amount)
           .map(([y, amount]) => `${ctx.money(amount)} in ${y}`).join(", ");
@@ -88,7 +100,7 @@
       // Each side receives what the other side sends.
       return { ...base, label: "Contract trade", icon: "contract", moves: move.sides.map((side, i) => {
         const other = move.sides[1 - i];
-        return { team: side.team, verb: "receives", players: other.players.map(ctx.player), extras: ctx.extras(move, other) };
+        return { team: side.team, verb: "receives", players: [...other.players, ...(other.pickups || [])].map(ctx.player), extras: ctx.extras(move, other) };
       }) };
     });
   }
@@ -132,12 +144,14 @@
   function line(row) {
     const sides = row.moves.map((m) => side(row, m));
     const swap = sides.length === 2;
-    const when = row.untimed ? "Recorded" : clock(row.at);
+    const when = row.online ? "Entered here" : row.untimed ? "Recorded" : clock(row.at);
+    const undo = row.online ? ctx.undo(row.online) : "";
     return `<li class="txrow"><div class="txtype"><span class="txicon">${ICONS[row.icon || row.type]}</span>` +
       `<span><b>${row.label}</b><small${row.week ? ` title="Week ${row.week}"` : ""}>${when}</small></span></div>` +
       `<div class="txbody${swap ? " swap" : sides.length > 2 ? " many" : ""}">${swap ? `${sides[0]}<span class="txswap">${ICONS.trade}</span>${sides[1]}` : sides.join("")}</div>` +
       (row.badge ? `<span class="txbadge">${ctx.esc(row.badge)}</span>` : "") +
-      (row.note ? `<p class="txnote">${ctx.esc(row.note)}</p>` : "") + "</li>";
+      (row.note ? `<p class="txnote">${ctx.esc(row.note)}</p>` : "") +
+      (undo ? `<div class="teammoves moverow txundo">${undo}</div>` : "") + "</li>";
   }
 
   const empty = (text) => `<div class="txpanel"><p class="txempty">${text}</p></div>`;
@@ -184,7 +198,7 @@
     const note = window.MPFFL_ONLINE ? `Updated from ESPN, ${shortDay(data.updated)} at ${clock(data.updated)}.`
       : live ? `Updated from ESPN at ${clock(data.updated)}.` : `Saved copy from ${shortDay(data.updated)}${loading ? "; checking ESPN…" : "; not live."}`;
     const missing = data.missingTrades ? ` ESPN did not list the players for ${data.missingTrades} trade${data.missingTrades === 1 ? "" : "s"}.` : "";
-    return `${note}${missing} Contract moves come from this site’s records.`;
+    return `${note}${missing} Team Moves come from this site’s records and from what teams enter here.`;
   }
 
   window.TRANSACTIONS_PAGE = {
@@ -226,6 +240,7 @@
       const tabs = TYPES.map(([key, label]) => `<button type="button" data-tx="${key}" aria-pressed="${key === filter}">${label}</button>`).join("");
       return '<div class="transactions"><div class="livehead poolhead"><div><p class="eyebrow">League</p><h1>Transactions</h1>' +
         '<p class="sub">All league activity, including trades, signings, cuts, and contract moves.</p></div></div>' +
+        ctx.panel() +
         `<div class="txlayout"><div class="txmain"><div class="txbar"><div class="txtabs">${tabs}</div>` +
         `<label class="txsearch">${ICONS.search}<input type="search" id="tx-search" value="${ctx.esc(query)}" placeholder="Search transactions..." aria-label="Search transactions" autocomplete="off"></label></div>` +
         `<div id="tx-list">${list()}</div><p class="txsource">${source()}</p></div>` +

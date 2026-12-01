@@ -530,7 +530,7 @@
       ? '<p class="pp-foot">College stats and schedule from ESPN. Fantasy points are worked out from them with standard scoring.</p>'
       : '<p class="pp-foot">Stats, schedule, projections and ADP from Sleeper. Points use standard scoring, without MPFFL distance bonuses.</p>';
     dialog.innerHTML = '<button type="button" class="pp-close" data-close aria-label="Close">×</button>' +
-      (college ? collegeHero() : hero(f)) +
+      (college ? collegeHero() : hero(f) + ctx.actions(state.name, state.id)) +
       `<div class="pp-bar"><div role="tablist" aria-label="Profile sections">${tabs}</div><div>${scoring}</div></div>${body}${note}`;
   }
 
@@ -614,5 +614,8 @@
     window.addEventListener("hashchange", () => dialog.open && dialog.close());
   }
 
-  window.PLAYER_PROFILE = { attach, open, openCollege };
+  // Draws the open profile again, after something about the player has changed.
+  const redraw = () => { if (dialog?.open && state) draw(); };
+
+  window.PLAYER_PROFILE = { attach, open, openCollege, redraw };
 })();

@@ -224,6 +224,7 @@
   const spoken = new Intl.DateTimeFormat("en-US", {
     weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
   });
+  const startTime = (kind) => startAt(kind)?.getTime() || 0;
   const startText = (kind) => {
     const at = startAt(kind);
     return at ? `Starts ${spoken.format(at)}` : "";
@@ -401,6 +402,6 @@
     isAdmin: () => on && Boolean(session && profile?.is_admin && adminOn),
     // League members (an account with a team, or the commissioner) can see and save team choices.
     member: () => on && Boolean(session && (profile?.team_id || profile?.is_admin)),
-    choices, putChoice, dropChoice, state, saveState, startText, rpc,
+    choices, putChoice, dropChoice, state, saveState, startText, startTime, rpc,
   };
 })();

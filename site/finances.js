@@ -65,7 +65,7 @@
     });
     // Rookies, BUK Token players, and holdovers traded from another team.
     players.push(...[...held.values()].map((k) => row(k.pos, k.name, years.map((y) => (y === next ? k.price : 0)), tag(k))));
-    const cuts = team.dead.map((d) => row(d.pos, d.player, years.map((y) => d.charges[y] || 0), ' <span class="tag">Cut</span>'));
+    const cuts = team.dead.map((d) => row(d.pos, d.player, years.map((y) => d.charges[y] || 0), ` <span class="tag">${d.how === "drop" ? "Dropped" : "Cut"}</span>`));
     const rows = [...players, ...cuts];
     if (!rows.length) return '<section class="card money"><h2>Salary schedule</h2><p class="sub">No salaries on the books.</p></section>';
     const totals = `<tr class="totals"><td></td><td>Total</td>${cells(years.map((y) => byYear(team, y).committed))}</tr>`;

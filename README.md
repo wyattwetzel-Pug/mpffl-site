@@ -118,6 +118,18 @@ Online, every owner bids from their own device. Supabase runs the auction and ch
 
 The rules are checked in `database/auction.sql` and drawn from `site/auction-engine.js`; a rule change belongs in both. An open Auction page asks for news about every 1.5 seconds, so a bid reaches other screens within a couple of seconds. Online results do not change team contracts, and the online auction is separate from the one saved on this Mac.
 
+## Moves teams enter online
+Online, a signed-in team makes its own moves; run `database/moves.sql` once (its last lines test the locks and list the results). Until then nothing new shows.
+
+- **Where:** **Make a move** at the top of the Transactions page (**Propose a trade**, **Claim a player**, **Drop or cut**), and a **Drop**, **Cut** or **Claim** button on a player's profile. **Drop** is for 1-year players, **Cut** for players under contract past this season. With Admin on, choose any team.
+- **Drops and cuts** count at once and change contracts, cap charges, Finances, BUK choices and the auction's money (save the auction setup again afterward). A cut shows its cap charge before it is confirmed. Conditional and unconditional cuts are limited to the ones a team has.
+- **Trades:** the other team accepts, then the rest of the league has 3 days to **Object**. With fewer than 3 objections it counts by itself; with 3 or more it waits for the commissioner to enter the vote's result. After a trade with rookie picks counts, press **Update traded picks** in the Draft Room. Free agent money, toppers, holdovers and practice squad spots are written in the history but not tracked.
+- **Claims** are only recorded; ESPN decides who gets the player. Bids are asked for from 2027.
+- **Nothing is sent to ESPN.** Teams make the same move in the ESPN app.
+- **Undo** (Admin) is beside each entered move on the Transactions page.
+
+The trade deadline, season end and last buyout day are in `DATES` at the top of `site/team-moves.js`; **add each new season's dates there**. Whether a move fits the rules is decided by `site/engine.js` and `site/team-moves.js` from the times the database recorded; one that does not fit is listed under **Needs a look**. The copy run with Start MPFFL does not include moves entered online.
+
 ## Finances
 Each team's **Finances** tab shows the cap by season, every salary by year, spending by position, contracts ending this season (each can be held over or sent to the auction, where the team has the topper automatically; the choice is shared with the Auction page, and only the team picked in "Your team" can make its own), recorded trades and cuts, and the rookie draft picks the team holds. Holdover prices are set at the top of `site/auction-engine.js`; change them there if a rule changes. Free agent budgets (FAB) start in 2027 on CBS, so the tab says so; balances will need to be added then.
 

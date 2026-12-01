@@ -158,7 +158,8 @@
   function oneYearPlayers(teamId) {
     const roster = espn && espn.season === L.season ? espn.teams[teamId]?.players || [] : [];
     const contracts = allTeams().flatMap((t) => t.players.filter((p) => p.through >= L.season));
-    return window.BUK.oneYear(roster, contracts, window.PAST?.auctions?.[L.season]?.players || []);
+    const players = window.BUK.oneYear(roster, contracts, window.PAST?.auctions?.[L.season]?.players || []);
+    return window.TEAM_MOVES.oneYear(teamId, players); // drops and claims entered online
   }
 
   function champion(season) {
@@ -433,7 +434,7 @@
     const players = playersIn(team, year);
     const total = players.reduce((sum, p) => sum + p.salary, 0);
     const dead = !current ? [] : team.dead.map((d) =>
-      `<tr><td>${position(d.pos)}</td><td class="player">${playerName(d.player)}</td><td>${esc(E.CUT_TYPES[d.how])}</td><td>` +
+      `<tr><td>${position(d.pos)}</td><td class="player">${playerName(d.player)}</td><td>${esc(E.CUT_LABELS[d.how])}</td><td>` +
       Object.entries(d.charges).map(([y, amount]) => `${y}: ${money(amount)}`).join(", ") + "</td></tr>");
     const options = [...seasons].sort((a, b) => b - a)
       .map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y} Season</option>`).join("");
@@ -1040,10 +1041,16 @@
     render();
     window.scrollTo(0, 0);
   });
-  function useRecords(next) {
-    records = next;
+  // The published records, then the moves teams have entered online.
+  let published = records;
+  function rebuild() {
+    records = { ...published, moves: [...published.moves, ...(window.TEAM_MOVES?.counted(published.moves) || [])] };
     built = E.build(L, records.moves);
     teams = built.state.teams;
+  }
+  function useRecords(next) {
+    published = next;
+    rebuild();
   }
 
   // The sheet spells a few names differently from Sleeper, so match on the Sleeper number too.
@@ -1059,6 +1066,7 @@
     season: L.season,
     face,
     find: findPlayer,
+    actions: (name, sleeper) => window.TEAM_MOVES.profile(name, sleeper), // Drop, Cut or Claim
     awards: (name) => L.awards.flatMap((award) => award.rows
       .filter((row) => row.some((value, i) => award.columns[i] === "Player" && sleeperIds[value] === sleeperIds[name]))
       .map((row) => `${row[0]} ${award.title}`)),
@@ -1087,7 +1095,7 @@
     schedulesIn(espn).forEach((games, i) => {
       if (games && games.length >= L.regularWeeks) L.teams[i].seasons[L.season] = games;
     });
-    useRecords(records);
+    rebuild();
     document.getElementById("footer").textContent = (schedulesIn(espn)[0]
       ? `${L.season} standings, schedules and lineups come from ESPN. Contracts, picks and ${L.season - 1} results come from ` +
         `the league sheet as of ${L.updated}, plus recorded moves.`
@@ -1108,7 +1116,8 @@
       if (scores) useSchedules();
       const stale = (scores && showsSchedules()) || (lineups && lineupShown());
       // Redrawing would close an open menu, so leave the page alone while one is selected.
-      const typing = document.activeElement?.id === "free-search" || document.activeElement?.type === "datetime-local"; // a redraw would disturb it
+      const typing = document.activeElement?.id === "free-search" || document.activeElement?.type === "datetime-local" ||
+        Boolean(document.activeElement?.matches(".teammoves input, .teammoves select")); // a redraw would disturb it
       if (stale && !typing && document.activeElement?.tagName !== "SELECT") render();
       else window.LINEUP.stamp(page);
     };
@@ -1140,9 +1149,28 @@
       const known = L.teams.flatMap((t) => t.players).find((p) => p.name === name);
       return { name, pos: known?.pos || "", nfl: known?.nfl || "", sleeper: sleeperIds[name] || "" };
     },
+    // Teams' own forms and buttons, online.
+    panel: () => window.TEAM_MOVES.panel(), undo: (id) => window.TEAM_MOVES.undo(id),
     // What a recorded cut still costs, by season.
     cutCharges: (move) => teams[move.team].dead.find((d) => d.player === move.player && d.season === move.season)?.charges || {},
     extras: (move, side) => E.extras(L, move, side),
+  });
+
+  window.TEAM_MOVES.attach({
+    season: L.season, league: L, esc, money, teams: allTeams, team: (id) => teams[id], state: () => built.state,
+    moves: () => records.moves.filter((m) => !built.problems[m.id]), problems: () => built.problems,
+    signedIn, canManage, isAdmin, oneYear: oneYearPlayers,
+    // Everyone in the player list, for claims.
+    allPlayers: () => (window.PLAYERS || []).map(([name, pos, nfl, sleeper]) => ({ name, pos, nfl, sleeper })),
+    missedPlayoffs: (id) => regularDone(L.season) && !playoffSeeds(L.season).some((t) => t.id === id),
+    auctionStart: () => window.ACCOUNT.startTime("auction"),
+    changed: () => {
+      rebuild();
+      if (!page.hidden && !document.getElementById("draft-room") && !document.activeElement?.matches(".teammoves input, .teammoves select")) render();
+      if (!auctionHost.hidden) window.AUCTION.load();
+      window.PLAYER_PROFILE.redraw();
+    },
+    redraw: () => { if (!page.hidden) render(); }, redrawProfile: () => window.PLAYER_PROFILE.redraw(),
   });
 
   window.PAST_AUCTION.attach({ esc, money, position, teams: allTeams, teamName: (id) => teams[id].name, redraw: render });
@@ -1205,6 +1233,7 @@
     window.AUCTION.load();
     window.DRAFT.load();
     window.STATS.load();
+    window.TEAM_MOVES.load();
     render();
   }
   // A date-and-time box loses a half-typed value if the page is redrawn under it.
@@ -1224,6 +1253,7 @@
   window.AUCTION.load(); // for holdovers on team pages
   window.DRAFT.load(); // for drafted rookies on team pages
   window.STATS.load(); // the admin's team ranks
+  window.TEAM_MOVES.load(); // moves entered online
   if (!ONLINE && location.protocol.startsWith("http")) {
     fetch("/api/moves").then((r) => (r.ok ? r.json() : Promise.reject())).then((latest) => {
       useRecords(latest);

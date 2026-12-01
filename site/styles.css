@@ -1936,3 +1936,30 @@ main > .starts, #auction-page > .starts { margin-left: calc(40 * var(--u)); }
 @media (max-width: 760px) {
   #account-link { padding: 8px 12px; font-size: 13px; margin-right: 10px; }
 }
+
+/* Moves teams enter online: the forms on the Transactions page and the buttons on a player's profile. */
+#page .card.teammoves { margin: 0 0 calc(22 * var(--u)); }
+.teammoves h2 { margin-top: 0; }
+.teammoves .toggle { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.teammoves button { min-height: 40px; padding: 0 18px; border: 1px solid var(--green); border-radius: 99px; background: transparent; color: var(--green); font: inherit; font-size: 16px; cursor: pointer; }
+.teammoves button.primary, .teammoves .toggle button[aria-pressed="true"] { background: var(--green); color: var(--on-green); }
+.teammoves button:disabled { opacity: .5; cursor: default; }
+.teammoves .field { display: grid; gap: 4px; max-width: 520px; margin-bottom: 12px; }
+.teammoves .field select, .teammoves .field input { width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fbf9f4; color: var(--text); font: 500 16px var(--serif); letter-spacing: 0; text-transform: none; }
+.teammoves .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 12px; }
+.teammoves fieldset { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.teammoves legend { padding: 0 6px; font-weight: 700; }
+.teammoves fieldset h3 { margin: 8px 0 4px; font-size: 16px; }
+.teammoves .picker { max-height: 220px; overflow-y: auto; }
+.teammoves .check { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.teammoves .check small { margin-left: auto; color: var(--muted); }
+.teammoves .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
+.teammoves summary { margin-top: 10px; cursor: pointer; }
+.moverow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.moveask { margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fbf9f4; }
+.moveask h3 { margin: 0 0 10px; }
+.movelist { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.movelist li { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.movelist li:last-child { padding-bottom: 0; border-bottom: 0; }
+.txundo { grid-column: 1 / -1; justify-content: flex-end; padding: 4px 0 0; }
+dialog.pp .teammoves { margin-top: 14px; }
