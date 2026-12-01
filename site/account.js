@@ -170,14 +170,14 @@
   const choices = (season) => rest(`team_choices?select=player_key,team_id,details,updated_at&season=eq.${season}&order=updated_at`);
 
   async function putChoice(row) {
-    const saved = await rest("team_choices?on_conflict=season,player_key", {
+    const saved = await rest("team_choices?on_conflict=season,team_id,player_key", {
       method: "POST", body: { ...row, updated_at: new Date().toISOString() }, prefer: "resolution=merge-duplicates,return=representation",
     });
     if (!saved?.length) throw new Error("That choice was not accepted.");
   }
 
-  async function dropChoice(season, key) {
-    const gone = await rest(`team_choices?season=eq.${season}&player_key=eq.${encodeURIComponent(key)}`,
+  async function dropChoice(season, team, key) {
+    const gone = await rest(`team_choices?season=eq.${season}&team_id=eq.${encodeURIComponent(team)}&player_key=eq.${encodeURIComponent(key)}`,
       { method: "DELETE", prefer: "return=representation" });
     if (!gone?.length) throw new Error("That choice could not be removed.");
   }

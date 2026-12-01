@@ -1158,7 +1158,7 @@
     host: auctionHost, season: L.season + 1, state: () => built.state, capFor: E.capFor, esc, money, amount, position, avatar,
     changed: () => { if (!page.hidden) render(); }, signedIn,
     tokens: (teamId) => bukTokens(teamId).held,
-    oneYearSalary: (player) => window.BUK.oneYear([player], [], window.PAST?.auctions?.[L.season]?.players || [])[0]?.salary ?? 0,
+    oneYearPlayers,
     rankings: () => espn?.rankings || {}, badge, slots: () => espn?.slots,
   });
 

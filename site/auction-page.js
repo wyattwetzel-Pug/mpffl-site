@@ -87,28 +87,33 @@
   const details = (keeper) => Object.fromEntries(CHOICE.filter((f) => keeper[f] !== undefined).map((f) => [f, keeper[f]]));
   const copy = (value) => JSON.parse(JSON.stringify(value));
 
-  // Prices are always worked out here from the rules, never taken from the database.
+  /* A saved row says only which team keeps which player and how. The database lets a team write just its
+     own rows, but cannot know who holds a player, so a row counts only if that team really does. The player,
+     salary and price all come from the league data, never from the row. */
   function readChoices(rows) {
     const keepers = {};
     const used = {};
     for (const row of rows) { // oldest first, so a team over its BUK Tokens keeps the earliest
       const d = row.details || {};
-      if (!ctx.state().teams[row.team_id] || typeof d.name !== "string") continue;
-      const keeper = { ...details(d), team: row.team_id, price: 0 };
-      if (d.rookie) {
-        if (!Number.isInteger(d.pick) || d.pick < 1 || d.pick > A.ROOKIE_PICKS || !POSITIONS.includes(d.pos)) continue;
-        keeper.price = A.rookiePrice(d.pos, d.pick);
-      } else if (d.buk) {
+      const key = row.player_key;
+      if (!Object.hasOwn(ctx.state().teams, row.team_id) || d.rookie) continue; // the draft is not online yet
+      if (d.buk) {
+        const player = ctx.oneYearPlayers(row.team_id).find((p) => A.keyOf(p) === key);
+        if (!player || (used[row.team_id] || 0) >= ctx.tokens(row.team_id)) continue;
         used[row.team_id] = (used[row.team_id] || 0) + 1;
-        if (used[row.team_id] > ctx.tokens(row.team_id)) continue;
-        keeper.salary = ctx.oneYearSalary(keeper);
-        keeper.price = A.bukPrice(d.pos, keeper.salary);
+        const { name: playerName, pos, nfl, sleeper, salary } = player;
+        keepers[key] = {
+          name: playerName, pos, nfl, sleeper, salary, team: row.team_id, choice: "holdover", buk: true, price: A.bukPrice(pos, salary),
+        };
       } else {
-        const found = A.findContract(world(), row.player_key, A.expiring);
-        if (!found) continue;
-        if (d.choice === "holdover") keeper.price = A.holdoverPrice(found.player.pos, found.player.salary);
+        const found = A.findContract(world(), key, A.expiring);
+        if (!found || found.team !== row.team_id || !["holdover", "topper"].includes(d.choice)) continue;
+        const p = found.player;
+        keepers[key] = {
+          name: p.name, pos: p.pos, nfl: p.nfl || "", sleeper: p.sleeper || "", team: row.team_id, choice: d.choice,
+          price: d.choice === "holdover" ? A.holdoverPrice(p.pos, p.salary) : 0,
+        };
       }
-      keepers[row.player_key] = keeper;
     }
     return keepers;
   }
@@ -149,7 +154,7 @@
           await window.ACCOUNT.putChoice({ season: ctx.season, player_key: key, team_id: now.team, details: details(now) });
           shared[key] = now;
         } else {
-          await window.ACCOUNT.dropChoice(ctx.season, key);
+          await window.ACCOUNT.dropChoice(ctx.season, shared[key].team, key);
           delete shared[key];
         }
       }

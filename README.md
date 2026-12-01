@@ -161,6 +161,8 @@ Each team's **Finances** tab lists its players on 1-year deals (on the ESPN rost
 ## Accounts on the web copy
 Owners sign up on the online site (email and password; a Google button appears once Google is switched on in Supabase). The commissioner gives each account a team on the **Account** page; several accounts can share a team. A signed-in owner's site opens on their team, and their holdover, topper and BUK Token choices are saved in Supabase. The live auction and draft are not online yet. Choices saved online are separate from the ones saved on this Mac by "Start MPFFL".
 
+Who can change what: the database lets an account write only rows for its own team (the commissioner can write any), and the site counts a saved choice only if that team really holds the player; price and salary always come from the league data. Online rookie holdovers are ignored until the draft is online, and a holdover or topper traded without its player is not supported online yet. `database/safety_check.sql` tests the live database rules and undoes its own changes; run it after changing the rules.
+
 Setting it up (once):
 1. Supabase > SQL Editor: run all of `database/setup.sql`.
 2. Supabase > Authentication > Sign In / Providers > Email: turn **Confirm email** off (the free email service cannot send to league members).

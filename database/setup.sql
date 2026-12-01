@@ -46,8 +46,11 @@ create table if not exists public.team_choices (
   team_id text not null,
   details jsonb not null check (length(details::text) <= 2000),
   updated_at timestamptz not null default now(),
-  primary key (season, player_key)
+  primary key (season, team_id, player_key)
 );
+-- One row for each team and player, so that no team's row can get in another team's way.
+alter table public.team_choices drop constraint if exists team_choices_pkey;
+alter table public.team_choices add constraint team_choices_pkey primary key (season, team_id, player_key);
 
 -- Things the commissioner saves for everyone to see, such as the team ranks.
 create table if not exists public.league_state (
