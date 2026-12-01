@@ -1256,9 +1256,10 @@
       if (stale && !typing && document.activeElement?.tagName !== "SELECT") render();
       else window.LINEUP.stamp(page);
     };
-    fetch(ONLINE ? `espn.json?at=${Date.now()}` : "/api/espn").then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((data) => update(data, !data.stale))
-      .catch(() => update(espn, false));
+    // Online the browser reads ESPN itself; on this computer the local server does.
+    const read = ONLINE ? window.ESPN_LIVE.latest(espn, { free: location.hash.startsWith("#free") })
+      : fetch("/api/espn").then((r) => (r.ok ? r.json() : Promise.reject()));
+    read.then((data) => update(data, !data.stale)).catch(() => update(espn, false));
   }
   learnPlayers();
   useSchedules();
@@ -1271,7 +1272,9 @@
     espn: () => ({ data: espn, live: espnLive }),
     redraw: render,
   });
-  setInterval(() => { if (document.visibilityState === "visible" && !page.hidden) refreshEspn(); }, ONLINE ? 300000 : 60000);
+  // Checked every minute while the site is being looked at; online, ESPN is asked at most every two.
+  setInterval(() => { if (document.visibilityState === "visible" && !page.hidden) refreshEspn(); }, 60000);
+  if (ONLINE) window.addEventListener("hashchange", refreshEspn); // such as opening Free Agency
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshEspn(); });
 
   window.FREE_AGENCY.attach({ esc, espn: () => ({ data: espn, live: espnLive }), redraw: render });

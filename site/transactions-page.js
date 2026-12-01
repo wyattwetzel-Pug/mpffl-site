@@ -47,7 +47,8 @@
     if (loading || !location.protocol.startsWith("http") || Date.now() - asked < AGAIN) return;
     loading = true;
     asked = Date.now();
-    fetch(window.MPFFL_ONLINE ? `transactions.json?at=${asked}` : "/api/transactions").then((r) => (r.ok ? r.json() : Promise.reject()))
+    // Online the browser reads ESPN itself; on this computer the local server does.
+    (window.MPFFL_ONLINE ? window.ESPN_LIVE.transactions(window.ESPN) : fetch("/api/transactions").then((r) => (r.ok ? r.json() : Promise.reject())))
       .then((latest) => { data = latest; live = !latest.stale; })
       .catch(() => { live = false; })
       .finally(() => {

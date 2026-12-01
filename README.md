@@ -136,6 +136,9 @@ The trade deadline, season end and last buyout day are in `DATES` at the top of 
 ## Clinch letters
 This season's standings show a letter beside a team: **\*** clinched division and bye, **Z** clinched division, **Y** clinched wild card (a playoff place, division not yet sure), **E** eliminated. A letter changes as more is clinched. Clinching counts a tied record against the team and elimination counts it for the team, so a tiebreaker can settle something a week before the letter shows it; after Week 14 the standings settle everything (`clinchLetters` in `site/app.js`).
 
+## Live scores online
+The online site reads ESPN straight from the visitor's browser (`site/espn-live.js`): scores, standings, schedules and lineups when it opens and about every two minutes while it is being looked at, the free agent list while Free Agency is open, and new transactions while Transactions is open. It builds the same data as `tools/espn.py` and `tools/transactions.py`, so **a change to what those read belongs in both**. GitHub's publishing still saves a copy, which is shown first and used whenever ESPN cannot be read; its 15-minute timer is not reliable. Both read the 2026 ESPN league; the move to CBS for 2027 needs a new connection. Free agent and auction rankings come from the published copy.
+
 ## Playoff Picture
 The **Playoff Picture** button on the Standings page opens the league's poster with live standings (`site/playoffs.js` over `site/art/playoffs.jpg`). It shows the 7 playoff teams (4 division winners, then 3 by record), the bye for the top seed, and the rest as **In the Hunt** or **Eliminated** with games behind the 7th seed. A playoff team's number turns gold once it has clinched, and a team moves to Eliminated by the same rules as the standings letters. The season printed on the poster is 2026; later seasons are drawn over it.
 

@@ -214,7 +214,7 @@
   function updatedText() {
     const { data, live } = h.espn();
     const when = new Date(data.updated).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    if (window.MPFFL_ONLINE) return `From your ESPN league, updated ${when}.`;
+    if (window.MPFFL_ONLINE) return live ? `Live from your ESPN league, checked ${when}.` : `From your ESPN league, updated ${when}.`;
     return live ? `Live from your ESPN league, checked ${when}.`
       : `Saved copy from ESPN, ${when}. Open the site with "Start MPFFL" for live updates.`;
   }
