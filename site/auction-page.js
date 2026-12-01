@@ -928,7 +928,11 @@
     bid: () => act("auction_bid", { p_key: a.block.key, p_team: live.bidding(), p_amount: amount }),
     take: () => act("auction_decide", { p_key: a.block.key, p_take: true }),
     leave: () => act("auction_decide", { p_key: a.block.key, p_take: false }),
-    timeout: () => act("auction_timeout", { p_team: ctx.signedIn() }),
+    timeout: () => act("auction_timeout", { p_team: live.bidding() }), // your own team, unless Admin chose another
+    topper: () => {
+      const { key, team } = live.topping();
+      if (team) act("auction_topper", { p_key: key, p_team: team });
+    },
     "timeout-end": () => act("auction_timeout_end"),
     pause: () => act("auction_pause", { p_paused: true }),
     resume: () => act("auction_pause", { p_paused: false }),
@@ -946,7 +950,7 @@
     "clear-no": () => { confirming = false; draw(); },
     "clear-yes": () => { confirming = false; act("auction_clear"); },
   };
-  const ADMIN_ONLY = ["pause", "resume", "cancel", "skip", "undo", "shuffle", "save-setup", "clear", "clear-no", "clear-yes"];
+  const ADMIN_ONLY = ["pause", "resume", "cancel", "skip", "undo", "topper", "shuffle", "save-setup", "clear", "clear-no", "clear-yes"];
 
   async function nominateOnline(player) {
     if (await act("auction_nominate", { p_player: player })) {

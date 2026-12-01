@@ -91,26 +91,35 @@
 
   /* The online draft's clock, from the start time and everything that has happened since. The next pick opens
      when the 12 hours run out, or as soon as every open pick has been made. A pick that has opened stays open
-     until it is made. database/draft.sql (draft_clock) takes the same steps, and has the final say.
-     starts and now are times in milliseconds; events are { kind: "pick" or "skip", number, at }, oldest first. */
+     until it is made. While the draft is paused the 12 hours stand still.
+     database/draft.sql (draft_clock) takes the same steps, and has the final say.
+     starts and now are times in milliseconds; events are { kind: "pick", "skip", "pause" or "resume", number, at },
+     oldest first. pausedAt is when the running pause began, or 0. */
   function timeline(count, starts, events, now) {
-    if (!starts || now < starts) return { opened: 0, clockFrom: 0, open: [], done: false };
+    if (!starts || now < starts) return { opened: 0, clockFrom: 0, open: [], done: false, pausedAt: 0 };
     const length = HOURS_PER_PICK * HOUR;
     const made = new Set();
     const waiting = () => Array.from({ length: opened }, (_, i) => i + 1).filter((n) => !made.has(n));
     let opened = 1;
     let clockFrom = starts;
+    let pausedAt = 0;
     const runOut = (until) => {
       while (opened < count && clockFrom + length <= until) [opened, clockFrom] = [opened + 1, clockFrom + length];
     };
     for (const event of events) {
-      runOut(event.at);
-      if (event.kind === "pick") made.add(event.number);
-      if (opened < count && (event.kind === "skip" || !waiting().length)) [opened, clockFrom] = [opened + 1, event.at];
+      if (!pausedAt) runOut(event.at);
+      if (event.kind === "pause") pausedAt ||= event.at;
+      else if (event.kind === "resume") {
+        if (pausedAt) clockFrom += event.at - pausedAt;
+        pausedAt = 0;
+      } else {
+        if (event.kind === "pick") made.add(event.number);
+        if (opened < count && (event.kind === "skip" || !waiting().length)) [opened, clockFrom] = [opened + 1, event.at];
+      }
     }
-    runOut(now);
+    runOut(pausedAt || now);
     const open = waiting();
-    return { opened, clockFrom, open, done: opened === count && !open.length };
+    return { opened, clockFrom, open, done: opened === count && !open.length, pausedAt };
   }
 
   window.DRAFT_ENGINE = {

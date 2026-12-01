@@ -11,7 +11,7 @@ create table if not exists public.draft_setup (
   updated_at timestamptz not null default now()
 );
 
--- Everything that happens: picks, and picks the commissioner opens early.
+-- Everything that happens: picks, picks the commissioner opens early, pauses and resumes.
 create table if not exists public.draft_events (
   id bigint generated always as identity primary key,
   season int not null,
@@ -22,6 +22,8 @@ create table if not exists public.draft_events (
   player jsonb check (length(player::text) <= 600),
   at timestamptz not null default clock_timestamp()
 );
+alter table public.draft_events drop constraint if exists draft_events_kind_check;
+alter table public.draft_events add constraint draft_events_kind_check check (kind in ('pick', 'skip', 'pause', 'resume'));
 create unique index if not exists draft_one_pick on public.draft_events (season, number) where kind = 'pick';
 create unique index if not exists draft_one_player on public.draft_events (season, player_key) where kind = 'pick';
 
@@ -46,9 +48,17 @@ begin
   return null;
 end $$;
 
+-- Whether the commissioner has the draft paused.
+create or replace function public.draft_paused(p_season int) returns boolean
+language sql security definer set search_path = '' as $$
+  select coalesce((select d.kind = 'pause' from public.draft_events d
+    where d.season = p_season and d.kind in ('pause', 'resume') order by d.id desc limit 1), false)
+$$;
+
 -- How far the draft has got at a moment: the latest pick that has opened, and when its 12 hours began.
 -- The next pick opens when the 12 hours run out, or as soon as every open pick has been made.
--- A pick that has opened stays open until it is made. site/draft-engine.js (timeline) takes the same steps.
+-- A pick that has opened stays open until it is made. While the draft is paused the 12 hours stand still.
+-- site/draft-engine.js (timeline) takes the same steps.
 create or replace function public.draft_clock(p_season int, p_now timestamptz)
 returns table (starts timestamptz, opened int, clock_from timestamptz)
 language plpgsql security definer set search_path = '' as $$
@@ -57,6 +67,7 @@ declare
   v_opened int := 1;
   v_from timestamptz;
   v_made int[] := '{}';
+  v_paused timestamptz;
   e record;
 begin
   if v_starts is null or p_now < v_starts or not exists (select 1 from public.draft_setup s where s.season = p_season) then
@@ -65,11 +76,16 @@ begin
   end if;
   v_from := v_starts;
   for e in select d.kind, d.number, d.at from public.draft_events d where d.season = p_season order by d.id loop
-    while v_opened < 32 and v_from + interval '12 hours' <= e.at loop
+    while v_paused is null and v_opened < 32 and v_from + interval '12 hours' <= e.at loop
       v_opened := v_opened + 1;
       v_from := v_from + interval '12 hours';
     end loop;
-    if e.kind = 'pick' then
+    if e.kind = 'pause' then
+      v_paused := coalesce(v_paused, e.at);
+    elsif e.kind = 'resume' then
+      v_from := v_from + coalesce(e.at - v_paused, interval '0');
+      v_paused := null;
+    elsif e.kind = 'pick' then
       v_made := v_made || e.number;
       if v_opened < 32 and not exists (select 1 from generate_series(1, v_opened) g (n) where not (g.n = any (v_made))) then
         v_opened := v_opened + 1;
@@ -80,7 +96,7 @@ begin
       v_from := e.at;
     end if;
   end loop;
-  while v_opened < 32 and v_from + interval '12 hours' <= p_now loop
+  while v_opened < 32 and v_from + interval '12 hours' <= coalesce(v_paused, p_now) loop
     v_opened := v_opened + 1;
     v_from := v_from + interval '12 hours';
   end loop;
@@ -120,6 +136,7 @@ begin
   moment := clock_timestamp();
   select * into clock from public.draft_clock(p_season, moment);
   if clock.opened = 0 then raise exception 'The draft has not started.'; end if;
+  if public.draft_paused(p_season) then raise exception 'The draft is paused.'; end if;
   if p_number is null or p_number < 1 or p_number > clock.opened then raise exception 'That pick is not open yet.'; end if;
   if not public.is_admin() and setup.holders[p_number] is distinct from public.my_team() then
     raise exception 'Only the team holding that pick can make it.';
@@ -168,8 +185,27 @@ begin
   moment := clock_timestamp();
   select * into clock from public.draft_clock(p_season, moment);
   if clock.opened = 0 then raise exception 'The draft has not started.'; end if;
+  if public.draft_paused(p_season) then raise exception 'The draft is paused.'; end if;
   if clock.opened >= 32 then raise exception 'Every pick is already open.'; end if;
   insert into public.draft_events (season, kind, at) values (p_season, 'skip', moment);
+  update public.draft_setup s set started_at = coalesce(s.started_at, clock.starts) where s.season = p_season;
+end $$;
+
+-- Commissioner: pause the draft, or let it carry on with the time that was left.
+create or replace function public.draft_pause(p_season int, p_paused boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  clock record;
+  moment timestamptz;
+begin
+  if not coalesce(public.is_admin(), false) then raise exception 'Only the commissioner can do that.'; end if;
+  perform 1 from public.draft_setup s where s.season = p_season for update;
+  moment := clock_timestamp();
+  select * into clock from public.draft_clock(p_season, moment);
+  if clock.opened = 0 then raise exception 'The draft has not started.'; end if;
+  if public.draft_paused(p_season) = coalesce(p_paused, false) then return; end if;
+  insert into public.draft_events (season, kind, at)
+    values (p_season, case when p_paused then 'pause' else 'resume' end, moment);
   update public.draft_setup s set started_at = coalesce(s.started_at, clock.starts) where s.season = p_season;
 end $$;
 
@@ -179,7 +215,8 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if not coalesce(public.is_admin(), false) then raise exception 'Only the commissioner can do that.'; end if;
   perform 1 from public.draft_setup s where s.season = p_season for update;
-  delete from public.draft_events d where d.id = (select max(x.id) from public.draft_events x where x.season = p_season);
+  delete from public.draft_events d where d.id =
+    (select max(x.id) from public.draft_events x where x.season = p_season and x.kind in ('pick', 'skip'));
   if not found then raise exception 'There is nothing to undo.'; end if;
   update public.draft_setup s set started_at = null
     where s.season = p_season and not exists (select 1 from public.draft_events d where d.season = p_season);
@@ -198,10 +235,11 @@ end $$;
 -- Who may call what. The clock functions are only used by the others.
 revoke all on function public.draft_starts(int), public.draft_clock(int, timestamptz), public.draft_view(int),
   public.draft_pick(int, int, jsonb), public.draft_set_order(int, text[], text[]), public.draft_skip(int),
-  public.draft_undo(int), public.draft_clear(int) from public, anon, authenticated;
+  public.draft_undo(int), public.draft_clear(int), public.draft_paused(int), public.draft_pause(int, boolean)
+  from public, anon, authenticated;
 grant execute on function public.draft_view(int) to anon, authenticated;
 grant execute on function public.draft_pick(int, int, jsonb), public.draft_set_order(int, text[], text[]),
-  public.draft_skip(int), public.draft_undo(int), public.draft_clear(int) to authenticated;
+  public.draft_skip(int), public.draft_undo(int), public.draft_clear(int), public.draft_pause(int, boolean) to authenticated;
 
 -- Make the new functions available to the website straight away.
 notify pgrst, 'reload schema';
@@ -292,6 +330,13 @@ begin
     exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
     end;
 
+    tried := tried || 'An owner pauses the draft'::text;
+    begin
+      perform public.draft_pause(1900, true);
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
     tried := tried || 'An owner writes into the draft directly'::text;
     begin
       insert into public.draft_events (season, kind) values (1900, 'skip');
@@ -309,6 +354,18 @@ begin
       perform public.draft_pick(1900, 1, rookie);
       outcome := outcome || 'PROBLEM - allowed'::text;
     exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    tried := tried || 'While the commissioner has it paused, nobody can pick'::text;
+    begin
+      perform public.draft_pause(1900, true);
+      begin
+        perform public.draft_pick(1900, 1, other);
+        outcome := outcome || 'PROBLEM - allowed'::text;
+      exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+      end;
+      perform public.draft_pause(1900, false);
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
     end;
 
     tried := tried || 'The commissioner makes the late pick (should work)'::text;
@@ -330,7 +387,7 @@ begin
 
     tried := tried || 'A signed-out visitor watches the draft (should work)'::text;
     begin
-      outcome := outcome || (case when jsonb_array_length(public.draft_view(1900)->'events') = 2 then 'OK - allowed' else 'PROBLEM' end)::text;
+      outcome := outcome || (case when jsonb_array_length(public.draft_view(1900)->'events') = 4 then 'OK - allowed' else 'PROBLEM' end)::text;
     exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
     end;
 

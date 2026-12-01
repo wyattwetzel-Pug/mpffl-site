@@ -142,7 +142,7 @@
 
   // Redraws only if something is different, so that typing and open menus are left alone.
   function show() {
-    const now = JSON.stringify([net && [net.starts, net.order, net.holders, net.events, turn.opened, turn.open], ctx.signedIn(), ctx.isAdmin()]);
+    const now = JSON.stringify([net && [net.starts, net.order, net.holders, net.events, turn.opened, turn.open, turn.pausedAt], ctx.signedIn(), ctx.isAdmin()]);
     const picks = JSON.stringify(net?.events || []);
     if (now !== seen) {
       seen = now;
@@ -228,9 +228,11 @@
     owners: () => saveOrder(net.order),
     skip: () => act("draft_skip"),
     undo: () => act("draft_undo"),
+    pause: () => act("draft_pause", { p_paused: true }),
+    resume: () => act("draft_pause", { p_paused: false }),
     "clear-yes": () => { confirming = false; act("draft_clear"); },
   };
-  const ADMIN_ONLY = ["standings", "blank", "save-order", "owners", "skip", "undo", "clear", "clear-yes", "clear-no"];
+  const ADMIN_ONLY = ["standings", "blank", "save-order", "owners", "skip", "undo", "pause", "resume", "clear", "clear-yes", "clear-no"];
 
   async function load() {
     if (online()) return loadOnline();
@@ -340,7 +342,11 @@
     const late = turn.open.slice(0, -1);
     const named = late.slice(0, 3).map((n) => `${label(slotOf(d, n))} ${teamName(slotOf(d, n).holder)}`).join(", ");
     const more = late.length > 3 ? ` and ${late.length - 3} more` : "";
-    const side = pickLine(newest) + (late.length ? `<small>Can also pick: ${named}${more}</small>` : "");
+    // The commissioner can stop the clock, and picking, at any time.
+    const stop = !ctx.isAdmin() ? "" : turn.pausedAt ? button("resume", "Resume draft", busy ? "disabled" : "")
+      : button("pause", "Pause draft", busy ? "disabled" : "");
+    const side = pickLine(newest) + (late.length ? `<small>Can also pick: ${named}${more}</small>` : "") + stop;
+    if (turn.pausedAt) return panel("Paused", remaining(clockEnd() - turn.pausedAt), side);
     if (turn.opened === D.total(world()) && serverNow() >= clockEnd()) return panel("Time is up", "0:00:00", side, false, true);
     return panel("On the clock", remaining(clockEnd() - serverNow()), side, true);
   }
@@ -463,8 +469,8 @@
     }).join("");
     if (!ctx.isAdmin()) return { rows, foot: "" };
     const off = busy ? " disabled" : "";
-    return { rows, foot: (turn.opened < D.total(world()) ? button("skip", "Open next pick now", off) : "") +
-      (net.events.length ? button("undo", "Undo last", off) : "") +
+    return { rows, foot: (turn.opened < D.total(world()) && !turn.pausedAt ? button("skip", "Open next pick now", off) : "") +
+      (net.events.some((e) => e.kind === "pick" || e.kind === "skip") ? button("undo", "Undo last", off) : "") +
       (holdersStale() ? button("owners", "Update traded picks", off) : "") + clearButtons() };
   }
 
@@ -506,10 +512,10 @@
     // Online, a team may pick whenever its pick is open; on this screen, only the team on the clock.
     const number = live() ? chosenPick(d) : d.started ? D.current(w, d) : 0;
     const holder = number ? slotOf(d, number).holder : "";
-    const allowed = live() ? Boolean(number) && !busy : Boolean(number) && holder === ctx.signedIn();
+    const allowed = live() ? Boolean(number) && !busy && !turn.pausedAt : Boolean(number) && holder === ctx.signedIn();
     const priced = number || (live() && turn.open[turn.open.length - 1]) || 1;
     // The pick being confirmed, if it is still open.
-    const confirm = asking && turn?.open.includes(asking.number) ? asking : null;
+    const confirm = asking && turn?.open.includes(asking.number) && !turn.pausedAt ? asking : null;
     const confirmButtons = () => `${button("ask-yes", "Confirm", 'class="primary"')}${button("ask-no", "Cancel")}`;
     const q = searchable(query.trim());
     const matches = rookies().filter((p) => !isTaken(p) && (filter === "ALL" || p.pos === filter) && searchable(p.name).includes(q));
@@ -541,6 +547,7 @@
   function liveWho(d, number) {
     if (!turn.opened) return net.order && net.starts ? "Picking opens by itself at the start time." : "Picking opens once the order and start time are set.";
     if (turn.done) return "Every pick is in.";
+    if (turn.pausedAt) return "The draft is paused.";
     if (number) {
       return `You are picking ${label(slotOf(d, number))} for ${teamName(slotOf(d, number).holder)}.` +
         (myOpen(d).length > 1 ? " To use another open pick, press Make beside it in the draft order." : "");

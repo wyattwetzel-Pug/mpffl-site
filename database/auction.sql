@@ -507,6 +507,51 @@ begin
   end if;
 end $$;
 
+-- Commissioner: give a player to a team using a topper. Either while a team is being asked, or for the latest
+-- sale if the answer came too late. Any team can be chosen, since toppers can be traded.
+create or replace function public.auction_topper(p_season int, p_key text, p_team text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  st public.auction_state;
+  setup public.auction_setup;
+  last public.auction_sales;
+  money record;
+  own boolean;
+  v_price int;
+  held int := 0;
+begin
+  perform public.auction_commissioner();
+  st := public.auction_take(p_season, false);
+  select * into setup from public.auction_setup s where s.season = p_season;
+  if st.opened_at is null then raise exception 'The auction has not started.'; end if;
+  if p_team is null or not setup.base ? p_team then raise exception 'Choose a team.'; end if;
+  -- An owner winning back their own opened player pays the buy-back price; anyone else pays $1 more.
+  own := coalesce(setup.contracts->p_key->>'team' = p_team, false);
+  select * into money from public.auction_money(p_season, p_team);
+  if st.block->>'key' = p_key then
+    if coalesce(jsonb_typeof(st.block->'pending'), '') <> 'object' then raise exception 'Wait until the bidding is over.'; end if;
+    if st.block->>'team' = p_team then raise exception 'That team already has the high bid.'; end if;
+    v_price := (st.block->>'bid')::int + case when own then (setup.settings->>'buyBackExtra')::int else 1 end;
+    if v_price > (case when own then money.remaining + (setup.contracts->p_key->>'salary')::int else money.most end) then
+      raise exception 'That team cannot afford the player.';
+    end if;
+    perform public.auction_finish(p_season, p_team, v_price, case when own then 'buyback' else 'topper' end);
+    return;
+  end if;
+  select * into last from public.auction_sales s where s.season = p_season order by s.id desc limit 1;
+  if last.player_key is distinct from p_key or last.how <> 'bid' then
+    raise exception 'Only the latest player sold to a bidder can be topped.';
+  end if;
+  if last.team_id = p_team then raise exception 'That team already has the player.'; end if;
+  v_price := last.price + case when own then (setup.settings->>'buyBackExtra')::int else 1 end;
+  if st.block->>'team' = p_team then held := (st.block->>'bid')::int; end if; -- money already bid on the player now up
+  if v_price + held > money.most then raise exception 'That team cannot afford the player.'; end if;
+  update public.auction_sales s set team_id = p_team, price = v_price, how = case when own then 'buyback' else 'topper' end
+    where s.id = last.id;
+  delete from public.auction_long l where l.season = p_season and l.player_key = p_key;
+  perform public.auction_changed(p_season);
+end $$;
+
 -- Commissioner: take the player off the block, or pass over the team that is up.
 create or replace function public.auction_cancel(p_season int) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -582,7 +627,8 @@ grant execute on function public.auction_nominate(int, jsonb), public.auction_bi
   public.auction_decide(int, text, boolean), public.auction_timeout(int, text), public.auction_timeout_end(int),
   public.auction_open_player(int, text, boolean), public.auction_set_long(int, text, boolean),
   public.auction_save(int, text[], jsonb, jsonb), public.auction_pause(int, boolean), public.auction_cancel(int),
-  public.auction_skip(int), public.auction_undo(int), public.auction_clear(int) to authenticated;
+  public.auction_skip(int), public.auction_undo(int), public.auction_clear(int), public.auction_topper(int, text, text)
+  to authenticated;
 grant execute on function public.auction_begun(int) to authenticated; -- used by the rules for holdover choices
 
 -- Make the new functions available to the website straight away.
@@ -747,6 +793,13 @@ begin
     exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
     end;
 
+    tried := tried || 'An owner gives a player away with a topper'::text;
+    begin
+      perform public.auction_topper(1900, 'test-one', 'trey');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
     tried := tried || 'An owner writes a sale directly'::text;
     begin
       insert into public.auction_sales (season, player_key, player, team_id, price, how, turn) values (1900, 'x', '{}', 'xavier', 1, 'bid', 0);
@@ -772,6 +825,19 @@ begin
     seen := public.auction_view(1900);
     tried := tried || 'With no topper, the highest bidder wins when the clock runs out'::text;
     outcome := outcome || (case when seen->'sales'->1->>'team' = 'trey' and seen->'sales'->1->>'price' = '1' then 'OK' else 'PROBLEM' end)::text;
+
+    -- The commissioner uses a topper after the sale, for a team that answered too late.
+    reset role;
+    update public.profiles set is_admin = true where id = tester;
+    set local role authenticated;
+    tried := tried || 'The commissioner tops the latest sale for another team (should work)'::text;
+    begin
+      perform public.auction_topper(1900, 'test-two', 'leif');
+      seen := public.auction_view(1900);
+      outcome := outcome || (case when seen->'sales'->1->>'team' = 'leif' and seen->'sales'->1->>'price' = '2'
+        and seen->'sales'->1->>'how' = 'topper' then 'OK - allowed' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
 
     -- A visitor who has not signed in.
     reset role;

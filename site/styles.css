@@ -675,6 +675,9 @@ body[data-page="auction"] #season { width: calc(252 * var(--u)); padding-right: 
 .bidline { display: flex; grid-column: 1 / -1; align-items: center; gap: calc(10 * var(--u)); min-height: calc(26 * var(--u)); margin-top: calc(4 * var(--u)); font-size: calc(15 * var(--u)); white-space: nowrap; }
 .mybid input { width: calc(72 * var(--u)); margin-left: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border: 1px solid var(--line); border-radius: calc(7 * var(--u)); background: #fbf9f4; color: var(--text); font: 700 calc(16 * var(--u)) var(--serif); }
 .bidline small { overflow: hidden; color: var(--bad); font-size: calc(13 * var(--u)); text-overflow: ellipsis; }
+/* With Admin on, the team menu takes room, so a reason not to bid goes onto its own line. */
+.bidline:has(#bid-for) { flex-wrap: wrap; }
+.bidline:has(#bid-for) small { white-space: normal; }
 .lotbid .decision { grid-column: 1 / -1; margin-top: calc(10 * var(--u)); }
 #auction-page .live .decision h3 { margin: 0 0 calc(8 * var(--u)); font-size: calc(18 * var(--u)); }
 #auction-page .live .decision button[data-act] { margin: 0 calc(8 * var(--u)) calc(6 * var(--u)) 0; }
@@ -1073,6 +1076,8 @@ body.draftroom .tabs a, body.draftroom .tabs a[aria-current="page"] { min-width:
 .ordercard .dwho small.picked { color: var(--accent); font-weight: 650; }
 .ordercard select { width: 100%; padding: calc(4 * var(--u)) calc(6 * var(--u)); border: 1px solid var(--line); border-radius: calc(7 * var(--u)); background: #fbf9f4; color: var(--text); font: 600 calc(17 * var(--u)) var(--serif); }
 #draft-room .ordercard button[data-draft="make"] { padding: calc(2 * var(--u)) calc(10 * var(--u)); font-size: calc(14 * var(--u)); }
+.mybid select, .topfor select { max-width: 100%; margin: 0 6px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fbf9f4; color: var(--text); font: 600 calc(17 * var(--u)) var(--serif); }
+.topfor { display: flex; flex-wrap: wrap; flex-basis: 100%; align-items: center; gap: 8px; }
 .askpick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .askpick span { flex: 1 1 220px; }
 #draft-room .rookiecard td.end { white-space: nowrap; }

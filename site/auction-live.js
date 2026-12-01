@@ -25,6 +25,8 @@
     let query = "";
     let shown = STEP;
     let bidder = ""; // whom the Place Bid button bids for; blank follows "Your team"
+    let topChoice = { key: "", team: "" }; // the team the commissioner has picked to give a player to with a topper
+    let top = { key: "", team: "" }; // the one on screen
 
     const ctx = () => page.ctx();
     const a = () => page.auction();
@@ -115,14 +117,37 @@
 
     /* ---------- the player on the block ---------- */
 
+    const teamChoices = (chosen, list = page.teams()) => list.map((t) =>
+      `<option value="${t.id}"${t.id === chosen ? " selected" : ""}>${esc(t.name)}</option>`).join("");
+
+    /* The commissioner gives a player to a team using a topper, whoever holds it, since toppers can be traded.
+       "price" is the winning bid, "winner" the team that made it, and "usual" the team first offered. */
+    function topControl(label, key, price, winner, usual, except = "") {
+      const net = page.online();
+      const choices = page.teams().filter((t) => t.id !== winner && t.id !== except);
+      const wanted = topChoice.key === key ? topChoice.team : usual;
+      const id = choices.some((t) => t.id === wanted) ? wanted : "";
+      top = { key, team: id };
+      // An owner winning back their own opened player pays the buy-back price instead of $1 more.
+      const own = id && A.findContract(page.world(), key)?.team === id;
+      const cost = price + (own ? a().settings.buyBackExtra : A.TOPPER_EXTRA);
+      return `<span class="topfor"><label>${label} <select id="top-for" data-live="topfor" data-key="${esc(key)}">` +
+        `<option value="">Choose a team</option>${teamChoices(id, choices)}</select></label>` +
+        `${button("topper", id ? `Give to ${esc(page.name(id))} for ${money(cost)}` : "Give with topper", id && !net.busy ? "" : "disabled")}</span>`;
+    }
+
     function bidControls() {
       const block = a().block;
       const why = cannotBid();
       const place = button("bid", "Place Bid", `class="place" id="place-bid"${why || page.online()?.busy ? ` disabled title="${esc(why)}"` : ""}`);
       const steps = [1, 5, 10].map((n) => button("step", `+ $${n}`, `class="step" id="step-${n}" data-n="${n}"${block ? "" : " disabled"}`)).join("");
       const net = page.online();
-      const mine = block && (!net || (net.open && (net.team || net.admin))) ? `<label class="mybid">${esc(team(bidding()).name)} bids $<input type="number" id="amount" min="${A.floor(block)}" value="${page.amount()}"></label>` +
-        `<small id="bid-why">${esc(why)}</small>` : "";
+      // With Admin on, a menu chooses whom to bid (or call a timeout) for.
+      const chooser = net?.admin && net.open
+        ? `<label class="mybid">Bid for <select id="bid-for" data-live="bidfor">${teamChoices(bidding())}</select></label>` : "";
+      const mine = chooser + (block && (!net || (net.open && (net.team || net.admin)))
+        ? `<label class="mybid">${chooser ? "" : `${esc(team(bidding()).name)} bids `}$<input type="number" id="amount" min="${A.floor(block)}" value="${page.amount()}"></label>` +
+          `<small id="bid-why">${esc(why)}</small>` : "");
       return `<div class="bidline">${mine}</div><div class="bidbuttons">${place}${steps}</div>`;
     }
 
@@ -137,9 +162,10 @@
         return `<div class="decision"><h3>${esc(question)}</h3><p>Waiting for ${esc(page.name(id))} to answer. With no answer, ` +
           `${esc(page.name(block.team))} gets the player for ${money(block.bid)}.</p></div>`;
       }
+      const other = net?.admin ? topControl("Another team has the topper:", block.key, block.bid, block.team, "", id) : "";
       return `<div class="decision"><h3>${esc(question)}</h3>${error ? `<p class="notice bad">${esc(error)}</p>` : ""}` +
         button("take", `Yes, ${esc(page.name(id))} pays ${money(price)}`, `class="primary"${error ? " disabled" : ""}`) +
-        button("leave", `No, ${esc(page.name(block.team))} gets him for ${money(block.bid)}`) + "</div>";
+        button("leave", `No, ${esc(page.name(block.team))} gets him for ${money(block.bid)}`) + other + "</div>";
     }
 
     // Closing the bidding, and undoing, sit in one line under the player.
@@ -170,8 +196,9 @@
     function onlineActions(net, block) {
       const parts = [];
       const off = net.busy ? " disabled" : "";
-      if (net.open && !block && !net.paused && !net.timeout && net.team && !a().timeouts[net.team]) {
-        parts.push(button("timeout", "Call timeout", off));
+      const caller = net.admin ? bidding() : net.team;
+      if (net.open && !block && !net.paused && !net.timeout && caller && !a().timeouts[caller]) {
+        parts.push(button("timeout", net.admin && caller !== net.team ? `Timeout for ${esc(page.name(caller))}` : "Call timeout", off));
       }
       if (net.open && net.admin) {
         parts.push(net.paused ? button("resume", "Resume", `class="primary"${off}`) : button("pause", "Pause", off));
@@ -180,6 +207,10 @@
       }
       const last = a().sales[a().sales.length - 1];
       if (!block && last) parts.push(`<span>Last: ${esc(last.name)} to ${esc(page.name(last.team))} for ${money(last.price)}</span>`);
+      // A topper answered too late, or one that was traded, can still be given for the latest player bid on.
+      if (net.open && net.admin && !block && last?.how === "bid") {
+        parts.push(topControl("Topper on that player:", last.key, last.price, last.team, last.from));
+      }
       return `<div class="lotactions">${parts.join("")}</div>`;
     }
 
@@ -386,6 +417,16 @@
         document.getElementById("results").innerHTML = poolRows();
         return true;
       }
+      if (el.dataset.live === "bidfor") {
+        bidder = el.value;
+        page.draw();
+        return true;
+      }
+      if (el.dataset.live === "topfor") {
+        topChoice = { key: el.dataset.key, team: el.value };
+        page.draw();
+        return true;
+      }
       if (el.dataset.live === "showing") {
         if (showing !== el.value) { showing = el.value; shown = STEP; page.draw(); }
         return true;
@@ -410,7 +451,7 @@
       }
     }
 
-    return { view, actions, input, typed, tick, bidding, searched: () => query, found: () => { query = ""; bidder = ""; }, own: () => { bidder = ""; } };
+    return { view, actions, input, typed, tick, bidding, searched: () => query, found: () => { query = ""; bidder = ""; }, own: () => { bidder = ""; }, topping: () => top };
   }
 
   window.AUCTION_LIVE = { create };
