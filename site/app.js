@@ -137,8 +137,44 @@
       const places = L.divisions.reduce((sum, d) => sum + Math.max(0, ahead.filter((o) => o.team.division === d).length - 1), 0);
       return ahead.some((o) => o.team.division === team.division) && places >= 3;
     };
+    /* A team has clinched when no result of the games left could keep it out, counting a tied record against it.
+       The worst case has it lose out, and has every team that could still catch it beat the teams that cannot; each
+       game between two of those is then tried both ways. */
+    const clinched = (row) => {
+      if (done) return true;
+      const floor = wins(row.r);
+      const catching = all.filter((o) => o !== row && wins(o.r) + left(o.r) >= floor);
+      const total = new Map(all.map((o) => [o.team.id, wins(o.r)]));
+      const open = []; // games between two teams that could catch it
+      const could = (id) => catching.some((o) => o.team.id === id);
+      for (const { team } of all) {
+        for (const g of team.seasons[season]) {
+          if (g.round || g.week > L.regularWeeks || g.pf !== null || team.id > g.opponent) continue;
+          const [a, b] = [team.id, g.opponent];
+          if (a !== row.team.id && b !== row.team.id && could(a) && could(b)) open.push([a, b]);
+          else {
+            const winner = a === row.team.id ? b : b === row.team.id || could(a) ? a : b;
+            total.set(winner, total.get(winner) + 1);
+          }
+        }
+      }
+      if (open.length > 16) return false; // too early in the season for anyone to be safe
+      for (let result = 0; result < 2 ** open.length; result++) {
+        const final = new Map(total);
+        open.forEach((game, i) => { const winner = game[(result >> i) & 1]; final.set(winner, final.get(winner) + 1); });
+        const ahead = catching.filter((o) => final.get(o.team.id) >= floor);
+        if (!ahead.some((o) => o.team.division === row.team.division)) continue; // it wins its division
+        // One of those ahead in each division is its winner; three more would take all the other places.
+        const places = L.divisions.reduce((sum, d) => sum + Math.max(0, ahead.filter((o) => o.team.division === d).length - 1), 0);
+        if (places >= 3) return false;
+      }
+      return true;
+    };
     const entry = (row, seed) => ({ id: row.team.id, name: row.team.name, w: row.r.w, l: row.r.l, t: row.r.t, seed });
-    const inside = seeds.map((team, i) => entry(all.find((row) => row.team === team), i + 1));
+    const inside = seeds.map((team, i) => {
+      const row = all.find((found) => found.team === team);
+      return { ...entry(row, i + 1), clinched: clinched(row) };
+    });
     const last = inside[inside.length - 1]; // the final place, which games back are counted from
     const chasing = all.filter((row) => !seeds.includes(row.team)).map((row) => ({ row, out: eliminated(row) }))
       .sort((a, b) => a.out - b.out)

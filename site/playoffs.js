@@ -34,7 +34,9 @@
     const rows = data.seeds.map((t, i) => {
       const y = 326 + i * 74 + (i >= 4 ? 36 : 0);
       return team(t, box(55, y, 502, 68, 15, "url(#pp-green)", 'stroke="#2e4a37" stroke-width="1"') +
-        box(66, y + 8, 71, 52, 10, CREAM) + text(101, y + 45, i + 1, { size: 31, anchor: "middle" }) +
+        // The seed's box turns gold once the team has clinched a playoff place.
+        box(66, y + 8, 71, 52, 10, t.clinched ? "url(#pp-gold)" : CREAM) + text(101, y + 45, i + 1, { size: 31, anchor: "middle" }) +
+        (t.clinched ? `<title>${esc(t.name)} has clinched the playoffs</title>` : "") +
         text(162, y + 32, esc(t.name), { size: 31, fill: PALE }) + text(162, y + 58, record(t), { size: 20, fill: PALE, weight: 600 }) +
         `<image href="art/laurel.svg" x="480" y="${y + 9}" width="60" height="52"/>`);
     }).join("");
@@ -91,7 +93,8 @@
   function render(data, escape) {
     esc = escape;
     const defs = '<defs><linearGradient id="pp-green" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#173a26"/>' +
-      '<stop offset="1" stop-color="#07180f"/></linearGradient><filter id="pp-shadow" x="-10%" y="-10%" width="120%" height="125%">' +
+      '<stop offset="1" stop-color="#07180f"/></linearGradient><linearGradient id="pp-gold" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#f0d68f"/><stop offset=".55" stop-color="#d4b063"/><stop offset="1" stop-color="#b58f45"/></linearGradient><filter id="pp-shadow" x="-10%" y="-10%" width="120%" height="125%">' +
       '<feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity=".28"/></filter></defs>';
     const season = data.season === PRINTED ? ""
       : box(640, 208, 392, 42, 21, "#0d2418") + text(836, 238, `${data.season} SEASON`, { size: 26, fill: PALE, anchor: "middle", spacing: 10 });
@@ -101,7 +104,7 @@
     let views = 0;
     const view = (x, y, w, h, label, cls) => {
       views += 1;
-      const own = whole.replace(/pp-(green|shadow)/g, `pp-$1-${views}`);
+      const own = whole.replace(/pp-(green|gold|shadow)/g, `pp-$1-${views}`);
       return `<svg class="${cls}" viewBox="${x} ${y} ${w} ${h}" role="group" aria-label="${label}">${own}</svg>`;
     };
     return '<div class="playoffpage"><p><a href="#home">← Standings</a></p>' +
