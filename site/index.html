@@ -17,26 +17,16 @@
   <header class="top">
     <button type="button" id="menu-button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <a class="brand" href="#my"><img src="art/laurel.svg" alt="" width="56" height="49"><span>MPFFL</span></a>
-    <nav class="topnav" aria-label="Main">
-      <a href="#my" data-page="my">My Team</a>
-      <a href="#home" data-page="home">Standings</a>
-      <a href="#free" data-page="free">Free Agency</a>
-      <a href="#transactions" data-page="transactions">Transactions</a>
-      <a href="#auction" data-page="auction">Auction</a>
-      <a href="#draft" data-page="draft">Draft</a>
-      <a href="#awards" data-page="awards">Awards</a>
-    </nav>
-    <select id="season" aria-label="Season"></select>
-    <div class="bell"><button type="button" id="bell-button" aria-expanded="false" aria-controls="bell-menu" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.800 2H4.200ZM10 21h4"/></svg></button>
-      <p id="bell-menu" hidden>No notifications yet.</p></div>
-    <a id="account-link" href="#account" aria-label="Sign in" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.500"/><path d="M3.500 21c.8-4.600 4.300-6.500 8.500-6.500s7.700 1.900 8.500 6.500Z"/></svg><small></small></a>
   </header>
   <div id="scrim" hidden></div>
   <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#my"><img src="art/laurel.svg" alt="" width="56" height="49"><span>MPFFL</span></a>
     <nav aria-label="All pages">
+      <div class="me"><a id="account-link" href="#account" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.500"/><path d="M3.500 21c.8-4.600 4.300-6.500 8.500-6.500s7.700 1.900 8.500 6.500Z"/></svg><span>Sign in</span></a></div>
       <a href="#start" data-page="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg><span>Home</span></a>
       <a href="#my" data-page="my"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c0-4.2 3.4-6.5 7.5-6.5s7.5 2.3 7.5 6.5Z"/></svg><span>My Team</span></a>
       <a href="#home" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11h4v9M10 20V4h4v16M16 20V8h4v12M3 20h18"/></svg><span>Standings</span></a>
+      <a href="#free" data-page="free"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M2.500 20.500c0-4.200 3.400-6.500 7.500-6.500 1.200 0 2.300.2 3.300.6M18 13v8M14 17h8"/></svg><span>Free Agency</span></a>
       <a href="#transactions" data-page="transactions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><span>Transactions</span></a>
       <a href="#auction" data-page="auction"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h9M10.5 4.5l7 7M8.5 6.5l7 7M13 11l-7.500 7.500M16 15.5h5v4.500"/></svg><span>Auction</span></a>
       <a href="#draft" data-page="draft"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6M9 15h6"/></svg><span>Draft</span></a>
@@ -52,13 +42,17 @@
       <div class="group divide">
       <button type="button" aria-expanded="false" aria-controls="group-league"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span>League</span><svg class="chev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500 6 6.500l4.500-5"/></svg></button>
       <div class="subitems" id="group-league" hidden>
-      <a href="#free" data-page="free"><span>Free Agency</span></a>
       <a href="#league" data-page="league"><span>Matchups</span></a>
       <a href="#divisions" data-page="divisions"><span>Division Stats</span></a>
       <a href="#analytics" data-page="analytics"><span>Analytics</span></a>
       <a href="#rules" data-page="rules"><span>Rules</span></a>
       </div>
       </div>
+      <div class="bell divide">
+      <button type="button" id="bell-button" aria-expanded="false" aria-controls="bell-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.800 2H4.200ZM10 21h4"/></svg><span>Notifications</span></button>
+      <p id="bell-menu" hidden>No notifications yet.</p>
+      </div>
+      <select id="season" aria-label="Season"></select>
     </nav>
   </aside>
   <main id="page" tabindex="-1"></main>

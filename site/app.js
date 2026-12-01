@@ -1019,7 +1019,7 @@
       `<div>${card("How the draft works", how, "draftcard")}</div></div><div class="grid">${prices}</div>`;
   }
 
-  /* The season menu at the top right. On Standings it picks the season to show. The Auction and Draft
+  /* The season menu in the left bar. On Standings it picks the season to show. The Auction and Draft
      pages start on the one coming up; earlier auctions show if the site has their lists. */
   const seasonPicker = document.getElementById("season");
   const UPCOMING = L.season + 1;
@@ -1043,7 +1043,7 @@
   const noRecord = (current) => `<h1>${current === "auction" ? "Auction" : "Draft"}</h1><p class="sub">${eventYear} season</p>` +
     card(`No ${eventYear} ${EVENTS[current]} on record`,
       `<p>This site has no results from the ${eventYear} ${EVENTS[current]}. ` +
-      `Choose ${UPCOMING} ${current === "draft" ? "Rookie" : "Auction"} Draft at the top right to go back to the one coming up.</p>`);
+      `Choose ${UPCOMING} ${current === "draft" ? "Rookie" : "Auction"} Draft in the left bar to go back to the one coming up.</p>`);
   seasonPicker.addEventListener("change", () => {
     if (Object.hasOwn(EVENTS, eventPage)) eventYear = Number(seasonPicker.value);
     else {
@@ -1073,7 +1073,7 @@
   menuButton.addEventListener("click", () => showMenu(!document.body.classList.contains("menu-open")));
   scrim.addEventListener("click", () => showMenu(false));
   sidebar.addEventListener("click", (event) => {
-    const group = event.target.closest("button[aria-controls]");
+    const group = event.target.closest(".group > button");
     if (group) openGroup(group, group.getAttribute("aria-expanded") !== "true");
     else if (event.target.closest("a")) showMenu(false);
   });
@@ -1153,7 +1153,7 @@
     else page.innerHTML = home();
     // A team's page counts as Standings, and one matchup as Matchups.
     const marked = current === "teams" ? "home" : current === "matchup" ? "league" : current;
-    for (const a of document.querySelectorAll(".topnav a, #sidebar a, #account-link")) {
+    for (const a of document.querySelectorAll("#sidebar nav a")) {
       if ((a.id ? "account" : a.dataset.page) === marked) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
@@ -1402,10 +1402,8 @@
   const accountLink = document.getElementById("account-link");
   const showAccount = () => {
     accountLink.hidden = !window.ACCOUNT.on;
-    const text = !window.ACCOUNT.signedIn() ? "Sign in" : window.ACCOUNT.isAdmin() ? "Account (Admin on)" : "Account";
-    accountLink.setAttribute("aria-label", text);
-    accountLink.title = text;
-    accountLink.querySelector("small").textContent = window.ACCOUNT.isAdmin() ? "ADMIN" : "";
+    const text = !window.ACCOUNT.signedIn() ? "Sign in" : window.ACCOUNT.isAdmin() ? "Admin on" : "Account";
+    accountLink.querySelector("span").textContent = text;
   };
   function accountChanged() {
     const mine = window.ACCOUNT.team();
