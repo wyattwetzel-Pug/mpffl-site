@@ -71,6 +71,7 @@ window.RULES = `
 <li><strong>Unconditional cut:</strong> erases all remaining salary. Only teams that missed the playoffs get one.</li>
 <li>Conditional and unconditional cuts can be traded, and are used only from the end of the season until the auction starts.</li>
 <li>Example: a $90, 3-year contract conditionally cut after season 1 costs $90 in season 2 and nothing in season 3.</li>
+<li>A team that wins back a player it cut pays both: what the cut still costs and the new contract.</li>
 </ul></section>
 
 <section class="card"><h2>Trades</h2><ul>

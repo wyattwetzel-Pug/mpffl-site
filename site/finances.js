@@ -13,21 +13,20 @@
 
   function seasonsFor(team) {
     const season = h.league.season;
-    const ends = [season + 1, ...team.players.map((p) => p.through),
+    const ends = [season + 1, ...team.players.map((p) => p.through), ...h.onBooks(team, season + 1).signed.map((s) => s.through),
       ...team.dead.flatMap((d) => Object.keys(d.charges).map(Number))];
     const last = Math.max(...ends);
     return Array.from({ length: last - season + 1 }, (_, i) => season + i);
   }
 
   function byYear(team, year) {
-    const held = team.players.filter((p) => p.through >= year);
-    const kept = year === h.league.season + 1 ? h.holdovers(team.id) : [];
+    const { players, signed, held: kept } = h.onBooks(team, year);
     const holding = total(kept.map((k) => k.price));
-    const contracts = total(held.map((p) => p.salary));
+    const contracts = total([...players, ...signed].map((p) => p.salary));
     const cuts = total(team.dead.map((d) => d.charges[year] || 0));
     const cap = h.capFor(team, year);
     const committed = contracts + cuts + holding;
-    return { year, cap, contracts, cuts, holding, committed, room: cap - committed, players: held.length + kept.length };
+    return { year, cap, contracts, cuts, holding, committed, room: cap - committed, players: players.length + signed.length + kept.length };
   }
 
   function capTable(team, years) {
@@ -45,7 +44,8 @@
       ? `<p class="notice bad">${h.esc(team.name)} must clear ${h.money(-next.room)} before the ${next.year} auction.</p>` : "";
     return `<section class="card money"><h2>Cap by season</h2>${warning}` +
       h.table([["Season"], ["Cap", 1], ["Contracts", 1, 1], ["Cut charges", 1, 1], ["Committed", 1], ["Room", 1], ["Players", 1, 1]], rows) +
-      `<p class="note">Counts contracts, cut charges, declared holdovers and BUK Token players only. Other one-year auction players and free agent pickups are not in the sheet. ` +
+      `<p class="note">Counts contracts, cut charges, declared holdovers, BUK Token players and players signed at the ${h.league.season + 1} auction. ` +
+      `Earlier one-year auction players and free agent pickups are not in the sheet. ` +
       `The cap is enforced starting with the ${FIRST_ENFORCED_SEASON} auction.</p></section>`;
   }
 
@@ -55,14 +55,21 @@
     const row = (pos, name, amounts, tag = "") =>
       `<tr><td>${h.position(pos)}</td><td class="player">${h.playerName(name, tag)}</td>${cells(amounts)}</tr>`;
     const next = h.league.season + 1;
-    const held = new Map(h.holdovers(team.id).map((k) => [k.key, k]));
+    const held = new Map(h.onBooks(team, next).held.map((k) => [k.key, k]));
+    const signed = h.onBooks(team, next).signed;
+    const gone = h.auction.replaced();
     const tag = (kept) => ` <span class="tag">${kept.buk ? "BUK Token" : "Holdover"}</span>`;
     const players = [...team.players].sort((a, b) => b.salary - a.salary || b.through - a.through).map((p) => {
       const key = window.AUCTION_ENGINE.keyOf(p);
       const kept = p.through < next ? held.get(key) : undefined;
       if (kept) held.delete(key);
-      return row(p.pos, p.name, years.map((y) => (p.through >= y ? p.salary : kept && y === next ? kept.price : 0)), kept ? tag(kept) : "");
+      // A contract the auction replaced stops after this season.
+      const paid = (y) => p.through >= y && !(y >= next && gone.has(key));
+      return row(p.pos, p.name, years.map((y) => (paid(y) ? p.salary : kept && y === next ? kept.price : 0)), kept ? tag(kept) : "");
     });
+    // Each contract from the auction has its own line.
+    players.push(...signed.map((s) => row(s.pos, s.name, years.map((y) => (y >= next && s.through >= y ? s.salary : 0)),
+      ` <span class="tag">${next} auction</span>`)));
     // Rookies, BUK Token players, and holdovers traded from another team.
     players.push(...[...held.values()].map((k) => row(k.pos, k.name, years.map((y) => (y === next ? k.price : 0)), tag(k))));
     const cuts = team.dead.map((d) => row(d.pos, d.player, years.map((y) => d.charges[y] || 0), ` <span class="tag">${d.how === "drop" ? "Dropped" : "Cut"}</span>`));

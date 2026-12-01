@@ -22,7 +22,7 @@
     ["unconditional", "Unconditional cuts"], ["buk", "BUK Tokens"]];
 
   /* { season, league, esc, money, teams(), team(id), state(), moves(), problems(), signedIn(), canManage(id), isAdmin(),
-       espn(), oneYear(id), allPlayers(), missedPlayoffs(id), auctionStart(), changed(), redraw(), redrawProfile() } */
+       oneYear(id), signed(id), allPlayers(), missedPlayoffs(id), auctionStart(), changed(), redraw(), redrawProfile() } */
   let ctx;
   let net = null; // what the database last said: { at, skew, moves }
   let seen = "";
@@ -149,6 +149,11 @@
 
   // The team that has a player now, with the contract or the 1-year place on its roster.
   function ownerOf(player) {
+    // A contract just signed at the auction comes first.
+    for (const team of ctx.teams()) {
+      const signed = ctx.signed(team.id).find((p) => same(p, player));
+      if (signed) return { team: team.id, player: signed, signed: true };
+    }
     for (const team of ctx.teams()) {
       const contract = team.players.find((p) => p.through >= ctx.season && same(p, player));
       if (contract) return { team: team.id, contract, player: contract };
@@ -310,7 +315,8 @@
     if (ask?.where === "profile" && same({ name: ask.player, sleeper: ask.sleeper }, player)) return `<div class="teammoves">${message}${confirmBox()}</div>`;
     const owner = ownerOf(player);
     let button = "";
-    if (owner && ctx.canManage(owner.team)) {
+    if (owner?.signed) button = `<span>${esc(name(owner.team))} · signed at the ${ctx.season + 1} auction</span>`;
+    else if (owner && ctx.canManage(owner.team)) {
       const cut = owner.contract && owner.contract.through > ctx.season;
       button = waiting(owner.team, owner.player.name) ? '<p class="note">In a trade that is still waiting.</p>'
         : `<button type="button" class="primary" data-tm="${cut ? "cut" : "drop"}" data-who="${esc(playerName)}" data-sleeper="${esc(sleeper || "")}">${cut ? "Cut" : "Drop"}</button>` +

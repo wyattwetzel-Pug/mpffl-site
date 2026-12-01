@@ -1060,6 +1060,13 @@
     retry: () => { if (online()) { saveProblem = ""; load(); } else save(); },
     keeper: (key) => (a ? A.keeperOf(world(), a, key) : undefined),
     holdovers: (teamId) => (a ? A.holdovers(world(), a, teamId) : []),
+    // The contracts the auction has given a team: players won, and players held over who were given 3 years.
+    signings: (teamId) => (a ? [...A.wins(a, teamId), ...A.holdovers(world(), a, teamId).filter((k) => a.long[k.key])]
+      .map(({ key, name: playerName, pos, nfl, sleeper, price }) => ({
+        key, name: playerName, pos, nfl, sleeper, salary: price, through: ctx.season + (a.long[key] ? 2 : 0),
+      })) : []),
+    // Players whose old contract the auction has replaced with a new one.
+    replaced: () => new Set(a ? a.sales.filter((s) => s.how !== "stays").map((s) => s.key) : []),
     locked: (key) => Boolean(a) && locked(key),
     declareRookie(teamId, player, choice) {
       if (!a || loadProblem) return;

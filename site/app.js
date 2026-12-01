@@ -92,8 +92,22 @@
 
   // Declared holdovers are money spent in the season being auctioned.
   const holdovers = (teamId) => window.AUCTION.holdovers(teamId);
-  const committed = (team, year) => E.committed(team, year) +
-    (year === L.season + 1 ? holdovers(team.id).reduce((sum, k) => sum + k.price, 0) : 0);
+  /* What a team is paying players in a season: its contracts, the contracts signed at the coming auction and its
+     other holdovers. Cut charges are separate, so a player cut and then won back is paid for twice. */
+  function onBooks(team, year) {
+    const next = L.season + 1;
+    const signed = year >= next ? window.AUCTION.signings(team.id).filter((s) => s.through >= year) : [];
+    const gone = year >= next ? window.AUCTION.replaced() : new Set();
+    const players = team.players.filter((p) => p.through >= year && !gone.has(window.AUCTION_ENGINE.keyOf(p)));
+    const held = year === next ? holdovers(team.id).filter((k) => !signed.some((s) => s.key === k.key)) : [];
+    return { players, signed, held };
+  }
+  function committed(team, year) {
+    const { players, signed, held } = onBooks(team, year);
+    const sum = (list, field) => list.reduce((total, item) => total + item[field], 0);
+    return sum(players, "salary") + sum(signed, "salary") + sum(held, "price") +
+      team.dead.reduce((total, d) => total + (d.charges[year] || 0), 0);
+  }
   const capFor = (team, year) => E.capFor(built.state, team, year);
 
   const regularDone = (season) => allTeams()
@@ -436,6 +450,10 @@
     const dead = !current ? [] : team.dead.map((d) =>
       `<tr><td>${position(d.pos)}</td><td class="player">${playerName(d.player)}</td><td>${esc(E.CUT_LABELS[d.how])}</td><td>` +
       Object.entries(d.charges).map(([y, amount]) => `${y}: ${money(amount)}`).join(", ") + "</td></tr>");
+    // Contracts signed at the coming auction, each its own line, even for a player whose old contract was cut.
+    const signed = !current ? [] : window.AUCTION.signings(team.id).sort((a, b) => b.salary - a.salary).map((p) =>
+      `<tr><td>${position(p.pos)}</td><td class="player">${playerName(p.name)}</td><td class="num">${amount(p.salary)}</td>` +
+      `<td class="num">${p.through}</td></tr>`);
     const options = [...seasons].sort((a, b) => b - a)
       .map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y} Season</option>`).join("");
     const picker = `<select class="yearpick" id="team-year" aria-label="Contract year">${options}</select>`;
@@ -444,6 +462,7 @@
       `NFL team, age and bye are from Sleeper's ${year} data.</p>`;
     return `<div class="teamcolumns"><div class="roster">` +
       `<section class="card contracts"><div class="cardhead"><h2>Contracts</h2>${picker}</div>${contractsTable(players, year)}${note}</section>` +
+      (signed.length ? card(`Signed at the ${L.season + 1} auction`, table([["Pos"], ["Player"], ["Salary", 1], ["Last year", 1]], signed)) : "") +
       (dead.length ? card("Cut players still on the books", table([["Pos"], ["Player"], ["Cut"], ["Charges"]], dead)) : "") +
       `</div>${scheduleCard(team, year)}</div>`;
   }
@@ -1037,7 +1056,7 @@
     if (viewing !== chosen.team) chosen = { team: "", year: L.season };
     trophyYear = "all";
     // Online, a co-owner may have changed the team's choices since they were last read.
-    if (ONLINE && location.hash.endsWith("/finances")) window.AUCTION.load();
+    if (ONLINE && /\/(finances|contracts)$/.test(location.hash)) window.AUCTION.load();
     render();
     window.scrollTo(0, 0);
   });
@@ -1159,7 +1178,7 @@
   window.TEAM_MOVES.attach({
     season: L.season, league: L, esc, money, teams: allTeams, team: (id) => teams[id], state: () => built.state,
     moves: () => records.moves.filter((m) => !built.problems[m.id]), problems: () => built.problems,
-    signedIn, canManage, isAdmin, oneYear: oneYearPlayers,
+    signedIn, canManage, isAdmin, oneYear: oneYearPlayers, signed: (id) => window.AUCTION.signings(id),
     // Everyone in the player list, for claims.
     allPlayers: () => (window.PLAYERS || []).map(([name, pos, nfl, sleeper]) => ({ name, pos, nfl, sleeper })),
     missedPlayoffs: (id) => regularDone(L.season) && !playoffSeeds(L.season).some((t) => t.id === id),
@@ -1182,7 +1201,7 @@
   });
 
   window.FINANCES.attach({
-    league: L, esc, money, amount, table, position, playerName, capFor, holdovers, pickCard, bukTokens, oneYearPlayers, canManage,
+    league: L, esc, money, amount, table, position, playerName, capFor, holdovers, pickCard, bukTokens, oneYearPlayers, canManage, onBooks,
     redraw: render,
     auction: window.AUCTION, teamName: (id) => teams[id].name, signedIn,
     drafted: (teamId) => window.DRAFT.drafted(teamId),

@@ -118,6 +118,9 @@ Online, every owner bids from their own device. Supabase runs the auction and ch
 
 The rules are checked in `database/auction.sql` and drawn from `site/auction-engine.js`; a rule change belongs in both. An open Auction page asks for news about every 1.5 seconds, so a bid reaches other screens within a couple of seconds. Online results do not change team contracts, and the online auction is separate from the one saved on this Mac.
 
+## Contracts signed at the auction
+Players won in the auction, and holdovers given 3 years, show on the team's **Finances** salary schedule and **Contracts** tab (**Signed at the auction**), each on its own line, and count toward committed money from that season. A player cut and then won back has two lines, the cut charge and the new contract, and the team pays both. They come from the auction's results, so they cannot be cut or traded on the site until they are added to the league sheet.
+
 ## Moves teams enter online
 Online, a signed-in team makes its own moves; run `database/moves.sql` once (its last lines test the locks and list the results). Until then nothing new shows.
 
