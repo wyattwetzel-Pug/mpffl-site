@@ -139,7 +139,7 @@
   function drafted(team) {
     const list = h.drafted(team.id);
     if (!list.length) return "";
-    const own = team.id === h.signedIn();
+    const own = h.canManage(team.id);
     const rows = list.map((p) => {
       const keeper = h.auction.keeper(p.key);
       const held = keeper?.rookie && keeper.team === team.id;

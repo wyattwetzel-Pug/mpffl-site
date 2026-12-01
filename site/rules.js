@@ -54,6 +54,7 @@ window.RULES = `
 
 <section class="card"><h2>Rookies</h2><ul>
 <li>The rookie slow draft starts 2 weeks before the auction, with 12 hours per pick.</li>
+<li>When a team’s 12 hours run out, the next team can pick too and a new 12 hours begin. A late team keeps its pick and can make it any time.</li>
 <li>Round 2 goes in the same order as round 1, as in the NFL.</li>
 <li>Rookies do not get toppers. Only players who were on contract do. A rookie who is not held over is auctioned in the main auction with everyone else.</li>
 <li><strong>Held-over rookie:</strong> kept at the price for his draft spot. Pick 1 costs QB $60, RB $50, WR $40, TE $30, K $16. Each later pick is $2 less, down to $10, through pick 32.</li>

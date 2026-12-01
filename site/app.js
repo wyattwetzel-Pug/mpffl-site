@@ -1169,10 +1169,13 @@
     oneYearPlayers,
     rankings: () => espn?.rankings || {}, badge, slots: () => espn?.slots,
     starts: () => startLine("auction"),
+    drafted: (teamId) => window.DRAFT.drafted(teamId),
   });
 
   window.DRAFT.attach({
-    year: L.season + 1, state: () => built.state, signedIn, esc, money, avatar, position, price: window.AUCTION_ENGINE.rookiePrice,
+    year: L.season + 1, state: () => built.state, signedIn, isAdmin, esc, money, avatar, position, price: window.AUCTION_ENGINE.rookiePrice,
+    // Online, new picks change which rookie holdovers can be read.
+    picked: () => { if (ONLINE) window.AUCTION.load(); },
     tabs: () => draftTabs("room"),
     starts: () => startLine("draft"),
     standingsWorstFirst: () => standings(allTeams(), L.season).map((row) => row.team.id).reverse(),
@@ -1198,6 +1201,7 @@
     if (mine && Object.hasOwn(teams, mine)) myTeam = mine;
     showAccount();
     window.AUCTION.load();
+    window.DRAFT.load();
     window.STATS.load();
     render();
   }

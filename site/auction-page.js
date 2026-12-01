@@ -108,8 +108,15 @@
     for (const row of rows) { // oldest first, so a team over its BUK Tokens keeps the earliest
       const d = row.details || {};
       const key = row.player_key;
-      if (!Object.hasOwn(ctx.state().teams, row.team_id) || d.rookie) continue; // the draft is not online yet
-      if (d.buk) {
+      if (!Object.hasOwn(ctx.state().teams, row.team_id)) continue;
+      if (d.rookie) { // counts only if the draft shows that this team took him
+        const taken = ctx.drafted(row.team_id).find((p) => p.key === key);
+        if (!taken || d.choice !== "holdover") continue;
+        const { name: playerName, pos, nfl, sleeper, pick } = taken;
+        keepers[key] = {
+          name: playerName, pos, nfl, sleeper, pick, rookie: true, team: row.team_id, choice: "holdover", price: A.rookiePrice(pos, pick),
+        };
+      } else if (d.buk) {
         const player = ctx.oneYearPlayers(row.team_id).find((p) => A.keyOf(p) === key);
         if (!player || (used[row.team_id] || 0) >= ctx.tokens(row.team_id)) continue;
         used[row.team_id] = (used[row.team_id] || 0) + 1;

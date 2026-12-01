@@ -89,5 +89,31 @@
     return "";
   }
 
-  window.DRAFT_ENGINE = { ROUNDS, fresh, size, total, ready, slot, current, deadline, taken, start, select, skip, undo };
+  /* The online draft's clock, from the start time and everything that has happened since. The next pick opens
+     when the 12 hours run out, or as soon as every open pick has been made. A pick that has opened stays open
+     until it is made. database/draft.sql (draft_clock) takes the same steps, and has the final say.
+     starts and now are times in milliseconds; events are { kind: "pick" or "skip", number, at }, oldest first. */
+  function timeline(count, starts, events, now) {
+    if (!starts || now < starts) return { opened: 0, clockFrom: 0, open: [], done: false };
+    const length = HOURS_PER_PICK * HOUR;
+    const made = new Set();
+    const waiting = () => Array.from({ length: opened }, (_, i) => i + 1).filter((n) => !made.has(n));
+    let opened = 1;
+    let clockFrom = starts;
+    const runOut = (until) => {
+      while (opened < count && clockFrom + length <= until) [opened, clockFrom] = [opened + 1, clockFrom + length];
+    };
+    for (const event of events) {
+      runOut(event.at);
+      if (event.kind === "pick") made.add(event.number);
+      if (opened < count && (event.kind === "skip" || !waiting().length)) [opened, clockFrom] = [opened + 1, event.at];
+    }
+    runOut(now);
+    const open = waiting();
+    return { opened, clockFrom, open, done: opened === count && !open.length };
+  }
+
+  window.DRAFT_ENGINE = {
+    ROUNDS, HOURS_PER_PICK, fresh, size, total, ready, slot, current, deadline, taken, start, select, skip, undo, timeline,
+  };
 })();
