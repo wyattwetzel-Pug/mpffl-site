@@ -401,6 +401,9 @@
       window.addEventListener("hashchange", () => { moving = null; }, true);
     },
     render,
+    // Two teams' ESPN starters side by side, and when ESPN was last read (for the Game of the Week).
+    compare: (a, b) => { const { data } = h.espn(); return compareTable(data, data.teams[a], data.teams[b]); },
+    updated: updatedText,
     // Refresh only the "checked at" line when nothing else has changed.
     stamp(root) {
       const line = root.querySelector("[data-stamp]");

@@ -799,6 +799,9 @@ body[data-page="auction"] #season { width: calc(252 * var(--u)); padding-right: 
 .hero { position: relative; }
 .divbutton { position: absolute; top: calc(198 * var(--u)); right: 0; padding: calc(11 * var(--u)) calc(30 * var(--u)) calc(12 * var(--u)); border-radius: 99px; background: var(--green); color: var(--on-green); font-size: calc(21 * var(--u)); font-weight: 600; line-height: 1.3; box-shadow: var(--shadow); }
 .divbutton:hover { text-decoration: none; filter: brightness(1.15); }
+/* GOTW sits beside it. */
+.herobuttons { position: absolute; top: calc(198 * var(--u)); right: 0; display: flex; gap: calc(14 * var(--u)); }
+.herobuttons .divbutton { position: static; }
 /* Compact text and rows across the full width, so all four divisions fit together. */
 @media (min-width: 641px) { /* phones keep their narrower edges */
   body[data-page="divisions"] main, body[data-page="divisions"] footer { max-width: none; padding-left: calc(24 * var(--u)); padding-right: calc(24 * var(--u)); }
@@ -1569,10 +1572,12 @@ body .boxside h1::before { content: none; }
   :is(#auction-page, #page) .poolview .poolgrid small { font-size: 13px; }
 }
 @media (max-width: 1099px) {
-  .divbutton { position: static; align-self: flex-end; margin-top: 12px; }
+  .herobuttons { position: static; align-self: flex-end; gap: 10px; margin-top: 12px; }
 }
 @media (max-width: 640px) {
-  .divbutton { align-self: stretch; text-align: center; font-size: 17px; }
+  .divbutton { text-align: center; font-size: 17px; }
+  .herobuttons { align-self: stretch; }
+  .herobuttons .divbutton:last-child { flex: 1; }
   body[data-page="divisions"] .divhead h1 { margin-left: 4px; font-size: 28px; }
   body[data-page="divisions"] .divhead h1::before { font-size: 11px; }
   #page .divhead .sub { margin-left: 4px; font-size: 13px; }
@@ -1995,3 +2000,36 @@ body[data-page="playoffs"] main { max-width: 1672px; }
 .clinch.star { font-size: 1.3em; line-height: 1; }
 .clinchkey { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .clinchkey > span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Game of the Week */
+.gotw .divhead { margin-bottom: calc(18 * var(--u)); }
+.gotw .divhead .toggle .yearpick { width: calc(180 * var(--u)); }
+#page .gotwcard h2 { margin: 0 0 calc(10 * var(--u)); font-size: calc(26 * var(--u)); }
+.gotwoutlook { margin: calc(18 * var(--u)) 0 0; text-align: center; font-size: calc(22 * var(--u)); }
+.gotwvote { margin-top: calc(18 * var(--u)); padding-top: calc(16 * var(--u)); border-top: 1px solid var(--line); }
+.gotwvote p { margin: 0 0 calc(10 * var(--u)); }
+.gotwbuttons { display: flex; flex-wrap: wrap; gap: calc(12 * var(--u)); margin-bottom: calc(12 * var(--u)); }
+.gotwbuttons button { flex: 1 1 calc(220 * var(--u)); padding: calc(12 * var(--u)) calc(22 * var(--u)); border: 0; border-radius: 99px; background: var(--beige); color: var(--text); font: 600 calc(21 * var(--u))/1.3 var(--serif); cursor: pointer; }
+.gotwbuttons button.primary { background: var(--green); color: var(--on-green); }
+.gotwbuttons button:hover { filter: brightness(1.1); }
+.gotwbuttons button:disabled { opacity: .45; cursor: not-allowed; }
+.gotwtotals { display: flex; justify-content: space-between; gap: calc(16 * var(--u)); font-size: calc(20 * var(--u)); }
+.gotwtotals b { font-size: calc(28 * var(--u)); }
+.gotwtotals + .chance { margin: calc(6 * var(--u)) 0 0; }
+.gotwlist { margin: 0 0 calc(6 * var(--u)); padding: 0; list-style: none; }
+.gotwlist li { padding: calc(6 * var(--u)) 0; border-top: 1px solid var(--line); }
+.gotwlist li:first-child { border-top: 0; }
+.gotwcard > .note { margin: calc(16 * var(--u)) 0 0; font-size: calc(16 * var(--u)); }
+.gotwadmin h3 { margin: 0 0 calc(4 * var(--u)); }
+.gotwweek { margin-bottom: calc(18 * var(--u)); }
+.gotwweek .note { margin: 0 0 calc(6 * var(--u)); }
+@media (max-width: 640px) {
+  .gotw .divhead .toggle .yearpick { width: 130px; }
+  #page .gotwcard h2 { font-size: 19px; }
+  .gotwoutlook { font-size: 15px; }
+  .gotwbuttons button { flex-basis: 100%; padding: 10px 14px; font-size: 16px; }
+  .gotwtotals { font-size: 13px; }
+  .gotwtotals b { font-size: 18px; }
+  .gotwcard > .note { font-size: 12.5px; }
+  .gotwlist { font-size: 14px; }
+}

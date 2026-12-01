@@ -144,7 +144,7 @@
     return { wins, losses, winPct };
   }
 
-  // The sheet's totals plus what later seasons have settled. The GOTW record comes from the sheet alone.
+  // The sheet's totals plus what later seasons have settled. The GOTW record adds the picks made on this site.
   function allTime(team) {
     const old = legacy(team);
     const added = tally(team, later(team));
@@ -159,6 +159,7 @@
     return {
       ...total, ...recordFor(team, [h.league.legacy.through, ...later(team)]),
       pf: old.pf + added.pf, pa: old.pa + added.pa,
+      gotw: joinRecords([old.gotw, ...later(team).map((season) => h.picks(team.id, season))]),
     };
   }
 
@@ -196,13 +197,13 @@
     return `<section class="card statcard"><h2>Honors</h2><dl class="honors">` +
       items.map(([label, value]) => `<div><dt>${label}</dt><dd>${h.esc(value)}</dd></div>`).join("") +
       `</dl><p class="note">All time: the Legacy Tab through ${h.league.legacy.through}, then ESPN results as they are decided. ` +
-      `GOTW record is through ${h.league.legacy.through}.</p></section>`;
+      "GOTW record adds each right and wrong Game of the Week pick made on this site.</p></section>";
   }
 
   // One season: the Legacy Tab's own season takes all but the record from the sheet, a later one its results.
   function oneSeason(team, season) {
     if (season === h.league.legacy.through) return { ...legacy(team), ...recordFor(team, [season]) };
-    return { ...tally(team, [season]), ...h.honors(team.id, season) };
+    return { ...tally(team, [season]), ...h.honors(team.id, season), gotw: h.picks(team.id, season) };
   }
 
   // A number to sort by, or null where there is nothing to show.
@@ -289,7 +290,7 @@
     const toggle = `${edit}<button type="button" data-stats="all" aria-pressed="${view === "all"}">All time</button>` +
       `<select class="yearpick${view === "all" ? "" : " on"}" id="stats-year" aria-label="Show one season">${options}</select>`;
     const note = "Wins, losses and win % are regular season only, from the weekly scores. " +
-      (view === "all" ? `Points and honors are the ${through} Legacy Tab plus later results from ESPN. GOTW record is through ${through}.`
+      (view === "all" ? `Points and honors are the ${through} Legacy Tab plus later results from ESPN. GOTW record adds the Game of the Week picks made on this site.`
         : view === through ? "Everything else is from your sheet’s Legacy Tab."
         : `Points and honors are worked out from ESPN scores and awards given; “—” is not decided yet.`);
     const hint = editing ? '<p class="note">Choose each team’s rank, 1 to 16. Picking a number another team has swaps the two. Changes save right away.</p>' : "";

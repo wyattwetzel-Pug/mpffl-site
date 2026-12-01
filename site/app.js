@@ -351,7 +351,9 @@
     return `<div class="hero"><div><h1>Standings</h1><p class="sub">${note}</p></div>` +
       `<div class="highlights">${stat("trophy", "League leader", leader, recordText(leader.r))}` +
       `${stat("target", "Highest scoring", high, points(high.r.pf))}` +
-      `${stat("bars", "Lowest scoring", low, points(low.r.pf))}</div><a class="divbutton" href="#divisions">Full Division Stats</a></div>` +
+      `${stat("bars", "Lowest scoring", low, points(low.r.pf))}</div><div class="herobuttons">` +
+      (shownSeason === L.season ? '<a class="divbutton gotwbutton" href="#gotw" title="Game of the Week">GOTW</a>' : "") +
+      '<a class="divbutton" href="#divisions">Full Division Stats</a></div></div>' +
       `<div class="divisions">${cards.join("")}</div>` +
       (shownSeason === L.season ? '<div class="playoffrow"><a class="divbutton" href="#playoffs">Playoff Picture</a></div>' : "") + full;
   }
@@ -1074,7 +1076,7 @@
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
     const known = name === "teams" && Object.hasOwn(teams, id || "");
     const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
-      : ["home", "free", "transactions", "divisions", "playoffs", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
+      : ["home", "free", "transactions", "divisions", "playoffs", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
     const teamShown = current === "my" ? myTeam : known ? id : "";
     accountLink.dataset.page = "account";
     seasonMenu(current);
@@ -1112,11 +1114,12 @@
     else if (current === "account") page.innerHTML = window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "playoffs") page.innerHTML = window.PLAYOFFS.render(playoffPicture(L.season), esc);
+    else if (current === "gotw") page.innerHTML = window.GOTW.render();
     else if (current === "free") page.innerHTML = window.FREE_AGENCY.render();
     else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
     else page.innerHTML = home();
     for (const a of document.querySelectorAll("nav a, #more-menu a, #account-link")) {
-      if (a.dataset.page === (["teams", "divisions", "playoffs"].includes(current) ? "home" : current)) a.setAttribute("aria-current", "page");
+      if (a.dataset.page === (["teams", "divisions", "playoffs", "gotw"].includes(current) ? "home" : current)) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
     // The three-lines button is marked while one of its pages is open.
@@ -1237,8 +1240,8 @@
       : `Data from the league sheet as of ${L.updated}, plus recorded moves.`);
   }
   // The pages that show this week's ESPN data.
-  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .leaguewide, .boxscore, .freeagents"));
-  const showsSchedules = () => !page.hidden && ["home", "team", "playoffs"].includes(document.body.dataset.page);
+  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .leaguewide, .boxscore, .freeagents, .gotw"));
+  const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "gotw"].includes(document.body.dataset.page);
   const content = (data) => JSON.stringify(data && [data.week, data.teams, data.matchups, data.free]);
   function refreshEspn() {
     if (!location.protocol.startsWith("http")) return;
@@ -1317,6 +1320,7 @@
     league: L, esc, table, avatar, teams: allTeams, redraw: render, isAdmin, honors: seasonHonors,
     changed: () => { if (!page.hidden && page.querySelector(".legacy")) render(); },
     link: (id, tab) => `<a href="#teams/${id}/${tab}">${esc(teams[id].name)}</a>`,
+    picks: (id, season) => window.GOTW.record(id, season), // Game of the Week picks made on this site
   });
 
   window.FINANCES.attach({
@@ -1372,6 +1376,7 @@
     window.DRAFT.load();
     window.STATS.load();
     window.TEAM_MOVES.load();
+    window.GOTW.load();
     render();
   }
   // A date-and-time box loses a half-typed value if the page is redrawn under it.
@@ -1383,6 +1388,18 @@
     // The start times arrived or changed: redraw the pages that show them.
     dated: () => { if (/^#(auction|draft|account)/.test(location.hash) && !typingTime()) render(); },
   });
+  window.GOTW.attach({
+    season: L.season, league: L, esc, avatar, link, team: (id) => teams[id], teams: allTeams, online: ONLINE, signedIn, isAdmin,
+    espn: () => espn, lineups: (a, b) => window.LINEUP.compare(a, b), updated: () => window.LINEUP.updated(),
+    // The votes arrived or changed: redraw the pages that show them.
+    changed: () => {
+      if (page.hidden || typingTime() || document.activeElement?.tagName === "SELECT" || !page.querySelector(".gotw, .legacy, .gotwadmin")) return;
+      const across = page.querySelector(".legacy .scroll")?.scrollLeft; // a phone's sideways place in the table
+      render();
+      if (across) page.querySelector(".legacy .scroll").scrollLeft = across;
+    },
+    redraw: () => { if (!page.hidden) render(); },
+  });
   showAccount();
   // A signed-in owner starts on their own team.
   if (ONLINE && Object.hasOwn(teams, window.ACCOUNT.team())) myTeam = window.ACCOUNT.team();
@@ -1392,6 +1409,7 @@
   window.DRAFT.load(); // for drafted rookies on team pages
   window.STATS.load(); // the admin's team ranks
   window.TEAM_MOVES.load(); // moves entered online
+  window.GOTW.load(); // Game of the Week votes
   if (!ONLINE && location.protocol.startsWith("http")) {
     fetch("/api/moves").then((r) => (r.ok ? r.json() : Promise.reject())).then((latest) => {
       useRecords(latest);
