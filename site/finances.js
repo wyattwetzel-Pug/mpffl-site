@@ -130,7 +130,8 @@
     const body = rows.length
       ? h.table([["Player"], [`${next} choice`, 1]], rows) + summary + offline +
         `<p class="note">A holdover keeps the player for the price shown. Every player who goes to auction has a topper: after the bidding, ` +
-        `${h.esc(team.name)} can take him for $1 more than the winning bid. Choices can be changed until he comes up in the auction.</p>`
+        `${h.esc(team.name)} can take him for $1 more than the winning bid. Choices can be changed ` +
+        `${window.MPFFL_ONLINE ? "until the auction starts" : "until he comes up in the auction"}.</p>`
       : `<p class="sub">No contracts end after ${season}, so there is nobody to hold over.</p>${now.holding ? summary : ""}`;
     return `<section class="card money"><h2>Expiring after ${season}</h2>${acting}${problem}${body}</section>`;
   }

@@ -1164,7 +1164,7 @@
 
   window.AUCTION.attach({
     host: auctionHost, season: L.season + 1, state: () => built.state, capFor: E.capFor, esc, money, amount, position, avatar,
-    changed: () => { if (!page.hidden) render(); }, signedIn, canManage,
+    changed: () => { if (!page.hidden) render(); }, signedIn, canManage, isAdmin,
     tokens: (teamId) => bukTokens(teamId).held,
     oneYearPlayers,
     rankings: () => espn?.rankings || {}, badge, slots: () => espn?.slots,

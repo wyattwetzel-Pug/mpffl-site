@@ -291,7 +291,7 @@
   function adminCard() {
     if (!profile?.is_admin) return "";
     return card(`<h2>Admin</h2><button type="button" data-account="admin" aria-pressed="${adminOn}">Admin: ${adminOn ? "On" : "Off"}</button>` +
-      `<p class="note">${adminOn ? "You can set the auction and draft start times and assign accounts below, run the rookie draft (Draft page), make holdover and BUK Token choices for any team (open its Finances tab) and edit the team ranks (Stats tab). Turn this off when you are done."
+      `<p class="note">${adminOn ? "You can set the auction and draft start times and assign accounts below, run the rookie draft (Draft page) and the live auction (Auction page), make holdover and BUK Token choices for any team (open its Finances tab) and edit the team ranks (Stats tab). Turn this off when you are done."
         : "The website treats you like any other owner. Turn this on to manage other teams, start times, the team ranks and accounts."}</p>`);
   }
 
@@ -304,7 +304,7 @@
     }).join("");
     const said = timesMessage ? `<p class="notice${timesMessage.startsWith("Saved") ? "" : " bad"}" role="status">${ctx.esc(timesMessage)}</p>` : "";
     return card(`<h2>Start times for ${ctx.season}</h2>${said}<form id="times-form">${fields}<button type="submit" class="primary">Save start times</button></form>` +
-      '<p class="note">Everyone sees these on the Auction and Draft pages, in their own time zone. The rookie draft opens by itself at its time, once you have saved the draft order on the Draft page. The rules start it 2 weeks before the auction. ' +
+      '<p class="note">Everyone sees these on the Auction and Draft pages, in their own time zone. Each opens by itself at its time, once you have saved the draft order (Draft page) or the auction setup (Auction page, Live Auction tab). The rules start the draft 2 weeks before the auction. ' +
       "To remove a time, clear its box and save.</p>");
   }
 

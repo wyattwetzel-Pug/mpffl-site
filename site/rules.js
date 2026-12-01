@@ -36,6 +36,7 @@ window.RULES = `
 <li><strong>Topper:</strong> win your player at auction for $1 more than the winning bid. Every player coming off a contract has one.</li>
 <li><strong>Holdover:</strong> keep the player before the auction for the higher of the position minimum or last salary plus $25.</li>
 <li>Holdovers are declared before the auction. A topper needs no declaring: after the bidding, the player's previous team can take him for $1 more. Toppers and holdovers can be traded.</li>
+<li>In the live auction the highest bidder wins when the bid clock runs out. A team with a topper then has 30 seconds to take the player for $1 more; with no answer, the highest bidder gets the player.</li>
 <li>Missing the playoffs gives no bonus topper or holdover. Those teams get a BUK Token instead.</li>
 </ul>
 <div class="scroll"><table><thead><tr><th>Position</th><th class="num">Holdover minimum</th></tr></thead><tbody>

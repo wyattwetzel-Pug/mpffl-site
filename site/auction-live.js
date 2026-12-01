@@ -15,7 +15,8 @@
   const BARS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4.500v8H3zM9.800 8h4.500v13H9.800zM16.500 3H21v18h-4.500z"/></svg>';
 
   /* page: the Auction page's own state and helpers:
-     { A, ctx(), auction(), world(), available(), amount(), viewOnly(), money, usd, esc, name(id), teams(), button(act, label, extra), draw() } */
+     { A, ctx(), auction(), world(), available(), amount(), viewOnly(), online(), money, usd, esc, name(id), teams(), button(act, label, extra), draw() }
+     online() is null except on the online auction, where it says what this person may do: { admin, team, open, paused, timeout, busy }. */
   function create(page) {
     const { A, esc, money, usd, button } = page;
     let panel = "pool";
@@ -28,7 +29,31 @@
     const ctx = () => page.ctx();
     const a = () => page.auction();
     const me = () => ctx().signedIn() || a().order[0]; // a visitor online has no team of their own
-    const bidding = () => bidder || me();
+    // Online, owners bid only for their own team; the commissioner can bid for the team tapped.
+    const bidding = () => (page.online() && !page.online().admin ? me() : bidder || me());
+    const watched = () => bidder || me(); // the team whose roster shows at the side
+    // Online: why this person cannot nominate now, or blank.
+    function cannotNominate() {
+      const net = page.online();
+      if (!net) return "";
+      if (!net.open) return "The auction has not started.";
+      if (net.paused) return "The auction is paused.";
+      if (net.timeout) return "A timeout is on.";
+      return net.admin || A.nominator(a()) === net.team ? "" : `It is ${page.name(A.nominator(a()))}’s turn to nominate.`;
+    }
+    // Why the Place Bid button cannot be pressed, or blank.
+    function cannotBid() {
+      const block = a().block;
+      const net = page.online();
+      if (net) {
+        if (!net.open) return "Bidding is not open.";
+        if (net.paused) return "The auction is paused.";
+        if (!net.team && !net.admin) return "Sign in to bid.";
+      }
+      if (!block) return "Nominate a player first.";
+      if (net && block.team === bidding()) return `${page.name(bidding())} has the high bid.`;
+      return A.checkBid(page.world(), a(), bidding(), page.amount());
+    }
     const team = (id) => ctx().state().teams[id];
     const searchable = (text) => text.toLowerCase().replace(/[^a-z ]/g, "");
     const dot = (id) => `<i class="dot" style="--tone: var(--${esc(team(id).division)})"></i>`;
@@ -84,7 +109,7 @@
           `aria-pressed="${id === bidding()}">${dot(id)}${esc(team(id).name)}</button></td><td class="num">${balance(s.left)}</td></tr>`;
       }).join("");
       return `<section class="card budgets"><h2>Team Budgets</h2><table><thead><tr><th>Team</th><th class="num">Budget</th></tr></thead>` +
-        `<tbody>${rows}</tbody></table><p class="note">${page.viewOnly() ? "Tap a team to see its roster."
+        `<tbody>${rows}</tbody></table><p class="note">${page.viewOnly() || (page.online() && !page.online().admin) ? "Tap a team to see its roster."
           : "Listed in nomination order. Tap a team to place its bids."}</p></section>`;
     }
 
@@ -92,10 +117,11 @@
 
     function bidControls() {
       const block = a().block;
-      const why = block ? A.checkBid(page.world(), a(), bidding(), page.amount()) : "Nominate a player first.";
-      const place = button("bid", "Place Bid", `class="place" id="place-bid"${why ? ` disabled title="${esc(why)}"` : ""}`);
+      const why = cannotBid();
+      const place = button("bid", "Place Bid", `class="place" id="place-bid"${why || page.online()?.busy ? ` disabled title="${esc(why)}"` : ""}`);
       const steps = [1, 5, 10].map((n) => button("step", `+ $${n}`, `class="step" id="step-${n}" data-n="${n}"${block ? "" : " disabled"}`)).join("");
-      const mine = block ? `<label class="mybid">${esc(team(bidding()).name)} bids $<input type="number" id="amount" min="${A.floor(block)}" value="${page.amount()}"></label>` +
+      const net = page.online();
+      const mine = block && (!net || (net.open && (net.team || net.admin))) ? `<label class="mybid">${esc(team(bidding()).name)} bids $<input type="number" id="amount" min="${A.floor(block)}" value="${page.amount()}"></label>` +
         `<small id="bid-why">${esc(why)}</small>` : "";
       return `<div class="bidline">${mine}</div><div class="bidbuttons">${place}${steps}</div>`;
     }
@@ -106,6 +132,11 @@
       const error = A.checkTake(page.world(), a());
       const question = type === "topper" ? `${page.name(id)} has the topper. Take ${block.name} for ${money(price)}?`
         : `Does ${page.name(id)} win ${block.name} back for ${money(price)}?`;
+      const net = page.online();
+      if (net && !net.admin && net.team !== id) {
+        return `<div class="decision"><h3>${esc(question)}</h3><p>Waiting for ${esc(page.name(id))} to answer. With no answer, ` +
+          `${esc(page.name(block.team))} gets the player for ${money(block.bid)}.</p></div>`;
+      }
       return `<div class="decision"><h3>${esc(question)}</h3>${error ? `<p class="notice bad">${esc(error)}</p>` : ""}` +
         button("take", `Yes, ${esc(page.name(id))} pays ${money(price)}`, `class="primary"${error ? " disabled" : ""}`) +
         button("leave", `No, ${esc(page.name(block.team))} gets him for ${money(block.bid)}`) + "</div>";
@@ -116,6 +147,8 @@
       if (page.viewOnly()) return "";
       const block = a().block;
       const parts = [];
+      const net = page.online();
+      if (net) return onlineActions(net, block);
       if (block && !block.pending) {
         const sold = block.bid ? `Sold to ${esc(page.name(block.team))} for ${money(block.bid)}`
           : block.opened ? `No bids: stays with ${esc(page.name(block.opened.team))}` : "Sold";
@@ -133,6 +166,23 @@
       return `<div class="lotactions">${parts.join("")}</div>`;
     }
 
+    // Online the clock sells by itself. An owner can call a timeout; the rest is the commissioner's.
+    function onlineActions(net, block) {
+      const parts = [];
+      const off = net.busy ? " disabled" : "";
+      if (net.open && !block && !net.paused && !net.timeout && net.team && !a().timeouts[net.team]) {
+        parts.push(button("timeout", "Call timeout", off));
+      }
+      if (net.open && net.admin) {
+        parts.push(net.paused ? button("resume", "Resume", `class="primary"${off}`) : button("pause", "Pause", off));
+        if (block) parts.push(button("cancel", "Take off the block", off));
+        else parts.push(button("skip", "Skip turn", off), ...(a().sales.length ? [button("undo", "Undo last", off)] : []));
+      }
+      const last = a().sales[a().sales.length - 1];
+      if (!block && last) parts.push(`<span>Last: ${esc(last.name)} to ${esc(page.name(last.team))} for ${money(last.price)}</span>`);
+      return `<div class="lotactions">${parts.join("")}</div>`;
+    }
+
     function lot() {
       const block = a().block;
       const [total, average] = block ? points(block) : [];
@@ -141,17 +191,26 @@
         `${box(`${lastSeason()} Total`, total ? total.toFixed(1) : "—")}${box("Rank", (block && positionRanks().get(block.sleeper)) || "—")}</div>`;
       const tags = block ? [block.opened && `Opened by ${page.name(block.opened.team)} at ${money(block.opened.salary)}`,
         block.topper && `${page.name(block.topper)} has the topper`].filter(Boolean).map((t) => `<span class="tag">${esc(t)}</span>`).join(" ") : "";
+      const net = page.online();
+      const closed = page.viewOnly() || (net && !net.open);
+      const turn = closed ? "" : A.nominator(a());
+      const heading = page.viewOnly() ? "Bidding is closed" : closed ? "Waiting to start"
+        : net && turn === net.team ? "Your turn to nominate" : "Nominate a player";
+      const under = page.viewOnly() ? "View only for now" : closed ? "Bidding is not open yet" : `${esc(page.name(turn))} is up`;
       const who = block
         ? `${photo(block, true)}<div class="lotinfo"><div class="lotname"><div><h2${block.name.length > 13 ? ' class="long"' : ""}>${esc(block.name)}</h2>` +
           `<p><span>${esc(block.pos)}</span><span>${esc(block.nfl || "FA")}</span></p></div>${ctx().badge(block.nfl)}</div>${tags ? `<p class="lottags">${tags}</p>` : ""}${stats}</div>`
-        : `<span class="lotphoto empty" aria-hidden="true">${PERSON_ICON}</span><div class="lotinfo"><div class="lotname"><div><h2>${page.viewOnly() ? "Bidding is closed" : "Nominate a player"}</h2>` +
-          `<p><span>${page.viewOnly() ? "View only for now" : `${esc(page.name(A.nominator(a())))} is up`}</span></p></div></div>${stats}</div>`;
+        : `<span class="lotphoto empty" aria-hidden="true">${PERSON_ICON}</span><div class="lotinfo"><div class="lotname"><div><h2>${heading}</h2>` +
+          `<p><span>${under}</span></p></div></div>${stats}</div>`;
       const current = `<div class="current" role="status"><span>Current Bid</span><b>${block?.bid ? money(block.bid) : "—"}</b>` +
         `<small>${!block ? "" : block.bid ? `${esc(page.name(block.team))} leads` : `Opens at ${money(A.floor(block))}`}</small></div>`;
-      const timed = block && !block.pending && block.until;
+      // Online the clock also counts down a team's 30 seconds to answer.
+      const timed = block && (net || !block.pending) && block.until;
       const left = timed ? block.until - Date.now() : 0;
-      const clock = `<div class="nomby"><span>Nominated By</span><b>${page.viewOnly() ? "—" : esc(page.name(A.nominator(a())))}</b><span>Time Remaining</span>` +
-        `<em class="${timed && left <= 0 ? "done" : ""}"${timed ? ` data-until="${block.until}"` : ""}>${timed ? clockText(left) : "—"}</em></div>`;
+      const stopped = block?.frozen ? `${clockText(block.frozen)}` : "—";
+      const clock = `<div class="nomby"><span>Nominated By</span><b>${closed ? "—" : esc(page.name(A.nominator(a())))}</b>` +
+        `<span>${net && block?.pending ? "Time to Answer" : "Time Remaining"}</span>` +
+        `<em class="${timed && left <= 0 ? "done" : ""}"${timed ? ` data-until="${block.until}"` : ""}>${timed ? clockText(left) : stopped}</em></div>`;
       return `<section class="card lot">${who}<div class="lotbid">${current}${clock}` +
         `${block?.pending ? decision() : bidControls()}</div>${lotActions()}</section>`;
     }
@@ -177,6 +236,7 @@
           .filter((item) => !item.found.open && wanted(item)));
       }
       const blocked = Boolean(a().block);
+      const notNow = cannotNominate();
       const rows = matches.slice(0, shown).map(({ p, found, estimate }) => {
         const [, average] = points(p);
         const key = A.keyOf(p);
@@ -185,14 +245,14 @@
           `<td class="mid wide">${ctx().position(p.pos)}</td><td class="wide"><span class="club">${ctx().badge(p.nfl)}${esc(p.nfl || "FA")}</span></td>` +
           `<td class="mid wide">${average ? average.toFixed(1) : "—"}</td><td class="mid wide">${ranks.get(p.sleeper) || "—"}</td>` +
           `<td class="mid est">${estimate === null ? "—" : money(estimate)}</td>` +
-          `<td class="end">${button("nominate", "Nominate", `class="primary" data-key="${esc(key)}" aria-label="Nominate ${esc(p.name)}"${!found.open ? ` disabled title="${esc(found.text)}"` : blocked ? ' disabled title="Finish the player on the block first."' : ""}`)}</td></tr>`;
+          `<td class="end">${button("nominate", "Nominate", `class="primary" data-key="${esc(key)}" aria-label="Nominate ${esc(p.name)}"${!found.open ? ` disabled title="${esc(found.text)}"` : blocked ? ' disabled title="Finish the player on the block first."' : notNow ? ` disabled title="${esc(notNow)}"` : ""}`)}</td></tr>`;
       }).join("");
       const table = rows ? '<table class="pooltable"><thead><tr><th>Player</th><th class="mid wide">Pos</th><th class="wide">Team</th>' +
         `<th class="mid wide">${lastSeason()} PPG</th><th class="mid wide">Rank</th><th class="mid">Est. $</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
         : '<p class="sub">No free players match.</p>';
       const more = matches.length > shown ? button("morepool", `Show more (${matches.length - shown} left)`) : "";
       const exact = matches.some(({ p }) => searchable(p.name) === q);
-      const add = blocked || exact || q.length < 3 ? "" : `<div class="addnew"><span>Not listed? Nominate “${esc(query.trim())}” as:</span>` +
+      const add = blocked || notNow || exact || q.length < 3 ? "" : `<div class="addnew"><span>Not listed? Nominate “${esc(query.trim())}” as:</span>` +
         POSITIONS.map((pos) => button("add", pos, `data-pos="${pos}"`)).join("") + "</div>";
       return `${table}${more}${add}<p class="note">Est. $ is what the same place at the position sold for in the ${lastSeason()} auction. ` +
         `Rank and points per game are from ${lastSeason()}.</p>`;
@@ -207,8 +267,20 @@
         `<div id="results">${poolRows()}</div>`;
     }
 
+    function onlineQueue() {
+      const { order, turn, timeouts } = a();
+      const rows = order.map((_, i) => {
+        const id = order[(turn + i) % order.length];
+        return `<li${i ? "" : ' class="now"'}><span>${turn + i + 1}</span>${dot(id)}<b>${esc(page.name(id))}</b>${i ? "" : "<small>Nominating now</small>"}</li>`;
+      }).join("");
+      const used = Object.keys(timeouts).map((id) => esc(page.name(id))).join(", ");
+      return `<ol class="queue">${rows}</ol><h3>Timeouts</h3><p class="note">Each team gets one 5-minute timeout, between players. ` +
+        `${used ? `Used by: ${used}.` : "None used yet."}</p>`;
+    }
+
     function queuePanel() {
       if (page.viewOnly()) return '<p class="sub">The nomination order is set before the auction.</p>';
+      if (page.online()) return onlineQueue();
       const { order, turn, timeouts } = a();
       const rows = order.map((_, i) => {
         const id = order[(turn + i) % order.length];
@@ -241,6 +313,7 @@
 
     function bidsPanel() {
       if (page.viewOnly()) return '<p class="sub">Bids show here once the live auction is open.</p>';
+      if (page.online() && !page.online().team) return '<p class="sub">Sign in to see your bids.</p>';
       const id = me();
       const lots = [...(a().block ? [{ ...a().block, live: true }] : []), ...[...a().sales].reverse()];
       const rows = lots.flatMap((lotRow) => {
@@ -259,7 +332,7 @@
 
     function squad() {
       // Online, this is whichever team was tapped under Team Budgets.
-      const id = page.viewOnly() ? bidding() : me();
+      const id = page.viewOnly() || page.online() ? watched() : me();
       const title = id === ctx().signedIn() ? "My Team" : "Team";
       const summary = A.summary(page.world(), a(), id);
       const slots = (ctx().slots() || SLOTS).filter(([slot]) => FITS[slot]);
@@ -322,7 +395,7 @@
 
     // Keeps the Place Bid button honest while an amount is typed.
     function typed() {
-      const why = A.checkBid(page.world(), a(), bidding(), page.amount());
+      const why = cannotBid();
       const place = document.getElementById("place-bid");
       place.disabled = Boolean(why);
       place.title = why;
@@ -337,7 +410,7 @@
       }
     }
 
-    return { view, actions, input, typed, tick, bidding, searched: () => query, found: () => { query = ""; bidder = ""; } };
+    return { view, actions, input, typed, tick, bidding, searched: () => query, found: () => { query = ""; bidder = ""; }, own: () => { bidder = ""; } };
   }
 
   window.AUCTION_LIVE = { create };
