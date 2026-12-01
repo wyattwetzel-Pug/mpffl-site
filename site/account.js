@@ -165,6 +165,7 @@
     switchAdmin(false);
     timesTyped = {};
     timesMessage = "";
+    window.PICTURE?.leave();
     ctx.changed();
     if (pass) await send("/auth/v1/logout", { method: "POST", token: pass }).catch(() => {});
   }
@@ -292,7 +293,7 @@
   function adminCard() {
     if (!profile?.is_admin) return "";
     return card(`<h2>Admin</h2><button type="button" data-account="admin" aria-pressed="${adminOn}">Admin: ${adminOn ? "On" : "Off"}</button>` +
-      `<p class="note">${adminOn ? "You can set the auction and draft start times and assign accounts below, run the rookie draft and the live auction (including picking, bidding and using toppers for any team), make holdover and BUK Token choices for any team (open its Finances tab) and edit the team ranks (Stats tab), and see who picked whom in the Game of the Week. Turn this off when you are done."
+      `<p class="note">${adminOn ? "You can set the auction and draft start times and assign accounts below, run the rookie draft and the live auction (including picking, bidding and using toppers for any team), make holdover and BUK Token choices for any team (open its Finances tab) and edit the team ranks (Stats tab), and see who picked whom in the Game of the Week, and change any team’s photo. Turn this off when you are done."
         : "The website treats you like any other owner. Turn this on to manage other teams, start times, the team ranks and accounts."}</p>`);
   }
 
@@ -333,7 +334,7 @@
       : team ? `<p>Your team: <a href="#my"><b>${ctx.esc(team.name)}</b></a></p><p class="note">My Team opens on it. Make holdover and BUK Token choices on its Finances tab.</p>`
         : '<p><b>Waiting for the commissioner to give you a team.</b></p><button type="button" data-account="check">Check again</button>';
     return `<h1>Account</h1><p class="sub">Signed in as ${ctx.esc(profile?.email || session.user?.email || "")}.</p>` +
-      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + adminCard() + timesCard() +
+      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + (window.PICTURE?.card() || "") + adminCard() + timesCard() +
       (window.GOTW?.adminCard() || "") + peopleTable();
   }
 

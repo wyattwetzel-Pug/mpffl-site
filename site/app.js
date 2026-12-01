@@ -1404,6 +1404,12 @@
     accountLink.hidden = !window.ACCOUNT.on;
     const text = !window.ACCOUNT.signedIn() ? "Sign in" : window.ACCOUNT.isAdmin() ? "Admin on" : "Account";
     accountLink.querySelector("span").textContent = text;
+    // A signed-in owner's circle shows their team's photo.
+    const photo = teams[window.ACCOUNT.team()]?.photo || "";
+    const picture = accountLink.querySelector("img");
+    if (photo) picture.setAttribute("src", photo);
+    picture.toggleAttribute("hidden", !photo);
+    accountLink.querySelector("svg").toggleAttribute("hidden", Boolean(photo));
   };
   function accountChanged() {
     const mine = window.ACCOUNT.team();
@@ -1414,8 +1420,30 @@
     window.STATS.load();
     window.TEAM_MOVES.load();
     window.GOTW.load();
+    window.PICTURE.load();
     render();
   }
+  // The photo each team came with. A photo its owners put up online takes the place of both.
+  const SITE_PHOTOS = Object.fromEntries(L.teams.map((t) => [t.id, { photo: t.photo || "", photoFull: t.photoFull || "" }]));
+  function usePictures() {
+    for (const team of L.teams) {
+      const own = window.PICTURE.get(team.id);
+      Object.assign(team, own ? { photo: own, photoFull: "" } : SITE_PHOTOS[team.id]);
+    }
+    rebuild();
+  }
+  window.PICTURE.attach({
+    esc, teams: allTeams, team: (id) => teams[id],
+    // Photos arrived or changed: show them wherever teams are drawn now.
+    pictured: () => {
+      usePictures();
+      showAccount();
+      if (!page.hidden && !typingTime() && !page.querySelector(":is(input, select, textarea):focus")) render();
+      if (!auctionHost.hidden) window.AUCTION.load();
+      if (document.getElementById("draft-room")) window.DRAFT.redraw();
+    },
+    redraw: () => { if (location.hash.startsWith("#account")) render(); },
+  });
   // A date-and-time box loses a half-typed value if the page is redrawn under it.
   const typingTime = () => document.activeElement?.type === "datetime-local";
   window.ACCOUNT.attach({
@@ -1442,6 +1470,7 @@
     },
     redraw: () => { if (!page.hidden) render(); },
   });
+  usePictures(); // the photos read last time
   showAccount();
   // A signed-in owner starts on their own team.
   if (ONLINE && Object.hasOwn(teams, window.ACCOUNT.team())) myTeam = window.ACCOUNT.team();
@@ -1452,6 +1481,7 @@
   window.STATS.load(); // the admin's team ranks
   window.TEAM_MOVES.load(); // moves entered online
   window.GOTW.load(); // Game of the Week votes
+  window.PICTURE.load(); // photos owners have put up
   if (!ONLINE && location.protocol.startsWith("http")) {
     fetch("/api/moves").then((r) => (r.ok ? r.json() : Promise.reject())).then((latest) => {
       useRecords(latest);

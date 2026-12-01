@@ -228,6 +228,9 @@ Setting it up (once):
 
 `site/online-config.js` holds the project's address and publishable key, which are public by design; the database rules decide who may read or change what. Never put the secret key in these files. A free Supabase project is paused after a week without visits; the publishing timer visits it.
 
+## Team photos owners put up
+On the online **Account** page, **Team photo** lets an owner choose a photo, drag and zoom it, and save it (`site/picture.js`, `database/pictures.sql`, run once in the SQL Editor). It is cut to a 192-pixel square on the owner's device. It then takes the place of that team's photos everywhere (the small circles, the team page's picture and award banners) and shows in the left bar's account circle for that team's owners. Everyone who opens the site can see it. Any owner of the team can change it, or go back to the photo the site came with; with **Admin** on, the commissioner can do so for any team. The Mac copy keeps showing the site's own photos, and the Game of the Week page uses the laurel from its design.
+
 ## Putting it on the web
 For everyone who is not signed in, the web copy is view only. Signed-in owners can save their team's choices (see Accounts above). "Start MPFFL" can still run an auction from one screen on this Mac.
 
