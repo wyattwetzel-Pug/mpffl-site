@@ -2312,3 +2312,9 @@ body[data-page="start"] main { max-width: none; margin-right: 0; padding: 0; }
   .gotwenter label { flex-basis: 90px; }
   #page .account .gotwenter select.yearpick { flex-basis: 158px; width: 158px; font-size: 14px; }
 }
+
+/* The Stats page gives the all teams table the whole width. */
+@media (min-width: 641px) {
+  body[data-page="stats"] main, body[data-page="stats"] footer { max-width: none; padding-left: calc(24 * var(--u)); padding-right: calc(24 * var(--u)); }
+}
+body[data-page="stats"] h1, body[data-page="stats"] main > .sub { margin-left: calc(10 * var(--u)); }

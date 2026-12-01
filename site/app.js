@@ -1108,7 +1108,7 @@
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
     const known = name === "teams" && Object.hasOwn(teams, id || "");
     const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
-      : ["home", "start", "lastchance", "free", "transactions", "divisions", "playoffs", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
+      : ["home", "start", "stats", "lastchance", "free", "transactions", "divisions", "playoffs", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
     const teamShown = current === "my" ? myTeam : known ? id : "";
     seasonMenu(current);
     const past = Object.hasOwn(EVENTS, current) && eventYear !== UPCOMING;
@@ -1144,6 +1144,7 @@
     else if (current === "rules") page.innerHTML = window.RULES;
     else if (current === "account") page.innerHTML = window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
+    else if (current === "stats") page.innerHTML = window.STATS.everyone(signedIn());
     else if (current === "playoffs") page.innerHTML = window.PLAYOFFS.render(playoffPicture(L.season), esc);
     else if (current === "gotw") page.innerHTML = window.GOTW.render();
     else if (current === "start") page.innerHTML = window.HOME.render();

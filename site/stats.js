@@ -262,7 +262,8 @@
     return `<select class="rankpick" id="rank-${team.id}" data-rank="${team.id}" aria-label="Rank for ${h.esc(team.name)}">${options}</select>`;
   }
 
-  function everyTeam(current) {
+  // "current" is the team whose years are offered; "marked" is the team whose row stands out.
+  function everyTeam(current, marked = current.id) {
     if (!canRank()) editing = false;
     if (!editing) held = null;
     const through = h.league.legacy.through;
@@ -273,7 +274,7 @@
     if (held) list.sort((a, b) => held.indexOf(a.team.id) - held.indexOf(b.team.id));
     else if (editing) held = list.map((row) => row.team.id);
     const rows = list.map(({ team, x }) =>
-      `<tr${team.id === current.id ? ' class="current"' : ""}><td class="rank">${rankCell(team, all)}</td>` +
+      `<tr${team.id === marked ? ' class="current"' : ""}><td class="rank">${rankCell(team, all)}</td>` +
       `<td class="teamcol"><div class="playercell">${h.avatar(team)}${h.link(team.id, "stats")}</div></td>` +
       COLUMNS.map((c) => `<td class="num">${h.esc(c.show(x))}</td>`).join("") + "</tr>");
     const heading = (key, label, cls) => {
@@ -381,9 +382,16 @@
       `<div class="divisions">${cards}</div><p class="divnote">${note}</p>`;
   }
 
+  // The Stats page: the all teams table by itself, with the reader's own team standing out.
+  function allPage(mine) {
+    if (!h.league.legacy) return '<h1>Stats</h1><p class="sub">The Legacy Tab has not been imported.</p>';
+    return `<h1>Stats</h1><p class="sub">Every team’s record and honors.</p>${everyTeam(h.teams()[0], mine)}`;
+  }
+
   window.STATS = {
     load,
     divisions: divisionsPage,
+    everyone: allPage,
     attach(helpers) {
       h = helpers;
       const page = document.getElementById("page");
