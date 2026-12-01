@@ -120,67 +120,104 @@
     return [...winners, ...order.filter((t) => !winners.includes(t)).slice(0, 3)];
   }
 
-  /* The Playoff Picture. A team is shown as eliminated only once winning every game left could not get it in:
-     another team in its division already has more wins than it can reach, and so do enough others to take all three
-     remaining places. Until then it is in the hunt. */
-  function playoffPicture(season) {
-    const all = standings(allTeams(), season);
-    const seeds = playoffSeeds(season);
-    const done = regularDone(season);
+  /* Each team's letter: "*" clinched its division and the bye, "Z" clinched its division, "Y" clinched a playoff
+     place (a wild card, as things stand), "E" eliminated, or none. Something is clinched only when no result of the
+     games left could take it away, with a tied record counted against the team; a team is eliminated only when no
+     result could get it in, with a tie counted for it. Once the regular season is over the standings settle it all.
+     rows: every team with its record, best first; seeds: the playoff teams, first seed first. */
+  function clinchLetters(rows, season, done, seeds) {
+    if (done) {
+      return Object.fromEntries(rows.map(({ team }) => [team.id, !seeds.includes(team) ? "E" : team === seeds[0] ? "*"
+        : rows.find((o) => o.team.division === team.division).team === team ? "Z" : "Y"]));
+    }
     const wins = (r) => r.w + r.t / 2;
     const left = (r) => Math.max(0, L.regularWeeks - r.w - r.l - r.t);
-    const eliminated = ({ team, r }) => {
-      if (done || !left(r)) return !seeds.includes(team);
-      const most = wins(r) + left(r);
-      const ahead = all.filter((other) => other.team !== team && wins(other.r) > most);
-      // In each division one of those ahead may be its winner; the rest each take one of the three places.
-      const places = L.divisions.reduce((sum, d) => sum + Math.max(0, ahead.filter((o) => o.team.division === d).length - 1), 0);
-      return ahead.some((o) => o.team.division === team.division) && places >= 3;
-    };
-    /* A team has clinched when no result of the games left could keep it out, counting a tied record against it.
-       The worst case has it lose out, and has every team that could still catch it beat the teams that cannot; each
-       game between two of those is then tried both ways. */
-    const clinched = (row) => {
-      if (done) return true;
-      const floor = wins(row.r);
-      const catching = all.filter((o) => o !== row && wins(o.r) + left(o.r) >= floor);
-      const total = new Map(all.map((o) => [o.team.id, wins(o.r)]));
-      const open = []; // games between two teams that could catch it
-      const could = (id) => catching.some((o) => o.team.id === id);
-      for (const { team } of all) {
-        for (const g of team.seasons[season]) {
-          if (g.round || g.week > L.regularWeeks || g.pf !== null || team.id > g.opponent) continue;
-          const [a, b] = [team.id, g.opponent];
-          if (a !== row.team.id && b !== row.team.id && could(a) && could(b)) open.push([a, b]);
-          else {
-            const winner = a === row.team.id ? b : b === row.team.id || could(a) ? a : b;
-            total.set(winner, total.get(winner) + 1);
-          }
-        }
+    const games = rows.flatMap(({ team }) => team.seasons[season]
+      .filter((g) => !g.round && g.week <= L.regularWeeks && g.pf === null && team.id < g.opponent)
+      .map((g) => [team.id, g.opponent]));
+    // Three places go to teams that did not win a division: in each division one of those ahead is its winner.
+    const placesTaken = (ahead) => L.divisions
+      .reduce((sum, d) => sum + Math.max(0, ahead.filter((o) => o.team.division === d).length - 1), 0);
+
+    /* Whether any result of the games that matter passes the test. "decide" names the winner of a game whose
+       result is plain, or nothing for one that must be tried both ways. Null if there are too many to try. */
+    function some(decide, test) {
+      const total = new Map(rows.map((o) => [o.team.id, wins(o.r)]));
+      const open = [];
+      for (const [a, b] of games) {
+        const winner = decide(a, b);
+        if (winner) total.set(winner, total.get(winner) + 1);
+        else open.push([a, b]);
       }
-      if (open.length > 16) return false; // too early in the season for anyone to be safe
+      if (open.length > 16) return null;
       for (let result = 0; result < 2 ** open.length; result++) {
         const final = new Map(total);
         open.forEach((game, i) => { const winner = game[(result >> i) & 1]; final.set(winner, final.get(winner) + 1); });
-        const ahead = catching.filter((o) => final.get(o.team.id) >= floor);
-        if (!ahead.some((o) => o.team.division === row.team.division)) continue; // it wins its division
-        // One of those ahead in each division is its winner; three more would take all the other places.
-        const places = L.divisions.reduce((sum, d) => sum + Math.max(0, ahead.filter((o) => o.team.division === d).length - 1), 0);
-        if (places >= 3) return false;
+        if (test(final)) return true;
       }
-      return true;
-    };
+      return false;
+    }
+
+    // Could the team still be left out, even counting every tie against it? It loses out in the worst case.
+    function couldMiss(row) {
+      const me = row.team.id;
+      const floor = wins(row.r);
+      const catching = rows.filter((o) => o !== row && wins(o.r) + left(o.r) >= floor);
+      const could = new Set(catching.map((o) => o.team.id));
+      return some((a, b) => (a === me ? b : b === me ? a : could.has(a) && could.has(b) ? "" : could.has(a) ? a : b), (final) => {
+        const ahead = catching.filter((o) => final.get(o.team.id) >= floor);
+        return ahead.some((o) => o.team.division === row.team.division) && placesTaken(ahead) >= 3;
+      }) !== false;
+    }
+    // Could the team still get in, counting every tie for it? It wins out in the best case.
+    function couldMakeIt(row) {
+      const me = row.team.id;
+      const ceiling = wins(row.r) + left(row.r);
+      const passing = rows.filter((o) => o !== row && wins(o.r) + left(o.r) > ceiling);
+      const could = new Set(passing.map((o) => o.team.id));
+      const already = new Set(passing.filter((o) => wins(o.r) > ceiling).map((o) => o.team.id));
+      // A win does no harm to a team already past it, or to one that can never get past.
+      const decide = (a, b) => (a === me || b === me ? me : already.has(a) ? a : already.has(b) ? b
+        : !could.has(a) ? a : !could.has(b) ? b : "");
+      return some(decide, (final) => {
+        const ahead = passing.filter((o) => final.get(o.team.id) > ceiling);
+        return !ahead.some((o) => o.team.division === row.team.division) || placesTaken(ahead) < 3;
+      }) !== false;
+    }
+    // Nobody in the list can even tie the team.
+    const clear = (row, others) => others.every((o) => o === row || wins(o.r) + left(o.r) < wins(row.r));
+
+    return Object.fromEntries(rows.map((row) => [row.team.id, !couldMakeIt(row) ? "E" : clear(row, rows) ? "*"
+      : clear(row, rows.filter((o) => o.team.division === row.team.division)) ? "Z" : !couldMiss(row) ? "Y" : ""]));
+  }
+
+  // The letters for a season, kept until a result changes.
+  let lettered = { key: "", letters: {} };
+  function seasonLetters(season) {
+    const rows = standings(allTeams(), season);
+    const key = JSON.stringify([season, rows.map(({ team, r }) => [team.id, r.w, r.l, r.t])]);
+    if (key !== lettered.key) {
+      lettered = { key, letters: clinchLetters(rows, season, regularDone(season), playoffSeeds(season)) };
+    }
+    return lettered.letters;
+  }
+  const LETTERS = { "*": "Clinched division and bye", Z: "Clinched division", Y: "Clinched wild card", E: "Eliminated" };
+
+  // The Playoff Picture: the seven seeds, then everyone else as still in the hunt or eliminated.
+  function playoffPicture(season) {
+    const all = standings(allTeams(), season);
+    const seeds = playoffSeeds(season);
+    const letters = seasonLetters(season);
     const entry = (row, seed) => ({ id: row.team.id, name: row.team.name, w: row.r.w, l: row.r.l, t: row.r.t, seed });
-    const inside = seeds.map((team, i) => {
-      const row = all.find((found) => found.team === team);
-      return { ...entry(row, i + 1), clinched: clinched(row) };
-    });
+    const inside = seeds.map((team, i) => ({
+      ...entry(all.find((row) => row.team === team), i + 1), clinched: ["*", "Z", "Y"].includes(letters[team.id]),
+    }));
     const last = inside[inside.length - 1]; // the final place, which games back are counted from
-    const chasing = all.filter((row) => !seeds.includes(row.team)).map((row) => ({ row, out: eliminated(row) }))
+    const chasing = all.filter((row) => !seeds.includes(row.team)).map((row) => ({ row, out: letters[row.team.id] === "E" }))
       .sort((a, b) => a.out - b.out)
       .map(({ row, out }, i) => ({ ...entry(row, inside.length + i + 1), out, gb: Math.max(0, (last.w - row.r.w + row.r.l - last.l) / 2) }));
     return {
-      season, week: lastWeek(season) + 1, final: done, byes: 1, seeds: inside,
+      season, week: lastWeek(season) + 1, final: regularDone(season), byes: 1, seeds: inside,
       hunt: chasing.filter((t) => !t.out), out: chasing.filter((t) => t.out),
     };
   }
@@ -272,11 +309,15 @@
 
     // The winner of the season before the one shown has a gold name.
     const holder = seasons.includes(shownSeason - 1) ? champion(shownSeason - 1) : undefined;
+    // This season's teams carry their clinch letters.
+    const letters = shownSeason === L.season ? seasonLetters(L.season) : {};
+    const letter = (id) => (letters[id] ? `<span class="clinch${letters[id] === "E" ? " out" : letters[id] === "*" ? " star" : ""}" title="${LETTERS[letters[id]]}">` +
+      `${letters[id]}<span class="sr-only"> ${LETTERS[letters[id]]}</span></span>` : "");
     const row = ({ team, r }, i, extra = "") => {
       const top = team.id === leader.team.id;
       const defending = holder && team.id === holder.id;
       const style = defending ? ` class="champion${top ? " leader" : ""}" title="Defending champion"` : top ? ' class="leader"' : "";
-      return `<tr${style}><td>${i + 1}</td><td class="team"><div class="playercell">${avatar(team)}${link(team.id)}${top ? CROWN : ""}` +
+      return `<tr${style}><td>${i + 1}</td><td class="team"><div class="playercell">${avatar(team)}${link(team.id)}${letter(team.id)}${top ? CROWN : ""}` +
         `${defending ? '<span class="sr-only"> (defending champion)</span>' : ""}</div></td>` +
         `${extra}<td>${recordText(r)}</td>${extra ? `<td class="wide">${recordText(divisionRecord(team, shownSeason))}</td>` +
           `<td class="wide">${Math.round(r.pct * 100)}%</td>` : ""}` +
@@ -296,7 +337,9 @@
       '<th>#</th><th>Team</th><th class="wide">Division</th><th>W-L</th><th class="wide">Division record</th><th class="wide">Win %</th>' +
       '<th>For</th><th>Against</th></tr></thead>' +
       `<tbody>${everyone.join("")}</tbody></table></div>` +
-      '<p class="note">All teams by record, then head-to-head among tied teams, then division record, then points scored. Regular season only.</p></section>';
+      '<p class="note">All teams by record, then head-to-head among tied teams, then division record, then points scored. Regular season only.</p>' +
+      (shownSeason === L.season ? `<p class="note clinchkey">${Object.entries(LETTERS).map(([mark, meaning]) =>
+        `<span><span class="clinch${mark === "E" ? " out" : mark === "*" ? " star" : ""}">${mark}</span> ${meaning}</span>`).join("")}</p>` : "") + "</section>";
     const note = champ
       ? `${shownSeason} champion: <em>${link(champ.id)}.</em>`
       : `Regular season through <em>Week ${lastWeek(shownSeason)}.</em>`;

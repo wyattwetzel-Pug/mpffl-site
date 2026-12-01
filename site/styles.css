@@ -1980,3 +1980,11 @@ body[data-page="playoffs"] main { max-width: 1672px; }
   .posterstack .poster { border-radius: 10px; }
   .posterstack .week { width: 40%; margin: 0 auto; }
 }
+
+/* Clinch letters beside a team's name on the standings, and their key. */
+.clinch { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 1.35em; height: 1.35em; margin-left: calc(8 * var(--u)); padding: 0 .25em; border-radius: 6px; background: var(--green); color: var(--on-green); font: 700 .78em/1 var(--sans); }
+.clinch.out { background: #767b6f; }
+.clinch.star { padding-top: .42em; font-size: 1em; line-height: .6; }
+.clinchkey { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.clinchkey > span { display: inline-flex; align-items: center; gap: 6px; }
+.clinchkey .clinch { margin-left: 0; }
