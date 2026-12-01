@@ -152,7 +152,7 @@ window.RULES = `
 
 <section class="card"><h2>Playoffs (Weeks 15–17)</h2><ul>
 <li>7 teams: the 4 division winners as the top 4 seeds, then 3 more by record.</li>
-<li>Seeding tiebreakers: head-to-head record, then points scored.</li>
+<li>Seeding tiebreakers, in order: head-to-head record, then division record, then points scored.</li>
 <li>Only the #1 seed gets a bye. Teams are reseeded each round, so #1 plays the lowest remaining seed.</li>
 <li>Tied playoff game: head-to-head record, then total points scored, then bench points.</li>
 </ul></section>

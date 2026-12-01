@@ -56,7 +56,7 @@ Each team's **Trophy Case** shows a banner for every award the team or its playe
 On each team's **Finances** tab, the right half of the draft pick card has a place for the conditional and unconditional cuts the team holds. It is blank for now; the counts are to be filled in after the 2026 season.
 
 ## Standings
-The four divisions come first; scroll down for **Full Standings**, all 16 teams with their division record, ordered by record, then head-to-head among tied teams, then points scored. The season menu changes both.
+The four divisions come first; scroll down for **Full Standings**, all 16 teams with their division record, ordered by record, then head-to-head among tied teams, then division record, then points scored (changed November 30, 2026). The season menu changes both.
 
 ## Free Agency
 **Free Agency** lists everyone nobody has in the ESPN league (free agents and players on waivers) by position, ordered by ESPN's projected points for this week, with each player's game, season points and injury status. It refreshes every few minutes while Start MPFFL is running. Players with no NFL team and no projection are left out. Claims are still made on ESPN.

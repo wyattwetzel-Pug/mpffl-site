@@ -77,14 +77,15 @@
     return record({ seasons: { [season]: games } }, season);
   }
 
-  /* Order by record, then head-to-head among the tied teams, then points scored. */
+  /* Order by record, then head-to-head among the tied teams, then record within the division, then points scored. */
   function standings(list, season) {
     const rows = list.map((team) => ({ team, r: record(team, season) }));
     for (const row of rows) {
       row.h2h = rows.filter((o) => o !== row && o.r.pct === row.r.pct)
         .reduce((sum, o) => sum + (row.r.beat[o.team.id] || 0) - (o.r.beat[row.team.id] || 0), 0);
+      row.divisional = divisionRecord(row.team, season).pct;
     }
-    return rows.sort((a, b) => b.r.pct - a.r.pct || b.h2h - a.h2h || b.r.pf - a.r.pf);
+    return rows.sort((a, b) => b.r.pct - a.r.pct || b.h2h - a.h2h || b.divisional - a.divisional || b.r.pf - a.r.pf);
   }
 
   const lastWeek = (season) => Math.max(0, ...allTeams().flatMap((t) =>
@@ -224,7 +225,7 @@
   function home() {
     const champ = champion(shownSeason);
     const league = standings(allTeams(), shownSeason);
-    // League leader: whoever tops the full standings, so ties break on head-to-head, then points.
+    // League leader: whoever tops the full standings, with ties broken as the standings break them.
     const leader = league[0];
     const byPoints = [...league].sort((a, b) => b.r.pf - a.r.pf);
     const high = byPoints[0];
@@ -259,7 +260,7 @@
       '<th>#</th><th>Team</th><th class="wide">Division</th><th>W-L</th><th class="wide">Division record</th><th class="wide">Win %</th>' +
       '<th>For</th><th>Against</th></tr></thead>' +
       `<tbody>${everyone.join("")}</tbody></table></div>` +
-      '<p class="note">All teams by record, then head-to-head among tied teams, then points scored. Regular season only.</p></section>';
+      '<p class="note">All teams by record, then head-to-head among tied teams, then division record, then points scored. Regular season only.</p></section>';
     const note = champ
       ? `${shownSeason} champion: <em>${link(champ.id)}.</em>`
       : `Regular season through <em>Week ${lastWeek(shownSeason)}.</em>`;
