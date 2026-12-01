@@ -577,7 +577,7 @@
     if (ctx.host.hidden) return;
     if (online()) { // the live auction on owners' own devices is still to be built
       document.body.classList.remove("auctionwide");
-      ctx.host.innerHTML = `<h1>Auction</h1><p class="sub">${ctx.season} season.</p><section class="card"><p>The live auction will open here on your own devices. ` +
+      ctx.host.innerHTML = `<h1>Auction</h1><p class="sub">${ctx.season} season.</p>${ctx.starts()}<section class="card"><p>The live auction will open here on your own devices. ` +
         "Make holdover and BUK Token choices on your team’s Finances tab. To see an earlier auction, pick its year at the top.</p></section>";
       return;
     }

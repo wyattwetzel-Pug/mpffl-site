@@ -91,7 +91,7 @@
   async function load() {
     if (window.MPFFL_ONLINE) {
       saved = null;
-      loadProblem = "The draft room opens here once team sign-ins are added. Picks & Prices and Prospects are open now.";
+      loadProblem = "The live draft room will open here on your own devices. Picks & Prices and Prospects are open now.";
       draw();
       ctx.changed();
       return undefined;
@@ -203,7 +203,7 @@
 
   function hero(d) {
     return `<div class="drafthero"><div class="drafttitle"><p class="eyebrow">Rookie draft</p><h1>${ctx.year} Rookie Draft</h1>` +
-      `<p class="facts"><span>Draft only ${ctx.year} NFL rookies.</span><span>${D.ROUNDS} Rounds</span><span>${D.size(world())} Teams</span></p></div>` +
+      `<p class="facts"><span>Draft only ${ctx.year} NFL rookies.</span><span>${D.ROUNDS} Rounds</span><span>${D.size(world())} Teams</span></p>${ctx.starts()}</div>` +
       `${window.MPFFL_ONLINE ? "" : clockPanel(d) + nextPanel(d)}</div>`;
   }
 

@@ -837,8 +837,14 @@
     const tab = DRAFT_TABS.some(([key]) => key === wanted) ? wanted : "room";
     // The Draft Room has its own heading, with the clock, and places the tabs under it.
     if (tab === "room") return '<div id="draft-room"></div>';
-    return `<h1>Draft</h1>${draftTabs(tab)}${tab === "picks" ? draftPicks() : `<div id="draft-${tab}"></div>`}`;
+    return `<h1>Draft</h1>${startLine("draft")}${draftTabs(tab)}${tab === "picks" ? draftPicks() : `<div id="draft-${tab}"></div>`}`;
   }
+
+  // When the coming auction or draft starts, once the commissioner has set it online.
+  const startLine = (kind) => {
+    const text = window.ACCOUNT.startText(kind);
+    return text ? `<p class="starts">${esc(text)}</p>` : "";
+  };
 
   const draftTabs = (tab) => `<div class="tabs">${DRAFT_TABS.map(([key, label]) =>
     `<a href="#draft${key === "room" ? "" : "/" + key}"${key === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</div>`;
@@ -1102,7 +1108,7 @@
       if (scores) useSchedules();
       const stale = (scores && showsSchedules()) || (lineups && lineupShown());
       // Redrawing would close an open menu, so leave the page alone while one is selected.
-      const typing = document.activeElement?.id === "free-search"; // a redraw would move the cursor
+      const typing = document.activeElement?.id === "free-search" || document.activeElement?.type === "datetime-local"; // a redraw would disturb it
       if (stale && !typing && document.activeElement?.tagName !== "SELECT") render();
       else window.LINEUP.stamp(page);
     };
@@ -1162,11 +1168,13 @@
     tokens: (teamId) => bukTokens(teamId).held,
     oneYearPlayers,
     rankings: () => espn?.rankings || {}, badge, slots: () => espn?.slots,
+    starts: () => startLine("auction"),
   });
 
   window.DRAFT.attach({
     year: L.season + 1, state: () => built.state, signedIn, esc, money, avatar, position, price: window.AUCTION_ENGINE.rookiePrice,
     tabs: () => draftTabs("room"),
+    starts: () => startLine("draft"),
     standingsWorstFirst: () => standings(allTeams(), L.season).map((row) => row.team.id).reverse(),
     // Only team pages show anything from the draft besides the Draft Room itself.
     changed: () => { if (!page.hidden && document.body.dataset.page === "team") render(); },
@@ -1193,10 +1201,14 @@
     window.STATS.load();
     render();
   }
+  // A date-and-time box loses a half-typed value if the page is redrawn under it.
+  const typingTime = () => document.activeElement?.type === "datetime-local";
   window.ACCOUNT.attach({
-    esc, teams: allTeams, changed: accountChanged,
+    season: L.season + 1, esc, teams: allTeams, changed: accountChanged,
     // Redraws the Account page only, so a form being filled in elsewhere is left alone.
-    redraw: () => { if (location.hash.startsWith("#account")) render(); },
+    redraw: () => { if (location.hash.startsWith("#account") && !typingTime()) render(); },
+    // The start times arrived or changed: redraw the pages that show them.
+    dated: () => { if (/^#(auction|draft|account)/.test(location.hash) && !typingTime()) render(); },
   });
   showAccount();
   // A signed-in owner starts on their own team.

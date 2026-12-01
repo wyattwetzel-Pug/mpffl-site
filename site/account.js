@@ -12,7 +12,7 @@
 
   let session = null; // { access_token, refresh_token, expires_at, user: { id, email } }
   let profile = null; // { email, team_id, is_admin }; the last one read is kept with the sign-in
-  let ctx; // { teams(), esc, redraw(), changed() }
+  let ctx; // { season, teams(), esc, redraw(), changed(), dated() }
   let google = false; // whether Google sign-in is switched on in Supabase
   let mode = "in"; // the form shown: "in" to sign in, "up" to create an account
   let email = "";
@@ -20,6 +20,13 @@
   let busy = false;
   let people = null; // every account, for the commissioner
   let checked = 0;
+  // When next season's auction and rookie draft start, as the commissioner saved it: { season, auction, draft }.
+  const EVENTS = [["auction", "Auction"], ["draft", "Rookie draft"]];
+  let times = null;
+  let timesTyped = {}; // what is in the boxes but not saved yet
+  let timesMessage = "";
+  let timesBusy = false;
+  let timesChecked = 0;
   // The commissioner's Admin switch, remembered on this device. Off, the site treats them like any owner.
   let adminOn = false;
   try { adminOn = localStorage.getItem(ADMIN_KEY) === "on"; } catch { adminOn = false; }
@@ -156,6 +163,8 @@
     mode = "in"; // the next person on this device starts at a blank sign-in
     email = "";
     switchAdmin(false);
+    timesTyped = {};
+    timesMessage = "";
     ctx.changed();
     if (pass) await send("/auth/v1/logout", { method: "POST", token: pass }).catch(() => {});
   }
@@ -200,6 +209,61 @@
     if (!saved?.length) throw new Error("That was not accepted.");
   }
 
+  /* ---------- when the auction and draft start ---------- */
+
+  // The saved start of the "auction" or "draft" coming up, or null. Last season's times are ignored.
+  function startAt(kind) {
+    const at = new Date((times && times.season === ctx?.season && times[kind]) || NaN);
+    return Number.isNaN(at.getTime()) ? null : at;
+  }
+
+  // Said in the reader's own time zone, which is named.
+  const spoken = new Intl.DateTimeFormat("en-US", {
+    weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  });
+  const startText = (kind) => {
+    const at = startAt(kind);
+    return at ? `Starts ${spoken.format(at)}` : "";
+  };
+
+  // The form a date-and-time box takes its value in.
+  const boxValue = (at) => {
+    const two = (n) => String(n).padStart(2, "0");
+    return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:${two(at.getMinutes())}`;
+  };
+
+  async function loadTimes() {
+    timesChecked = Date.now();
+    try {
+      const found = await state("dates");
+      if (JSON.stringify(found) === JSON.stringify(times)) return;
+      times = found;
+      ctx.dated();
+    } catch { /* the pages show no start time, and it is read again later */ }
+  }
+
+  async function saveTimes(boxes) {
+    if (timesBusy) return;
+    const next = { season: ctx.season };
+    for (const [kind] of EVENTS) {
+      const box = boxes[kind];
+      if (box.validity.badInput) { box.reportValidity(); return; } // half typed, so nothing is saved
+      next[kind] = box.value ? new Date(box.value).toISOString() : "";
+    }
+    timesBusy = true;
+    try {
+      await saveState("dates", next);
+      times = next;
+      timesTyped = {};
+      timesMessage = "Saved. Everyone can see it on the Auction and Draft pages.";
+    } catch (error) {
+      timesMessage = /check constraint/i.test(error.message)
+        ? "Not saved. The database step for start times has not been run yet." : `Not saved. ${error.message}`;
+    }
+    timesBusy = false;
+    ctx.redraw(true);
+  }
+
   /* ---------- the Account page ---------- */
 
   const note = () => (message ? `<p class="notice${/^(Saved|Account made)/.test(message) ? "" : " bad"}" role="status">${ctx.esc(message)}</p>` : "");
@@ -223,8 +287,21 @@
   function adminCard() {
     if (!profile?.is_admin) return "";
     return card(`<h2>Admin</h2><button type="button" data-account="admin" aria-pressed="${adminOn}">Admin: ${adminOn ? "On" : "Off"}</button>` +
-      `<p class="note">${adminOn ? "You can make holdover and BUK Token choices for any team (open its Finances tab), edit the team ranks (Stats tab) and assign accounts below. Turn this off when you are done."
-        : "The website treats you like any other owner. Turn this on to manage other teams, the team ranks and accounts."}</p>`);
+      `<p class="note">${adminOn ? "You can set the auction and draft start times and assign accounts below, make holdover and BUK Token choices for any team (open its Finances tab) and edit the team ranks (Stats tab). Turn this off when you are done."
+        : "The website treats you like any other owner. Turn this on to manage other teams, start times, the team ranks and accounts."}</p>`);
+  }
+
+  function timesCard() {
+    if (!profile?.is_admin || !adminOn) return "";
+    const fields = EVENTS.map(([kind, label]) => {
+      const at = startAt(kind);
+      const value = timesTyped[kind] ?? (at ? boxValue(at) : "");
+      return `<label class="field">${label} starts<input type="datetime-local" id="time-${kind}" name="${kind}" data-time="${kind}" value="${ctx.esc(value)}"></label>`;
+    }).join("");
+    const said = timesMessage ? `<p class="notice${timesMessage.startsWith("Saved") ? "" : " bad"}" role="status">${ctx.esc(timesMessage)}</p>` : "";
+    return card(`<h2>Start times for ${ctx.season}</h2>${said}<form id="times-form">${fields}<button type="submit" class="primary">Save start times</button></form>` +
+      '<p class="note">Everyone sees these on the Auction and Draft pages, in their own time zone. The rules start the rookie draft 2 weeks before the auction. ' +
+      "To remove a time, clear its box and save.</p>");
   }
 
   function peopleTable() {
@@ -251,7 +328,7 @@
       : team ? `<p>Your team: <a href="#my"><b>${ctx.esc(team.name)}</b></a></p><p class="note">My Team opens on it. Make holdover and BUK Token choices on its Finances tab.</p>`
         : '<p><b>Waiting for the commissioner to give you a team.</b></p><button type="button" data-account="check">Check again</button>';
     return `<h1>Account</h1><p class="sub">Signed in as ${ctx.esc(profile?.email || session.user?.email || "")}.</p>` +
-      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + adminCard() + peopleTable();
+      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + adminCard() + timesCard() + peopleTable();
   }
 
   function attach(helpers) {
@@ -260,12 +337,21 @@
     message = fromAddress;
     const page = document.getElementById("page");
     page.addEventListener("submit", (event) => {
+      if (event.target.id === "times-form") {
+        event.preventDefault();
+        document.activeElement?.blur(); // the page is not redrawn while a box is being typed in
+        saveTimes(event.target.elements);
+        return;
+      }
       if (event.target.id !== "account-form") return;
       event.preventDefault();
       const form = event.target.elements;
       submit(form.email.value.trim(), form.password.value);
     });
-    page.addEventListener("input", (event) => { if (event.target.id === "account-email") email = event.target.value; });
+    page.addEventListener("input", (event) => {
+      if (event.target.id === "account-email") email = event.target.value;
+      else if (event.target.dataset.time) timesTyped[event.target.dataset.time] = event.target.value;
+    });
     page.addEventListener("change", (event) => {
       if (event.target.dataset.assign) assign(event.target.dataset.assign, event.target.value);
     });
@@ -281,6 +367,8 @@
       else if (button.dataset.account === "admin") {
         switchAdmin(!adminOn);
         message = "";
+        timesMessage = "";
+        timesTyped = {};
         ctx.changed();
         if (adminOn) loadProfile(); // the newest list of accounts
       }
@@ -289,11 +377,14 @@
       }
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && session && Date.now() - checked > FRESH) loadProfile();
+      if (document.visibilityState !== "visible") return;
+      if (session && Date.now() - checked > FRESH) loadProfile();
+      if (Date.now() - timesChecked > FRESH) loadTimes();
     });
     // The Google button appears by itself once Google is switched on in Supabase.
     send("/auth/v1/settings").then((s) => { if (s?.external?.google) { google = true; ctx.redraw(true); } }).catch(() => {});
     loadProfile();
+    loadTimes();
   }
 
   window.ACCOUNT = {
@@ -306,6 +397,6 @@
     isAdmin: () => on && Boolean(session && profile?.is_admin && adminOn),
     // League members (an account with a team, or the commissioner) can see and save team choices.
     member: () => on && Boolean(session && (profile?.team_id || profile?.is_admin)),
-    choices, putChoice, dropChoice, state, saveState,
+    choices, putChoice, dropChoice, state, saveState, startText,
   };
 })();

@@ -52,12 +52,14 @@ create table if not exists public.team_choices (
 alter table public.team_choices drop constraint if exists team_choices_pkey;
 alter table public.team_choices add constraint team_choices_pkey primary key (season, team_id, player_key);
 
--- Things the commissioner saves for everyone to see, such as the team ranks.
+-- Things the commissioner saves for everyone to see: the team ranks, and when the auction and draft start.
 create table if not exists public.league_state (
-  kind text primary key check (kind in ('ranks')),
+  kind text primary key check (kind in ('ranks', 'dates')),
   data jsonb not null check (length(data::text) <= 100000),
   updated_at timestamptz not null default now()
 );
+alter table public.league_state drop constraint if exists league_state_kind_check;
+alter table public.league_state add constraint league_state_kind_check check (kind in ('ranks', 'dates'));
 
 -- Locks: without a rule below that allows it, nobody can read or change anything.
 alter table public.profiles enable row level security;
