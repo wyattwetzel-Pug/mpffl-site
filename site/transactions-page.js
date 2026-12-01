@@ -38,7 +38,8 @@
   let shown = STEP;
 
   const searchable = (text) => text.toLowerCase().replace(/[^a-z ]/g, "");
-  const showing = () => !document.getElementById("page").hidden && Boolean(document.querySelector(".transactions"));
+  // The Home page shows the latest of these too.
+  const showing = () => !document.getElementById("page").hidden && Boolean(document.querySelector(".transactions, .hub"));
   const day = (at) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const shortDay = (at) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const clock = (at) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
@@ -66,7 +67,7 @@
   function espnRows() {
     const badge = data && data.season < FAB_SEASON ? `$0 · ${data.season} only` : "";
     return (data?.entries || []).flatMap((e) => {
-      const base = { at: e.at, week: e.week };
+      const base = { at: e.at, week: e.week, kind: e.kind };
       const row = (type, moves, extra = {}) => ({ ...base, type, label: TYPES.find((t) => t[0] === type)[2], moves, ...extra });
       const rows = [];
       if (e.kind === "trade") rows.push(row("trade", e.sides.map((s) => ({ team: s.team, players: s.got }))));
@@ -203,6 +204,11 @@
   }
 
   window.TRANSACTIONS_PAGE = {
+    // Every row, newest first, for the Home page.
+    latest() {
+      load();
+      return { loaded: Boolean(data), rows: allRows() };
+    },
     attach(helpers) {
       ctx = helpers;
       const page = document.getElementById("page");

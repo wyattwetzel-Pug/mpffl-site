@@ -1146,7 +1146,7 @@
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "playoffs") page.innerHTML = window.PLAYOFFS.render(playoffPicture(L.season), esc);
     else if (current === "gotw") page.innerHTML = window.GOTW.render();
-    else if (current === "start") page.innerHTML = comingSoon("Home");
+    else if (current === "start") page.innerHTML = window.HOME.render();
     else if (current === "lastchance") page.innerHTML = comingSoon("Last Chance Game");
     else if (current === "free") page.innerHTML = window.FREE_AGENCY.render();
     else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
@@ -1276,8 +1276,8 @@
       : `Data from the league sheet as of ${L.updated}, plus recorded moves.`);
   }
   // The pages that show this week's ESPN data.
-  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .leaguewide, .boxscore, .freeagents, .gotw"));
-  const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "gotw"].includes(document.body.dataset.page);
+  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .leaguewide, .boxscore, .freeagents, .gotw, .hub"));
+  const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "gotw", "start"].includes(document.body.dataset.page);
   const content = (data) => JSON.stringify(data && [data.week, data.teams, data.matchups, data.free]);
   function refreshEspn() {
     if (!location.protocol.startsWith("http")) return;
@@ -1348,6 +1348,11 @@
       window.PLAYER_PROFILE.redraw();
     },
     redraw: () => { if (!page.hidden) render(); }, redrawProfile: () => window.PLAYER_PROFILE.redraw(),
+  });
+
+  window.HOME.attach({
+    season: L.season, league: L, esc, face, team: (id) => teams[id], teams: allTeams, standings: () => standings(allTeams(), L.season),
+    myTeam: signedIn, isAdmin, online: ONLINE, espn: () => espn, transactions: () => window.TRANSACTIONS_PAGE.latest(),
   });
 
   window.PAST_AUCTION.attach({ esc, money, position, teams: allTeams, teamName: (id) => teams[id].name, redraw: render });
