@@ -8,6 +8,7 @@
   const on = Boolean(window.MPFFL_ONLINE && config?.url && config?.key);
   const KEY = "mpffl.session";
   const FRESH = 60 * 1000; // how often an open account page checks whether a team has been given
+  const ADMIN_KEY = "mpffl.admin";
 
   let session = null; // { access_token, refresh_token, expires_at, user: { id, email } }
   let profile = null; // { email, team_id, is_admin }; the last one read is kept with the sign-in
@@ -19,6 +20,13 @@
   let busy = false;
   let people = null; // every account, for the commissioner
   let checked = 0;
+  // The commissioner's Admin switch, remembered on this device. Off, the site treats them like any owner.
+  let adminOn = false;
+  try { adminOn = localStorage.getItem(ADMIN_KEY) === "on"; } catch { adminOn = false; }
+  function switchAdmin(next) {
+    adminOn = next;
+    try { localStorage.setItem(ADMIN_KEY, next ? "on" : "off"); } catch { /* the switch lasts until reload */ }
+  }
 
   try { session = JSON.parse(localStorage.getItem(KEY)); } catch { session = null; }
   profile = session?.profile || null; // so the site opens on the right team straight away
@@ -147,6 +155,7 @@
     message = "";
     mode = "in"; // the next person on this device starts at a blank sign-in
     email = "";
+    switchAdmin(false);
     ctx.changed();
     if (pass) await send("/auth/v1/logout", { method: "POST", token: pass }).catch(() => {});
   }
@@ -210,8 +219,16 @@
         : "Forgot your password? Ask the commissioner."}</p>`);
   }
 
+  // Only the commissioner's account has the switch.
+  function adminCard() {
+    if (!profile?.is_admin) return "";
+    return card(`<h2>Admin</h2><button type="button" data-account="admin" aria-pressed="${adminOn}">Admin: ${adminOn ? "On" : "Off"}</button>` +
+      `<p class="note">${adminOn ? "You can make holdover and BUK Token choices for any team (open its Finances tab), edit the team ranks (Stats tab) and assign accounts below. Turn this off when you are done."
+        : "The website treats you like any other owner. Turn this on to manage other teams, the team ranks and accounts."}</p>`);
+  }
+
   function peopleTable() {
-    if (!people) return "";
+    if (!people || !adminOn) return "";
     const teams = ctx.teams().map((t) => [t.id, t.name]).sort((a, b) => a[1].localeCompare(b[1]));
     const rows = people.map((p) => {
       const options = [["", "No team"], ...teams].map(([id, label]) =>
@@ -234,7 +251,7 @@
       : team ? `<p>Your team: <a href="#my"><b>${ctx.esc(team.name)}</b></a></p><p class="note">My Team opens on it. Make holdover and BUK Token choices on its Finances tab.</p>`
         : '<p><b>Waiting for the commissioner to give you a team.</b></p><button type="button" data-account="check">Check again</button>';
     return `<h1>Account</h1><p class="sub">Signed in as ${ctx.esc(profile?.email || session.user?.email || "")}.</p>` +
-      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + peopleTable();
+      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + adminCard() + peopleTable();
   }
 
   function attach(helpers) {
@@ -261,6 +278,12 @@
         ctx.redraw(true);
       } else if (button.dataset.account === "out") signOut();
       else if (button.dataset.account === "check") loadProfile();
+      else if (button.dataset.account === "admin") {
+        switchAdmin(!adminOn);
+        message = "";
+        ctx.changed();
+        if (adminOn) loadProfile(); // the newest list of accounts
+      }
       else if (button.dataset.account === "google") {
         location.href = `${config.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(home())}`;
       }
@@ -279,7 +302,8 @@
     render,
     signedIn: () => on && Boolean(session),
     team: () => (on && session ? profile?.team_id || "" : ""),
-    isAdmin: () => on && Boolean(session && profile?.is_admin),
+    // The commissioner with the Admin switch on.
+    isAdmin: () => on && Boolean(session && profile?.is_admin && adminOn),
     // League members (an account with a team, or the commissioner) can see and save team choices.
     member: () => on && Boolean(session && (profile?.team_id || profile?.is_admin)),
     choices, putChoice, dropChoice, state, saveState,

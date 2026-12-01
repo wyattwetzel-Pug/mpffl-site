@@ -97,7 +97,7 @@
     }
     const price = A.holdoverPrice(p.pos, p.salary);
     // Other teams can see the choice but not change it.
-    if (team.id !== h.signedIn()) {
+    if (!h.canManage(team.id)) {
       return `<span class="tag">${keeper?.choice === "holdover" ? `Hold over ${h.money(price)}` : "Goes to auction"}</span>`;
     }
     const chosen = keeper?.choice === "holdover" ? "holdover" : "";
@@ -116,7 +116,9 @@
       `<td class="num">${choice(team, p)}</td></tr>`);
     const retry = h.auction.unsaved() ? ' <button type="button" class="retry" data-resave>Save again</button>' : "";
     const problem = h.auction.problem() ? `<p class="notice bad" role="alert">${h.esc(h.auction.problem())}${retry}</p>` : "";
-    const own = team.id === h.signedIn();
+    const own = h.canManage(team.id);
+    // Said plainly when the Admin switch is what allows the choice.
+    const acting = own && team.id !== h.signedIn() ? `<p class="notice">Admin: you are making choices for <b>${h.esc(team.name)}</b>.</p>` : "";
     const visitor = window.MPFFL_ONLINE && !window.ACCOUNT.signedIn() ? ' <a href="#account">Sign in</a> if this is your team.' : "";
     const offline = !own ? `<p class="note"><b>Only ${h.esc(team.name)} can choose these.</b>${visitor}</p>`
       : h.auction.ready() ? "" : `<p class="note">${window.MPFFL_ONLINE ? "Loading your saved choices… If this stays, reload the page."
@@ -130,7 +132,7 @@
         `<p class="note">A holdover keeps the player for the price shown. Every player who goes to auction has a topper: after the bidding, ` +
         `${h.esc(team.name)} can take him for $1 more than the winning bid. Choices can be changed until he comes up in the auction.</p>`
       : `<p class="sub">No contracts end after ${season}, so there is nobody to hold over.</p>${now.holding ? summary : ""}`;
-    return `<section class="card money"><h2>Expiring after ${season}</h2>${problem}${body}</section>`;
+    return `<section class="card money"><h2>Expiring after ${season}</h2>${acting}${problem}${body}</section>`;
   }
 
   // Rookies this team took in the next rookie draft: hold over at the price for the pick, or send to the auction.
@@ -158,7 +160,7 @@
     const A = window.AUCTION_ENGINE;
     const season = h.league.season;
     const next = season + 1;
-    const own = team.id === h.signedIn();
+    const own = h.canManage(team.id);
     const tokens = h.bukTokens(team.id);
     const kept = h.holdovers(team.id).filter((k) => k.buk);
     const players = h.oneYearPlayers(team.id);

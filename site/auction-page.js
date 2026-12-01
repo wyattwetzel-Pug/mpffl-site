@@ -339,7 +339,7 @@
   }
 
   const locked = (key) => a.sales.some((s) => s.key === key) || a.block?.key === key;
-  const mine = (teamId) => teamId === ctx.signedIn();
+  const mine = (teamId) => ctx.canManage(teamId);
   const notYours = (teamId) => `Only ${name(teamId)} can choose that.`;
 
   // For a player coming off contract with "from": a holdover, a topper held by another team, or (blank)

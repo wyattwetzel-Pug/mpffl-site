@@ -23,6 +23,8 @@
   // Only this team may choose its toppers and holdovers. Online it is the team the signed-in account was
   // given (none when signed out). On this computer it is the "Your team" choice, which anyone here can change.
   const signedIn = () => (ONLINE ? window.ACCOUNT.team() : myTeam);
+  // Whose choices this person may make: their own team's, or any team's with the online Admin switch on.
+  const canManage = (teamId) => teamId === signedIn() || (ONLINE && window.ACCOUNT.isAdmin());
   // The website's admin, who alone ranks the teams. Online it is the commissioner's account.
   const ADMIN = "wyatt";
   const isAdmin = () => (ONLINE ? window.ACCOUNT.isAdmin() : signedIn() === ADMIN);
@@ -1146,7 +1148,7 @@
   });
 
   window.FINANCES.attach({
-    league: L, esc, money, amount, table, position, playerName, capFor, holdovers, pickCard, bukTokens, oneYearPlayers,
+    league: L, esc, money, amount, table, position, playerName, capFor, holdovers, pickCard, bukTokens, oneYearPlayers, canManage,
     redraw: render,
     auction: window.AUCTION, teamName: (id) => teams[id].name, signedIn,
     drafted: (teamId) => window.DRAFT.drafted(teamId),
@@ -1156,7 +1158,7 @@
 
   window.AUCTION.attach({
     host: auctionHost, season: L.season + 1, state: () => built.state, capFor: E.capFor, esc, money, amount, position, avatar,
-    changed: () => { if (!page.hidden) render(); }, signedIn,
+    changed: () => { if (!page.hidden) render(); }, signedIn, canManage,
     tokens: (teamId) => bukTokens(teamId).held,
     oneYearPlayers,
     rankings: () => espn?.rankings || {}, badge, slots: () => espn?.slots,
@@ -1181,7 +1183,7 @@
   const accountLink = document.getElementById("account-link");
   const showAccount = () => {
     accountLink.hidden = !window.ACCOUNT.on;
-    accountLink.textContent = window.ACCOUNT.signedIn() ? "Account" : "Sign in";
+    accountLink.textContent = !window.ACCOUNT.signedIn() ? "Sign in" : window.ACCOUNT.isAdmin() ? "Admin on" : "Account";
   };
   function accountChanged() {
     const mine = window.ACCOUNT.team();
