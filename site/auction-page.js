@@ -80,8 +80,20 @@
 
   /* ---------- saving online ---------- */
 
-  // Online, only each team's choices are saved (one row for a player). The live auction is not online yet.
+  // Online, only each team's choices are saved (one row for a player). The live auction is not online yet,
+  // so the Auction page there is for looking only.
   const online = () => Boolean(window.MPFFL_ONLINE);
+  // What can still be pressed on the page online: things that only change what is shown, or save it as a file.
+  const LOOKING = ["go", "pos", "more", "results-by", "results-open", "download", "retry", "panel", "livepos", "morepool", "bidder"];
+  // Switches off every other control, after the page or a part of it is drawn.
+  function lock() {
+    if (!online()) return;
+    for (const el of ctx.host.querySelectorAll("button[data-act], input[data-set], select[data-set]")) {
+      if (LOOKING.includes(el.dataset.act)) continue;
+      el.disabled = true;
+      el.title = "View only for now";
+    }
+  }
   let shared = {}; // the choices as last read from or written to the database
   const CHOICE = ["name", "pos", "nfl", "sleeper", "choice", "buk", "rookie", "pick"];
   const details = (keeper) => Object.fromEntries(CHOICE.filter((f) => keeper[f] !== undefined).map((f) => [f, keeper[f]]));
@@ -120,8 +132,11 @@
 
   async function loadOnline() {
     if (saving) return;
+    // Without saved choices the page still shows the league, and loadProblem keeps choices switched off.
     if (!window.ACCOUNT.member()) {
-      a = null;
+      adopt(null);
+      a.keepers = {};
+      shared = {};
       loadProblem = window.ACCOUNT.signedIn() ? "Your account has not been given a team yet." : "Sign in to make your choices.";
     } else {
       try {
@@ -132,7 +147,8 @@
         shared = copy(a.keepers);
         loadProblem = "";
       } catch (error) {
-        a = null;
+        adopt(null);
+        shared = {};
         loadProblem = `Saved choices could not be read. ${error.message}`;
       }
     }
@@ -420,7 +436,7 @@
     const facts = `<ul class="leaguefacts">${fact(GAVEL, teams().length, "Teams")}` +
       `${fact(COINS, money(ctx.state().cap), "Budget")}${fact(PEOPLE, "PPR", "Scoring")}</ul>`;
     return `<div class="livehead poolhead"><div><p class="eyebrow">League</p><h1>Auction</h1>` +
-      `<p class="sub">${ctx.season} season, run from this screen.</p></div>${facts}${tabs}</div>`;
+      `<p class="sub">${ctx.season} season${online() ? "" : ", run from this screen"}.</p></div>${facts}${tabs}</div>`;
   }
 
   // A drafted rookie is held over at the price for the pick, or goes to the auction (a blank choice).
@@ -575,29 +591,28 @@
 
   function draw() {
     if (ctx.host.hidden) return;
-    if (online()) { // the live auction on owners' own devices is still to be built
-      document.body.classList.remove("auctionwide");
-      ctx.host.innerHTML = `<h1>Auction</h1><p class="sub">${ctx.season} season.</p>${ctx.starts()}<section class="card"><p>The live auction will open here on your own devices. ` +
-        "Make holdover and BUK Token choices on your team’s Finances tab. To see an earlier auction, pick its year at the top.</p></section>";
-      return;
-    }
     const focused = ctx.host.contains(document.activeElement) ? document.activeElement.id : "";
-    const ready = a && !loadProblem;
+    const ready = a && (online() || !loadProblem);
     const showLive = Boolean(ready) && tab === "live";
     document.body.classList.toggle("auctionwide", Boolean(ready));
-    let body = loadProblem ? `<section class="card"><p>${esc(loadProblem)}</p></section>` : '<p class="sub">Loading the auction…</p>';
+    let body = loadProblem && !online() ? `<section class="card"><p>${esc(loadProblem)}</p></section>` : '<p class="sub">Loading the auction…</p>';
     let tabs = "";
     let notices = "";
     if (ready) {
       tabs = `<div class="toggle subtabs">${TABS.map(([key, label]) => button("go", label, `data-to="${key}" aria-pressed="${tab === key}"`)).join("")}</div>`;
-      notices = (saveProblem ? `<p class="notice bad" role="alert">${esc(saveProblem)} ${button("retry", "Save again")}</p>` : "") +
+      const looking = !online() ? "" : `${ctx.starts()}<p class="notice">View only for now. Bidding opens here when the live auction is ready. ` +
+        "Make holdover and BUK Token choices on your team’s Finances tab.</p>" +
+        (loadProblem && window.ACCOUNT.member() ? `<p class="notice bad" role="alert">${esc(loadProblem)}</p>` : "");
+      notices = looking + (saveProblem ? `<p class="notice bad" role="alert">${esc(saveProblem)} ${button("retry", "Save again")}</p>` : "") +
         (message ? `<p class="notice bad" role="status">${esc(message)}</p>` : "");
       if (!showLive) body = tab === "results" ? resultsView(tabs, notices) : notices + poolView();
     }
     // The Auction subtab has its own heading; its setup stays folded at the bottom.
-    const top = !ready ? `<h1>Auction</h1><p class="sub">${ctx.season} season${window.MPFFL_ONLINE ? "" : ", run from this screen"}.</p>`
+    const top = !ready ? `<h1>Auction</h1><p class="sub">${ctx.season} season${online() ? "" : ", run from this screen"}.</p>`
       : tab === "results" ? "" : heading(tabs); // Results brings its own heading
-    ctx.host.innerHTML = showLive ? live.view(tabs, notices, ctx.state().cap) + setupPanel() : top + body;
+    // The setup belongs to whoever runs the auction, so it is left out online.
+    ctx.host.innerHTML = showLive ? live.view(tabs, notices, ctx.state().cap) + (online() ? "" : setupPanel()) : top + body;
+    lock();
     for (const el of ctx.host.querySelectorAll("[data-ends]")) el.textContent = clock(Number(el.dataset.ends));
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   }
@@ -697,19 +712,21 @@
     ctx = context;
     live = window.AUCTION_LIVE.create({
       A, esc, money, usd, button, name, teams, world, everyone, available, draw,
-      ctx: () => ctx, auction: () => a, amount: () => amount,
+      ctx: () => ctx, auction: () => a, amount: () => amount, viewOnly: online,
     });
     // A message belongs to the page it appeared on.
     window.addEventListener("hashchange", () => { message = ""; }, true);
     ctx.host.addEventListener("click", (event) => {
       const el = event.target.closest("button[data-act]");
-      if (!el || !a) return;
+      if (!el || !a || (online() && !LOOKING.includes(el.dataset.act))) return;
       message = "";
       (ACTIONS[el.dataset.act] || live.actions[el.dataset.act])(el.dataset);
     });
     ctx.host.addEventListener("change", (event) => {
       const el = event.target;
-      if (!a || live.input(el)) return;
+      if (!a) return;
+      if (live.input(el)) { lock(); return; }
+      if (online()) return;
       if (el.dataset.rookie) {
         rookie[el.dataset.rookie] = el.value;
         // A listed player's position fills itself in.
@@ -732,6 +749,7 @@
         amount = Number(el.value);
         live.typed();
       } else if (el.id === "search") live.input(el);
+      lock(); // a search redraws part of the page
     });
     // "toggle" does not bubble, so it is caught on the way down.
     ctx.host.addEventListener("toggle", (event) => { if (event.target.matches("details.setup")) setupOpen = event.target.open; }, true);
@@ -758,22 +776,22 @@
     holdovers: (teamId) => (a ? A.holdovers(world(), a, teamId) : []),
     locked: (key) => Boolean(a) && locked(key),
     declareRookie(teamId, player, choice) {
-      if (!a) return;
+      if (!a || loadProblem) return;
       change(() => setRookie(teamId, player, choice));
       ctx.changed();
     },
     // A rookie taken back out of the draft can no longer be held over.
     dropRookie(key) {
-      if (!a || !a.keepers[key]?.rookie || locked(key)) return;
+      if (!a || loadProblem || !a.keepers[key]?.rookie || locked(key)) return;
       change(() => { delete a.keepers[key]; });
     },
     declareBuk(teamId, player, use, tokens) {
-      if (!a) return;
+      if (!a || loadProblem) return;
       change(() => setBuk(teamId, player, use, tokens));
       ctx.changed();
     },
     declare(teamId, key, choice) {
-      if (!a) return;
+      if (!a || loadProblem) return;
       change(() => setKeeper(key, teamId, choice, teamId));
       ctx.changed();
     },

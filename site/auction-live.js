@@ -15,7 +15,7 @@
   const BARS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4.500v8H3zM9.800 8h4.500v13H9.800zM16.500 3H21v18h-4.500z"/></svg>';
 
   /* page: the Auction page's own state and helpers:
-     { A, ctx(), auction(), world(), available(), amount(), money, usd, esc, name(id), teams(), button(act, label, extra), draw() } */
+     { A, ctx(), auction(), world(), available(), amount(), viewOnly(), money, usd, esc, name(id), teams(), button(act, label, extra), draw() } */
   function create(page) {
     const { A, esc, money, usd, button } = page;
     let panel = "pool";
@@ -27,7 +27,7 @@
 
     const ctx = () => page.ctx();
     const a = () => page.auction();
-    const me = () => ctx().signedIn();
+    const me = () => ctx().signedIn() || a().order[0]; // a visitor online has no team of their own
     const bidding = () => bidder || me();
     const team = (id) => ctx().state().teams[id];
     const searchable = (text) => text.toLowerCase().replace(/[^a-z ]/g, "");
@@ -84,7 +84,8 @@
           `aria-pressed="${id === bidding()}">${dot(id)}${esc(team(id).name)}</button></td><td class="num">${balance(s.left)}</td></tr>`;
       }).join("");
       return `<section class="card budgets"><h2>Team Budgets</h2><table><thead><tr><th>Team</th><th class="num">Budget</th></tr></thead>` +
-        `<tbody>${rows}</tbody></table><p class="note">Listed in nomination order. Tap a team to place its bids.</p></section>`;
+        `<tbody>${rows}</tbody></table><p class="note">${page.viewOnly() ? "Tap a team to see its roster."
+          : "Listed in nomination order. Tap a team to place its bids."}</p></section>`;
     }
 
     /* ---------- the player on the block ---------- */
@@ -112,6 +113,7 @@
 
     // Closing the bidding, and undoing, sit in one line under the player.
     function lotActions() {
+      if (page.viewOnly()) return "";
       const block = a().block;
       const parts = [];
       if (block && !block.pending) {
@@ -142,13 +144,13 @@
       const who = block
         ? `${photo(block, true)}<div class="lotinfo"><div class="lotname"><div><h2${block.name.length > 13 ? ' class="long"' : ""}>${esc(block.name)}</h2>` +
           `<p><span>${esc(block.pos)}</span><span>${esc(block.nfl || "FA")}</span></p></div>${ctx().badge(block.nfl)}</div>${tags ? `<p class="lottags">${tags}</p>` : ""}${stats}</div>`
-        : `<span class="lotphoto empty" aria-hidden="true">${PERSON_ICON}</span><div class="lotinfo"><div class="lotname"><div><h2>Nominate a player</h2>` +
-          `<p><span>${esc(page.name(A.nominator(a())))} is up</span></p></div></div>${stats}</div>`;
+        : `<span class="lotphoto empty" aria-hidden="true">${PERSON_ICON}</span><div class="lotinfo"><div class="lotname"><div><h2>${page.viewOnly() ? "Bidding is closed" : "Nominate a player"}</h2>` +
+          `<p><span>${page.viewOnly() ? "View only for now" : `${esc(page.name(A.nominator(a())))} is up`}</span></p></div></div>${stats}</div>`;
       const current = `<div class="current" role="status"><span>Current Bid</span><b>${block?.bid ? money(block.bid) : "—"}</b>` +
         `<small>${!block ? "" : block.bid ? `${esc(page.name(block.team))} leads` : `Opens at ${money(A.floor(block))}`}</small></div>`;
       const timed = block && !block.pending && block.until;
       const left = timed ? block.until - Date.now() : 0;
-      const clock = `<div class="nomby"><span>Nominated By</span><b>${esc(page.name(A.nominator(a())))}</b><span>Time Remaining</span>` +
+      const clock = `<div class="nomby"><span>Nominated By</span><b>${page.viewOnly() ? "—" : esc(page.name(A.nominator(a())))}</b><span>Time Remaining</span>` +
         `<em class="${timed && left <= 0 ? "done" : ""}"${timed ? ` data-until="${block.until}"` : ""}>${timed ? clockText(left) : "—"}</em></div>`;
       return `<section class="card lot">${who}<div class="lotbid">${current}${clock}` +
         `${block?.pending ? decision() : bidControls()}</div>${lotActions()}</section>`;
@@ -206,6 +208,7 @@
     }
 
     function queuePanel() {
+      if (page.viewOnly()) return '<p class="sub">The nomination order is set before the auction.</p>';
       const { order, turn, timeouts } = a();
       const rows = order.map((_, i) => {
         const id = order[(turn + i) % order.length];
@@ -237,6 +240,7 @@
     }
 
     function bidsPanel() {
+      if (page.viewOnly()) return '<p class="sub">Bids show here once the live auction is open.</p>';
       const id = me();
       const lots = [...(a().block ? [{ ...a().block, live: true }] : []), ...[...a().sales].reverse()];
       const rows = lots.flatMap((lotRow) => {
@@ -254,7 +258,9 @@
     /* ---------- your side ---------- */
 
     function squad() {
-      const id = me();
+      // Online, this is whichever team was tapped under Team Budgets.
+      const id = page.viewOnly() ? bidding() : me();
+      const title = id === ctx().signedIn() ? "My Team" : "Team";
       const summary = A.summary(page.world(), a(), id);
       const slots = (ctx().slots() || SLOTS).filter(([slot]) => FITS[slot]);
       const spots = slots.flatMap(([slot, count]) => Array.from({ length: count }, () => ({ slot, player: null })));
@@ -271,7 +277,7 @@
       const total = a().settings.spots;
       const empty = Math.max(0, total - summary.players);
       const average = empty ? Math.max(0, summary.left) / empty : null;
-      return `<section class="card squad"><h2>${PERSON_ICON}My Team (${esc(page.name(id))})</h2>` +
+      return `<section class="card squad"><h2>${PERSON_ICON}${title} (${esc(page.name(id))})</h2>` +
         `<p class="remaining"><b class="${summary.left < 0 ? "short" : ""}">${money(summary.left)}</b> Remaining</p>` +
         `<p>${summary.players} / ${total} Roster Spots</p><div class="spotbar" role="img" aria-label="${summary.players} of ${total} roster spots filled">` +
         `<i style="width: ${Math.min(100, Math.round((summary.players / total) * 100))}%"></i></div>` +

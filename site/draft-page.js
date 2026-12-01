@@ -30,6 +30,8 @@
   let view = "room"; // or "prospects"
   let position = "QB"; // which position the Prospects list shows
   let prospectQuery = "";
+  // The live draft room is not online yet, so online the page is for looking only.
+  const viewOnly = () => Boolean(window.MPFFL_ONLINE);
 
   const world = () => ({ state: ctx.state(), year: String(ctx.year) });
   const draft = () => saved.drafts[ctx.year];
@@ -89,9 +91,9 @@
   }
 
   async function load() {
-    if (window.MPFFL_ONLINE) {
-      saved = null;
-      loadProblem = "The live draft room will open here on your own devices. Picks & Prices and Prospects are open now.";
+    if (viewOnly()) {
+      adopt(null);
+      loadProblem = "";
       draw();
       ctx.changed();
       return undefined;
@@ -204,7 +206,7 @@
   function hero(d) {
     return `<div class="drafthero"><div class="drafttitle"><p class="eyebrow">Rookie draft</p><h1>${ctx.year} Rookie Draft</h1>` +
       `<p class="facts"><span>Draft only ${ctx.year} NFL rookies.</span><span>${D.ROUNDS} Rounds</span><span>${D.size(world())} Teams</span></p>${ctx.starts()}</div>` +
-      `${window.MPFFL_ONLINE ? "" : clockPanel(d) + nextPanel(d)}</div>`;
+      `${clockPanel(d)}${nextPanel(d)}</div>`;
   }
 
   /* ---------- draft order ---------- */
@@ -243,11 +245,21 @@
     return { rows, foot: (d.history.length ? button("undo", "Undo last") : "") + clearButtons() };
   }
 
+  // Online: who holds each place, as far as it is known.
+  function lookOrder(d, round) {
+    const size = D.size(world());
+    const rows = Array.from({ length: size }, (_, i) => {
+      const s = slotOf(d, (round - 1) * size + i + 1);
+      return `<tr><td>${label(s)}</td><td><span class="dwho">${dot(s.holder)}<span>${teamName(s.holder)}</span></span></td></tr>`;
+    }).join("");
+    return { rows, foot: '<p class="note">The order is set after the playoffs and consolation bracket. Picks & Prices shows who holds each round’s picks.</p>' };
+  }
+
   function orderCard(d) {
     const current = d.started ? D.current(world(), d) : 0;
-    const round = d.started ? roundShown || (current ? slotOf(d, current).round : D.ROUNDS) : 1;
-    const { rows, foot } = d.started ? liveOrder(d, round) : setupOrder(d);
-    const rounds = d.started ? `<div class="rounds">${Array.from({ length: D.ROUNDS }, (_, i) =>
+    const round = d.started ? roundShown || (current ? slotOf(d, current).round : D.ROUNDS) : viewOnly() ? roundShown || 1 : 1;
+    const { rows, foot } = viewOnly() ? lookOrder(d, round) : d.started ? liveOrder(d, round) : setupOrder(d);
+    const rounds = d.started || viewOnly() ? `<div class="rounds">${Array.from({ length: D.ROUNDS }, (_, i) =>
       button("round", `Round ${i + 1}`, `data-round="${i + 1}" aria-pressed="${round === i + 1}"`)).join("")}</div>` : "";
     return `<section class="card ordercard"><h2>Draft Order</h2>${rounds}<table><thead><tr><th>PK</th><th>Team</th></tr></thead><tbody>${rows}</tbody></table>` +
       `<div class="orderfoot">${foot}${!d.started && confirming ? clearButtons() : ""}</div></section>`;
@@ -345,9 +357,13 @@
 
   function roomView() {
     const d = saved && !loadProblem ? draft() : null;
-    const notes = (saveProblem ? `<p class="notice bad" role="alert">${esc(saveProblem)} ${button("retry", "Save again")}</p>` : "") +
+    const notes = (viewOnly() ? '<p class="notice">View only for now. Picking opens here when the live draft room is ready.</p>' : "") +
+      (saveProblem ? `<p class="notice bad" role="alert">${esc(saveProblem)} ${button("retry", "Save again")}</p>` : "") +
       (message ? `<p class="notice bad" role="status">${esc(message)}</p>` : "");
-    const body = d ? `<div class="draftcolumns">${orderCard(d)}${mainColumn(d)}<div class="draftside">${myDraft(d)}${needs(d)}</div></div>`
+    // A visitor online has no team, so there are no picks or needs of their own to show.
+    const side = !d ? "" : ctx.signedIn() ? myDraft(d) + needs(d)
+      : `<section class="card mydraft"><h2>${PERSON_ICON}My Draft</h2><p class="sub">Sign in to see your picks and roster needs.</p></section>`;
+    const body = d ? `<div class="draftcolumns">${orderCard(d)}${mainColumn(d)}<div class="draftside">${side}</div></div>`
       : `<section class="card"><p>${loadProblem ? esc(loadProblem) : "Loading the draft…"}</p></section>`;
     return `${hero(d)}${ctx.tabs()}${notes}${body}`;
   }
@@ -435,6 +451,7 @@
     }),
   };
   const BROWSING = ["pos"]; // works before the saved draft has loaded
+  const LOOKING = ["pos", "filter", "more", "round"]; // all that works online
 
   const SETTERS = {
     // A team can only hold one place, so choosing it again swaps the two places.
@@ -452,12 +469,13 @@
     document.addEventListener("click", (event) => {
       const el = event.target.closest("button[data-draft]");
       if (!el || !host?.contains(el) || (!saved && !BROWSING.includes(el.dataset.draft))) return;
+      if (viewOnly() && !LOOKING.includes(el.dataset.draft)) return;
       message = "";
       ACTIONS[el.dataset.draft](el.dataset);
     });
     document.addEventListener("change", (event) => {
       const el = event.target;
-      if (!saved || !host?.contains(el) || !el.dataset.dset) return;
+      if (viewOnly() || !saved || !host?.contains(el) || !el.dataset.dset) return;
       message = "";
       change(() => SETTERS[el.dataset.dset](el));
     });
