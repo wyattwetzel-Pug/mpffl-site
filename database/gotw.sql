@@ -44,6 +44,9 @@ create table if not exists public.gotw_votes (
   foreign key (season, week) references public.gotw_games (season, week) on delete cascade
 );
 
+-- Marks a vote the commissioner entered or changed for a team.
+alter table public.gotw_votes add column if not exists by_commissioner boolean not null default false;
+
 -- Nobody reads or writes these tables directly. Only the functions below do, after checking who is asking.
 alter table public.gotw_weeks enable row level security;
 alter table public.gotw_games enable row level security;
@@ -74,7 +77,7 @@ begin
       'a', g.team_a, 'b', g.team_b, 'setBy', case when boss or w.kickoff <= right_now then g.set_by end,
       'voted', (select count(*) from public.gotw_votes v where v.season = w.season and v.week = w.week),
       'votes', coalesce((select jsonb_agg(jsonb_build_object('team', v.team_id, 'pick', v.pick,
-          'at', floor(extract(epoch from v.voted_at) * 1000)::bigint) order by v.voted_at, v.team_id)
+          'at', floor(extract(epoch from v.voted_at) * 1000)::bigint, 'entered', v.by_commissioner) order by v.voted_at, v.team_id)
         from public.gotw_votes v where v.season = w.season and v.week = w.week
           and (boss or w.kickoff <= right_now or v.team_id = mine)), '[]'::jsonb))
       order by w.week)
@@ -116,6 +119,50 @@ begin
   insert into public.gotw_votes (season, week, team_id, pick) values (p_season, p_week, mine, p_pick);
 end $$;
 
+-- Commissioner: enters, changes or (with no pick) removes a team's vote while the week's voting is open. Such a
+-- vote is marked. The commissioner's own team can be entered once, and then not changed, like any team's.
+create or replace function public.gotw_admin_vote(p_season int, p_week int, p_team text, p_a text, p_b text, p_pick text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  teams constant text[] := array['wyatt', 'xavier', 'leif', 'zane-x-charlie', 'adrian', 'dalton', 'rob-t', 'trey',
+    'robby', 'griff-x-lucca', 'marco', 'ludda', 'qasim', 'dylan', 'will-t', 'diego'];
+  own boolean;
+  w public.gotw_weeks;
+  g public.gotw_games;
+begin
+  if not coalesce(public.is_admin(), false) then raise exception 'Only the commissioner can do that.'; end if;
+  if p_team is null or not (p_team = any (teams)) then raise exception 'Choose a team.'; end if;
+  own := coalesce(public.my_team() = p_team, false);
+  select * into w from public.gotw_weeks x where x.season = p_season and x.week = p_week;
+  if not found then raise exception 'There is no voting for that week.'; end if;
+  if clock_timestamp() < public.gotw_opens(w.week, w.kickoff) then raise exception 'Voting for that week is not open yet.'; end if;
+  if clock_timestamp() >= w.kickoff then raise exception 'Voting for that week is closed. The games have started.'; end if;
+  perform pg_advisory_xact_lock(hashtext('mpffl.gotw'), p_season * 100 + p_week);
+  if own and exists (select 1 from public.gotw_votes v where v.season = p_season and v.week = p_week and v.team_id = p_team) then
+    raise exception 'Your own team already voted. A vote cannot be changed.';
+  end if;
+  if coalesce(p_pick, '') = '' then
+    delete from public.gotw_votes v where v.season = p_season and v.week = p_week and v.team_id = p_team;
+    -- With no votes left, the game is open to being chosen again.
+    delete from public.gotw_games x where x.season = p_season and x.week = p_week
+      and not exists (select 1 from public.gotw_votes v where v.season = p_season and v.week = p_week);
+    return;
+  end if;
+  if p_a is null or p_b is null or p_a = p_b or not (p_a = any (teams)) or not (p_b = any (teams)) then
+    raise exception 'That game could not be read.';
+  end if;
+  if p_pick is distinct from p_a and p_pick is distinct from p_b then raise exception 'Pick one of the two teams in the game.'; end if;
+  select * into g from public.gotw_games x where x.season = p_season and x.week = p_week;
+  if not found then
+    insert into public.gotw_games (season, week, team_a, team_b, set_by) values (p_season, p_week, p_a, p_b, p_team);
+  elsif not ((g.team_a = p_a and g.team_b = p_b) or (g.team_a = p_b and g.team_b = p_a)) then
+    raise exception 'The game of the week has changed. Reload the page and try again.';
+  end if;
+  insert into public.gotw_votes (season, week, team_id, pick, by_commissioner) values (p_season, p_week, p_team, p_pick, not own)
+    on conflict (season, week, team_id) do update set pick = excluded.pick, by_commissioner = true, voted_at = clock_timestamp()
+    where public.gotw_votes.pick is distinct from excluded.pick;
+end $$;
+
 -- Commissioner: clears a week (its game and its votes), if the wrong game was written down.
 create or replace function public.gotw_reset(p_season int, p_week int) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -126,9 +173,11 @@ end $$;
 
 -- Who may call what.
 revoke all on function public.gotw_opens(int, timestamptz), public.gotw_view(int),
-  public.gotw_vote(int, int, text, text, text), public.gotw_reset(int, int) from public, anon, authenticated;
+  public.gotw_vote(int, int, text, text, text), public.gotw_reset(int, int),
+  public.gotw_admin_vote(int, int, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.gotw_view(int) to anon, authenticated;
-grant execute on function public.gotw_vote(int, int, text, text, text), public.gotw_reset(int, int) to authenticated;
+grant execute on function public.gotw_vote(int, int, text, text, text), public.gotw_reset(int, int),
+  public.gotw_admin_vote(int, int, text, text, text, text) to authenticated;
 
 -- Make the new functions available to the website straight away.
 notify pgrst, 'reload schema';
@@ -261,6 +310,13 @@ begin
     exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
     end;
 
+    tried := tried || 'An owner enters a vote for another team'::text;
+    begin
+      perform public.gotw_admin_vote(1900, 1, 'leif', 'trey', 'dalton', 'trey');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
     reset role;
     update public.profiles set team_id = null where id = tester;
     set local role authenticated;
@@ -277,6 +333,60 @@ begin
     tried := tried || 'The commissioner sees every vote before kickoff (should work)'::text;
     outcome := outcome || (case when jsonb_array_length(public.gotw_view(1900)->'weeks'->0->'votes') = 2
       then 'OK - visible' else 'PROBLEM - hidden' end)::text;
+
+    tried := tried || 'The commissioner enters a vote for another team (should work, and is marked)'::text;
+    begin
+      perform public.gotw_admin_vote(1900, 1, 'leif', 'trey', 'dalton', 'trey');
+      outcome := outcome || (case when exists (select 1 from jsonb_array_elements(public.gotw_view(1900)->'weeks'->0->'votes') v
+        where v->>'team' = 'leif' and v->>'pick' = 'trey' and v->>'entered' = 'true') then 'OK - entered' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    tried := tried || 'The commissioner changes that vote (should work)'::text;
+    begin
+      perform public.gotw_admin_vote(1900, 1, 'leif', 'trey', 'dalton', 'dalton');
+      outcome := outcome || (case when exists (select 1 from jsonb_array_elements(public.gotw_view(1900)->'weeks'->0->'votes') v
+        where v->>'team' = 'leif' and v->>'pick' = 'dalton') then 'OK - changed' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    reset role;
+    update public.profiles set is_admin = false, team_id = 'leif' where id = tester;
+    set local role authenticated;
+    tried := tried || 'The team the commissioner voted for votes again'::text;
+    begin
+      perform public.gotw_vote(1900, 1, 'trey', 'dalton', 'trey');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+    reset role;
+    update public.profiles set is_admin = true, team_id = 'wyatt' where id = tester;
+    set local role authenticated;
+
+    tried := tried || 'The commissioner removes that vote (should work)'::text;
+    begin
+      perform public.gotw_admin_vote(1900, 1, 'leif', null, null, null);
+      outcome := outcome || (case when public.gotw_view(1900)->'weeks'->0->>'voted' = '2' then 'OK - removed' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    tried := tried || 'The commissioner changes their own team''s vote'::text;
+    begin
+      perform public.gotw_admin_vote(1900, 1, 'wyatt', 'trey', 'dalton', 'trey'); -- the first time is allowed
+      begin
+        perform public.gotw_admin_vote(1900, 1, 'wyatt', 'trey', 'dalton', 'dalton');
+        outcome := outcome || 'PROBLEM - allowed'::text;
+      exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+      end;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    tried := tried || 'The commissioner enters a vote after the games have started'::text;
+    begin
+      perform public.gotw_admin_vote(1900, 2, 'leif', 'leif', 'xavier', 'xavier');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
 
     -- A visitor who has not signed in.
     reset role;

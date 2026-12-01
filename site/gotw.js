@@ -19,6 +19,8 @@
   let resetting = 0; // the week the commissioner is being asked about clearing
   let said = null; // the result of the last action: { text, bad }
   let busy = false;
+  let entry = null; // a change to a team's own vote waiting for the commissioner to confirm it: { week, team, pick }
+  let entered = null; // the result of the commissioner's last entry: { text, bad }
 
   const esc = (v) => ctx.esc(v);
   const name = (id) => ctx.team(id)?.name || id;
@@ -184,7 +186,8 @@
 
   // Who picked whom, for the commissioner.
   function whoPicked(info, ids, end) {
-    const line = (label, list) => `<li><b>${label} (${list.length}):</b> ${list.length ? list.map((id) => esc(name(id))).join(", ") : "nobody"}</li>`;
+    const marked = (id) => `${esc(name(id))}${info.votes.some((v) => v.team === id && v.entered) ? " (entered by commissioner)" : ""}`;
+    const line = (label, list) => `<li><b>${label} (${list.length}):</b> ${list.length ? list.map(marked).join(", ") : "nobody"}</li>`;
     const sides = ids.map((id) => line(`Picked ${esc(name(id))}${end?.winner === id ? " ✓" : ""}`, info.votes.filter((v) => v.pick === id).map((v) => v.team)));
     const missing = ctx.teams().map((t) => t.id).filter((id) => !info.votes.some((v) => v.team === id));
     return `<ul class="gotwlist">${sides.join("")}${line(info.kickoff <= now() ? "Did not vote" : "Not voted yet", missing)}</ul>`;
@@ -288,7 +291,7 @@
     const closes = `Voting closes ${closing(info.kickoff)}`;
     if (!window.ACCOUNT.signedIn()) return { label: "Sign in to vote", link: "#account", caption: ["You get 1 vote", closes], count };
     if (!me) return { label: "Your account needs a team", caption: ["Ask the commissioner", closes], count };
-    if (mine) return { label: "✓ Vote cast", selected: mine.pick, caption: ["A vote can’t be changed", closes], count };
+    if (mine) return { label: "✓ Vote cast", selected: mine.pick, caption: [mine.entered ? "Entered by the commissioner" : "A vote can’t be changed", closes], count };
     const marked = ids.includes(ask) ? ask : "";
     return {
       open: true, selected: marked, enabled: Boolean(marked) && !busy, count,
@@ -398,13 +401,78 @@
       `<p class="gwhy">${why}It counts like any other game in the standings. Each team’s record of right and wrong picks is on its Stats tab.${stamp}</p></div></div>`;
   }
 
-  /* ---------- the commissioner's results, on the Account page ---------- */
+  /* ---------- the commissioner's entries and results, on the Account page ---------- */
+
+  // The two teams of a week: the game already being voted on, or else the automatic pick once it can be made.
+  function gameOf(week) {
+    const info = weekInfo(week);
+    if (info?.a && ctx.team(info.a) && ctx.team(info.b)) return ordered([info.a, info.b], week);
+    return settledBefore(week) ? automatic(week)?.ids || null : null;
+  }
+
+  // A menu for each team, to vote for it while the week is open.
+  function entryList(info) {
+    const ids = gameOf(info.week);
+    const title = `<h3>Vote for a team: Week ${info.week}</h3>`;
+    if (!ids) return `<div class="gotwenter">${title}<p class="note">The game is chosen once the final scores of Week ${info.week - 1} are in.</p></div>`;
+    const me = ctx.signedIn();
+    const rows = ctx.teams().sort((a, b) => a.name.localeCompare(b.name)).map(({ id }) => {
+      const vote = info.votes.find((v) => v.team === id);
+      const waiting = entry?.week === info.week && entry.team === id;
+      const shown = waiting ? entry.pick : vote?.pick || "";
+      const note = !vote ? "" : id === me ? "Your vote, locked" : vote.entered ? "Entered by commissioner" : "Their own vote";
+      const options = [["", "Not voted"], ...ids.map((pick) => [pick, `${name(pick)} wins`])]
+        .map(([value, label]) => `<option value="${value}"${shown === value ? " selected" : ""}>${esc(label)}</option>`).join("");
+      // A vote a team cast itself is only changed after asking once more.
+      const confirm = waiting ? `<div class="gotwconfirm"><span>${entry.pick ? `Change ${esc(name(id))}’s own vote to ${esc(name(entry.pick))}?` : `Remove ${esc(name(id))}’s own vote?`}</span>` +
+        `<div class="gotwbuttons">${button("entry-yes", entry.pick ? "Yes, change it" : "Yes, remove it", true)}${button("entry-no", "Keep it")}</div></div>` : "";
+      return `<li><label for="gotw-for-${id}"><b>${esc(name(id))}</b><small>${note}</small></label>` +
+        `<select class="yearpick" id="gotw-for-${id}" data-gotwfor="${id}" data-week="${info.week}"${busy || (id === me && vote) ? " disabled" : ""}>${options}</select>${confirm}</li>`;
+    }).join("");
+    const message = entered ? `<p class="notice${entered.bad ? " bad" : ""}" role="status">${esc(entered.text)}</p>` : "";
+    return `<div class="gotwenter">${title}<p class="note">${esc(name(ids[0]))} vs ${esc(name(ids[1]))}. Open until ${esc(when(info.kickoff))}. ` +
+      `Each choice saves right away, and the team can’t change a vote you enter for it.</p>${message}<ul>${rows}</ul></div>`;
+  }
+
+  async function enter({ week, team, pick }) {
+    const ids = gameOf(week);
+    if (busy || !ids) return;
+    busy = true;
+    entry = null;
+    entered = null;
+    try {
+      await window.ACCOUNT.rpc("gotw_admin_vote", { p_season: ctx.season, p_week: week, p_team: team, p_a: ids[0], p_b: ids[1], p_pick: pick });
+      entered = { text: pick ? `Saved: ${name(team)} picked ${name(pick)}.` : `Removed ${name(team)}’s vote.` };
+    } catch (error) {
+      entered = { text: /could not find the function/i.test(error.message) ? "Not saved. Run the Game of the Week database step again (database/gotw.sql)." : `Not saved. ${error.message}`, bad: true };
+    }
+    seen = "";
+    await load();
+    busy = false;
+    ctx.redraw();
+    document.getElementById(`gotw-for-${team}`)?.focus({ preventScroll: true });
+  }
+
+  // A team's menu was changed.
+  function choose(menu) {
+    const choice = { week: Number(menu.dataset.week), team: menu.dataset.gotwfor, pick: menu.value };
+    const vote = weekInfo(choice.week)?.votes.find((v) => v.team === choice.team);
+    if ((vote?.pick || "") === choice.pick) entry = null;
+    else if (vote && !vote.entered) entry = choice;
+    else { enter(choice); return; }
+    entered = null;
+    ctx.redraw();
+    document.getElementById(menu.id)?.focus({ preventScroll: true });
+  }
 
   function adminCard() {
     if (!ctx?.online || !ctx.isAdmin()) return "";
     const card = (inside) => `<section class="card account gotwadmin"><h2>Game of the Week votes</h2>${inside}</section>`;
     if (problem === "missing") return card('<p class="note">Run the Game of the Week database step (database/gotw.sql) to start voting.</p>');
     if (!net) return card(`<p class="note">${problem ? `The votes could not be read. ${esc(problem)}` : "Checking the votes…"}</p>`);
+    const open = (net.seasons[ctx.season] || []).filter((w) => w.opens <= now() && w.kickoff > now());
+    const entries = open.map(entryList).join("") ||
+      '<p class="note">You can vote for teams while a week’s voting is open: from Tuesday morning until the week’s first kickoff.</p>';
     const list = (net.seasons[ctx.season] || []).filter((w) => w.a || (w.opens <= now() && w.kickoff > now())).reverse();
     const blocks = list.map((info) => {
       if (!info.a) return `<div class="gotwweek"><h3>Week ${info.week}</h3><p class="note">Voting is open. No team has voted yet.</p></div>`;
@@ -418,13 +486,15 @@
       .sort((a, b) => b.r.right - a.r.right || a.r.wrong - b.r.wrong || a.t.name.localeCompare(b.t.name));
     const table = records.length ? `<h3>${ctx.season} pick records</h3><div class="scroll"><table><thead><tr><th>Team</th><th class="num">Right</th><th class="num">Wrong</th></tr></thead><tbody>` +
       `${records.map(({ t, r }) => `<tr><td class="player">${esc(t.name)}</td><td class="num">${r.right}</td><td class="num">${r.wrong}</td></tr>`).join("")}</tbody></table></div>` : "";
-    return card((blocks || '<p class="note">No votes yet.</p>') + table);
+    return card(`${entries}<h3>Results</h3>${blocks || '<p class="note">No votes yet.</p>'}${table}`);
   }
 
   /* ---------- pressing things ---------- */
 
   function press(el) {
     const act = el.dataset.gotw;
+    if (act === "entry-yes") { if (entry) enter(entry); return; }
+    if (act === "entry-no") { entry = null; ctx.redraw(); return; }
     const list = weeks();
     const week = list.includes(picked) ? picked : list[list.length - 1];
     let back = `[data-gotw="${act}"]`; // where the keyboard goes after the redraw
@@ -456,6 +526,7 @@
       if (el) press(el);
     });
     document.addEventListener("change", (event) => {
+      if (event.target.dataset.gotwfor) { choose(event.target); return; }
       if (event.target.id !== "gotw-week") return;
       picked = Number(event.target.value);
       ask = "";
@@ -472,6 +543,8 @@
       bench = false;
       said = null;
       resetting = 0;
+      entry = null;
+      entered = null;
       if (!location.hash.startsWith("#gotw")) picked = 0;
       if (/^#(gotw|account)/.test(location.hash)) load();
     });

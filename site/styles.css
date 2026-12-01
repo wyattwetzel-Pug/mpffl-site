@@ -2297,3 +2297,18 @@ body[data-page="start"] main { max-width: none; margin-right: 0; padding: 0; }
   .hbanner nav.hnarrow { grid-template-columns: minmax(0, 1fr); max-width: 420px; }
   .hbuttons a:last-child { width: 100%; }
 }
+
+/* The commissioner voting for teams, on the Account page */
+.gotwenter { margin-bottom: 22px; }
+.gotwenter ul { margin: 0; padding: 0; list-style: none; }
+.gotwenter li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+.gotwenter label { flex: 1 1 120px; min-width: 0; font-size: 16px; line-height: 1.25; }
+.gotwenter label small { display: block; color: var(--muted); font-size: 13px; }
+#page .account .gotwenter select.yearpick { flex: 0 0 190px; width: 190px; height: 38px; margin: 0; padding: 0 30px 0 14px; font-size: 15px; background-position: right 12px center, 0 0; }
+.gotwenter select:disabled { opacity: .55; cursor: default; }
+.gotwconfirm { flex: 1 1 100%; font-size: 15px; }
+.gotwconfirm span { display: block; margin-bottom: 6px; }
+@media (max-width: 640px) { /* the name and its menu stay on one line */
+  .gotwenter label { flex-basis: 90px; }
+  #page .account .gotwenter select.yearpick { flex-basis: 158px; width: 158px; font-size: 14px; }
+}
