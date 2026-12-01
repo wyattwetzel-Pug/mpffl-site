@@ -1963,3 +1963,20 @@ main > .starts, #auction-page > .starts { margin-left: calc(40 * var(--u)); }
 .movelist li:last-child { padding-bottom: 0; border-bottom: 0; }
 .txundo { grid-column: 1 / -1; justify-content: flex-end; padding: 4px 0 0; }
 dialog.pp .teammoves { margin-top: 14px; }
+
+/* The Playoff Picture: its button on the standings, and the poster. */
+.playoffrow { display: flex; justify-content: flex-end; margin: 0 0 calc(16 * var(--u)); }
+.playoffrow .divbutton { position: static; }
+body[data-page="playoffs"] main { max-width: 1672px; }
+.playoffpage p { margin: calc(14 * var(--u)) 0; }
+.poster { display: block; width: 100%; height: auto; font-family: "Newsreader", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+.poster.wide { border-radius: calc(18 * var(--u)); box-shadow: var(--shadow); }
+.poster a:hover text, .poster a:focus-visible text { text-decoration: underline; }
+.posterstack { display: none; }
+@media (max-width: 640px) {
+  .playoffrow .divbutton { flex: 1; text-align: center; }
+  .poster.wide { display: none; }
+  .posterstack { display: grid; gap: 8px; padding: 8px; border-radius: 16px; background: linear-gradient(#12301f, #0b1f14 70%, #6f776a); }
+  .posterstack .poster { border-radius: 10px; }
+  .posterstack .week { width: 40%; margin: 0 auto; }
+}

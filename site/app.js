@@ -119,6 +119,35 @@
     return [...winners, ...order.filter((t) => !winners.includes(t)).slice(0, 3)];
   }
 
+  /* The Playoff Picture. A team is shown as eliminated only once winning every game left could not get it in:
+     another team in its division already has more wins than it can reach, and so do enough others to take all three
+     remaining places. Until then it is in the hunt. */
+  function playoffPicture(season) {
+    const all = standings(allTeams(), season);
+    const seeds = playoffSeeds(season);
+    const done = regularDone(season);
+    const wins = (r) => r.w + r.t / 2;
+    const left = (r) => Math.max(0, L.regularWeeks - r.w - r.l - r.t);
+    const eliminated = ({ team, r }) => {
+      if (done || !left(r)) return !seeds.includes(team);
+      const most = wins(r) + left(r);
+      const ahead = all.filter((other) => other.team !== team && wins(other.r) > most);
+      // In each division one of those ahead may be its winner; the rest each take one of the three places.
+      const places = L.divisions.reduce((sum, d) => sum + Math.max(0, ahead.filter((o) => o.team.division === d).length - 1), 0);
+      return ahead.some((o) => o.team.division === team.division) && places >= 3;
+    };
+    const entry = (row, seed) => ({ id: row.team.id, name: row.team.name, w: row.r.w, l: row.r.l, t: row.r.t, seed });
+    const inside = seeds.map((team, i) => entry(all.find((row) => row.team === team), i + 1));
+    const last = inside[inside.length - 1]; // the final place, which games back are counted from
+    const chasing = all.filter((row) => !seeds.includes(row.team)).map((row) => ({ row, out: eliminated(row) }))
+      .sort((a, b) => a.out - b.out)
+      .map(({ row, out }, i) => ({ ...entry(row, inside.length + i + 1), out, gb: Math.max(0, (last.w - row.r.w + row.r.l - last.l) / 2) }));
+    return {
+      season, week: lastWeek(season) + 1, final: done, byes: 1, seeds: inside,
+      hunt: chasing.filter((t) => !t.out), out: chasing.filter((t) => t.out),
+    };
+  }
+
   /* A season's honors for a team, worked out from the scores and the awards given. "—" until decided.
      Seasons the sheet covers use the sheet instead. */
   function seasonHonors(teamId, season) {
@@ -238,7 +267,8 @@
       `<div class="highlights">${stat("trophy", "League leader", leader, recordText(leader.r))}` +
       `${stat("target", "Highest scoring", high, points(high.r.pf))}` +
       `${stat("bars", "Lowest scoring", low, points(low.r.pf))}</div><a class="divbutton" href="#divisions">Full Division Stats</a></div>` +
-      `<div class="divisions">${cards.join("")}</div>${full}`;
+      `<div class="divisions">${cards.join("")}</div>` +
+      (shownSeason === L.season ? '<div class="playoffrow"><a class="divbutton" href="#playoffs">Playoff Picture</a></div>' : "") + full;
   }
 
   // NFL logos load from Sleeper's image server. If one cannot load (no internet), a circle in the team's two colours shows.
@@ -959,7 +989,7 @@
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
     const known = name === "teams" && Object.hasOwn(teams, id || "");
     const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
-      : ["home", "free", "transactions", "divisions", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
+      : ["home", "free", "transactions", "divisions", "playoffs", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
     const teamShown = current === "my" ? myTeam : known ? id : "";
     accountLink.dataset.page = "account";
     seasonMenu(current);
@@ -996,11 +1026,12 @@
     else if (current === "rules") page.innerHTML = window.RULES;
     else if (current === "account") page.innerHTML = window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
+    else if (current === "playoffs") page.innerHTML = window.PLAYOFFS.render(playoffPicture(L.season), esc);
     else if (current === "free") page.innerHTML = window.FREE_AGENCY.render();
     else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
     else page.innerHTML = home();
     for (const a of document.querySelectorAll("nav a, #more-menu a, #account-link")) {
-      if (a.dataset.page === (current === "teams" || current === "divisions" ? "home" : current)) a.setAttribute("aria-current", "page");
+      if (a.dataset.page === (["teams", "divisions", "playoffs"].includes(current) ? "home" : current)) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
     // The three-lines button is marked while one of its pages is open.
@@ -1122,7 +1153,7 @@
   }
   // The pages that show this week's ESPN data.
   const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .leaguewide, .boxscore, .freeagents"));
-  const showsSchedules = () => !page.hidden && ["home", "team"].includes(document.body.dataset.page);
+  const showsSchedules = () => !page.hidden && ["home", "team", "playoffs"].includes(document.body.dataset.page);
   const content = (data) => JSON.stringify(data && [data.week, data.teams, data.matchups, data.free]);
   function refreshEspn() {
     if (!location.protocol.startsWith("http")) return;
