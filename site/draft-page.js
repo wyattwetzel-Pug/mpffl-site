@@ -12,8 +12,8 @@
   const PERSON_ICON = '<svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.500"/><path d="M3.500 21c.500-5 4-7.500 8.500-7.500s8 2.500 8.500 7.500Z"/></svg>';
   const BARS_ICON = '<svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4.500v8H3zM9.800 8h4.500v13H9.800zM16.500 3H21v18h-4.500z"/></svg>';
 
-  // { year, state(), signedIn(), isAdmin(), standingsWorstFirst(), esc, money, avatar, position, tabs(), starts(),
-  //   price(pos, pick), changed(), picked(), dropped(key) }
+  // { year, state(), signedIn(), isAdmin(), canManage(team), standingsWorstFirst(), esc, money, avatar, position, tabs(),
+  //   starts(), price(pos, pick), changed(), picked(), dropped(key) }
   let ctx;
   let saved = null; // { drafts: { year: draft } }
   let revision = 0;
@@ -39,6 +39,7 @@
   let typedOrder = null; // the commissioner's changes to the order that are not saved yet
   let target = 0; // which open pick the Draft buttons are for, when there is a choice
   let asking = null; // a pick waiting to be confirmed: { number, player }
+  let shownTeam = ""; // online, the team whose picks the commissioner is looking at; blank is their own
   let busy = false;
   let seen = ""; // what the page last showed, so that it is redrawn only when something changes
   let events = ""; // the picks last read
@@ -569,20 +570,47 @@
 
   /* ---------- your side ---------- */
 
+  /* Whether a drafted rookie is kept at the price for the pick, or goes to the auction. A team can decide, and
+     change its mind, from the pick until the auction starts. The choice is the one on its Finances tab. */
+  function keepChoice(teamId, p, number) {
+    const auction = window.AUCTION;
+    const keeper = auction?.keeper(p.key);
+    const held = Boolean(keeper?.rookie) && keeper.team === teamId;
+    const price = ctx.money(ctx.price(p.pos, number));
+    if (!ctx.canManage(teamId) || auction?.locked(p.key)) return `<span class="tag">${held ? `Kept at ${price}` : "Goes to auction"}</span>`;
+    return `<select class="keepchoice" id="keep-pick-${number}" data-rookie-keep="${esc(p.key)}" data-team="${teamId}" ` +
+      `aria-label="Keep ${esc(p.name)}?"${auction?.ready() ? "" : " disabled"}><option value="">Goes to auction</option>` +
+      `<option value="holdover"${held ? " selected" : ""}>Keep at ${price}</option></select>`;
+  }
+
   function myDraft(d) {
-    const me = ctx.signedIn();
+    const own = ctx.signedIn();
+    // Online the commissioner can look at, and decide for, any team.
+    const chooses = live() && ctx.isAdmin();
+    const me = (chooses && shownTeam) || own;
     const mine = Array.from({ length: D.total(world()) }, (_, i) => slotOf(d, i + 1))
       .filter((s) => (d.picks[s.number] ? d.picks[s.number].team : s.holder) === me);
     // Before the order is set a team's picks are known, but not where they fall.
     const held = (ctx.state().picks[ctx.year] || []).filter((p) => p.holder === me)
       .map((p) => ({ name: `Round ${p.round}`, player: p.from === me ? "—" : `from ${teamName(p.from)}` }));
+    let drafted = false;
     const list = D.ready(world(), d) ? mine.map((s) => {
       const p = d.picks[s.number];
-      return { name: label(s), player: p ? opener(p, "dwho", `${face(p)}<span class="pname">${esc(p.name)}</span>`) : "—" };
+      if (!p) return { name: label(s), player: "—" };
+      drafted = true;
+      return { name: label(s), player: opener(p, "dwho", `${face(p)}<span class="pname">${esc(p.name)}</span>`) + keepChoice(me, p, s.number) };
     }) : held;
     const rows = list.map((row) => `<tr><td>${row.name}</td><td>${row.player}</td></tr>`).join("");
-    return `<section class="card mydraft"><h2>${PERSON_ICON}My Draft</h2>` + (rows
-      ? `<table><thead><tr><th>Pick</th><th>Player</th></tr></thead><tbody>${rows}</tbody></table>`
+    const teams = !chooses ? "" : `<select class="keepchoice" id="draft-watch" data-watch aria-label="Whose picks to show">` +
+      `${options(Object.values(ctx.state().teams).sort((a, b) => a.name.localeCompare(b.name)).map((t) => [t.id, t.name]), me)}</select>`;
+    const auction = window.AUCTION;
+    const problem = drafted && auction?.unsaved() ? `<p class="notice bad" role="alert">${esc(auction.problem())}</p>` : "";
+    const note = !drafted ? "" : auction && mine.some((s) => d.picks[s.number] && auction.locked(d.picks[s.number].key))
+      ? '<p class="note">Choices are closed: the auction has started.</p>'
+      : '<p class="note">Keep a rookie or send them to the auction. You can change this until the auction starts. ' +
+        "A kept rookie can be given a 3-year contract after the auction.</p>";
+    return `<section class="card mydraft"><h2>${PERSON_ICON}${me === own ? "My Draft" : `${teamName(me)}’s Draft`}</h2>${teams}${problem}` + (rows
+      ? `<table><thead><tr><th>Pick</th><th>Player</th></tr></thead><tbody>${rows}</tbody></table>${note}`
       : `<p class="sub">${teamName(me)} has no picks this year.</p>`) + "</section>";
   }
 
@@ -734,6 +762,7 @@
     });
     document.addEventListener("change", (event) => {
       const el = event.target;
+      if (host?.contains(el) && "watch" in el.dataset) { shownTeam = el.value; draw(); return; }
       if (viewOnly() || !saved || !host?.contains(el) || !el.dataset.dset) return;
       message = "";
       if (!live()) { change(() => SETTERS[el.dataset.dset](el)); return; }
@@ -798,5 +827,5 @@
     return found ? { team: team(found[1].team).name, pick: label(slotOf(draft(), Number(found[0]))) } : null;
   }
 
-  window.DRAFT = { attach, open, load, drafted, takenBy };
+  window.DRAFT = { attach, open, load, redraw: draw, drafted, takenBy };
 })();

@@ -59,6 +59,8 @@ window.RULES = `
 <li>Round 2 goes in the same order as round 1, as in the NFL.</li>
 <li>Rookies do not get toppers. Only players who were on contract do. A rookie who is not held over is auctioned in the main auction with everyone else.</li>
 <li><strong>Held-over rookie:</strong> kept at the price for his draft spot. Pick 1 costs QB $60, RB $50, WR $40, TE $30, K $16. Each later pick is $2 less, down to $10, through pick 32.</li>
+<li>A team can decide to keep a rookie, and change its mind, from the moment it drafts the rookie until the auction starts.</li>
+<li>After the auction, the team chooses whether to sign a held-over rookie to a 3-year contract at that same price. If not, the rookie stays on the team as a 1-year player.</li>
 </ul></section>
 
 <section class="card"><h2>Cuts and buyouts</h2><ul>

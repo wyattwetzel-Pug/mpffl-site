@@ -101,6 +101,8 @@ Online, owners pick on their own devices. The draft is kept in Supabase, where `
 3. The draft opens by itself at the start time. Each pick has 12 hours. When they run out, the next pick opens too and a new 12 hours begin; a late team keeps its pick and can make it any time. When every open pick is made, the next one opens straight away.
 4. A team makes its pick with **Draft**, then **Confirm**. With Admin on you can pick for any open pick (press **Make** to choose which), **Pause draft** and **Resume draft** (the 12 hours stand still and nobody can pick), **Open next pick now**, **Undo last** or **Clear the draft** (after clearing, the draft runs again from the saved start time).
 
+Under **My Draft** a team chooses for each rookie it has drafted: **Keep at** the pick's price, or **Goes to auction**. It can change this from the pick until the auction starts (the same choice is on its Finances tab). With Admin on, a menu there shows any team's picks.
+
 The clock's steps are in two places that must agree: `timeline` in `site/draft-engine.js` and `draft_clock` in `database/draft.sql`. The online draft is separate from the one saved on this Mac. An open page looks for new picks every 15 seconds; nobody is sent a message when it is their turn.
 
 ## Online live auction

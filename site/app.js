@@ -1164,7 +1164,9 @@
 
   window.AUCTION.attach({
     host: auctionHost, season: L.season + 1, state: () => built.state, capFor: E.capFor, esc, money, amount, position, avatar,
-    changed: () => { if (!page.hidden) render(); }, signedIn, canManage, isAdmin,
+    // The Draft Room redraws itself, so that whatever is being typed there stays put.
+    changed: () => { if (page.hidden) return; if (document.getElementById("draft-room")) window.DRAFT.redraw(); else render(); },
+    signedIn, canManage, isAdmin,
     tokens: (teamId) => bukTokens(teamId).held,
     oneYearPlayers,
     rankings: () => espn?.rankings || {}, badge, slots: () => espn?.slots,
@@ -1173,7 +1175,7 @@
   });
 
   window.DRAFT.attach({
-    year: L.season + 1, state: () => built.state, signedIn, isAdmin, esc, money, avatar, position, price: window.AUCTION_ENGINE.rookiePrice,
+    year: L.season + 1, state: () => built.state, signedIn, isAdmin, canManage, esc, money, avatar, position, price: window.AUCTION_ENGINE.rookiePrice,
     // Online, new picks change which rookie holdovers can be read.
     picked: () => { if (ONLINE) window.AUCTION.load(); },
     tabs: () => draftTabs("room"),
