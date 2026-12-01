@@ -6,14 +6,16 @@
 
   const REFRESH = 60 * 1000;
 
-  /* { season, league, esc, avatar, link, team(id), teams(), espn(), signedIn(), isAdmin(), online,
-       lineups(a, b), updated(), changed(), redraw() } */
+  /* { season, league, esc, face, badge, team(id), teams(), seed(id), espn(), signedIn(), isAdmin(), online,
+       roster(id), updated(), changed(), redraw() } */
   let ctx;
   let net = null; // what the database last said: { skew, seasons: { season: weeks } }
   let seen = "";
   let problem = ""; // why the votes could not be read: "missing" when the database step has not been run
   let picked = 0; // the week chosen from the menu, or 0 for the newest
-  let ask = ""; // the team waiting to be confirmed as a pick
+  let ask = ""; // the team marked as this person's pick, before it is cast
+  let sure = false; // Cast Vote was pressed once, so pressing it again casts it
+  let bench = false; // the whole bench is shown
   let resetting = 0; // the week the commissioner is being asked about clearing
   let said = null; // the result of the last action: { text, bad }
   let busy = false;
@@ -46,13 +48,15 @@
   function basis(id, week) {
     const last = week === 1;
     const season = last ? ctx.season - 1 : ctx.season;
-    const r = { w: 0, l: 0, t: 0, pf: 0, season };
+    const r = { w: 0, l: 0, t: 0, pf: 0, pa: 0, streak: "", run: 0, season };
     for (const g of ctx.team(id).seasons[season] || []) {
       if (g.round || g.pf === null || g.week > ctx.league.regularWeeks || (!last && g.week >= week)) continue;
       r.pf += g.pf;
-      if (g.pf > g.pa) r.w++;
-      else if (g.pf < g.pa) r.l++;
-      else r.t++;
+      r.pa += g.pa;
+      const outcome = g.pf > g.pa ? "W" : g.pf < g.pa ? "L" : "T";
+      r[outcome.toLowerCase()]++;
+      r.run = outcome === r.streak ? r.run + 1 : 1;
+      r.streak = outcome;
     }
     return r;
   }
@@ -152,6 +156,7 @@
       said = { text: error.message, bad: true };
     }
     ask = "";
+    sure = false;
     resetting = 0;
     seen = "";
     await load();
@@ -177,9 +182,6 @@
 
   const button = (act, label, primary, extra = "") => `<button type="button" class="${primary ? "primary" : ""}" data-gotw="${act}"${extra}${busy ? " disabled" : ""}>${label}</button>`;
 
-  // Votes this person may be shown. Until kickoff only their own, unless the Admin switch is on.
-  const shownVotes = (info) => (!info ? [] : info.kickoff <= now() || ctx.isAdmin() ? info.votes : info.votes.filter((v) => v.team === ctx.signedIn()));
-
   // Who picked whom, for the commissioner.
   function whoPicked(info, ids, end) {
     const line = (label, list) => `<li><b>${label} (${list.length}):</b> ${list.length ? list.map((id) => esc(name(id))).join(", ") : "nobody"}</li>`;
@@ -188,94 +190,190 @@
     return `<ul class="gotwlist">${sides.join("")}${line(info.kickoff <= now() ? "Did not vote" : "Not voted yet", missing)}</ul>`;
   }
 
-  function totals(info, ids) {
-    const counts = ids.map((id) => info.votes.filter((v) => v.pick === id).length);
-    const all = counts[0] + counts[1];
-    if (!all) return '<p class="note">No team voted on this game.</p>';
-    return `<div class="gotwtotals">${ids.map((id, i) => `<span><b>${counts[i]}</b> ${counts[i] === 1 ? "pick" : "picks"} ${esc(name(id))}</span>`).join("")}</div>` +
-      `<div class="chance" aria-hidden="true"><i style="width:${Math.round((counts[0] / all) * 100)}%"></i></div>`;
+  const known = (n) => n !== null && n !== undefined;
+  const laurel = '<img class="glaurel" src="art/laurel.svg" alt="">';
+  const ordinal = (n) => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
+  // A playoff seed for the seven who would be in, and a place in the standings for everyone else.
+  const seedText = (id) => {
+    const n = ctx.seed(id);
+    return !n ? "" : n <= 7 ? `#${n} Seed` : `${ordinal(n)} Place`;
+  };
+  const shortRecord = (r) => `${r.w} – ${r.l}${r.t ? " – " + r.t : ""}`;
+
+  /* The picture at the top. Its names, records, seeds and week are drawn over the places they hold in the art,
+     whose own size is 1498 by 234. Phones show the title and each team's plate as separate pieces. */
+  function banner(week, list, ids, current) {
+    const art = '<image href="art/gotw-banner.jpg" width="1498" height="234"/>';
+    // Long names are set smaller so that they stay inside their half of the plate.
+    const size = (text, room) => Math.min(38, Math.floor(room / (text.length * 0.54)));
+    const plate = (id, at, room, pill) => {
+      if (!id) return "";
+      const seed = current ? seedText(id).toUpperCase() : "";
+      return `<text class="gname" x="${at}" y="183" style="font-size:${size(name(id), room)}px">${esc(name(id))}</text>` +
+        `<text class="grecord" x="${at + 2}" y="212">${shortRecord(basis(id, week))}</text>` +
+        (seed ? `<rect class="gpill" x="${pill - 46}" y="176" width="92" height="29" rx="14.5"/><text class="gseed" x="${pill}" y="196">${seed}</text>` : "");
+    };
+    const left = plate(ids?.[0], 478, 168, 336);
+    const right = plate(ids?.[1], 900, 148, 1098);
+    const options = [...list].reverse().map((w) => `<option value="${w}"${w === week ? " selected" : ""}>WEEK ${w}</option>`).join("");
+    const label = ids ? `Game of the Week, Week ${week}: ${ids.map(name).join(" against ")}` : `Game of the Week, Week ${week}`;
+    const piece = (box, inside, cls) => `<svg class="${cls}" viewBox="${box}" aria-hidden="true">${art}${inside}</svg>`;
+    return `<div class="gbanner"><h1 class="sr-only">${esc(label)}</h1>${piece("0 0 1498 234", left + right, "gwide")}` +
+      `<div class="gtitle">${piece("396 0 620 142", "", "gphone")}<select id="gotw-week" aria-label="Week">${options}</select></div>` +
+      `${piece("246 140 420 90", left, "gphone")}${piece("756 140 420 90", right, "gphone")}</div>`;
   }
 
-  function voting(week, ids, end) {
-    if (!ctx.online) return '<p class="note">Teams vote on the league website.</p>';
-    if (problem === "missing") return `<p class="note">Voting is not set up yet.${ctx.isAdmin() ? " Run the Game of the Week database step (database/gotw.sql)." : ""}</p>`;
-    if (!net) return `<p class="note">${problem ? `The votes could not be read. ${esc(problem)}` : "Checking the votes…"}</p>`;
-    const info = weekInfo(week);
-    if (!info) return '<p class="note">There is no voting for this week.</p>';
-    const me = ctx.signedIn();
-    const mine = info.votes.find((v) => v.team === me);
-    const message = said ? `<p class="notice${said.bad ? " bad" : ""}" role="status">${esc(said.text)}</p>` : "";
-    const count = `${info.voted} of ${ctx.teams().length} teams ${info.voted === 1 ? "has" : "have"} voted.`;
-    if (info.kickoff <= now()) {
-      const verdict = !mine ? (me ? "Your team did not vote." : "")
-        : `Your team picked <b>${esc(name(mine.pick))}</b>.${!end ? "" : !end.winner ? " The game was a tie, so it does not count."
-          : mine.pick === end.winner ? ' <span class="win">Correct!</span>' : ' <span class="loss">Wrong.</span>'}`;
-      return `${message}<h2>Voting is closed</h2>${verdict ? `<p>${verdict}</p>` : ""}${totals(info, ids)}`;
-    }
-    const closes = `<p class="note">Voting closes at the week’s first NFL kickoff: ${esc(when(info.kickoff))}. ${count}</p>`;
-    let body;
-    if (!window.ACCOUNT.signedIn()) body = '<p><a href="#account">Sign in</a> to vote.</p>';
-    else if (!me) body = "<p>Your account needs a team before it can vote. Ask the commissioner.</p>";
-    else if (mine) body = `<p>Your team picked <b>${esc(name(mine.pick))}</b>. A vote cannot be changed.</p>`;
-    else if (ids.includes(ask)) {
-      body = `<p>Pick <b>${esc(name(ask))}</b> to win? You get one vote and <b>cannot change it</b>.</p>` +
-        `<div class="gotwbuttons">${button("vote", `Yes, pick ${esc(name(ask))}`, true)}${button("cancel", "Go back")}</div>`;
-    } else {
-      body = `<div class="gotwbuttons">${ids.map((id) => button("ask", `${esc(name(id))} wins`, true, ` data-pick="${id}"`)).join("")}</div>`;
-    }
-    return `${message}<h2>${mine ? "Your pick" : "Who wins?"}</h2>${body}${closes}`;
+  // "BUF @ MIA" or "ARI vs SF".
+  function gameText(p) {
+    if (!p.game) return "Bye";
+    const nfl = p.nfl === "FA" ? "" : p.nfl;
+    return p.game.opp.startsWith("@") ? `${nfl} @ ${p.game.opp.slice(1)}` : `${nfl} vs ${p.game.opp.replace(/^vs\.?\s*/i, "")}`;
+  }
+  const played = (p) => Boolean(p.game) && p.game.state !== "pre";
+
+  function playerRow(slot, p) {
+    const label = slot === "Bench" ? "BN" : slot;
+    const tag = `<span class="gpos" data-slot="${esc(label)}">${esc(label)}</span>`;
+    if (!p) return `<li>${tag}<span class="face"></span><span class="gwho"><em>Empty</em></span><b class="gnum">—</b></li>`;
+    const photo = p.pos === "D/ST" ? `<span class="face">${ctx.badge(p.nfl)}</span>` : ctx.face(p.name);
+    const number = played(p) && known(p.points) ? `<b class="gnum scored">${p.points.toFixed(1)}</b>`
+      : `<b class="gnum">${known(p.proj) && p.game ? p.proj.toFixed(1) : "—"}</b>`;
+    return `<li>${tag}${photo}<span class="gwho"><button type="button" class="playerlink" data-player="${esc(p.name)}"` +
+      `${p.sleeper ? ` data-sleeper="${esc(p.sleeper)}"` : ""}>${esc(p.name)}</button>` +
+      `${p.injury ? `<i class="injury">${esc(p.injury)}</i>` : ""}<small>${esc(gameText(p))}</small></span>${number}</li>`;
   }
 
-  function side(id, week, end, match) {
-    const r = basis(id, week);
+  function rosterCard(id, week, data, match, end, current) {
     const espn = match?.sides.find((s) => s.team === id);
     const started = match?.sides.some((s) => s.score > 0);
-    const known = (n) => n !== null && n !== undefined;
-    let big = "";
-    let lines = [];
-    if (end) {
-      big = end.scores[id].toFixed(2);
-      lines = [end.winner === id ? "Winner" : "Final"];
-    } else if (espn) {
-      const chance = known(espn.win) ? `${Math.round(espn.win * 100)}% to win` : "";
-      if (started) {
-        big = espn.score.toFixed(2);
-        lines = [known(espn.proj) ? `Proj ${espn.proj.toFixed(1)}` : "", chance];
-      } else if (known(espn.proj)) {
-        big = espn.proj.toFixed(1);
-        lines = ["Projected", chance];
-      }
+    const pill = end ? `Final ${end.scores[id].toFixed(2)}` : !espn ? ""
+      : started ? `Score ${espn.score.toFixed(1)}` : known(espn.proj) ? `Proj. ${espn.proj.toFixed(1)}` : "";
+    const seed = current ? seedText(id) : "";
+    const head = `<header><a href="#teams/${id}">${laurel}</a><div><h2><a href="#teams/${id}">${esc(name(id))}</a></h2>` +
+      `<p>${shortRecord(basis(id, week))}${seed ? `<span>|</span><em>${seed}</em>` : ""}</p></div>${pill ? `<b class="gproj">${pill}</b>` : ""}</header>`;
+    if (!match) {
+      const note = end ? "ESPN only gives the lineups of the week being played, so this week’s are no longer here."
+        : `The lineups appear here when ESPN moves to Week ${week}.`;
+      return `<section class="groster">${head}<p class="gnone">${note}</p></section>`;
     }
-    return `<div class="side">${ctx.avatar(ctx.team(id))}<div class="club">${ctx.link(id)}` +
-      `<span>${recordText(r)}${week === 1 ? ` in ${r.season}` : ""} · ${points(r.pf)} points</span></div>` +
-      `<div class="tally">${big ? `<b>${big}</b>` : ""}${lines.filter(Boolean).map((t) => `<span>${t}</span>`).join("")}</div></div>`;
+    const roster = ctx.roster(id);
+    const scored = roster.starters.some(({ p }) => p && played(p));
+    const reserves = [...roster.bench].sort((a, b) => (a.slot === "IR") - (b.slot === "IR") || (b.proj || 0) - (a.proj || 0));
+    const shown = bench ? reserves : reserves.slice(0, 5);
+    const more = reserves.length > 5
+      ? `<button type="button" class="gmore" data-gotw="bench">${bench ? "Show less" : `Show full bench (${reserves.length - 5} more)`}</button>` : "";
+    return `<section class="groster">${head}<div class="ghead"><h3>STARTERS</h3><span>${scored ? "PTS / PROJ" : "PROJ"}</span></div>` +
+      `<ul>${roster.starters.map(({ slot, p }) => playerRow(slot, p)).join("")}</ul><div class="ghead"><h3>BENCH</h3></div>` +
+      `<ul class="gbench">${shown.map((p) => playerRow(p.slot, p)).join("")}</ul>${more}</section>`;
   }
 
-  function body(week) {
+  const closing = (ms) => new Date(ms).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "");
+
+  // What the voting buttons show: which team is marked, whether it can be changed, and the big button.
+  function ballot(week, ids, end) {
+    const closed = (label, caption = []) => ({ label, caption });
+    if (!ctx.online) return closed("Vote on the league website");
+    if (problem === "missing") return closed("Voting is not set up yet", ctx.isAdmin() ? ["Run the database step (database/gotw.sql)"] : []);
+    if (!net) return closed(problem ? "The votes could not be read" : "Checking the votes…", problem ? [problem] : []);
+    const info = weekInfo(week);
+    if (!info) return closed("No voting for this week");
+    const me = ctx.signedIn();
+    const mine = info.votes.find((v) => v.team === me);
+    const count = `${info.voted} of ${ctx.teams().length} teams ${info.voted === 1 ? "has" : "have"} voted`;
+    if (info.kickoff <= now()) {
+      const counts = ids.map((id) => info.votes.filter((v) => v.pick === id).length);
+      const label = !mine ? "Voting is closed" : !end ? "Your pick is in" : !end.winner ? "A tie: no change" : mine.pick === end.winner ? "✓ You picked right" : "✗ You picked wrong";
+      return { label, selected: mine?.pick, counts, caption: mine ? ["Voting is closed", count] : [count] };
+    }
+    const closes = `Voting closes ${closing(info.kickoff)}`;
+    if (!window.ACCOUNT.signedIn()) return { label: "Sign in to vote", link: "#account", caption: ["You get 1 vote", closes], count };
+    if (!me) return { label: "Your account needs a team", caption: ["Ask the commissioner", closes], count };
+    if (mine) return { label: "✓ Vote cast", selected: mine.pick, caption: ["A vote can’t be changed", closes], count };
+    const marked = ids.includes(ask) ? ask : "";
+    return {
+      open: true, selected: marked, enabled: Boolean(marked) && !busy, count,
+      label: busy ? "One moment…" : sure && marked ? `✓ Confirm ${name(marked)}` : "✓ Cast vote",
+      caption: sure && marked ? ["Press again to confirm", "It can’t be changed"] : ["You get 1 vote", closes],
+    };
+  }
+
+  function voteBox(week, ids, end) {
+    const b = ballot(week, ids, end);
+    const picks = ids.map((id, i) => {
+      const on = b.selected === id;
+      const extra = b.counts ? `<small>${b.counts[i]} ${b.counts[i] === 1 ? "pick" : "picks"}${end?.winner === id ? " · Winner" : ""}</small>` : "";
+      return `<button type="button" role="radio" class="gpick" data-gotw="mark" data-pick="${id}" aria-checked="${on}"${b.open ? "" : " disabled"}>` +
+        `${laurel}<b>${esc(name(id))}</b><i aria-hidden="true"></i>${extra}</button>`;
+    }).join("");
+    const big = b.link ? `<a class="gcast" href="${b.link}">${b.label}</a>`
+      : `<button type="button" class="gcast" data-gotw="cast"${b.enabled ? "" : " disabled"}>${esc(b.label)}</button>`;
+    return `<section class="gvote"><h2>Vote for the winner</h2><div class="gpicks" role="radiogroup" aria-label="Your pick">${picks}</div>${big}` +
+      (b.caption.length ? `<p class="gcaption">${b.caption.map((t) => `<span>${esc(t)}</span>`).join("<i>|</i>")}</p>` : "") +
+      (b.count ? `<p class="gcount">${b.count}</p>` : "") +
+      (said ? `<p class="notice${said.bad ? " bad" : ""}" role="status">${esc(said.text)}</p>` : "") + "</section>";
+  }
+
+  function preview(week, ids, match, end) {
+    const [a, b] = ids.map((id) => basis(id, week));
+    const games = (r) => r.w + r.l + r.t;
+    const margin = (r) => (games(r) ? `${r.pf >= r.pa ? "+" : "−"}${Math.abs((r.pf - r.pa) / games(r)).toFixed(1)}` : "—");
+    const total = (r) => Math.round(r.pf).toLocaleString("en-US");
+    const proj = ids.map((id) => {
+      const s = match?.sides.find((side) => side.team === id);
+      return end ? end.scores[id].toFixed(2) : s && known(s.proj) ? s.proj.toFixed(1) : "—";
+    });
+    const rows = [[proj[0], end ? "Final Score" : "Projected Points", proj[1]], [total(a), "Total Points", total(b)],
+      [margin(a), "Point Differential", margin(b)], [a.streak ? a.streak + a.run : "—", "Streak", b.streak ? b.streak + b.run : "—"]];
+    return `<section class="gpreview"><h2>Matchup Preview</h2><table><tbody>${rows.map(([x, label, y]) =>
+      `<tr><td>${x}</td><th scope="row">${label}</th><td>${y}</td></tr>`).join("")}</tbody></table></section>`;
+  }
+
+  // Both teams' weekly scores as two lines.
+  function trend(week, ids) {
+    const season = week === 1 ? ctx.season - 1 : ctx.season;
+    const lines = ids.map((id) => (ctx.team(id).seasons[season] || []).filter((g) => g.pf !== null && (week === 1 || g.week < week)));
+    const weeks = [...new Set(lines.flat().map((g) => g.week))].sort((a, b) => a - b);
+    if (!weeks.length) return "";
+    const scores = lines.flat().map((g) => g.pf);
+    const [least, most] = [Math.min(...scores) - 4, Math.max(...scores) + 4];
+    const step = [10, 20, 25, 50].find((n) => (most - least) / n <= 5) || 50;
+    const [low, high] = [Math.floor(least / step) * step, Math.ceil(most / step) * step];
+    const x = (i) => (weeks.length === 1 ? 233 : 52 + (i * 364) / (weeks.length - 1));
+    const y = (n) => 142 - ((n - low) / (high - low)) * 98;
+    let grid = "";
+    for (let n = low; n <= high; n += step) {
+      grid += `<line class="grid" x1="40" x2="428" y1="${y(n)}" y2="${y(n)}"/><text class="axis" x="32" y="${y(n) + 3.5}" text-anchor="end">${n}</text>`;
+    }
+    const labels = weeks.map((w, i) => `<text class="axis" x="${x(i)}" y="162" text-anchor="middle">W${w}</text>`).join("");
+    const draw = lines.map((games, n) => {
+      const spots = games.map((g) => [x(weeks.indexOf(g.week)), y(g.pf), g]);
+      return `<g class="line${n}"><polyline points="${spots.map(([a, b]) => `${a},${b}`).join(" ")}"/>${spots.map(([a, b, g]) =>
+        `<circle cx="${a}" cy="${b}" r="3.6"><title>${esc(name(ids[n]))}, Week ${g.week}: ${g.pf.toFixed(2)}</title></circle>`).join("")}</g>`;
+    }).join("");
+    const key = ids.map((id, n) => `<span class="line${n}"><i></i>${esc(name(id))}</span>`).join("");
+    return `<section class="gtrend"><h2>Season Trend</h2><svg viewBox="0 0 438 170" role="img" aria-label="Weekly scores of both teams">${grid}${labels}${draw}</svg>` +
+      `<p>${key}</p></section>`;
+  }
+
+  function render() {
+    const list = weeks();
+    const week = list.includes(picked) ? picked : list[list.length - 1];
     const info = weekInfo(week);
     const auto = settledBefore(week) ? automatic(week) : null;
     // Once a team has voted, that game stays the game of the week.
     const stored = info?.a && ctx.team(info.a) && ctx.team(info.b) ? ordered([info.a, info.b], week) : null;
     const ids = stored || auto?.ids;
+    const data = ctx.espn();
+    // Seeds are today's, so they go with the week being played or coming up.
+    const current = data?.season === ctx.season && week >= data.week;
     if (!ids) {
       const wait = settledBefore(week) ? `Week ${week}’s games are not set yet.`
         : `Waiting for the final scores of Week ${week - 1}. The game is chosen as soon as they are in.`;
-      return `<section class="card matchup gotwcard"><p class="sub">${wait}</p></section>`;
+      return `<div class="gotw">${banner(week, list, null, false)}<div class="gbelow"><section class="gextra"><p>${wait}</p></section></div></div>`;
     }
-    const data = ctx.espn();
-    const current = data?.season === ctx.season && data.week === week;
-    const match = current ? data.matchups.find((m) => m.sides.length === 2 && m.sides.every((s) => ids.includes(s.team))) : null;
+    const playing = data?.season === ctx.season && data.week === week;
+    const match = playing ? data.matchups.find((m) => m.sides.length === 2 && m.sides.every((s) => ids.includes(s.team))) : null;
     const end = result(ctx.season, week, ids[0], ids[1]);
-    let outlook = "";
-    if (end) {
-      outlook = end.winner
-        ? `Final: <b>${esc(name(end.winner))}</b> won ${Object.values(end.scores).sort((x, y) => y - x).map((n) => n.toFixed(2)).join("–")}.`
-        : "Final: a tie.";
-    } else if (match && match.sides.every((s) => typeof s.proj === "number")) {
-      const [first, second] = [...match.sides].sort((x, y) => y.proj - x.proj);
-      outlook = first.proj === second.proj ? "ESPN projects an even game."
-        : `ESPN’s prediction: <b>${esc(name(first.team))}</b> wins, ${first.proj.toFixed(1)} to ${second.proj.toFixed(1)}.`;
-    } else if (!current) outlook = `ESPN’s prediction and the lineups appear here when ESPN moves to Week ${week}.`;
     const wins = ids.reduce((n, id) => n + better(basis(id, week)), 0);
     const total = ids.reduce((n, id) => n + basis(id, week).pf, 0);
     const chosenByRule = auto && ids.every((id) => auto.ids.includes(id));
@@ -291,21 +389,13 @@
       }
       admin += `<h2>Who picked whom <span class="tag">Admin</span></h2>${whoPicked(info, ids, end)}`;
     }
-    const lineups = match ? `<section class="card matchup gotwlineups"><div class="cardhead"><h2>Week ${week} Lineups</h2>` +
-      `<a class="comparer" href="#matchup/${ids[0]}">Box score</a></div>${ctx.lineups(ids[0], ids[1])}` +
-      `<p class="note"><span data-stamp>${esc(ctx.updated())}</span></p></section>` : "";
-    return `<section class="card matchup gotwcard"><div class="versus">${side(ids[0], week, end, match)}<span class="vs">vs</span>${side(ids[1], week, end, match)}</div>` +
-      (outlook ? `<p class="gotwoutlook">${outlook}</p>` : "") +
-      `<div class="gotwvote">${voting(week, ids, end)}</div>${admin ? `<div class="gotwvote">${admin}</div>` : ""}` +
-      `<p class="note">${why}It counts like any other game in the standings. Each team’s record of right and wrong picks is on its Stats tab.</p></section>${lineups}`;
-  }
-
-  function render() {
-    const list = weeks();
-    const week = list.includes(picked) ? picked : list[list.length - 1];
-    const options = [...list].reverse().map((w) => `<option value="${w}"${w === week ? " selected" : ""}>Week ${w}</option>`).join("");
-    return `<div class="gotw"><div class="divhead"><div><h1>Game of the Week</h1><p class="sub"><a href="#home">← Back to Standings</a></p></div>` +
-      `<div class="toggle"><select class="yearpick on" id="gotw-week" aria-label="Week">${options}</select></div></div>${body(week)}</div>`;
+    const stamp = match ? ` <span data-stamp>${esc(ctx.updated())}</span>` : "";
+    return `<div class="gotw">${banner(week, list, ids, current)}<div class="gcols">` +
+      `${rosterCard(ids[0], week, data, match, end, current)}` +
+      `<div class="gmiddle">${voteBox(week, ids, end)}${preview(week, ids, match, end)}${trend(week, ids)}</div>` +
+      `${rosterCard(ids[1], week, data, match, end, current)}</div>` +
+      `<div class="gbelow">${admin ? `<section class="gextra">${admin}</section>` : ""}` +
+      `<p class="gwhy">${why}It counts like any other game in the standings. Each team’s record of right and wrong picks is on its Stats tab.${stamp}</p></div></div>`;
   }
 
   /* ---------- the commissioner's results, on the Account page ---------- */
@@ -337,22 +427,26 @@
     const act = el.dataset.gotw;
     const list = weeks();
     const week = list.includes(picked) ? picked : list[list.length - 1];
-    if (act === "ask") { ask = el.dataset.pick; said = null; }
-    else if (act === "cancel") ask = "";
-    else if (act === "reset") resetting = week;
-    else if (act === "reset-no") resetting = 0;
+    let back = `[data-gotw="${act}"]`; // where the keyboard goes after the redraw
+    if (act === "mark") { ask = el.dataset.pick; sure = false; said = null; back += `[data-pick="${ask}"]`; }
+    else if (act === "bench") bench = !bench;
+    else if (act === "reset") { resetting = week; back = '[data-gotw="reset-no"]'; }
+    else if (act === "reset-no") { resetting = 0; back = '[data-gotw="reset"]'; }
     else if (act === "reset-yes") {
       send("gotw_reset", { p_season: ctx.season, p_week: week }, "This week’s votes are cleared.");
       return;
-    } else if (act === "vote") {
+    } else if (act === "cast") {
       const info = weekInfo(week);
       const ids = info?.a ? [info.a, info.b] : automatic(week)?.ids;
       if (!ids?.includes(ask)) return;
-      send("gotw_vote", { p_season: ctx.season, p_week: week, p_a: ids[0], p_b: ids[1], p_pick: ask }, "Your vote is in.");
-      return;
+      if (sure) {
+        send("gotw_vote", { p_season: ctx.season, p_week: week, p_a: ids[0], p_b: ids[1], p_pick: ask }, "Your vote is in.");
+        return;
+      }
+      sure = true;
     }
     ctx.redraw();
-    document.querySelector('.gotwvote button[data-gotw]')?.focus({ preventScroll: true });
+    document.querySelector(`.gotw ${back}`)?.focus({ preventScroll: true });
   }
 
   function attach(context) {
@@ -365,6 +459,7 @@
       if (event.target.id !== "gotw-week") return;
       picked = Number(event.target.value);
       ask = "";
+      sure = false;
       said = null;
       resetting = 0;
       ctx.redraw();
@@ -373,6 +468,8 @@
     // A choice or message belongs to the visit it was made on.
     window.addEventListener("hashchange", () => {
       ask = "";
+      sure = false;
+      bench = false;
       said = null;
       resetting = 0;
       if (!location.hash.startsWith("#gotw")) picked = 0;

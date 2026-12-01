@@ -1034,11 +1034,11 @@
       eventPage = current;
       eventYear = UPCOMING; // arriving on a page starts on the year coming up
     }
-    seasonPicker.hidden = !event && current !== "home";
     const kind = current === "draft" ? "Rookie Draft" : current === "auction" ? "Auction Draft" : "Season";
     const choices = (event ? [UPCOMING, ...seasons] : seasons).map((s) => `<option value="${s}">${s} ${kind}</option>`).join("");
     if (choices !== seasonChoices) seasonPicker.innerHTML = seasonChoices = choices;
-    seasonPicker.value = String(event ? eventYear : shownSeason);
+    // Only Standings and the auction and draft pages show another season; elsewhere it is this one.
+    seasonPicker.value = String(event ? eventYear : current === "home" ? shownSeason : L.season);
   }
   const noRecord = (current) => `<h1>${current === "auction" ? "Auction" : "Draft"}</h1><p class="sub">${eventYear} season</p>` +
     card(`No ${eventYear} ${EVENTS[current]} on record`,
@@ -1046,28 +1046,60 @@
       `Choose ${UPCOMING} ${current === "draft" ? "Rookie" : "Auction"} Draft at the top right to go back to the one coming up.</p>`);
   seasonPicker.addEventListener("change", () => {
     if (Object.hasOwn(EVENTS, eventPage)) eventYear = Number(seasonPicker.value);
-    else shownSeason = Number(seasonPicker.value);
+    else {
+      shownSeason = Number(seasonPicker.value);
+      // Choosing a season from any other page opens that season's Standings.
+      if (eventPage !== "home") {
+        location.hash = "#home";
+        return;
+      }
+    }
     render();
   });
 
-  // The three-lines menu holds the pages that are not in the top bar.
-  const moreButton = document.getElementById("more-button");
-  const moreMenu = document.getElementById("more-menu");
-  function showMore(open) {
-    moreMenu.hidden = !open;
-    moreButton.setAttribute("aria-expanded", String(open));
+  // The left bar's two groups open and shut. On narrow screens the whole bar slides in from the menu button.
+  const sidebar = document.getElementById("sidebar");
+  const menuButton = document.getElementById("menu-button");
+  const scrim = document.getElementById("scrim");
+  function showMenu(open) {
+    document.body.classList.toggle("menu-open", open);
+    menuButton.setAttribute("aria-expanded", String(open));
+    scrim.hidden = !open;
   }
-  moreButton.addEventListener("click", () => showMore(moreMenu.hidden));
-  // Choosing a page, clicking elsewhere or pressing Escape closes it.
+  function openGroup(button, open) {
+    button.setAttribute("aria-expanded", String(open));
+    document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
+  }
+  menuButton.addEventListener("click", () => showMenu(!document.body.classList.contains("menu-open")));
+  scrim.addEventListener("click", () => showMenu(false));
+  sidebar.addEventListener("click", (event) => {
+    const group = event.target.closest("button[aria-controls]");
+    if (group) openGroup(group, group.getAttribute("aria-expanded") !== "true");
+    else if (event.target.closest("a")) showMenu(false);
+  });
+  // The bell: there is nothing to tell yet.
+  const bellButton = document.getElementById("bell-button");
+  const bellMenu = document.getElementById("bell-menu");
+  function showBell(open) {
+    bellMenu.hidden = !open;
+    bellButton.setAttribute("aria-expanded", String(open));
+  }
+  bellButton.addEventListener("click", () => showBell(bellMenu.hidden));
+  // Clicking elsewhere or pressing Escape closes them.
   document.addEventListener("click", (event) => {
-    if (!moreButton.contains(event.target)) showMore(false);
+    if (!bellButton.contains(event.target)) showBell(false);
   }, true);
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || moreMenu.hidden) return;
-    showMore(false);
-    moreButton.focus();
+    if (event.key !== "Escape") return;
+    showBell(false);
+    if (document.body.classList.contains("menu-open")) {
+      showMenu(false);
+      menuButton.focus();
+    }
   });
-  window.addEventListener("hashchange", () => showMore(false));
+  window.addEventListener("hashchange", () => { showMenu(false); showBell(false); });
+  // Pages named in the bar whose content is still to come.
+  const comingSoon = (title) => `<h1>${title}</h1><p class="sub">Coming soon.</p>`;
 
   function render() {
     const [name, id, tab] = location.hash.slice(1).split("/");
@@ -1076,9 +1108,8 @@
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
     const known = name === "teams" && Object.hasOwn(teams, id || "");
     const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
-      : ["home", "free", "transactions", "divisions", "playoffs", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
+      : ["home", "start", "lastchance", "free", "transactions", "divisions", "playoffs", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
     const teamShown = current === "my" ? myTeam : known ? id : "";
-    accountLink.dataset.page = "account";
     seasonMenu(current);
     const past = Object.hasOwn(EVENTS, current) && eventYear !== UPCOMING;
     document.body.dataset.page = teamShown ? "team" : current;
@@ -1115,15 +1146,20 @@
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "playoffs") page.innerHTML = window.PLAYOFFS.render(playoffPicture(L.season), esc);
     else if (current === "gotw") page.innerHTML = window.GOTW.render();
+    else if (current === "start") page.innerHTML = comingSoon("Home");
+    else if (current === "lastchance") page.innerHTML = comingSoon("Last Chance Game");
     else if (current === "free") page.innerHTML = window.FREE_AGENCY.render();
     else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
     else page.innerHTML = home();
-    for (const a of document.querySelectorAll("nav a, #more-menu a, #account-link")) {
-      if (a.dataset.page === (["teams", "divisions", "playoffs", "gotw"].includes(current) ? "home" : current)) a.setAttribute("aria-current", "page");
+    // A team's page counts as Standings, and one matchup as Matchups.
+    const marked = current === "teams" ? "home" : current === "matchup" ? "league" : current;
+    for (const a of document.querySelectorAll(".topnav a, #sidebar a, #account-link")) {
+      if ((a.id ? "account" : a.dataset.page) === marked) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
-    // The three-lines button is marked while one of its pages is open.
-    moreButton.classList.toggle("current", Boolean(moreMenu.querySelector("[aria-current]")));
+    // The group holding the page being looked at is open.
+    const group = sidebar.querySelector(".subitems [aria-current]")?.closest(".subitems");
+    if (group) openGroup(sidebar.querySelector(`[aria-controls="${group.id}"]`), true);
     document.title = (teamShown ? teams[teamShown].name + " · " : "") + "MPFFL";
   }
 
@@ -1366,7 +1402,10 @@
   const accountLink = document.getElementById("account-link");
   const showAccount = () => {
     accountLink.hidden = !window.ACCOUNT.on;
-    accountLink.textContent = !window.ACCOUNT.signedIn() ? "Sign in" : window.ACCOUNT.isAdmin() ? "Admin on" : "Account";
+    const text = !window.ACCOUNT.signedIn() ? "Sign in" : window.ACCOUNT.isAdmin() ? "Account (Admin on)" : "Account";
+    accountLink.setAttribute("aria-label", text);
+    accountLink.title = text;
+    accountLink.querySelector("small").textContent = window.ACCOUNT.isAdmin() ? "ADMIN" : "";
   };
   function accountChanged() {
     const mine = window.ACCOUNT.team();
@@ -1389,8 +1428,13 @@
     dated: () => { if (/^#(auction|draft|account)/.test(location.hash) && !typingTime()) render(); },
   });
   window.GOTW.attach({
-    season: L.season, league: L, esc, avatar, link, team: (id) => teams[id], teams: allTeams, online: ONLINE, signedIn, isAdmin,
-    espn: () => espn, lineups: (a, b) => window.LINEUP.compare(a, b), updated: () => window.LINEUP.updated(),
+    season: L.season, league: L, esc, face, badge, team: (id) => teams[id], teams: allTeams, online: ONLINE, signedIn, isAdmin,
+    espn: () => espn, roster: (id) => window.LINEUP.roster(id), updated: () => window.LINEUP.updated(),
+    // A team's place in today's playoff order.
+    seed: (id) => {
+      const picture = playoffPicture(L.season);
+      return [...picture.seeds, ...picture.hunt, ...picture.out].find((t) => t.id === id)?.seed;
+    },
     // The votes arrived or changed: redraw the pages that show them.
     changed: () => {
       if (page.hidden || typingTime() || document.activeElement?.tagName === "SELECT" || !page.querySelector(".gotw, .legacy, .gotwadmin")) return;

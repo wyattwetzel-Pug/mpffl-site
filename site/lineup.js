@@ -401,8 +401,11 @@
       window.addEventListener("hashchange", () => { moving = null; }, true);
     },
     render,
-    // Two teams' ESPN starters side by side, and when ESPN was last read (for the Game of the Week).
-    compare: (a, b) => { const { data } = h.espn(); return compareTable(data, data.teams[a], data.teams[b]); },
+    // A team's ESPN starters (in ESPN's order) and bench, and when ESPN was last read (for the Game of the Week).
+    roster: (id) => {
+      const { data } = h.espn();
+      return { starters: starters(data, data.teams[id]), bench: data.teams[id].players.filter((p) => p.slot === "Bench" || p.slot === "IR") };
+    },
     updated: updatedText,
     // Refresh only the "checked at" line when nothing else has changed.
     stamp(root) {
