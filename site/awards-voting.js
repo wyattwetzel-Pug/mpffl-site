@@ -9,10 +9,10 @@
 
   // The awards, in the order of their tabs.
   const AWARDS = [
-    ["MVP", "The top scorers on the best teams. A player has to be on a playoff team."],
+    ["MVP", "The top scorers on the best teams. A player has to be on a playoff team and not traded this season."],
     ["Coach of the Year", "The owner who won games and scored a lot, against opponents who scored a lot too."],
-    ["Super Bowl MVP", "The best player in the Super Bowl, the title game. Nominees appear once the two finalists are known."],
-    ["League Winner of the Year", "A player on a winning team who beat his draft position. ADP value 37.5%, production 27.5%, edge over a typical starter 17.5%, availability 7.5%, and how he plays in weeks 15 to 17, 10%."],
+    ["Super Bowl MVP", "The best player in the Super Bowl, the title game, not traded this season. Nominees appear once the two finalists are known."],
+    ["League Winner of the Year", "A player on a winning team who beat his draft position. ADP value 37.5%, production 27.5%, edge over a typical starter 17.5%, availability 7.5%, and how he plays in weeks 15 to 17, 10%. No players traded this season."],
     ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
   ];
@@ -51,6 +51,16 @@
     return Object.entries(data.teams).flatMap(([club, t]) => t.players.map((p) => ({ ...p, club })));
   }
 
+  // The same plain form of a name that tools/preseason_adp.py uses.
+  const plain = (n) => n.toLowerCase().replace(/-/g, " ").replace(/[^a-z ]/g, "").trim().replace(/\s+(jr|sr|ii|iii|iv|v)$/, "");
+  // A player traded once the season had started can't win a player award (trades made before it don't count).
+  const SEASON_START = new Date(2026, 8, 9).getTime(); // the day of the first NFL game
+  function traded() {
+    return new Set(ctx.trades().filter((row) => (row.type === "trade" || row.label === "Contract trade") && row.at >= SEASON_START)
+      .flatMap((row) => row.moves.flatMap((move) => move.players.map((p) => plain(p.name || "")))));
+  }
+  const eligible = () => { const out = traded(); return everyPlayer().filter((p) => !out.has(plain(p.name))); };
+
   const player = (p, facts) => ({ key: p.sleeper ? `s${p.sleeper}` : p.name, name: p.name, sub: `${p.pos} · ${p.nfl} · ${name(p.club)}`, facts, kind: "player", sleeper: p.sleeper || "", team: p.club });
   const team = (id, facts) => ({ key: id, name: name(id), sub: ctx.team(id).division, facts, kind: "team", team: id });
 
@@ -61,7 +71,7 @@
   // The top scorers on the best teams: only players on playoff teams, and a better team counts for more.
   function mvp() {
     const set = inPlayoffs();
-    return everyPlayer().filter((p) => known(p.total) && set.has(p.club))
+    return eligible().filter((p) => known(p.total) && set.has(p.club))
       .map((p) => ({ p, score: p.total * (0.5 + pct(p.club)) })).sort((a, b) => b.score - a.score).slice(0, NOMINEES)
       .map(({ p }) => player(p, [`${points(p.total)} points, ${points(p.average || 0)} per game`, `${name(p.club)} is ${recordText(ctx.record(ctx.team(p.club), ctx.season))}`]));
   }
@@ -85,7 +95,7 @@
     const set = finalists();
     if (!set) return [];
     const data = ctx.espn();
-    const starters = everyPlayer().filter((p) => set.ids.includes(p.club) && p.slot !== "Bench" && p.slot !== "IR");
+    const starters = eligible().filter((p) => set.ids.includes(p.club) && p.slot !== "Bench" && p.slot !== "IR");
     // Once the title game is being played, the points scored in it count; until then the season's.
     const live = data?.week === set.week && starters.some((p) => known(p.points) && p.points > 0);
     const score = (p) => (live ? p.points || 0 : p.total || 0);
@@ -93,8 +103,6 @@
       .map((p) => player(p, [live ? `${points(p.points || 0)} points in the Super Bowl` : `${points(p.total || 0)} points this season`]));
   }
 
-  // The same plain form of a name that tools/preseason_adp.py uses.
-  const plain = (n) => n.toLowerCase().replace(/-/g, " ").replace(/[^a-z ]/g, "").trim().replace(/\s+(jr|sr|ii|iii|iv|v)$/, "");
   // Where the player stood among players at his position in the preseason superflex draft rankings (not ranked = after the list).
   function preseason(p) {
     const data = window.PRESEASON;
@@ -123,7 +131,8 @@
       const scores = played.map((week) => stretch[week][p.name]).filter(known);
       return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
     };
-    const pool = all.filter((p) => set.has(p.club) && !taken.has(p.name) && p.slot !== "IR" && preseason(p) !== null)
+    const out = traded();
+    const pool = all.filter((p) => set.has(p.club) && !out.has(plain(p.name)) && !taken.has(p.name) && p.slot !== "IR" && preseason(p) !== null)
       .map((p) => ({ p, before: preseason(p), edge: p.average - typical[p.pos], games: Math.min(1, ((p.total || 0) / p.average) / top), late: finish(p) }))
       .map((x) => ({ ...x, jump: Math.max(0, x.before - x.p.rank), made: (x.p.total || 0) * (1 - Math.min(x.p.rank, STARTER[x.p.pos]) / (STARTER[x.p.pos] + 1)) }))
       .filter((x) => x.jump > 0);
@@ -169,7 +178,7 @@
     if (["Coach of the Year", "Comeback Team of the Year"].includes(award)) {
       return picks.filter((id) => ctx.team(id)).map((id) => team(id, [`${recordText(ctx.record(ctx.team(id), ctx.season))} record`]));
     }
-    const all = everyPlayer();
+    const all = eligible();
     return picks.map((n) => all.find((p) => p.name === n)).filter(Boolean).map((p) => player(p, [`${points(p.total || 0)} points this season`]));
   }
 
@@ -246,7 +255,9 @@
 
   function nomineeCard(award, n, total) {
     const mine = remote?.mine?.[award];
-    const count = remote?.counts ? remote.counts[award]?.[n.key] || 0 : undefined;
+    // Totals show once voting is over, and to the commissioner while it is open; never while voting is off.
+    const seen = status() === "done" || (status() === "open" && ctx.isAdmin());
+    const count = seen ? remote?.counts?.[award]?.[n.key] || 0 : undefined;
     const open = status() === "open" && ctx.online && !missing;
     const canVote = open && window.ACCOUNT.team() && !mine;
     const picked = mine === n.key;

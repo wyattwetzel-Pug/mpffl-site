@@ -39,7 +39,7 @@
 
   const searchable = (text) => text.toLowerCase().replace(/[^a-z ]/g, "");
   // The Home page shows the latest of these too.
-  const showing = () => !document.getElementById("page").hidden && Boolean(document.querySelector(".transactions, .hub"));
+  const showing = () => !document.getElementById("page").hidden && Boolean(document.querySelector(".transactions, .hub, .votingpage"));
   const day = (at) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const shortDay = (at) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const clock = (at) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });

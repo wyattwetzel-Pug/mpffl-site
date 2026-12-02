@@ -1374,7 +1374,7 @@
   });
   window.AWARD_VOTING.attach({
     season: L.season, league: L, esc, face, avatar, team: (id) => teams[id], teams: allTeams, record, find: findPlayer, online: ONLINE,
-    espn: () => espn, isAdmin, playoffs: () => playoffSeeds(L.season), redraw: () => { if (!page.hidden && document.body.dataset.page === "voting") render(); },
+    espn: () => espn, isAdmin, playoffs: () => playoffSeeds(L.season), trades: () => window.TRANSACTIONS_PAGE.latest().rows, redraw: () => { if (!page.hidden && document.body.dataset.page === "voting") render(); },
   });
   window.HOME.attach({
     season: L.season, league: L, esc, face, team: (id) => teams[id], teams: allTeams, standings: () => standings(allTeams(), L.season),
