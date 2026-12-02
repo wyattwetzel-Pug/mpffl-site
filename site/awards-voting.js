@@ -12,7 +12,7 @@
     ["MVP", "The top scorers on the best teams. A player has to be on a playoff team."],
     ["Coach of the Year", "The owner who won games and scored a lot, against opponents who scored a lot too."],
     ["Super Bowl MVP", "The best player in the Super Bowl, the title game. Nominees appear once the two finalists are known."],
-    ["League Winner of the Year", "The player who beat his contract: the biggest jump in position ranking over where his salary put him, finishing the season strong."],
+    ["League Winner of the Year", "The biggest rise from the preseason draft ranking at his position to a top spot now, on a winning team and finishing strong."],
     ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
   ];
@@ -91,16 +91,28 @@
       .map((p) => player(p, [live ? `${points(p.points || 0)} points in the Super Bowl` : `${points(p.total || 0)} points this season`]));
   }
 
-  // Players who beat what their contract said: how far their position ranking now is above where the salary put them
-  // among the players at the position. They have to be finishing strong and healthy.
+  // The same plain form of a name that tools/preseason_adp.py uses.
+  const plain = (n) => n.toLowerCase().replace(/-/g, " ").replace(/[^a-z ]/g, "").trim().replace(/\s+(jr|sr|ii|iii|iv|v)$/, "");
+  // Where the player stood among players at his position in the preseason superflex draft rankings (not ranked = after the list).
+  function preseason(p) {
+    const data = window.PRESEASON;
+    if (!data) return null;
+    const found = data.players[plain(p.name)];
+    return found && found[0] === p.pos ? found[1] : (data.ranked[p.pos] || 0) + 1;
+  }
+  const BEST = { QB: 12, RB: 12, WR: 15, TE: 8 }; // how high a player has to rank now to count as one of the best at the position
+
+  // The players who rose the most from where they were drafted to a top spot at their position, on a winning team,
+  // healthy and finishing strong.
   function leagueWinner() {
     const taken = new Set(mvp().map((n) => n.name));
-    const owned = everyPlayer().map((p) => ({ p, salary: ctx.find(p.name).contract?.salary })).filter((x) => x.salary !== undefined && known(x.p.rank));
-    const worth = ({ p, salary }) => owned.filter((o) => o.p.pos === p.pos && o.salary > salary).length + 1; // 1 = the highest paid
-    return owned.filter(({ p }) => !taken.has(p.name) && p.slot !== "IR" && !p.injury && p.average > 0 && (p.last ?? 0) >= p.average * 0.8)
-      .map((x) => ({ ...x, jump: worth(x) - x.p.rank })).filter((x) => x.jump > 0)
-      .sort((a, b) => b.jump - a.jump || a.salary - b.salary).slice(0, NOMINEES)
-      .map(({ p, salary, jump }) => player(p, [`${p.pos}${p.rank} now, up ${jump} places on what $${salary} bought`, `${points(p.last)} last week, ${points(p.average)} average`]));
+    const set = inPlayoffs();
+    return everyPlayer().filter((p) => BEST[p.pos] && known(p.rank) && p.rank <= BEST[p.pos] && set.has(p.club) && !taken.has(p.name)
+        && p.slot !== "IR" && !p.injury && p.average > 0 && (p.last ?? 0) >= p.average * 0.8)
+      .map((p) => ({ p, before: preseason(p) })).filter((x) => x.before !== null)
+      .map((x) => ({ ...x, jump: x.before - x.p.rank })).filter((x) => x.jump > 0)
+      .sort((a, b) => b.jump - a.jump || a.p.rank - b.p.rank).slice(0, NOMINEES)
+      .map(({ p, before, jump }) => player(p, [`${p.pos}${before} in the preseason, ${p.pos}${p.rank} now`, `Up ${jump} spots · ${points(p.average)} per game`]));
   }
 
   // High scoring, close games that matter: at least one team is in the playoffs, and a playoff game counts the most.
