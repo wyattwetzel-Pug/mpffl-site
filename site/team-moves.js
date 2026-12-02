@@ -429,13 +429,13 @@
       return window.ACCOUNT.signedIn() ? "" : '<section class="card teammoves"><p><a href="#account">Sign in</a> to make a move for your team.</p></section>';
     }
     const team = acting();
-    const dates = DATES[ctx.season];
-    const closed = periodAt(serverNow()) === "closed" && !ctx.isAdmin();
-    const tabs = [["trade", "Propose a trade", closed], ["claim", "Claim a player"], ["drop", "Drop or cut"]].map(([key, label, off]) =>
-      `<button type="button" data-tm-form="${key}" aria-pressed="${form === key}"${off || !team ? " disabled" : ""}>${label}</button>`).join("");
+    // Proposing a trade is switched off. Its form (tradeForm) and the database functions are kept, so a "trade" tab
+    // added to this list brings it back.
+    const tabs = [["claim", "Claim a player"], ["drop", "Drop or cut"]].map(([key, label]) =>
+      `<button type="button" data-tm-form="${key}" aria-pressed="${form === key}"${team ? "" : " disabled"}>${label}</button>`).join("");
     const whom = !ctx.isAdmin() ? "" : `<label class="field">Team (Admin)<select id="move-for" data-field="for">${teamOptions(team, "", team ? "" : "Choose a team")}</select></label>`;
-    const body = !team || (form === "trade" && closed) ? "" : form === "trade" ? tradeForm() : form === "claim" ? claimForm() : form === "drop" ? dropForm() : "";
-    const note = closed ? `<p class="note">The trade deadline passed on ${day(dates.deadline)}. Trading reopens when the season ends, on ${day(dates.over)}.</p>` : "";
+    const body = !team ? "" : form === "claim" ? claimForm() : form === "drop" ? dropForm() : "";
+    const note = "";
     const message = said ? `<p class="notice${said.bad ? " bad" : ""}" role="status">${esc(said.text)}</p>` : "";
     return `<section class="card teammoves"><h2>Make a move</h2>${whom}<div class="toggle">${tabs}</div>${note}${message}${body}` +
       `<p class="note">Moves entered here count for contracts and cap money. ${ESPN}</p></section>`;
