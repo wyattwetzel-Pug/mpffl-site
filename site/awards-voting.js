@@ -12,7 +12,7 @@
     ["MVP", "The top scorers on the best teams. A player has to be on a playoff team."],
     ["Coach of the Year", "The owner who won games and scored a lot, against opponents who scored a lot too."],
     ["Super Bowl MVP", "The best player in the Super Bowl, the title game. Nominees appear once the two finalists are known."],
-    ["League Winner of the Year", "The biggest rise from the preseason draft ranking at his position to a top spot now, on a winning team."],
+    ["League Winner of the Year", "A player on a winning team who beat his draft position: ADP value 40%, production 30%, edge over a typical starter 20%, availability 10%."],
     ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
   ];
@@ -100,19 +100,29 @@
     const found = data.players[plain(p.name)];
     return found && found[0] === p.pos ? found[1] : (data.ranked[p.pos] || 0) + 1;
   }
-  const BEST = { QB: 12, RB: 12, WR: 15, TE: 8 }; // how high a player has to rank now to count as one of the best at the position
+  // The typical starter at each position: the player at this place in the ranking (teams x starting spots, superflex counted).
+  const STARTER = { QB: 24, RB: 32, WR: 32, TE: 16 };
 
-  // The players who rose the most from where they were drafted to a top spot at their position, on a winning team
-  // and healthy.
+  /* The league winner is rated on four things, each from 0 to 1 against the other players on playoff teams:
+     ADP value 40% (how far above his draft position he finished), fantasy production 30% (points and position rank),
+     positional advantage 20% (points a game above the typical starter) and availability 10% (games played). */
   function leagueWinner() {
     const taken = new Set(mvp().map((n) => n.name));
     const set = inPlayoffs();
-    return everyPlayer().filter((p) => BEST[p.pos] && known(p.rank) && p.rank <= BEST[p.pos] && set.has(p.club) && !taken.has(p.name)
-        && p.slot !== "IR" && !p.injury && p.average > 0)
-      .map((p) => ({ p, before: preseason(p) })).filter((x) => x.before !== null)
-      .map((x) => ({ ...x, jump: x.before - x.p.rank })).filter((x) => x.jump > 0)
-      .sort((a, b) => b.jump - a.jump || a.p.rank - b.p.rank).slice(0, NOMINEES)
-      .map(({ p, before, jump }) => player(p, [`${p.pos}${before} in the preseason, ${p.pos}${p.rank} now`, `Up ${jump} spots · ${points(p.average)} per game`]));
+    const all = everyPlayer().filter((p) => STARTER[p.pos] && known(p.rank) && p.average > 0);
+    const top = Math.max(1, ...all.map((p) => (p.total || 0) / p.average)); // the most games anyone has played
+    const typical = {};
+    for (const pos of Object.keys(STARTER)) typical[pos] = all.find((p) => p.pos === pos && p.rank === STARTER[pos])?.average
+      ?? Math.min(...all.filter((p) => p.pos === pos).map((p) => p.average));
+    const pool = all.filter((p) => set.has(p.club) && !taken.has(p.name) && p.slot !== "IR" && preseason(p) !== null)
+      .map((p) => ({ p, before: preseason(p), edge: p.average - typical[p.pos], games: Math.min(1, ((p.total || 0) / p.average) / top) }))
+      .map((x) => ({ ...x, jump: Math.max(0, x.before - x.p.rank), made: (x.p.total || 0) * (1 - Math.min(x.p.rank, STARTER[x.p.pos]) / (STARTER[x.p.pos] + 1)) }))
+      .filter((x) => x.jump > 0);
+    const scale = (get) => { const v = pool.map(get); const hi = Math.max(...v, 1e-9); const lo = Math.min(...v); return (x) => (hi === lo ? 0 : (x - lo) / (hi - lo)); };
+    const value = scale((x) => x.jump), made = scale((x) => x.made), edge = scale((x) => x.edge);
+    return pool.map((x) => ({ ...x, score: 0.4 * value(x.jump) + 0.3 * made(x.made) + 0.2 * edge(x.edge) + 0.1 * x.games }))
+      .sort((a, b) => b.score - a.score).slice(0, NOMINEES)
+      .map(({ p, before, jump }) => player(p, [`${p.pos}${before} in the preseason, ${p.pos}${p.rank} now (up ${jump})`, `${points(p.total || 0)} points, ${points(p.average)} per game`]));
   }
 
   // High scoring, close games that matter: at least one team is in the playoffs, and a playoff game counts the most.
