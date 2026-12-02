@@ -12,7 +12,7 @@
     ["MVP", "The top scorers on the best teams. A player has to be on a playoff team."],
     ["Coach of the Year", "The owner who won games and scored a lot, against opponents who scored a lot too."],
     ["Super Bowl MVP", "The best player in the Super Bowl, the title game. Nominees appear once the two finalists are known."],
-    ["League Winner of the Year", "The biggest rise from the preseason draft ranking at his position to a top spot now, on a winning team and finishing strong."],
+    ["League Winner of the Year", "The biggest rise from the preseason draft ranking at his position to a top spot now, on a winning team."],
     ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
   ];
@@ -102,13 +102,13 @@
   }
   const BEST = { QB: 12, RB: 12, WR: 15, TE: 8 }; // how high a player has to rank now to count as one of the best at the position
 
-  // The players who rose the most from where they were drafted to a top spot at their position, on a winning team,
-  // healthy and finishing strong.
+  // The players who rose the most from where they were drafted to a top spot at their position, on a winning team
+  // and healthy.
   function leagueWinner() {
     const taken = new Set(mvp().map((n) => n.name));
     const set = inPlayoffs();
     return everyPlayer().filter((p) => BEST[p.pos] && known(p.rank) && p.rank <= BEST[p.pos] && set.has(p.club) && !taken.has(p.name)
-        && p.slot !== "IR" && !p.injury && p.average > 0 && (p.last ?? 0) >= p.average * 0.8)
+        && p.slot !== "IR" && !p.injury && p.average > 0)
       .map((p) => ({ p, before: preseason(p) })).filter((x) => x.before !== null)
       .map((x) => ({ ...x, jump: x.before - x.p.rank })).filter((x) => x.jump > 0)
       .sort((a, b) => b.jump - a.jump || a.p.rank - b.p.rank).slice(0, NOMINEES)
