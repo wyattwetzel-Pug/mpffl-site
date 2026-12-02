@@ -73,6 +73,24 @@ ALIASES = {
 }
 
 
+# How the site spells a name the sheet writes differently: Will's tab is "Will T", and the site says "Will".
+SHOWN_AS = {"Will T": "Will"}
+
+
+def shown(value):
+    """A name for the site: also fixes a longer entry that starts with it, such as 'Will T Team Pigskin'."""
+    if isinstance(value, str):
+        for sheet, site in SHOWN_AS.items():
+            if value == sheet or value.startswith(sheet + " "):
+                return site + value[len(sheet):]
+        return value
+    if isinstance(value, list):
+        return [shown(v) for v in value]
+    if isinstance(value, dict):
+        return {k: (v if k in ("id", "photo", "photoFull") else shown(v)) for k, v in value.items()}
+    return value
+
+
 def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
@@ -415,7 +433,7 @@ def main():
     }
     with open(OUTPUT, "w", encoding="utf-8") as f:
         f.write("// Made by tools/import_sheet.py from the league sheet. Do not edit by hand.\n")
-        f.write("window.LEAGUE = " + json.dumps(data, indent=1) + ";\n")
+        f.write("window.LEAGUE = " + json.dumps(shown(data), indent=1) + ";\n")
     print(f"Wrote {OUTPUT}: {len(teams)} teams, {sum(len(t['players']) for t in teams)} contracted players")
     for w in warnings:
         print("Check:", w)

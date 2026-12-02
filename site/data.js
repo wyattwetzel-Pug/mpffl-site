@@ -408,7 +408,7 @@ window.LEAGUE = {
   },
   {
    "id": "will-t",
-   "name": "Will T",
+   "name": "Will",
    "division": "Ivory",
    "players": [
     {
@@ -6404,7 +6404,7 @@ window.LEAGUE = {
      "2025",
      "Jonathan Taylor",
      "362.3",
-     "Will T"
+     "Will"
     ]
    ]
   },
@@ -6418,7 +6418,7 @@ window.LEAGUE = {
    "rows": [
     [
      "2025",
-     "Will T",
+     "Will",
      "11-3"
     ]
    ]
