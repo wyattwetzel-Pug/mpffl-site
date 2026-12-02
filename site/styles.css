@@ -1974,9 +1974,9 @@ body[data-page="playoffs"] main { max-width: 1672px; }
 
 /* Game of the Week, following the owner's picture. Wide, every size scales from its 1498px-wide page area (--g);
    each column then scales from its own design width (--c). */
-body[data-page="gotw"] { background: #f2e9dc; }
-body[data-page="gotw"]::before { display: none; }
-body[data-page="gotw"] main { max-width: none; margin-right: 0; padding: 0; }
+:is(body[data-page="gotw"], body[data-page="biggame"]) { background: #f2e9dc; }
+:is(body[data-page="gotw"], body[data-page="biggame"])::before { display: none; }
+:is(body[data-page="gotw"], body[data-page="biggame"]) main { max-width: none; margin-right: 0; padding: 0; }
 .gotw { container: gotw / inline-size; }
 .gotw h2 { margin: 0; }
 .gbanner { position: relative; background: #12291a; }
@@ -2391,3 +2391,7 @@ body[data-page="stats"] h1, body[data-page="stats"] main > .sub { margin-left: c
   .nbrankhint { font-size: 14px; }
   .nbwhere { font-size: 12.5px; }
 }
+
+/* The Other Big Game: its title over the banner, and the words where the vote would be. */
+.gbanner .gother { fill: #f7f0de; font: italic 700 74px var(--serif); text-anchor: middle; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .55)); }
+.gabout { margin: 0 calc(26 * var(--c)); color: #f4ecd9; font-size: calc(16.5 * var(--c)); line-height: 1.4; text-align: center; }

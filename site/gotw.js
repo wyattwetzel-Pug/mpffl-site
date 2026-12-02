@@ -74,12 +74,12 @@
   /* The automatic choice: the game whose two teams have the most wins and the most points put together. Each is
      measured from the week's lowest (0) to its highest (1), so wins and points count the same. A level score goes
      to the game with more points. */
-  function automatic(week) {
+  function ranked(week) {
     const games = matchups(week).map((ids) => {
       const [a, b] = ids.map((id) => basis(id, week));
       return { ids: ordered(ids, week), wins: better(a) + better(b), pf: a.pf + b.pf };
     });
-    if (!games.length) return null;
+    if (!games.length) return [];
     const scale = (key) => {
       const values = games.map((g) => g[key]);
       const [low, high] = [Math.min(...values), Math.max(...values)];
@@ -88,7 +88,14 @@
     const [wins, pf] = [scale("wins"), scale("pf")];
     for (const g of games) g.score = wins(g) + pf(g);
     return games.sort((a, b) => (Math.abs(b.score - a.score) > 1e-9 ? b.score - a.score : 0) || b.pf - a.pf ||
-      name(a.ids[0]).localeCompare(name(b.ids[0])))[0];
+      name(a.ids[0]).localeCompare(name(b.ids[0])));
+  }
+  const automatic = (week) => ranked(week)[0] || null;
+
+  // The Other Big Game: the best game that is not the game of the week (the one being voted on, once a team has voted).
+  function otherGame(week, ids) {
+    const same = (a) => a.every((id) => ids.includes(id));
+    return ranked(week).find((g) => !same(g.ids)) || null;
   }
 
   // The choice is only made once every earlier game has a final score.
@@ -205,8 +212,10 @@
 
   /* The picture at the top. Its names, records, seeds and week are drawn over the places they hold in the art,
      whose own size is 1498 by 234. Phones show the title and each team's plate as separate pieces. */
-  function banner(week, list, ids, current) {
-    const art = '<image href="art/gotw-banner.jpg" width="1498" height="234"/>';
+  function banner(week, list, ids, current, other = false) {
+    const art = `<image href="art/${other ? "gotw-banner-other" : "gotw-banner"}.jpg" width="1498" height="234"/>`;
+    // The Other Big Game's title is drawn over the art, where the Game of the Week's own is.
+    const title = other ? '<text class="gother" x="706" y="99" textLength="568" lengthAdjust="spacingAndGlyphs">OTHER BIG GAME</text>' : "";
     // Long names are set smaller so that they stay inside their half of the plate.
     const size = (text, room) => Math.min(38, Math.floor(room / (text.length * 0.54)));
     const plate = (id, at, room, pill) => {
@@ -219,10 +228,11 @@
     const left = plate(ids?.[0], 478, 168, 336);
     const right = plate(ids?.[1], 900, 148, 1098);
     const options = [...list].reverse().map((w) => `<option value="${w}"${w === week ? " selected" : ""}>WEEK ${w}</option>`).join("");
-    const label = ids ? `Game of the Week, Week ${week}: ${ids.map(name).join(" against ")}` : `Game of the Week, Week ${week}`;
+    const heading = other ? "Other Big Game" : "Game of the Week";
+    const label = ids ? `${heading}, Week ${week}: ${ids.map(name).join(" against ")}` : `${heading}, Week ${week}`;
     const piece = (box, inside, cls) => `<svg class="${cls}" viewBox="${box}" aria-hidden="true">${art}${inside}</svg>`;
-    return `<div class="gbanner"><h1 class="sr-only">${esc(label)}</h1>${piece("0 0 1498 234", left + right, "gwide")}` +
-      `<div class="gtitle">${piece("396 0 620 142", "", "gphone")}<select id="gotw-week" aria-label="Week">${options}</select></div>` +
+    return `<div class="gbanner"><h1 class="sr-only">${esc(label)}</h1>${piece("0 0 1498 234", title + left + right, "gwide")}` +
+      `<div class="gtitle">${piece("396 0 620 142", title, "gphone")}<select id="gotw-week" aria-label="Week">${options}</select></div>` +
       `${piece("246 140 420 90", left, "gphone")}${piece("756 140 420 90", right, "gphone")}</div>`;
   }
 
@@ -358,21 +368,25 @@
       `<p>${key}</p></section>`;
   }
 
-  function render() {
+  // The page for the game of the week, or with other = true for the Other Big Game: the same page for the next best
+  // game, with no voting.
+  function render(other = false) {
     const list = weeks();
     const week = list.includes(picked) ? picked : list[list.length - 1];
     const info = weekInfo(week);
     const auto = settledBefore(week) ? automatic(week) : null;
     // Once a team has voted, that game stays the game of the week.
     const stored = info?.a && ctx.team(info.a) && ctx.team(info.b) ? ordered([info.a, info.b], week) : null;
-    const ids = stored || auto?.ids;
+    const gotw = stored || auto?.ids;
+    const second = other && gotw ? otherGame(week, gotw) : null;
+    const ids = other ? second?.ids : gotw;
     const data = ctx.espn();
     // Seeds are today's, so they go with the week being played or coming up.
     const current = data?.season === ctx.season && week >= data.week;
     if (!ids) {
-      const wait = settledBefore(week) ? `Week ${week}’s games are not set yet.`
+      const wait = settledBefore(week) ? `Week ${week} has no ${other ? "second big game" : "game"} set yet.`
         : `Waiting for the final scores of Week ${week - 1}. The game is chosen as soon as they are in.`;
-      return `<div class="gotw">${banner(week, list, null, false)}<div class="gbelow"><section class="gextra"><p>${wait}</p></section></div></div>`;
+      return `<div class="gotw">${banner(week, list, null, false, other)}<div class="gbelow"><section class="gextra"><p>${wait}</p></section></div></div>`;
     }
     const playing = data?.season === ctx.season && data.week === week;
     const match = playing ? data.matchups.find((m) => m.sides.length === 2 && m.sides.every((s) => ids.includes(s.team))) : null;
@@ -380,10 +394,11 @@
     const wins = ids.reduce((n, id) => n + better(basis(id, week)), 0);
     const total = ids.reduce((n, id) => n + basis(id, week).pf, 0);
     const chosenByRule = auto && ids.every((id) => auto.ids.includes(id));
-    const why = chosenByRule ? `Chosen automatically as the game with the best mix of wins and points: ${wins} wins and ${points(total)} points between them ` +
-      `${week === 1 ? `in ${ctx.season - 1}` : `going into Week ${week}`}. ` : "";
+    const span = week === 1 ? `in ${ctx.season - 1}` : `going into Week ${week}`;
+    const why = other ? `Chosen automatically as the second-best mix of wins and points, after the game of the week: ${wins} wins and ${points(total)} points between them ${span}. There is no voting on this game. `
+      : chosenByRule ? `Chosen automatically as the game with the best mix of wins and points: ${wins} wins and ${points(total)} points between them ${span}. ` : "";
     let admin = "";
-    if (ctx.isAdmin() && info) {
+    if (!other && ctx.isAdmin() && info) {
       if (auto && !chosenByRule) {
         admin += `<div class="notice bad"><p>The automatic pick is now ${esc(name(auto.ids[0]))} vs ${esc(name(auto.ids[1]))}, but the votes are about this game ` +
           `(first vote: ${esc(name(info.setBy))}). Clearing removes this week’s votes, and teams vote again.</p>` +
@@ -393,12 +408,13 @@
       admin += `<h2>Who picked whom <span class="tag">Admin</span></h2>${whoPicked(info, ids, end)}`;
     }
     const stamp = match ? ` <span data-stamp>${esc(ctx.updated())}</span>` : "";
-    return `<div class="gotw">${banner(week, list, ids, current)}<div class="gcols">` +
+    const about = '<section class="gvote"><h2>The 2nd biggest game</h2><p class="gabout">The runner-up to the game of the week, on the same mix of wins and points. There is no voting on this one.</p></section>';
+    return `<div class="gotw">${banner(week, list, ids, current, other)}<div class="gcols">` +
       `${rosterCard(ids[0], week, data, match, end, current)}` +
-      `<div class="gmiddle">${voteBox(week, ids, end)}${preview(week, ids, match, end)}${trend(week, ids)}</div>` +
+      `<div class="gmiddle">${other ? about : voteBox(week, ids, end)}${preview(week, ids, match, end)}${trend(week, ids)}</div>` +
       `${rosterCard(ids[1], week, data, match, end, current)}</div>` +
       `<div class="gbelow">${admin ? `<section class="gextra">${admin}</section>` : ""}` +
-      `<p class="gwhy">${why}It counts like any other game in the standings. Each team’s record of right and wrong picks is on its Stats tab.${stamp}</p></div></div>`;
+      `<p class="gwhy">${why}It counts like any other game in the standings.${other ? "" : " Each team’s record of right and wrong picks is on its Stats tab."}${stamp}</p></div></div>`;
   }
 
   /* ---------- the commissioner's entries and results, on the Account page ---------- */
@@ -545,7 +561,7 @@
       resetting = 0;
       entry = null;
       entered = null;
-      if (!location.hash.startsWith("#gotw")) picked = 0;
+      if (!/^#(gotw|biggame)/.test(location.hash)) picked = 0;
       if (/^#(gotw|account)/.test(location.hash)) load();
     });
     if (!ctx.online) return;
@@ -553,5 +569,5 @@
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") load(); });
   }
 
-  window.GOTW = { attach, load, render, record, adminCard };
+  window.GOTW = { attach, load, render: () => render(false), renderOther: () => render(true), record, adminCard };
 })();
