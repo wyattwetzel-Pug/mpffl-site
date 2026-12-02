@@ -3607,7 +3607,9 @@ window.LEAGUE = {
       "opponent": "will-t"
      }
     ]
-   }
+   },
+   "photo": "photos/dylan.jpg",
+   "photoFull": "photos/dylan-full.jpg"
   },
   {
    "id": "qasim",
