@@ -1,0 +1,292 @@
+-- MPFFL awards voting: each team votes once for each award's nominees. The commissioner opens voting, which locks
+-- the nominees as they stand, and ends it to show the results.
+-- Paste into Supabase: SQL Editor > New query, then press Run. Safe to run again.
+-- (database/setup.sql must have been run first.) The last part tests the locks on a made-up season, undoes
+-- everything the test did, and lists the results.
+--
+-- The website works out the nominees from the season's stats while voting is off. When the commissioner opens
+-- voting it sends the nominees it is showing, and the database keeps them: only those can be voted for.
+
+-- off: not open yet (nominees still change), open: teams vote, done: voting is over and the totals are shown.
+create table if not exists public.award_settings (
+  season int primary key,
+  status text not null default 'off' check (status in ('off', 'open', 'done')),
+  nominees jsonb not null default '{}'::jsonb check (length(nominees::text) <= 60000),
+  changed_at timestamptz not null default clock_timestamp()
+);
+create table if not exists public.award_votes (
+  season int not null,
+  award text not null check (length(award) between 1 and 60),
+  team_id text not null,
+  nominee text not null check (length(nominee) between 1 and 120),
+  voted_at timestamptz not null default clock_timestamp(),
+  primary key (season, award, team_id)
+);
+
+-- Nobody reads or writes these tables directly. Only the functions below do, after checking who is asking.
+alter table public.award_settings enable row level security;
+alter table public.award_votes enable row level security;
+revoke all on public.award_settings, public.award_votes from anon, authenticated;
+
+-- What the asker may see. Until voting is over, a team sees only its own votes; the commissioner sees every ballot.
+create or replace function public.award_view(p_season int) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  mine text := coalesce(public.my_team(), '');
+  boss boolean := coalesce(public.is_admin(), false);
+  setting public.award_settings;
+  all_seen boolean;
+begin
+  select * into setting from public.award_settings s where s.season = p_season;
+  if not found then
+    return jsonb_build_object('status', 'off', 'nominees', '{}'::jsonb, 'mine', '{}'::jsonb, 'counts', '{}'::jsonb, 'voted', '{}'::jsonb, 'ballots', '[]'::jsonb);
+  end if;
+  all_seen := boss or setting.status = 'done';
+  return jsonb_build_object(
+    'status', setting.status,
+    'nominees', setting.nominees,
+    'mine', coalesce((select jsonb_object_agg(v.award, v.nominee) from public.award_votes v where v.season = p_season and v.team_id = mine), '{}'::jsonb),
+    -- how many teams have voted for each award
+    'voted', coalesce((select jsonb_object_agg(x.award, x.n) from (select v.award, count(*) as n from public.award_votes v
+      where v.season = p_season group by v.award) x), '{}'::jsonb),
+    'counts', case when all_seen then coalesce((select jsonb_object_agg(x.award, x.by) from (select v.award,
+      jsonb_object_agg(v.nominee, v.n) as by from (select a.award, a.nominee, count(*) as n from public.award_votes a
+        where a.season = p_season group by a.award, a.nominee) v group by v.award) x), '{}'::jsonb) else '{}'::jsonb end,
+    'ballots', case when boss then coalesce((select jsonb_agg(jsonb_build_object('award', v.award, 'team', v.team_id, 'nominee', v.nominee)
+      order by v.award, v.team_id) from public.award_votes v where v.season = p_season), '[]'::jsonb) else '[]'::jsonb end);
+end $$;
+
+-- A vote, always for the asker's own team: there is no way to name another one.
+create or replace function public.award_vote(p_season int, p_award text, p_nominee text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  mine text := public.my_team();
+  setting public.award_settings;
+begin
+  if (select auth.uid()) is null then raise exception 'Sign in first.'; end if;
+  if mine is null then raise exception 'Your account does not have a team yet.'; end if;
+  select * into setting from public.award_settings s where s.season = p_season;
+  if not found or setting.status <> 'open' then raise exception 'Voting is not open.'; end if;
+  if not exists (select 1 from jsonb_array_elements(coalesce(setting.nominees -> p_award, '[]'::jsonb)) n where n ->> 'key' = p_nominee) then
+    raise exception 'That is not one of the nominees.';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('mpffl.awards'), hashtext(mine));
+  if exists (select 1 from public.award_votes v where v.season = p_season and v.award = p_award and v.team_id = mine) then
+    raise exception 'Your team already voted for this award. A vote cannot be changed.';
+  end if;
+  insert into public.award_votes (season, award, team_id, nominee) values (p_season, p_award, mine, p_nominee);
+end $$;
+
+-- Commissioner: moves voting between off, open and done. Opening it from off keeps the nominees sent with it.
+create or replace function public.award_set(p_season int, p_status text, p_nominees jsonb default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  setting public.award_settings;
+  award text;
+begin
+  if not coalesce(public.is_admin(), false) then raise exception 'Only the commissioner can do that.'; end if;
+  if p_status not in ('off', 'open', 'done') then raise exception 'That setting could not be read.'; end if;
+  select * into setting from public.award_settings s where s.season = p_season;
+  if p_nominees is not null then
+    if jsonb_typeof(p_nominees) <> 'object' or length(p_nominees::text) > 60000 then raise exception 'The nominees could not be read.'; end if;
+    for award in select k from jsonb_object_keys(p_nominees) k loop
+      if length(award) not between 1 and 60 or jsonb_typeof(p_nominees -> award) <> 'array' or jsonb_array_length(p_nominees -> award) > 8
+         or exists (select 1 from jsonb_array_elements(p_nominees -> award) n where jsonb_typeof(n) <> 'object' or coalesce(n ->> 'key', '') = '' or length(n ->> 'key') > 120) then
+        raise exception 'The nominees could not be read.';
+      end if;
+    end loop;
+  end if;
+  if p_status = 'open' and (setting.season is null or setting.status = 'off') and (p_nominees is null or p_nominees = '{}'::jsonb) then
+    raise exception 'There are no nominees to open voting with.';
+  end if;
+  insert into public.award_settings (season, status, nominees) values (p_season, p_status, coalesce(p_nominees, '{}'::jsonb))
+    on conflict (season) do update set status = excluded.status, changed_at = clock_timestamp(),
+      nominees = case when p_status = 'open' and public.award_settings.status = 'off' then excluded.nominees else public.award_settings.nominees end;
+end $$;
+
+-- Who may call what.
+revoke all on function public.award_view(int), public.award_vote(int, text, text), public.award_set(int, text, jsonb) from public, anon, authenticated;
+grant execute on function public.award_view(int) to anon, authenticated;
+grant execute on function public.award_vote(int, text, text), public.award_set(int, text, jsonb) to authenticated;
+
+-- Make the new functions available to the website straight away.
+notify pgrst, 'reload schema';
+
+-- The test.
+create or replace function pg_temp.awards_check()
+returns table (check_number int, what_was_tried text, result text)
+language plpgsql as $$
+declare
+  tester uuid;
+  tried text[] := '{}';
+  outcome text[] := '{}';
+  list constant jsonb := '{"MVP": [{"key": "s1", "name": "One"}, {"key": "s2", "name": "Two"}, {"key": "s3", "name": "Three"}]}';
+  seen jsonb;
+begin
+  select p.id into tester from public.profiles p order by p.created_at limit 1;
+  if tester is null then
+    return query select 0, 'There is no account to test with'::text, 'PROBLEM'::text;
+    return;
+  end if;
+
+  begin -- everything in this block is undone by the error raised at its end
+    -- Season 1900 is made up. This account becomes an ordinary Trey owner.
+    delete from public.award_votes where season = 1900;
+    delete from public.award_settings where season = 1900;
+    update public.profiles set is_admin = false, team_id = 'trey' where id = tester;
+    perform set_config('request.jwt.claims', json_build_object('sub', tester, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', tester::text, true);
+    set local role authenticated;
+
+    tried := tried || 'An owner votes before voting is open'::text;
+    begin
+      perform public.award_vote(1900, 'MVP', 's1');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    tried := tried || 'An owner opens voting'::text;
+    begin
+      perform public.award_set(1900, 'open', list);
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    reset role;
+    update public.profiles set is_admin = true, team_id = 'wyatt' where id = tester;
+    set local role authenticated;
+    tried := tried || 'The commissioner opens voting with no nominees'::text;
+    begin
+      perform public.award_set(1900, 'open', '{}');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    tried := tried || 'The commissioner opens voting with nominees (should work)'::text;
+    begin
+      perform public.award_set(1900, 'open', list);
+      outcome := outcome || (case when public.award_view(1900)->>'status' = 'open' and jsonb_array_length(public.award_view(1900)->'nominees'->'MVP') = 3
+        then 'OK - open' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    tried := tried || 'Opening again does not swap the nominees'::text;
+    begin
+      perform public.award_set(1900, 'open', '{"MVP": [{"key": "x9", "name": "Nine"}]}');
+      outcome := outcome || (case when jsonb_array_length(public.award_view(1900)->'nominees'->'MVP') = 3 then 'OK' else 'PROBLEM - changed' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    reset role;
+    update public.profiles set is_admin = false, team_id = 'trey' where id = tester;
+    set local role authenticated;
+
+    tried := tried || 'An owner votes for a nominee (should work)'::text;
+    begin
+      perform public.award_vote(1900, 'MVP', 's1');
+      outcome := outcome || (case when public.award_view(1900)->'mine'->>'MVP' = 's1' then 'OK - voted' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    tried := tried || 'The same team votes again'::text;
+    begin
+      perform public.award_vote(1900, 'MVP', 's2');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    tried := tried || 'A vote for someone who is not a nominee'::text;
+    begin
+      perform public.award_vote(1900, 'MVP', 'zzz');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    tried := tried || 'A vote for an award that has no nominees'::text;
+    begin
+      perform public.award_vote(1900, 'Coach of the Year', 's1');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    tried := tried || 'An owner writes or changes votes directly'::text;
+    begin
+      update public.award_votes set nominee = 's3' where season = 1900;
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when insufficient_privilege then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    tried := tried || 'While voting is open, another team cannot see how a team voted'::text;
+    reset role;
+    update public.profiles set team_id = 'leif' where id = tester;
+    set local role authenticated;
+    seen := public.award_view(1900);
+    outcome := outcome || (case when seen->'mine' = '{}'::jsonb and seen->'counts' = '{}'::jsonb and seen->'ballots' = '[]'::jsonb
+      and (seen->'voted'->>'MVP')::int = 1 then 'OK - hidden' else 'PROBLEM - visible' end)::text;
+
+    tried := tried || 'An account with no team votes'::text;
+    reset role;
+    update public.profiles set team_id = null where id = tester;
+    set local role authenticated;
+    begin
+      perform public.award_vote(1900, 'MVP', 's2');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    reset role;
+    update public.profiles set is_admin = true, team_id = 'wyatt' where id = tester;
+    set local role authenticated;
+    tried := tried || 'The commissioner sees every ballot while voting is open (should work)'::text;
+    seen := public.award_view(1900);
+    outcome := outcome || (case when jsonb_array_length(seen->'ballots') = 1 and (seen->'counts'->'MVP'->>'s1')::int = 1
+      then 'OK - visible' else 'PROBLEM' end)::text;
+
+    tried := tried || 'The commissioner ends voting (should work)'::text;
+    begin
+      perform public.award_set(1900, 'done');
+      outcome := outcome || (case when public.award_view(1900)->>'status' = 'done' then 'OK - done' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    reset role;
+    update public.profiles set is_admin = false, team_id = 'leif' where id = tester;
+    set local role authenticated;
+    tried := tried || 'A vote after voting is over'::text;
+    begin
+      perform public.award_vote(1900, 'MVP', 's2');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    tried := tried || 'Once voting is over, everyone sees the totals (should work)'::text;
+    outcome := outcome || (case when (public.award_view(1900)->'counts'->'MVP'->>'s1')::int = 1 then 'OK - visible' else 'PROBLEM' end)::text;
+
+    -- A visitor who has not signed in.
+    reset role;
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claim.sub', '', true);
+    set local role anon;
+    tried := tried || 'A signed-out visitor sees the nominees (should work)'::text;
+    begin
+      outcome := outcome || (case when jsonb_array_length(public.award_view(1900)->'nominees'->'MVP') = 3 then 'OK - allowed' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    tried := tried || 'A signed-out visitor votes'::text;
+    begin
+      perform public.award_vote(1900, 'MVP', 's1');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when insufficient_privilege or raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    reset role;
+    raise exception using errcode = 'P0001', message = 'undo the test';
+  exception when raise_exception then
+    if sqlerrm <> 'undo the test' then raise; end if; -- the changes made above are now undone
+  end;
+
+  return query select i, tried[i], outcome[i] from generate_subscripts(tried, 1) as i;
+end $$;
+
+select * from pg_temp.awards_check();

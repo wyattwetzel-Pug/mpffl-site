@@ -1121,7 +1121,7 @@
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
     const known = name === "teams" && Object.hasOwn(teams, id || "");
     const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
-      : ["home", "start", "stats", "notebook", "biggame", "free", "transactions", "divisions", "playoffs", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
+      : ["home", "start", "stats", "notebook", "biggame", "voting", "free", "transactions", "divisions", "playoffs", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
     const teamShown = current === "my" ? myTeam : known ? id : "";
     seasonMenu(current);
     const past = Object.hasOwn(EVENTS, current) && eventYear !== UPCOMING;
@@ -1163,6 +1163,7 @@
     else if (current === "gotw") page.innerHTML = window.GOTW.render();
     else if (current === "start") page.innerHTML = window.HOME.render();
     else if (current === "biggame") page.innerHTML = window.GOTW.renderOther();
+    else if (current === "voting") page.innerHTML = window.AWARD_VOTING.render();
     else if (current === "free") page.innerHTML = window.FREE_AGENCY.render();
     else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
     else page.innerHTML = home();
@@ -1293,7 +1294,7 @@
   }
   // The pages that show this week's ESPN data.
   const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .leaguewide, .boxscore, .freeagents, .gotw, .hub"));
-  const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "gotw", "biggame", "start"].includes(document.body.dataset.page);
+  const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "gotw", "biggame", "start", "voting"].includes(document.body.dataset.page);
   const content = (data) => JSON.stringify(data && [data.week, data.teams, data.matchups, data.free]);
   function refreshEspn() {
     if (!location.protocol.startsWith("http")) return;
@@ -1370,6 +1371,10 @@
     esc, position, find: findPlayer, online: ONLINE, signedIn: () => window.ACCOUNT.signedIn(), user: () => window.ACCOUNT.user(),
     redraw: () => { if (!page.hidden && (location.hash.startsWith("#notebook") || document.body.dataset.page === "team")) render(); },
     profile: () => window.PLAYER_PROFILE.redraw(),
+  });
+  window.AWARD_VOTING.attach({
+    season: L.season, league: L, esc, face, avatar, team: (id) => teams[id], teams: allTeams, record, find: findPlayer, online: ONLINE,
+    espn: () => espn, isAdmin, redraw: () => { if (!page.hidden && document.body.dataset.page === "voting") render(); },
   });
   window.HOME.attach({
     season: L.season, league: L, esc, face, team: (id) => teams[id], teams: allTeams, standings: () => standings(allTeams(), L.season),
@@ -1448,6 +1453,7 @@
     window.GOTW.load();
     window.PICTURE.load();
     window.NOTEBOOK.switchOwner();
+    window.AWARD_VOTING.load();
     render();
   }
   // The photo each team came with. A photo its owners put up online takes the place of both.
@@ -1510,6 +1516,7 @@
   window.GOTW.load(); // Game of the Week votes
   window.PICTURE.load(); // photos owners have put up
   window.NOTEBOOK.switchOwner(); // flagged players
+  window.AWARD_VOTING.load(); // the awards voting
   if (!ONLINE && location.protocol.startsWith("http")) {
     fetch("/api/moves").then((r) => (r.ok ? r.json() : Promise.reject())).then((latest) => {
       useRecords(latest);

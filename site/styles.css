@@ -2395,3 +2395,54 @@ body[data-page="stats"] h1, body[data-page="stats"] main > .sub { margin-left: c
 /* The Other Big Game: its title over the banner, and the words where the vote would be. */
 .gbanner .gother { fill: #f7f0de; font: italic 700 74px var(--serif); text-anchor: middle; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .55)); }
 .gabout { margin: 0 calc(26 * var(--c)); color: #f4ecd9; font-size: calc(16.5 * var(--c)); line-height: 1.4; text-align: center; }
+
+/* Awards Voting: a tab for each award, then its nominees */
+.poolcardhead.nofind { grid-template-columns: auto minmax(0, 1fr); }
+.votingpage .toggle.positions { flex-wrap: wrap; }
+.avgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(18 * var(--u)); margin: 0 calc(11 * var(--u)); align-items: start; }
+.avcard { display: flex; flex-direction: column; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: calc(16 * var(--u)); padding: calc(22 * var(--u)) calc(18 * var(--u)) calc(20 * var(--u)); background: #f8f5ee; box-shadow: 0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(70, 58, 36, .1); text-align: center; }
+.avcard.picked { border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
+.avpics { display: flex; justify-content: center; margin-bottom: calc(12 * var(--u)); }
+#page .avpics .face { width: calc(96 * var(--u)); height: calc(96 * var(--u)); margin: 0; font-size: calc(26 * var(--u)); }
+#page .avpics .team-face { width: calc(84 * var(--u)); height: calc(84 * var(--u)); margin: 0 calc(-8 * var(--u)); border: 3px solid #f8f5ee; font-size: calc(26 * var(--u)); }
+.avcard h3 { margin: 0; font-size: calc(30 * var(--u)); line-height: 1.2; overflow-wrap: anywhere; }
+.avsub { margin: calc(4 * var(--u)) 0 0; color: var(--muted); font-size: calc(17 * var(--u)); }
+.avfacts { margin: calc(10 * var(--u)) 0 0; padding: 0; list-style: none; font-size: calc(19 * var(--u)); line-height: 1.5; }
+.avtotal { width: 100%; margin-top: calc(12 * var(--u)); font-size: calc(18 * var(--u)); }
+.avtotal span { display: block; height: calc(8 * var(--u)); margin-top: calc(4 * var(--u)); overflow: hidden; border-radius: 99px; background: #d9d0c1; }
+.avtotal i { display: block; height: 100%; background: var(--green); }
+.avvote, .avbuttons button { border: 1px solid var(--green); border-radius: 99px; padding: calc(8 * var(--u)) calc(30 * var(--u)); background: transparent; color: var(--green); font: 700 calc(20 * var(--u))/1.3 var(--serif); cursor: pointer; }
+.avvote { margin-top: calc(14 * var(--u)); }
+.avvote:hover, .avbuttons button:hover { background: rgba(35, 84, 58, .1); }
+.avbuttons { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(10 * var(--u)); }
+.avbuttons button.primary { background: var(--green); color: var(--on-green); }
+.avbuttons button:disabled { opacity: .5; cursor: default; }
+.avpicked { margin: calc(14 * var(--u)) 0 0; color: var(--green); font-size: calc(19 * var(--u)); font-weight: 700; }
+.avsure { margin: calc(12 * var(--u)) 0 calc(8 * var(--u)); font-size: calc(17 * var(--u)); }
+.avnone { grid-column: 1 / -1; margin: calc(10 * var(--u)) calc(14 * var(--u)); }
+.votingpage .notice, .votingpage > .poolview > .card > .note { margin-left: calc(13 * var(--u)); margin-right: calc(13 * var(--u)); }
+.votingpage .card > .note { margin-top: calc(16 * var(--u)); font-size: calc(16 * var(--u)); }
+.avadmin { margin: 0 calc(13 * var(--u)) calc(18 * var(--u)); border-radius: calc(12 * var(--u)); padding: calc(12 * var(--u)) calc(18 * var(--u)); background: var(--green-soft); }
+.avadmin h3 { margin: 0 0 calc(8 * var(--u)); font-size: calc(21 * var(--u)); }
+.avadmin p { margin: 0 0 calc(8 * var(--u)); font-size: calc(17 * var(--u)); }
+.avadmin .avbuttons { justify-content: flex-start; }
+.avballots { margin: calc(18 * var(--u)) calc(13 * var(--u)) 0; border-top: 1px solid var(--line); padding-top: calc(12 * var(--u)); font-size: calc(17 * var(--u)); }
+.avballots h3 { margin: 0 0 calc(6 * var(--u)); font-size: calc(21 * var(--u)); }
+.avballots p { margin: 0 0 calc(6 * var(--u)); }
+@media (max-width: 1099px) { .avgrid { grid-template-columns: minmax(0, 1fr); max-width: 520px; margin: 0 auto; } }
+@media (max-width: 760px) {
+  .poolcardhead.nofind { grid-template-columns: minmax(0, 1fr); }
+  .poolcardhead.nofind .poolball { display: none; }
+  .avcard h3 { font-size: 24px; }
+  .avsub { font-size: 14px; }
+  .avfacts, .avtotal, .avpicked { font-size: 16px; }
+  .avvote, .avbuttons button { font-size: 16px; padding: 7px 24px; }
+  #page .avpics .face { width: 78px; height: 78px; }
+  #page .avpics .team-face { width: 68px; height: 68px; }
+  .avadmin h3 { font-size: 18px; }
+  .avadmin p, .avballots, .votingpage .card > .note { font-size: 14px; }
+}
+@media (max-width: 760px) {
+  #page .votingpage .toggle.positions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  #page .votingpage .toggle.positions button { min-width: 0; flex: none; white-space: normal; }
+}
