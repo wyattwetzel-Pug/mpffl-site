@@ -12,7 +12,7 @@
     ["MVP", "The top scorers on the best teams. A player has to be on a playoff team."],
     ["Coach of the Year", "The owner who won games and scored a lot, against opponents who scored a lot too."],
     ["Super Bowl MVP", "The best player in the Super Bowl, the title game. Nominees appear once the two finalists are known."],
-    ["League Winner of the Year", "A player on a winning team who beat his draft position: ADP value 40%, production 30%, edge over a typical starter 20%, availability 10%."],
+    ["League Winner of the Year", "A player on a winning team who beat his draft position. ADP value 37.5%, production 27.5%, edge over a typical starter 17.5%, availability 7.5%, and how he plays in weeks 15 to 17, 10%."],
     ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
   ];
@@ -30,6 +30,8 @@
   let said = null; // the result of the last action: { text, bad }
   let busy = false;
   let checked = 0;
+  const STRETCH = [15, 16, 17]; // the weeks that count toward the League Winner's finish
+  let stretch = {}; // { week: { player name: points } } for the weeks of the stretch that have been played
 
   const esc = (v) => ctx.esc(v);
   const known = (n) => n !== null && n !== undefined;
@@ -103,9 +105,11 @@
   // The typical starter at each position: the player at this place in the ranking (teams x starting spots, superflex counted).
   const STARTER = { QB: 24, RB: 32, WR: 32, TE: 16 };
 
-  /* The league winner is rated on four things, each from 0 to 1 against the other players on playoff teams:
-     ADP value 40% (how far above his draft position he finished), fantasy production 30% (points and position rank),
-     positional advantage 20% (points a game above the typical starter) and availability 10% (games played). */
+  /* The league winner is rated on five things, each from 0 to 1 against the other players on playoff teams:
+     ADP value 37.5% (how far above his draft position he finished), fantasy production 27.5% (points and position rank),
+     positional advantage 17.5% (points a game above the typical starter), availability 7.5% (games played) and the
+     finish 10% (his points a game in weeks 15 to 17, above the typical starter). Until one of those weeks has been
+     played there is nothing to rate, so the other four are scaled up to fill the whole score. */
   function leagueWinner() {
     const taken = new Set(mvp().map((n) => n.name));
     const set = inPlayoffs();
@@ -114,15 +118,24 @@
     const typical = {};
     for (const pos of Object.keys(STARTER)) typical[pos] = all.find((p) => p.pos === pos && p.rank === STARTER[pos])?.average
       ?? Math.min(...all.filter((p) => p.pos === pos).map((p) => p.average));
+    const played = STRETCH.filter((week) => stretch[week]);
+    const finish = (p) => { // his average over the weeks of the stretch he has points for
+      const scores = played.map((week) => stretch[week][p.name]).filter(known);
+      return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+    };
     const pool = all.filter((p) => set.has(p.club) && !taken.has(p.name) && p.slot !== "IR" && preseason(p) !== null)
-      .map((p) => ({ p, before: preseason(p), edge: p.average - typical[p.pos], games: Math.min(1, ((p.total || 0) / p.average) / top) }))
+      .map((p) => ({ p, before: preseason(p), edge: p.average - typical[p.pos], games: Math.min(1, ((p.total || 0) / p.average) / top), late: finish(p) }))
       .map((x) => ({ ...x, jump: Math.max(0, x.before - x.p.rank), made: (x.p.total || 0) * (1 - Math.min(x.p.rank, STARTER[x.p.pos]) / (STARTER[x.p.pos] + 1)) }))
       .filter((x) => x.jump > 0);
-    const scale = (get) => { const v = pool.map(get); const hi = Math.max(...v, 1e-9); const lo = Math.min(...v); return (x) => (hi === lo ? 0 : (x - lo) / (hi - lo)); };
+    const scale = (get) => { const v = pool.map(get).filter(known); const hi = Math.max(...v, 1e-9); const lo = Math.min(...v); return (x) => (hi === lo ? 0 : (x - lo) / (hi - lo)); };
     const value = scale((x) => x.jump), made = scale((x) => x.made), edge = scale((x) => x.edge);
-    return pool.map((x) => ({ ...x, score: 0.4 * value(x.jump) + 0.3 * made(x.made) + 0.2 * edge(x.edge) + 0.1 * x.games }))
+    const end = scale((x) => (known(x.late) ? x.late - typical[x.p.pos] : null));
+    const counted = played.length && pool.some((x) => known(x.late));
+    return pool.map((x) => ({ ...x, score: (0.375 * value(x.jump) + 0.275 * made(x.made) + 0.175 * edge(x.edge) + 0.075 * x.games
+        + (counted ? 0.1 * (known(x.late) ? end(x.late - typical[x.p.pos]) : 0) : 0)) / (counted ? 1 : 0.9) }))
       .sort((a, b) => b.score - a.score).slice(0, NOMINEES)
-      .map(({ p, before, jump }) => player(p, [`${p.pos}${before} in the preseason, ${p.pos}${p.rank} now (up ${jump})`, `${points(p.total || 0)} points, ${points(p.average)} per game`]));
+      .map(({ p, before, jump, late }) => player(p, [`${p.pos}${before} in the preseason, ${p.pos}${p.rank} now (up ${jump})`,
+        `${points(p.total || 0)} points, ${points(p.average)} per game`, ...(known(late) ? [`${points(late)} per game in weeks 15 to 17`] : [])]));
   }
 
   // High scoring, close games that matter: at least one team is in the playoffs, and a playoff game counts the most.
@@ -166,7 +179,22 @@
 
   /* ---------- the database ---------- */
 
+  // The points each player scored in the weeks of the stretch that have been played, from ESPN.
+  async function loadStretch() {
+    const now = ctx.espn()?.week;
+    if (!window.ESPN_LIVE?.weekly || !now) return false;
+    let changed = false;
+    for (const week of STRETCH.filter((w) => w <= now)) {
+      try {
+        const found = await window.ESPN_LIVE.weekly(week, week < now);
+        if (JSON.stringify(found) !== JSON.stringify(stretch[week])) { stretch[week] = found; changed = true; }
+      } catch { /* the weeks already read stay */ }
+    }
+    return changed;
+  }
+
   async function load() {
+    if (await loadStretch() && status() === "off") ctx.redraw();
     if (!ctx?.online) return;
     checked = Date.now();
     try {

@@ -380,5 +380,22 @@
     }
   }
 
-  window.ESPN_LIVE = { latest, transactions, season: SEASON };
+  /* Every rostered player's points in one week: { "Player Name": points }. A week that is over is kept for half an hour,
+     the week being played for two minutes. */
+  async function weekly(week, over) {
+    return cached(`weekly-${week}`, over ? 30 * MINUTE : AGE.league, async () => {
+      const data = await fetchJson(`${LEAGUE_URL}?view=mRoster&scoringPeriodId=${week}`);
+      const found = {};
+      for (const team of data.teams || []) {
+        for (const entry of team.roster?.entries || []) {
+          const player = entry.playerPoolEntry?.player;
+          const score = player && points(stat(player, 0, week, 1));
+          if (player && score !== null && score !== undefined) found[player.fullName] = score;
+        }
+      }
+      return found;
+    });
+  }
+
+  window.ESPN_LIVE = { latest, transactions, weekly, season: SEASON };
 })();
