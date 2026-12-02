@@ -9,11 +9,11 @@
 
   // The awards, in the order of their tabs.
   const AWARDS = [
-    ["MVP", "The league’s most valuable player: the top scorers of the season."],
-    ["Coach of the Year", "The owner with the best record."],
+    ["MVP", "The top scorers on the best teams. A player has to be on a playoff team."],
+    ["Coach of the Year", "The owner who won games and scored a lot, against opponents who scored a lot too."],
     ["Super Bowl MVP", "The best player in the Super Bowl, the title game. Nominees appear once the two finalists are known."],
-    ["League Winner of the Year", "The player who gave the most points for the money: big scoring on a small salary."],
-    ["Game of the Year", "The best game of the season: close and high scoring."],
+    ["League Winner of the Year", "The player who beat his contract: the biggest jump in position ranking over where his salary put him, finishing the season strong."],
+    ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
   ];
   // To replace a nominee by hand: list the players’ names (or team ids for Coach and Comeback) to show for an award.
@@ -52,15 +52,25 @@
   const player = (p, facts) => ({ key: p.sleeper ? `s${p.sleeper}` : p.name, name: p.name, sub: `${p.pos} · ${p.nfl} · ${name(p.club)}`, facts, kind: "player", sleeper: p.sleeper || "", team: p.club });
   const team = (id, facts) => ({ key: id, name: name(id), sub: ctx.team(id).division, facts, kind: "team", team: id });
 
+  // Teams in the playoff places as things stand.
+  const inPlayoffs = () => new Set(ctx.playoffs().map((t) => t.id));
+  const pct = (id) => ctx.record(ctx.team(id), ctx.season).pct;
+
+  // The top scorers on the best teams: only players on playoff teams, and a better team counts for more.
   function mvp() {
-    return everyPlayer().filter((p) => known(p.total)).sort((a, b) => b.total - a.total || (b.average || 0) - (a.average || 0))
-      .slice(0, NOMINEES).map((p) => player(p, [`${points(p.total)} points this season`, `${points(p.average || 0)} per game`]));
+    const set = inPlayoffs();
+    return everyPlayer().filter((p) => known(p.total) && set.has(p.club))
+      .map((p) => ({ p, score: p.total * (0.5 + pct(p.club)) })).sort((a, b) => b.score - a.score).slice(0, NOMINEES)
+      .map(({ p }) => player(p, [`${points(p.total)} points, ${points(p.average || 0)} per game`, `${name(p.club)} is ${recordText(ctx.record(ctx.team(p.club), ctx.season))}`]));
   }
 
+  // Wins, points scored and points allowed all count: each is rated against the rest of the league.
   function coach() {
-    return ctx.teams().map((t) => ({ t, r: ctx.record(t, ctx.season) })).filter(({ r }) => r.w + r.l + r.t > 0)
-      .sort((a, b) => b.r.pct - a.r.pct || b.r.pf - a.r.pf).slice(0, NOMINEES)
-      .map(({ t, r }) => team(t.id, [`${recordText(r)} record`, `${points(r.pf)} points scored`]));
+    const rows = ctx.teams().map((t) => ({ t, r: ctx.record(t, ctx.season) })).filter(({ r }) => r.w + r.l + r.t > 0);
+    const scale = (get) => { const v = rows.map(get); const lo = Math.min(...v), hi = Math.max(...v); return (x) => (hi === lo ? 0 : (x - lo) / (hi - lo)); };
+    const wins = scale(({ r }) => r.pct), scored = scale(({ r }) => r.pf), allowed = scale(({ r }) => r.pa);
+    return rows.map((x) => ({ ...x, score: wins(x.r.pct) + scored(x.r.pf) + allowed(x.r.pa) })).sort((a, b) => b.score - a.score).slice(0, NOMINEES)
+      .map(({ t, r }) => team(t.id, [`${recordText(r)} record`, `${points(r.pf)} scored, ${points(r.pa)} allowed`]));
   }
 
   // The two teams in the title game, once the bracket has set it.
@@ -81,25 +91,29 @@
       .map((p) => player(p, [live ? `${points(p.points || 0)} points in the Super Bowl` : `${points(p.total || 0)} points this season`]));
   }
 
-  // The most points for the salary among the top scorers, leaving out the MVP nominees.
+  // Players who beat what their contract said: how far their position ranking now is above where the salary put them
+  // among the players at the position. They have to be finishing strong and healthy.
   function leagueWinner() {
     const taken = new Set(mvp().map((n) => n.name));
-    const salaryOf = (p) => ctx.find(p.name).contract?.salary;
-    const top = everyPlayer().filter((p) => known(p.total) && salaryOf(p) !== undefined && !taken.has(p.name)).sort((a, b) => b.total - a.total).slice(0, 40);
-    return top.map((p) => ({ p, salary: salaryOf(p) }))
-      .sort((a, b) => b.p.total / Math.max(b.salary, 1) - a.p.total / Math.max(a.salary, 1)).slice(0, NOMINEES)
-      .map(({ p, salary }) => player(p, [`${points(p.total)} points this season`, `$${salary} salary`]));
+    const owned = everyPlayer().map((p) => ({ p, salary: ctx.find(p.name).contract?.salary })).filter((x) => x.salary !== undefined && known(x.p.rank));
+    const worth = ({ p, salary }) => owned.filter((o) => o.p.pos === p.pos && o.salary > salary).length + 1; // 1 = the highest paid
+    return owned.filter(({ p }) => !taken.has(p.name) && p.slot !== "IR" && !p.injury && p.average > 0 && (p.last ?? 0) >= p.average * 0.8)
+      .map((x) => ({ ...x, jump: worth(x) - x.p.rank })).filter((x) => x.jump > 0)
+      .sort((a, b) => b.jump - a.jump || a.salary - b.salary).slice(0, NOMINEES)
+      .map(({ p, salary, jump }) => player(p, [`${p.pos}${p.rank} now, up ${jump} places on what $${salary} bought`, `${points(p.last)} last week, ${points(p.average)} average`]));
   }
 
-  // Close, high scoring games: among the higher scoring half of the season's games, the smallest margins.
+  // High scoring, close games that matter: at least one team is in the playoffs, and a playoff game counts the most.
   function gameOfTheYear() {
+    const set = inPlayoffs();
     const games = ctx.teams().flatMap((t) => (t.seasons[ctx.season] || []).filter((g) => g.pf !== null && g.pf > g.pa && ctx.team(g.opponent))
-      .map((g) => ({ winner: t.id, loser: g.opponent, week: g.week, pf: g.pf, pa: g.pa, margin: g.pf - g.pa, total: g.pf + g.pa })));
+      .map((g) => ({ winner: t.id, loser: g.opponent, week: g.week, round: g.round, pf: g.pf, pa: g.pa, margin: g.pf - g.pa, total: g.pf + g.pa })))
+      .filter((g) => set.has(g.winner) || set.has(g.loser));
     if (!games.length) return [];
-    const totals = games.map((g) => g.total).sort((a, b) => a - b);
-    const middle = totals[Math.floor(totals.length / 2)];
-    return games.filter((g) => g.total >= middle).sort((a, b) => a.margin - b.margin || b.total - a.total).slice(0, NOMINEES)
-      .map((g) => ({ key: `w${g.week}|${g.winner}|${g.loser}`, name: `${name(g.winner)} over ${name(g.loser)}`, sub: `Week ${g.week}`,
+    const most = Math.max(...games.map((g) => g.total));
+    const rate = (g) => (1 - Math.min(g.margin, 30) / 30) + g.total / most + 0.7 * (g.round || (set.has(g.winner) && set.has(g.loser)) ? 1 : 0.5);
+    return games.sort((a, b) => rate(b) - rate(a)).slice(0, NOMINEES)
+      .map((g) => ({ key: `w${g.week}|${g.winner}|${g.loser}`, name: `${name(g.winner)} over ${name(g.loser)}`, sub: g.round ? `${g.round}, week ${g.week}` : `Week ${g.week}`,
         facts: [`${g.pf.toFixed(2)}–${g.pa.toFixed(2)}`, `Won by ${g.margin.toFixed(2)} points`], kind: "game", teams: [g.winner, g.loser] }));
   }
 
