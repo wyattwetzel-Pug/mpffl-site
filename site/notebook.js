@@ -18,7 +18,9 @@
   let checked = 0;
   let tab = ""; // "auction" or "prospect"
   let query = "";
-  let sort = "rank"; // "rank": the reader's ranking, or "position"
+  const SORT_KEY = "mpffl.notebook.sort";
+  // "rank": the reader's ranking, or "position". Sort by position stays on, even after leaving the page, until it is pressed again.
+  let sort = (() => { try { return localStorage.getItem(SORT_KEY) === "position" ? "position" : "rank"; } catch { return "rank"; } })();
   let ranking = false; // the ranking controls are showing
   let menu = false; // the three dots are open
   let editing = ""; // the key of the player whose note is being written
@@ -225,7 +227,7 @@
     const item = (act, label, on) => `<button type="button" role="menuitem" data-nb-action="${act}">${on ? '<i aria-hidden="true">✓</i>' : "<i></i>"}${label}</button>`;
     return `<div class="nbmenuwrap"><button type="button" class="nbmore" data-nb-menu aria-haspopup="menu" aria-expanded="${menu}" aria-label="Notebook options">${DOTS}</button>` +
       (menu ? `<div class="nbmenu" role="menu">${item("rank", ranking ? "Done ranking" : "Rank", ranking)}` +
-        `${item("position", "Sort by position", sort === "position" && !ranking)}${item("sort-rank", "Sort by my ranking", sort === "rank" && !ranking)}</div>` : "") + "</div>";
+        `${item("position", "Sort by position", sort === "position")}</div>` : "") + "</div>";
   }
 
   function render() {
@@ -285,8 +287,12 @@
       const action = t.closest("button[data-nb-action]");
       if (action) {
         menu = false;
-        if (action.dataset.nbAction === "rank") { ranking = !ranking; if (ranking) sort = "rank"; editing = ""; }
-        else { sort = action.dataset.nbAction === "position" ? "position" : "rank"; ranking = false; }
+        if (action.dataset.nbAction === "rank") { ranking = !ranking; editing = ""; }
+        else {
+          sort = sort === "position" ? "rank" : "position"; // pressed again, it goes off
+          ranking = false;
+          try { localStorage.setItem(SORT_KEY, sort); } catch { /* it lasts until reload */ }
+        }
         ctx.redraw();
         refocus("button[data-nb-menu]");
         return;
