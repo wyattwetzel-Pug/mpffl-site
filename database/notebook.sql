@@ -1,9 +1,11 @@
--- MPFFL notebook: the players an account has flagged, kept private to that account and the same on every device.
+-- MPFFL notebook: the players an account has flagged, with its notes and ranking, kept private to that account and the
+-- same on every device.
 -- Paste into Supabase: SQL Editor > New query, then press Run. Safe to run again.
 -- (database/setup.sql must have been run first.) The last part tests the locks, undoes everything the test did,
 -- and lists the results.
 
--- One row for each flagged player. details holds what the website needs to show it (name, position, team, school).
+-- One row for each flagged player. details holds what the website needs to show it (name, position, team, school),
+-- the account's note about the player and its place in the account's own ranking.
 create table if not exists public.notebook (
   user_id uuid not null references auth.users (id) on delete cascade,
   player_key text not null check (length(player_key) between 1 and 80),
@@ -44,6 +46,17 @@ begin
     on conflict (user_id, player_key) do update set details = excluded.details;
 end $$;
 
+-- Puts the players in the order given: the first key becomes rank 1, the next rank 2, and so on.
+create or replace function public.notebook_rank(p_keys text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null then raise exception 'Sign in first.'; end if;
+  if p_keys is null or coalesce(array_length(p_keys, 1), 0) > 300 then raise exception 'That order could not be saved.'; end if;
+  update public.notebook n set details = jsonb_set(n.details, '{rank}', to_jsonb(k.place::int))
+    from unnest(p_keys) with ordinality as k(player_key, place)
+    where n.user_id = (select auth.uid()) and n.player_key = k.player_key;
+end $$;
+
 create or replace function public.notebook_remove(p_key text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -52,8 +65,10 @@ begin
 end $$;
 
 -- Who may call what: signed-in accounts only.
-revoke all on function public.notebook_view(), public.notebook_save(text, jsonb), public.notebook_remove(text) from public, anon, authenticated;
-grant execute on function public.notebook_view(), public.notebook_save(text, jsonb), public.notebook_remove(text) to authenticated;
+revoke all on function public.notebook_view(), public.notebook_save(text, jsonb), public.notebook_remove(text),
+  public.notebook_rank(text[]) from public, anon, authenticated;
+grant execute on function public.notebook_view(), public.notebook_save(text, jsonb), public.notebook_remove(text),
+  public.notebook_rank(text[]) to authenticated;
 
 -- Make the new functions available to the website straight away.
 notify pgrst, 'reload schema';
@@ -95,6 +110,17 @@ begin
     exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
     end;
 
+    tried := tried || 'A note and a ranking are saved with a player (should work)'::text;
+    begin
+      perform public.notebook_save('s200', '{"name": "Second Player", "pos": "RB", "kind": "auction", "note": "Likes to run"}');
+      perform public.notebook_rank(array['s200', 's123']);
+      outcome := outcome || (case when (select (v->'details'->>'rank')::int from jsonb_array_elements(public.notebook_view()) v where v->>'key' = 's200') = 1
+        and (select (v->'details'->>'rank')::int from jsonb_array_elements(public.notebook_view()) v where v->>'key' = 's123') = 2
+        and (select v->'details'->>'note' from jsonb_array_elements(public.notebook_view()) v where v->>'key' = 's200') = 'Likes to run'
+        then 'OK - saved' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
     tried := tried || 'Something that is not a player is saved'::text;
     begin
       perform public.notebook_save('s124', '"just text"'::jsonb);
@@ -128,13 +154,23 @@ begin
     perform set_config('request.jwt.claim.sub', '', true);
     tried := tried || 'Another account asks and sees none of those flags'::text;
     outcome := outcome || (case when jsonb_array_length(public.notebook_view()) = 0 then 'OK - hidden' else 'PROBLEM - visible' end)::text;
+    tried := tried || 'Another account tries to put those players in an order'::text;
+    begin
+      perform public.notebook_rank(array['s123', 's200']);
+      reset role;
+      outcome := outcome || (case when (select (details->>'rank')::int from public.notebook where user_id = tester and player_key = 's200') = 1
+        then 'OK - nothing changed' else 'PROBLEM - changed' end)::text;
+      set local role authenticated;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
 
     perform set_config('request.jwt.claims', json_build_object('sub', tester, 'role', 'authenticated')::text, true);
     perform set_config('request.jwt.claim.sub', tester::text, true);
     tried := tried || 'An account removes a flag (should work)'::text;
     begin
       perform public.notebook_remove('s123');
-      outcome := outcome || (case when jsonb_array_length(public.notebook_view()) = 0 then 'OK - removed' else 'PROBLEM' end)::text;
+      outcome := outcome || (case when not exists (select 1 from jsonb_array_elements(public.notebook_view()) v where v->>'key' = 's123')
+        and jsonb_array_length(public.notebook_view()) = 1 then 'OK - removed' else 'PROBLEM' end)::text;
     exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
     end;
 

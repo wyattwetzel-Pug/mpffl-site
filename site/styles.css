@@ -2319,35 +2319,75 @@ body[data-page="start"] main { max-width: none; margin-right: 0; padding: 0; }
 }
 body[data-page="stats"] h1, body[data-page="stats"] main > .sub { margin-left: calc(10 * var(--u)); }
 
-/* The notebook icon beside the team name on My Team, and the notebook page */
+/* The notebook icon beside the team name on My Team */
 .who.hasbook { flex-basis: calc(318 * var(--u)); }
 .notebookbtn { position: relative; display: inline-grid; place-items: center; width: calc(46 * var(--u)); height: calc(46 * var(--u)); margin-left: calc(10 * var(--u)); border-radius: calc(12 * var(--u)); background: var(--green-soft); color: var(--accent); vertical-align: calc(8 * var(--u)); }
 .notebookbtn:hover { text-decoration: none; background: #cdd3bd; }
 .notebookbtn svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .notebookbtn b { position: absolute; top: calc(-8 * var(--u)); right: calc(-8 * var(--u)); min-width: calc(24 * var(--u)); border-radius: 99px; padding: 0 calc(6 * var(--u)); background: var(--green); color: var(--on-green); font: 700 calc(14 * var(--u))/calc(24 * var(--u)) var(--sans); text-align: center; letter-spacing: 0; }
-body[data-page="notebook"] h1::before { content: "MY TEAM"; }
-.notebook { max-width: 760px; }
-.notebook .note { margin: 0 0 calc(10 * var(--u)); }
-.nbsection h2 { margin: 0 0 calc(2 * var(--u)); font-size: calc(26 * var(--u)); }
-.nbsection h2 span { margin-left: 6px; border-radius: 99px; padding: 0 calc(10 * var(--u)); background: var(--green-soft); font: 700 calc(15 * var(--u))/1.7 var(--sans); vertical-align: middle; }
-.nbsection ul { margin: 0; padding: 0; list-style: none; }
-.nbsection li { display: flex; align-items: center; gap: calc(14 * var(--u)); padding: calc(8 * var(--u)) 0; border-top: 1px solid var(--line); }
-.nbsection li .face { flex: none; width: calc(52 * var(--u)); height: calc(52 * var(--u)); margin: 0; }
-.nbwho { flex: 1; min-width: 0; }
-.nbwho .playerlink { display: block; width: auto; border: 0; padding: 0; background: none; color: var(--text); font: 700 calc(21 * var(--u))/1.25 var(--serif); text-align: left; cursor: pointer; }
-.nbwho .playerlink:hover { text-decoration: underline; }
-.nbwho small { display: block; color: var(--muted); font-size: calc(16 * var(--u)); }
-.nbwho small .pos { margin-right: 6px; }
-.nbremove { flex: none; border: 1px solid var(--line); border-radius: 99px; padding: calc(5 * var(--u)) calc(14 * var(--u)); background: transparent; color: var(--muted); font: 600 calc(15 * var(--u))/1.2 var(--serif); cursor: pointer; }
-.nbremove:hover { color: var(--bad); border-color: var(--bad); }
-.nbdivider { height: 0; margin: calc(22 * var(--u)) 0; border: 0; border-top: 2px solid var(--line); }
-.nbempty { margin: 0 0 calc(10 * var(--u)); font-size: calc(21 * var(--u)); }
 @media (max-width: 640px) {
   .who.hasbook { flex-basis: auto; }
   .notebookbtn { width: 34px; height: 34px; margin-left: 8px; border-radius: 9px; vertical-align: 5px; }
   .notebookbtn b { top: -6px; right: -6px; min-width: 18px; padding: 0 4px; font-size: 11px; line-height: 18px; }
-  .nbsection li .face { width: 42px; height: 42px; }
-  .nbwho .playerlink { font-size: 17px; }
-  .nbwho small { font-size: 13px; }
-  .nbremove { padding: 4px 10px; font-size: 13px; }
+}
+
+/* The notebook page, laid out like the pools: two tabs, then a card of players with a note under each name. */
+.poolcardhead.withmenu { grid-template-columns: auto minmax(0, 1fr) calc(318 * var(--u)) auto; }
+.nbmenuwrap { position: relative; }
+.nbmore { display: grid; place-items: center; width: calc(46 * var(--u)); height: calc(46 * var(--u)); border: 1px solid var(--line); border-radius: 50%; padding: 0; background: var(--card); color: var(--text); cursor: pointer; }
+.nbmore:hover, .nbmore[aria-expanded="true"] { background: var(--beige); }
+.nbmore svg { width: 55%; height: 55%; fill: currentColor; }
+.nbmenu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 10; display: flex; flex-direction: column; min-width: calc(250 * var(--u)); border: 1px solid var(--line); border-radius: calc(14 * var(--u)); padding: calc(6 * var(--u)); background: #fbf9f4; box-shadow: 0 calc(10 * var(--u)) calc(26 * var(--u)) rgba(70, 58, 36, .22); }
+.nbmenu button { display: flex; align-items: center; gap: calc(8 * var(--u)); border: 0; border-radius: calc(9 * var(--u)); padding: calc(9 * var(--u)) calc(14 * var(--u)); background: none; color: var(--text); font: 600 calc(18 * var(--u))/1.3 var(--serif); text-align: left; white-space: nowrap; cursor: pointer; }
+.nbmenu button:hover { background: var(--beige); }
+.nbmenu i { width: 1.1em; color: var(--accent); font-style: normal; }
+.nbrankhint { margin: 0 calc(13 * var(--u)) calc(14 * var(--u)); border-radius: calc(10 * var(--u)); padding: calc(8 * var(--u)) calc(14 * var(--u)); background: var(--green-soft); font-size: calc(17 * var(--u)); }
+.nbwhere { margin: calc(18 * var(--u)) calc(13 * var(--u)) 0; font-size: calc(15 * var(--u)); }
+.nbgrid.poolgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.nbhead { grid-column: 1 / -1; margin-top: calc(8 * var(--u)); border-bottom: 2px solid var(--line); }
+.nbhead h3 { margin: 0; padding-bottom: calc(4 * var(--u)); font-size: calc(22 * var(--u)); }
+.nbhead small { margin-left: 6px; color: var(--muted); font-size: .7em; }
+#page .poolview .poolgrid li.nbcard { position: relative; display: flex; align-items: flex-start; gap: calc(8 * var(--u)); min-width: 0; padding: calc(10 * var(--u)) calc(34 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u)); border: 1px solid var(--line); border-radius: calc(12 * var(--u)); background: #f8f5ee; box-shadow: 0 calc(2 * var(--u)) calc(7 * var(--u)) rgba(70, 58, 36, .08); }
+.nbcard .rank { flex: none; display: grid; place-items: center; width: calc(36 * var(--u)); height: calc(34 * var(--u)); margin-top: calc(13 * var(--u)); border-radius: calc(10 * var(--u)); background: var(--beige); font-size: calc(19 * var(--u)); }
+.nbmove { flex: none; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); width: calc(52 * var(--u)); }
+.nbmove button { width: 100%; height: calc(24 * var(--u)); border: 0; border-radius: calc(6 * var(--u)); padding: 0; background: var(--green-soft); color: var(--accent); font-size: calc(12 * var(--u)); cursor: pointer; }
+.nbmove button:disabled { opacity: .3; cursor: default; }
+.nbmove select { width: 100%; height: calc(28 * var(--u)); border: 1px solid var(--line); border-radius: calc(7 * var(--u)); padding: 0 calc(2 * var(--u)); background: #fff; font: 700 calc(16 * var(--u)) var(--serif); text-align: center; }
+.nbcard .nbface { flex: none; display: block; width: auto; border: 0; padding: 0; background: none; cursor: pointer; }
+#page .poolview .nbcard .face { width: calc(56 * var(--u)); height: calc(56 * var(--u)); margin: 0; }
+.nbbody { flex: 1; min-width: 0; }
+.nbcard .nbname { display: block; width: auto; max-width: 100%; border: 0; padding: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.nbcard .nbname:hover .pname { text-decoration: underline; }
+.nbbody small { display: block; margin: 0; color: var(--muted); font-size: calc(15 * var(--u)); line-height: 1.35; }
+.nbbody small .pos { margin-right: 6px; }
+.nbnote { margin: calc(6 * var(--u)) 0 0; border-left: 3px solid #c9a96a; padding-left: calc(10 * var(--u)); font-size: calc(16.5 * var(--u)); line-height: 1.4; overflow-wrap: anywhere; }
+.nbnote:has(> .nbedit:only-child) { border-left: 0; padding-left: 0; }
+.nbedit { border: 0; padding: 0; background: none; color: var(--accent); font: 700 calc(14.5 * var(--u)) var(--serif); cursor: pointer; }
+.nbedit:hover { text-decoration: underline; }
+.nbnote.editing { border-left: 0; padding-left: 0; }
+.nbnote textarea { width: 100%; min-height: calc(76 * var(--u)); border: 1px solid var(--line); border-radius: calc(9 * var(--u)); padding: calc(8 * var(--u)) calc(10 * var(--u)); background: #fff; color: var(--text); font: 500 calc(16.5 * var(--u))/1.4 var(--serif); resize: vertical; }
+.nbbuttons { display: flex; gap: calc(8 * var(--u)); margin-top: calc(6 * var(--u)); }
+.nbbuttons button { border: 1px solid var(--green); border-radius: 99px; padding: calc(5 * var(--u)) calc(16 * var(--u)); background: transparent; color: var(--green); font: 600 calc(15.5 * var(--u))/1.3 var(--serif); cursor: pointer; }
+.nbbuttons button.primary { background: var(--green); color: var(--on-green); }
+.nbremove { position: absolute; top: calc(6 * var(--u)); right: calc(6 * var(--u)); width: calc(26 * var(--u)); height: calc(26 * var(--u)); border: 0; border-radius: 50%; padding: 0; background: none; color: var(--muted); font-size: calc(22 * var(--u)); line-height: 1; cursor: pointer; }
+.nbremove:hover { background: var(--bad-bg); color: var(--bad); }
+@media (max-width: 1099px) { .nbgrid.poolgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .poolcardhead.withmenu { grid-template-columns: minmax(0, 1fr) auto; row-gap: 10px; }
+  .poolcardhead.withmenu .poolball { display: none; }
+  .poolcardhead.withmenu .poolfind { grid-column: 1; grid-row: 2; }
+  .poolcardhead.withmenu .nbmenuwrap { grid-column: 2; grid-row: 2; }
+  .nbmore { width: 40px; height: 40px; }
+  .nbmenu { min-width: 220px; }
+  .nbmenu button { font-size: 16px; }
+  .nbgrid.poolgrid { grid-template-columns: minmax(0, 1fr); }
+  .nbcard .rank { width: 30px; height: 28px; margin-top: 10px; font-size: 16px; }
+  #page .poolview .nbcard .face { width: 46px; height: 46px; }
+  .nbmove { width: 44px; }
+  .nbmove button { height: 28px; }
+  .nbmove select { height: 32px; font-size: 16px; }
+  .nbnote { font-size: 14.5px; }
+  .nbedit { font-size: 13.5px; }
+  .nbrankhint { font-size: 14px; }
+  .nbwhere { font-size: 12.5px; }
 }
