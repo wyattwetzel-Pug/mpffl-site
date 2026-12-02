@@ -661,7 +661,9 @@
   // The six cards under the champion, in order. Any other award is added once it has a winner.
   const AWARD_CARDS = ["MVP", "Coach of the Year", "Super Bowl MVP", "League Winner of the Year", "Game of the Year", "Runner Up", "The 8/9 Classic",
     "Comeback Team of the Year"];
-  const OPEN_AWARDS = 1; // boxes held for awards that have not been chosen yet
+  const OPEN_AWARDS = 0; // boxes held for awards that have not been chosen yet
+  // Not boxes on Award Winners any more: the runner up is a figure on the champion's banner. Award History still lists them.
+  const NOT_BOXED = ["Runner Up", "The 8/9 Classic"];
   // Awards that need explaining, and the first season of those that did not exist from the start.
   const AWARD_NOTES = { "The 8/9 Classic": "Winner of the Week 15 game between the 8th and 9th pick teams" };
   const AWARD_STARTS = { "The 8/9 Classic": 2026 };
@@ -746,8 +748,11 @@
   function championBanner(year) {
     const row = awardRows().find((a) => a.title === "Champion" && Number(a.row.Year) === year)?.row;
     const team = row && ownerNamed(row.Team);
+    // The runner up (who lost the Super Bowl) comes from the scores, and follows Points Against.
+    const second = row ? runnerUp(year) : null;
     const stats = row ? Object.entries(row).filter(([c, v]) => v && c !== "Year" && c !== "Team")
-      .map(([c, v]) => `<div><dt>${esc(c)}</dt><dd>${c === "Best Player" ? awardPlayer(v) : esc(v)}</dd></div>`).join("") : "";
+      .map(([c, v]) => `<div><dt>${esc(c)}</dt><dd>${c === "Best Player" ? awardPlayer(v) : esc(v)}</dd></div>`).join("") +
+      (second ? `<div><dt>Runner Up</dt><dd>${link(second.team.id)}</dd></div>` : "") : "";
     return `<section class="titlebanner${row ? "" : " waiting"}"><img class="titleart" src="art/trophy.svg" alt="">` +
       `<div class="titletext"><p class="kicker">League Champion</p><h2>${row ? ownerLink(row.Team) : "Not Yet Awarded"}</h2>` +
       `<p class="year">${year} Season</p>${stats ? `<dl>${stats}</dl>` : ""}</div>` +
@@ -755,7 +760,7 @@
   }
 
   function awardWinners() {
-    const cards = awardTitles(awardYear).map((title) => {
+    const cards = awardTitles(awardYear).filter((title) => !NOT_BOXED.includes(title)).map((title) => {
       const found = winners(title, awardYear);
       return awardTile(title, found.length
         ? found.map((w) => awardEntry(w.picture, w.name, `${awardYear} Season`, w.facts)).join("")
