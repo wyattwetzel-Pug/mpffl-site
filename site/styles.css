@@ -2318,3 +2318,36 @@ body[data-page="start"] main { max-width: none; margin-right: 0; padding: 0; }
   body[data-page="stats"] main, body[data-page="stats"] footer { max-width: none; padding-left: calc(24 * var(--u)); padding-right: calc(24 * var(--u)); }
 }
 body[data-page="stats"] h1, body[data-page="stats"] main > .sub { margin-left: calc(10 * var(--u)); }
+
+/* The notebook icon beside the team name on My Team, and the notebook page */
+.who.hasbook { flex-basis: calc(318 * var(--u)); }
+.notebookbtn { position: relative; display: inline-grid; place-items: center; width: calc(46 * var(--u)); height: calc(46 * var(--u)); margin-left: calc(10 * var(--u)); border-radius: calc(12 * var(--u)); background: var(--green-soft); color: var(--accent); vertical-align: calc(8 * var(--u)); }
+.notebookbtn:hover { text-decoration: none; background: #cdd3bd; }
+.notebookbtn svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.notebookbtn b { position: absolute; top: calc(-8 * var(--u)); right: calc(-8 * var(--u)); min-width: calc(24 * var(--u)); border-radius: 99px; padding: 0 calc(6 * var(--u)); background: var(--green); color: var(--on-green); font: 700 calc(14 * var(--u))/calc(24 * var(--u)) var(--sans); text-align: center; letter-spacing: 0; }
+body[data-page="notebook"] h1::before { content: "MY TEAM"; }
+.notebook { max-width: 760px; }
+.notebook .note { margin: 0 0 calc(10 * var(--u)); }
+.nbsection h2 { margin: 0 0 calc(2 * var(--u)); font-size: calc(26 * var(--u)); }
+.nbsection h2 span { margin-left: 6px; border-radius: 99px; padding: 0 calc(10 * var(--u)); background: var(--green-soft); font: 700 calc(15 * var(--u))/1.7 var(--sans); vertical-align: middle; }
+.nbsection ul { margin: 0; padding: 0; list-style: none; }
+.nbsection li { display: flex; align-items: center; gap: calc(14 * var(--u)); padding: calc(8 * var(--u)) 0; border-top: 1px solid var(--line); }
+.nbsection li .face { flex: none; width: calc(52 * var(--u)); height: calc(52 * var(--u)); margin: 0; }
+.nbwho { flex: 1; min-width: 0; }
+.nbwho .playerlink { display: block; width: auto; border: 0; padding: 0; background: none; color: var(--text); font: 700 calc(21 * var(--u))/1.25 var(--serif); text-align: left; cursor: pointer; }
+.nbwho .playerlink:hover { text-decoration: underline; }
+.nbwho small { display: block; color: var(--muted); font-size: calc(16 * var(--u)); }
+.nbwho small .pos { margin-right: 6px; }
+.nbremove { flex: none; border: 1px solid var(--line); border-radius: 99px; padding: calc(5 * var(--u)) calc(14 * var(--u)); background: transparent; color: var(--muted); font: 600 calc(15 * var(--u))/1.2 var(--serif); cursor: pointer; }
+.nbremove:hover { color: var(--bad); border-color: var(--bad); }
+.nbdivider { height: 0; margin: calc(22 * var(--u)) 0; border: 0; border-top: 2px solid var(--line); }
+.nbempty { margin: 0 0 calc(10 * var(--u)); font-size: calc(21 * var(--u)); }
+@media (max-width: 640px) {
+  .who.hasbook { flex-basis: auto; }
+  .notebookbtn { width: 34px; height: 34px; margin-left: 8px; border-radius: 9px; vertical-align: 5px; }
+  .notebookbtn b { top: -6px; right: -6px; min-width: 18px; padding: 0 4px; font-size: 11px; line-height: 18px; }
+  .nbsection li .face { width: 42px; height: 42px; }
+  .nbwho .playerlink { font-size: 17px; }
+  .nbwho small { font-size: 13px; }
+  .nbremove { padding: 4px 10px; font-size: 13px; }
+}

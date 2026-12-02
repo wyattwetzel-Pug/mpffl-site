@@ -460,6 +460,13 @@
       `</div><div>${panel(`Points by week · ${ctx.season} <small>${label}</small>`, chart(weeks))}${collegeLeague()}</div></div>`;
   }
 
+  // The player as the notebook keeps them.
+  function flagged() {
+    const info = state.data ? state.data.info : {};
+    const { contract } = ctx.find(state.name);
+    return { name: state.name, sleeper: state.id, pos: state.pos || info.position || "", nfl: info.team || (contract && contract.nfl) || "" };
+  }
+
   function collegeHero() {
     const { prospect, data } = state;
     const bio = data ? data.bio : {};
@@ -530,7 +537,8 @@
       ? '<p class="pp-foot">College stats and schedule from ESPN. Fantasy points are worked out from them with standard scoring.</p>'
       : '<p class="pp-foot">Stats, schedule, projections and ADP from Sleeper. Points use standard scoring, without MPFFL distance bonuses.</p>';
     dialog.innerHTML = '<button type="button" class="pp-close" data-close aria-label="Close">×</button>' +
-      (college ? collegeHero() : hero(f) + ctx.actions(state.name, state.id)) +
+      (college ? collegeHero() + ctx.flag({ name: state.name, college: true, pos: state.prospect.pos, school: state.prospect.school })
+        : hero(f) + ctx.actions(state.name, state.id) + ctx.flag(flagged())) +
       `<div class="pp-bar"><div role="tablist" aria-label="Profile sections">${tabs}</div><div>${scoring}</div></div>${body}${note}`;
   }
 

@@ -84,3 +84,11 @@ body:has(dialog.pp[open]) { overflow: hidden; }
   .pp-stats { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pp-stats.college { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* four figures sit two by two */
 }
+
+/* The Flag button under a player's name */
+.pp-flag { display: flex; align-items: center; gap: 12px; margin: 10px 4px 0; color: #5f5a50; font-size: 14px; }
+.flagbutton { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 16px 0 12px; border: 1.5px solid #23543a; border-radius: 99px; background: transparent; color: #23543a; font: 700 15px/1 "Newsreader", Georgia, serif; cursor: pointer; }
+.flagbutton svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.flagbutton:hover { background: rgba(35, 84, 58, .1); }
+.flagbutton[aria-pressed="true"] { background: #23543a; color: #fbf8f1; }
+.flagbutton[aria-pressed="true"] svg { fill: currentColor; }

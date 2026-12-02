@@ -234,6 +234,9 @@ Setting it up (once):
 ## Team photos owners put up
 On the online **Account** page, **Team photo** lets an owner choose a photo, drag and zoom it, and save it (`site/picture.js`, `database/pictures.sql`, run once in the SQL Editor). It is cut to a 192-pixel square on the owner's device. It then takes the place of that team's photos everywhere (the small circles, the team page's picture and award banners) and shows in the left bar's account circle for that team's owners. Everyone who opens the site can see it. Any owner of the team can change it, or go back to the photo the site came with; with **Admin** on, the commissioner can do so for any team. The Mac copy keeps showing the site's own photos, and the Game of the Week page uses the laurel from its design.
 
+## Notebook
+On **My Team**, the notebook icon beside the team name (with a count of flagged players) opens the **Notebook** page (`site/notebook.js`). A **Flag** button sits under the name on every player's profile, whether opened from the Draft pool (college prospects) or the Auction pool; pressing it adds the player, and pressing **Flagged** takes them off. The page lists the flagged players in two groups with a divider between them: **Rookie Prospects** and **Auction Pool**, each with where the player stands now and a **Remove** button. Signed in online, flags belong to the account (`database/notebook.sql`, run once in the SQL Editor; its last lines test the locks and list the results), are private to it, and follow it to every device. Without that step, or when not signed in, they are kept in the browser on that device.
+
 ## Putting it on the web
 For everyone who is not signed in, the web copy is view only. Signed-in owners can save their team's choices (see Accounts above). "Start MPFFL" can still run an auction from one screen on this Mac.
 

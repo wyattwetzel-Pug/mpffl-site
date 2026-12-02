@@ -614,13 +614,21 @@
         : team.photo ? `<div class="crest portrait"><img src="${esc(team.photo)}" alt="${esc(team.name)}"></div>`
         : '<div class="crest"><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 14l13 12 11-19 11 19 13-12-6 27H14ZM14 45h36v5H14Z"/>' +
           '<circle cx="8" cy="11" r="4"/><circle cx="32" cy="5" r="4"/><circle cx="56" cy="11" r="4"/></svg></div>') +
-      `<div class="who"><h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}</h1><p>${esc(subtitle(team))}</p></div>` +
+      `<div class="who${mine ? " hasbook" : ""}"><h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}${mine ? notebookButton() : ""}</h1><p>${esc(subtitle(team))}</p></div>` +
       '<div class="teamstats">' +
       stat("trophy", recordText(record(team, now)), `${now} Record`) +
       stat("coins", money(committed(team, now)), `Committed, ${now}`) +
       stat("tag", money(next), `Committed for ${now + 1}`,
         `<small>${room < 0 ? money(-room) + " over the cap" : money(room) + " of room"}</small>`, room < 0 ? " over" : "") +
       `</div></div><div class="tabs">${tabs}${owner}</div>${teamTab(team, tab)}`;
+  }
+
+  // The notebook icon beside the name on My Team, with how many players are flagged.
+  function notebookButton() {
+    const n = window.NOTEBOOK.count();
+    return `<a class="notebookbtn" href="#notebook" title="Notebook" aria-label="Notebook, ${n} flagged ${n === 1 ? "player" : "players"}">` +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4M12 12h4M12 16h3"/></svg>' +
+      `${n ? `<b>${n}</b>` : ""}</a>`;
   }
 
   function capSection() {
@@ -1108,7 +1116,7 @@
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
     const known = name === "teams" && Object.hasOwn(teams, id || "");
     const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
-      : ["home", "start", "stats", "lastchance", "free", "transactions", "divisions", "playoffs", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
+      : ["home", "start", "stats", "notebook", "lastchance", "free", "transactions", "divisions", "playoffs", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
     const teamShown = current === "my" ? myTeam : known ? id : "";
     seasonMenu(current);
     const past = Object.hasOwn(EVENTS, current) && eventYear !== UPCOMING;
@@ -1145,6 +1153,7 @@
     else if (current === "account") page.innerHTML = window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "stats") page.innerHTML = window.STATS.everyone(signedIn());
+    else if (current === "notebook") page.innerHTML = window.NOTEBOOK.render();
     else if (current === "playoffs") page.innerHTML = window.PLAYOFFS.render(playoffPicture(L.season), esc);
     else if (current === "gotw") page.innerHTML = window.GOTW.render();
     else if (current === "start") page.innerHTML = window.HOME.render();
@@ -1153,7 +1162,7 @@
     else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
     else page.innerHTML = home();
     // A team's page counts as Standings, and one matchup as Matchups.
-    const marked = current === "teams" ? "home" : current === "matchup" ? "league" : current;
+    const marked = current === "teams" ? "home" : current === "matchup" ? "league" : current === "notebook" ? "my" : current;
     for (const a of document.querySelectorAll("#sidebar nav a")) {
       if ((a.id ? "account" : a.dataset.page) === marked) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -1242,6 +1251,7 @@
     face,
     find: findPlayer,
     actions: (name, sleeper) => window.TEAM_MOVES.profile(name, sleeper), // Drop, Cut or Claim
+    flag: (spec) => window.NOTEBOOK.flagRow(spec), // the Flag button
     awards: (name) => L.awards.flatMap((award) => award.rows
       .filter((row) => row.some((value, i) => award.columns[i] === "Player" && sleeperIds[value] === sleeperIds[name]))
       .map((row) => `${row[0]} ${award.title}`)),
@@ -1351,6 +1361,11 @@
     redraw: () => { if (!page.hidden) render(); }, redrawProfile: () => window.PLAYER_PROFILE.redraw(),
   });
 
+  window.NOTEBOOK.attach({
+    esc, position, find: findPlayer, online: ONLINE, signedIn: () => window.ACCOUNT.signedIn(), user: () => window.ACCOUNT.user(),
+    redraw: () => { if (!page.hidden && (location.hash.startsWith("#notebook") || document.body.dataset.page === "team")) render(); },
+    profile: () => window.PLAYER_PROFILE.redraw(),
+  });
   window.HOME.attach({
     season: L.season, league: L, esc, face, team: (id) => teams[id], teams: allTeams, standings: () => standings(allTeams(), L.season),
     myTeam: signedIn, isAdmin, online: ONLINE, espn: () => espn, transactions: () => window.TRANSACTIONS_PAGE.latest(),
@@ -1427,6 +1442,7 @@
     window.TEAM_MOVES.load();
     window.GOTW.load();
     window.PICTURE.load();
+    window.NOTEBOOK.switchOwner();
     render();
   }
   // The photo each team came with. A photo its owners put up online takes the place of both.
@@ -1488,6 +1504,7 @@
   window.TEAM_MOVES.load(); // moves entered online
   window.GOTW.load(); // Game of the Week votes
   window.PICTURE.load(); // photos owners have put up
+  window.NOTEBOOK.switchOwner(); // flagged players
   if (!ONLINE && location.protocol.startsWith("http")) {
     fetch("/api/moves").then((r) => (r.ok ? r.json() : Promise.reject())).then((latest) => {
       useRecords(latest);

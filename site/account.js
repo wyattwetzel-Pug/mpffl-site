@@ -400,6 +400,8 @@
     render,
     signedIn: () => on && Boolean(session),
     team: () => (on && session ? profile?.team_id || "" : ""),
+    // The signed-in account's own number, which keeps its notebook apart from everyone else's.
+    user: () => (on && session ? session.user?.id || "" : ""),
     // The commissioner with the Admin switch on.
     isAdmin: () => on && Boolean(session && profile?.is_admin && adminOn),
     // League members (an account with a team, or the commissioner) can see and save team choices.
