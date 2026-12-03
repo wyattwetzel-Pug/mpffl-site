@@ -990,7 +990,7 @@
     const sub = view === "records" ? "The best marks in league history." : "League award winners by season.";
     const art = '<image href="art/trophies-banner.jpg" width="1378" height="288"/>';
     const header = `<header class="awbanner"><h1 class="sr-only">League Awards</h1>` +
-      `<svg class="awwide" viewBox="0 0 1378 288" aria-hidden="true">${art}<text x="651" y="204">${sub}</text></svg>` +
+      `<svg class="awwide" viewBox="0 0 1378 262" aria-hidden="true">${art}<text x="651" y="199">${sub}</text></svg>` +
       `<svg class="awnarrow" viewBox="390 0 564 172" aria-hidden="true">${art}</svg><p class="awnarrow">${sub}</p></header>`;
     return `<div class="awards"><div class="awpage">${header}<div class="awardbar">${picker}<div class="awardtabs">${tabs}</div></div>` +
       `<div class="awbody">${view === "history" ? awardHistory() : view === "records" ? leagueRecords() : awardWinners()}</div></div></div>`;

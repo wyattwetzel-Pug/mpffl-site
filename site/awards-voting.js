@@ -259,7 +259,7 @@
     const season = `<text class="avseason" x="509" y="179">${ctx.season} SEASON</text>`;
     const words = "Cast your votes for the league’s biggest awards. Nominees update throughout the season.";
     return `<header class="avbanner"><h1 class="sr-only">Awards Voting, ${ctx.season} season</h1>` +
-      `<svg class="avwide" viewBox="0 0 1376 259" aria-hidden="true">${art}${season}<text class="avwords" x="505" y="220">${words}</text></svg>` +
+      `<svg class="avwide" viewBox="0 0 1376 232" aria-hidden="true">${art}${season}<text class="avwords" x="505" y="214">${words}</text></svg>` +
       `<svg class="avnarrow" viewBox="170 0 676 192" aria-hidden="true">${art}${season}</svg><p class="avnarrow">${words}</p></header>`;
   }
 
