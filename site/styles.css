@@ -282,6 +282,8 @@ body[data-page="team"] .who h1.long { font-size: calc(36 * var(--u)); line-heigh
 .tabs .yearpick { margin: 0; width: calc(210 * var(--u)); height: calc(42 * var(--u)); font-size: calc(18 * var(--u)); background-color: #fbf9f4; }
 body[data-page="draft"] .tabs, body[data-page="analytics"] .tabs { margin: calc(18 * var(--u)) 0 calc(26 * var(--u)); }
 
+.lineupyear { display: flex; justify-content: flex-end; margin-bottom: calc(12 * var(--u)); }
+.lineupyear .yearpick { margin: 0; width: calc(180 * var(--u)); height: calc(42 * var(--u)); font-size: calc(18 * var(--u)); background-color: #fbf9f4; }
 .teamcolumns { display: grid; grid-template-columns: minmax(0, 920fr) minmax(0, 500fr); gap: calc(28 * var(--u)); align-items: start; }
 .teamcolumns .roster { min-width: 0; }
 #page .contracts, #page .schedule { padding: calc(18 * var(--u)) calc(30 * var(--u)) calc(20 * var(--u)); }
@@ -369,7 +371,7 @@ body[data-page="draft"] .tabs, body[data-page="analytics"] .tabs { margin: calc(
   .teamstats { grid-template-columns: 1fr; }
   .teamstats .stat { min-height: 0; }
   .tabs { gap: 2px; }
-  .cardhead .yearpick, .tabs .yearpick { width: 128px; height: 34px; padding: 0 28px 0 12px; font-size: 13px; }
+  .cardhead .yearpick, .tabs .yearpick, .lineupyear .yearpick { width: 128px; height: 34px; padding: 0 28px 0 12px; font-size: 13px; }
   .myteam { width: 100%; justify-content: flex-end; margin: 6px 0; gap: 8px; font-size: 13px; }
   .tabs a, .tabs a[aria-current="page"] { min-width: 0; padding: 7px 10px; font-size: 15px; }
   #page .contracts, #page .schedule { padding: 12px; }
@@ -1295,6 +1297,7 @@ body .boxside h1::before { content: none; }
 }
 @media (max-width: 1099px) {
   .teamcolumns.withlineup { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .teamcolumns.withlineup.past .schedule { order: 0; }
   .teamcolumns.withlineup .schedule { order: 0; }
 }
 @media (max-width: 640px) {

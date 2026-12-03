@@ -551,15 +551,44 @@
   // The year chosen on a team's Contracts tab; it starts over on another team.
   let chosen = { team: "", year: L.season };
 
+  // Earlier seasons whose auction results say which team bought whom, newest first.
+  const auctionYears = () => Object.keys(window.PAST?.auctions || {}).map(Number)
+    .filter((y) => y < L.season && !window.PAST.auctions[y].everyone).sort((a, b) => b - a);
+
+  // A team's roster as it left an earlier season's auction: by position, dearest first.
+  function auctionRoster(team, year, picker) {
+    const players = window.PAST.auctions[year].players.filter((p) => p.team === team.id)
+      .sort((a, b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || b.bid - a.bid || a.pick - b.pick);
+    const rows = players.map((p) => `<tr><td>${position(p.pos)}</td><td class="player">` +
+      `<button type="button" class="playerlink" data-player="${esc(p.name)}" data-sleeper="${esc(p.sleeper)}"><span class="face" aria-hidden="true">` +
+      `${esc(p.name.split(" ").slice(0, 2).map((word) => word[0]).join(""))}` +
+      (/^\d+$/.test(p.sleeper) ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${p.sleeper}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "") +
+      `</span><span><span class="pname">${esc(p.name)}</span></span></button></td>` +
+      `<td class="extra">${p.nfl ? badge(p.nfl) + esc(p.nfl) : "—"}</td><td class="num">${amount(p.bid)}</td><td class="num extra">#${p.pick}</td></tr>`);
+    const total = players.reduce((sum, p) => sum + p.bid, 0);
+    return `<section class="card contracts"><div class="cardhead"><h2>${year} Lineup</h2>${picker}</div>` +
+      table([["Pos"], ["Player"], ["NFL", 0, 1], ["Price", 1], ["Pick", 1, 1]], rows) +
+      `<p class="note">The roster as bought at the ${year} auction: ${players.length} players for ${money(total)}. ` +
+      "It does not show who started each week, or later trades, drops and pickups.</p></section>";
+  }
+
   function teamTab(team, tab) {
+    if (chosen.team !== team.id) chosen = { team: team.id, year: L.season };
     if (tab === "lineup") {
-      return `<div class="teamcolumns withlineup"><div class="roster">${window.LINEUP.render(team)}</div>` +
+      const years = [L.season, ...auctionYears()];
+      const shown = years.includes(chosen.year) ? chosen.year : L.season;
+      const picker = years.length > 1 ? `<select class="yearpick" id="team-year" aria-label="Lineup year">${years
+        .map((y) => `<option value="${y}"${y === shown ? " selected" : ""}>${y} Season</option>`).join("")}</select>` : "";
+      if (shown !== L.season) {
+        return `<div class="teamcolumns withlineup past"><div class="roster">${auctionRoster(team, shown, picker)}</div>` +
+          `${scheduleCard(team, shown)}</div>`;
+      }
+      return `<div class="lineupyear">${picker}</div><div class="teamcolumns withlineup"><div class="roster">${window.LINEUP.render(team)}</div>` +
         `${scheduleCard(team, L.season)}</div>`;
     }
     if (tab === "finances") return window.FINANCES.render(team);
     if (tab === "stats") return window.STATS.render(team);
     if (tab === "accolades") return accolades(team);
-    if (chosen.team !== team.id) chosen = { team: team.id, year: L.season };
     const year = chosen.year;
     const current = year === L.season;
     const players = playersIn(team, year);

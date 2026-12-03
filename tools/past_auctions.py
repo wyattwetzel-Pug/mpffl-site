@@ -1,8 +1,7 @@
 """Make site/past.js: what the Auction page shows for earlier seasons.
 
-Each "League Data/auctions/<year>.txt" holds that season's auction. A season in EVERYONE has no list, so
-it shows the whole player pool instead. Either way players get their fantasy points from the season before
-(what owners knew when they bid), with the league's scoring, read from ESPN's public pages.
+Each "League Data/auctions/<year>.txt" holds that season's auction. Players get their fantasy points from the
+season before (what owners knew when they bid), with the league's scoring, read from ESPN's public pages.
 Run it again after adding or correcting a list:
     python3 -I "tools/past_auctions.py"
 It uses Sleeper's saved files in "League Data/sleeper" (see sleeper.py).
@@ -21,7 +20,7 @@ ROOT = os.path.dirname(HERE)
 LISTS = os.path.join(ROOT, "League Data", "auctions")
 OUTPUT = os.path.join(ROOT, "site", "past.js")
 HELD = {2026: "August 8, 2026"}
-EVERYONE = (2025,)  # the first season
+FIRST = 2025  # the league was not on ESPN the season before, so those points come from ESPN's general pages
 # ESPN's general player pages, for seasons before the league was on ESPN.
 SEASON_PLAYERS = ("https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/{}"
                   "/segments/0/leaguedefaults/3?view=kona_player_info")
@@ -29,7 +28,7 @@ SEASON_PLAYERS = ("https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seaso
 DEPTH = {0: 150, 2: 300, 4: 450, 6: 250, 17: 100}
 # Draft board name -> ESPN's name for the same player.
 ESPN_NAMES = {
-    "Andres Borregales": "Andy Borregales", "Cameron Skattebo": "Cam Skattebo", "Chigoziem Okonkwo": "Chig Okonkwo",
+    "Andres Borregales": "Andy Borregales", "Cameron Skattebo": "Cam Skattebo", "Josh Palmer": "Joshua Palmer", "Chigoziem Okonkwo": "Chig Okonkwo",
     "Kenneth Gainwell": "Kenny Gainwell", "Marquise Brown": "Hollywood Brown",
 }
 
@@ -152,31 +151,32 @@ def main():
             continue
         year = int(year)
         players = read_list(os.path.join(LISTS, filename))
-        known = espn_players(year - 1)
+        if year == FIRST:
+            general = {(key(p["name"]), p["pos"]): p for p in whole_pool(year, ids)}
+        else:
+            known = espn_players(year - 1)
         for p in players:
             name = ESPN_NAMES.get(p["name"], p["name"])
-            matches = list(known.get((key(name), p["pos"]), {}).values())
-            if len(matches) > 1:
-                print(f"Check: more than one ESPN player is called {name}")
-            espn_id, total = matches[0] if len(matches) == 1 else (None, None)
-            # Someone who did not play that season has no points to show.
-            if total and (total.get("appliedTotal") or total.get("appliedAverage")):
-                p["points"] = espn.points(total)
-                p["average"] = espn.points(total, "appliedAverage")
-            p["sleeper"] = (espn.sleeper_id(ids, espn_id, p["name"], p["pos"], p["nfl"])
-                            or espn.sleeper_id(ids, None, name, p["pos"], p["nfl"]) or "")
+            if year == FIRST:
+                found = general.get((key(name), p["pos"]), {})
+                p.update({field: found[field] for field in ("points", "average") if field in found})
+                p["sleeper"] = found.get("sleeper") or espn.sleeper_id(ids, None, name, p["pos"], p["nfl"]) or ""
+            else:
+                matches = list(known.get((key(name), p["pos"]), {}).values())
+                if len(matches) > 1:
+                    print(f"Check: more than one ESPN player is called {name}")
+                espn_id, total = matches[0] if len(matches) == 1 else (None, None)
+                # Someone who did not play that season has no points to show.
+                if total and (total.get("appliedTotal") or total.get("appliedAverage")):
+                    p["points"] = espn.points(total)
+                    p["average"] = espn.points(total, "appliedAverage")
+                p["sleeper"] = (espn.sleeper_id(ids, espn_id, p["name"], p["pos"], p["nfl"])
+                                or espn.sleeper_id(ids, None, name, p["pos"], p["nfl"]) or "")
             if not p["sleeper"]:
                 print("Check: no photo match for", p["name"])
         auctions[year] = {"held": HELD.get(year, ""), "statsSeason": year - 1, "players": players}
         scored = sum(1 for p in players if "points" in p)
         print(f"{year}: {len(players)} players, {scored} with {year - 1} points")
-    for year in EVERYONE:
-        if year in auctions:  # a typed list takes its place
-            continue
-        players = whole_pool(year, ids)
-        auctions[year] = {"held": "", "statsSeason": year - 1, "everyone": True, "players": players}
-        rookies = sum(1 for p in players if p.get("rookie"))
-        print(f"{year}: {len(players)} players, {len(players) - rookies} with {year - 1} points and {rookies} rookies")
     with open(OUTPUT, "w", encoding="utf-8") as f:
         f.write("// Made by tools/past_auctions.py. Do not edit.\n")
         f.write("window.PAST = " + json.dumps({"auctions": auctions}, separators=(",", ":")) + ";\n")
