@@ -1218,7 +1218,7 @@
     }
     if (dataset.buk) { // a BUK Token used (or taken back) on a Finances tab
       const player = oneYearPlayers(dataset.team).find((p) => window.AUCTION_ENGINE.keyOf(p) === dataset.buk);
-      if (player) window.AUCTION.declareBuk(dataset.team, player, value === "buk", bukTokens(dataset.team).held);
+      if (player) window.AUCTION.declareBuk(dataset.team, player, value, bukTokens(dataset.team).held);
       document.getElementById(id)?.focus();
       return;
     }

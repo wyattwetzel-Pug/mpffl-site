@@ -133,8 +133,10 @@
         if (!player || (used[row.team_id] || 0) >= ctx.tokens(row.team_id)) continue;
         used[row.team_id] = (used[row.team_id] || 0) + 1;
         const { name: playerName, pos, nfl, sleeper, salary } = player;
+        const choice = d.choice === "topper" ? "topper" : "holdover"; // a token is used one way or the other
         keepers[key] = {
-          name: playerName, pos, nfl, sleeper, salary, team: row.team_id, choice: "holdover", buk: true, price: A.bukPrice(pos, salary),
+          name: playerName, pos, nfl, sleeper, salary, team: row.team_id, choice, buk: true,
+          price: choice === "holdover" ? A.bukPrice(pos, salary) : 0,
         };
       } else {
         const found = A.findContract(world(), key, A.expiring);
@@ -651,7 +653,7 @@
     return "";
   }
 
-  // A player on a 1-year deal kept with a BUK Token, or (use false) sent to the auction after all.
+  // A BUK Token on a player on a 1-year deal: use is "holdover", "topper", or "" to take the token back.
   function setBuk(teamId, player, use, tokens) {
     const key = A.keyOf(player);
     if (locked(key)) return "That player is already part of the live auction.";
@@ -663,7 +665,8 @@
     if (used >= tokens) return `${name(teamId)} has no BUK Token left.`;
     const { name: playerName, pos, nfl, sleeper, salary } = player;
     a.keepers[key] = {
-      name: playerName, pos, nfl, sleeper, salary, team: teamId, choice: "holdover", buk: true, price: A.bukPrice(pos, salary),
+      name: playerName, pos, nfl, sleeper, salary, team: teamId, choice: use, buk: true,
+      price: use === "holdover" ? A.bukPrice(pos, salary) : 0,
     };
     return "";
   }
@@ -1060,6 +1063,9 @@
     retry: () => { if (online()) { saveProblem = ""; load(); } else save(); },
     keeper: (key) => (a ? A.keeperOf(world(), a, key) : undefined),
     holdovers: (teamId) => (a ? A.holdovers(world(), a, teamId) : []),
+    // Every player this team has a BUK Token on, as a holdover or a topper.
+    bukUses: (teamId) => (a ? Object.keys(a.keepers).map((key) => ({ ...A.keeperOf(world(), a, key), key }))
+      .filter((k) => k.buk && k.team === teamId) : []),
     // The contracts the auction has given a team: players won, and players held over who were given 3 years.
     signings: (teamId) => (a ? [...A.wins(a, teamId), ...A.holdovers(world(), a, teamId).filter((k) => a.long[k.key])]
       .map(({ key, name: playerName, pos, nfl, sleeper, price }) => ({

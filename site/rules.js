@@ -37,7 +37,7 @@ window.RULES = `
 <li><strong>Holdover:</strong> keep the player before the auction for the higher of the position minimum or last salary plus $25.</li>
 <li>Holdovers are declared before the auction. A topper needs no declaring: after the bidding, the player's previous team can take him for $1 more. Toppers and holdovers can be traded.</li>
 <li>In the live auction the highest bidder wins when the bid clock runs out. A team with a topper then has 30 seconds to take the player for $1 more; with no answer, the highest bidder gets the player.</li>
-<li>Missing the playoffs gives no bonus topper or holdover. Those teams get a BUK Token instead.</li>
+<li>Missing the playoffs gives no bonus topper or holdover. Those teams get a BUK Token instead, which can be used as either one.</li>
 </ul>
 <div class="scroll"><table><thead><tr><th>Position</th><th class="num">Holdover minimum</th></tr></thead><tbody>
 <tr><td>QB</td><td class="num">$60</td></tr><tr><td>RB</td><td class="num">$50</td></tr><tr><td>WR</td><td class="num">$40</td></tr><tr><td>TE</td><td class="num">$30</td></tr><tr><td>K</td><td class="num">$15</td></tr>
@@ -45,11 +45,12 @@ window.RULES = `
 
 <section class="card"><h2>BUK Tokens</h2><ul>
 <li>Each team that misses the playoffs gets one BUK Token.</li>
-<li>It lets the team sign one of its players who is on a 1-year deal, including a free agent pickup.</li>
-<li>It must be used before the auction, like a holdover.</li>
-<li>The price is the player's salary plus $25 for a QB, or plus $20 for any other position. If that is under the position's holdover minimum, the price is the minimum.</li>
+<li>It is used on one of the team's players who is on a 1-year deal, including a free agent pickup, as a holdover or as a topper.</li>
+<li>It must be declared before the auction.</li>
+<li><strong>As a holdover:</strong> keep him for his salary plus $25 for a QB, or plus $20 for any other position. If that is under the position's holdover minimum, the price is the minimum.</li>
 <li>The team can then choose to sign him to a 3-year contract at that same salary.</li>
-<li>Examples: a $30 WR costs $50. A $0 free agent QB costs $60, the QB minimum.</li>
+<li><strong>As a topper:</strong> he goes to auction, and after the bidding the team can take him for $1 more than the winning bid.</li>
+<li>Holdover examples: a $30 WR costs $50. A $0 free agent QB costs $60, the QB minimum.</li>
 <li>BUK Tokens can be traded.</li>
 </ul></section>
 

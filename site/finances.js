@@ -170,7 +170,7 @@
     const next = season + 1;
     const own = h.canManage(team.id);
     const tokens = h.bukTokens(team.id);
-    const kept = h.holdovers(team.id).filter((k) => k.buk);
+    const kept = h.auction.bukUses(team.id);
     const players = h.oneYearPlayers(team.id);
     // A player kept earlier stays listed even if the roster has changed since.
     players.unshift(...kept.filter((k) => !players.some((p) => A.keyOf(p) === k.key)));
@@ -191,18 +191,24 @@
         menu = true;
         const off = !h.auction.ready() || h.auction.locked(key) ? " disabled" : "";
         choice = `<select class="yearpick" id="buk-${h.esc(key)}" data-buk="${h.esc(key)}" data-team="${team.id}" aria-label="BUK Token for ${h.esc(p.name)}"${off}>` +
-          `<option value="">Goes to auction</option><option value="buk"${mine ? " selected" : ""}>Use token ${h.money(price)}</option></select>`;
-      } else choice = mine ? `<span class="tag">BUK Token ${h.money(price)}</span>` : `<b>${h.money(price)}</b>`;
-      return `<tr><td class="player">${h.playerName(p.name, `<small>${h.esc(p.pos)} · ${h.money(p.salary)}${menu ? ` → BUK ${h.money(price)}` : ""}</small>`)}</td><td class="num">${choice}</td></tr>`;
+          `<option value="">Goes to auction</option>` +
+          `<option value="holdover"${mine?.choice === "holdover" ? " selected" : ""}>Hold over ${h.money(price)}</option>` +
+          `<option value="topper"${mine?.choice === "topper" ? " selected" : ""}>Topper</option></select>`;
+      } else {
+        choice = !mine ? `<b>${h.money(price)}</b>`
+          : `<span class="tag">${mine.choice === "topper" ? "BUK topper" : `BUK holdover ${h.money(price)}`}</span>`;
+      }
+      return `<tr><td class="player">${h.playerName(p.name, `<small>${h.esc(p.pos)} · ${h.money(p.salary)}${menu ? ` → holdover ${h.money(price)}` : ""}</small>`)}</td><td class="num">${choice}</td></tr>`;
     });
     const only = own || !tokens.held ? "" : ` Only ${h.esc(team.name)} can use it.`;
     const closed = own && tokens.held && !h.auction.ready()
       ? `<p class="note">${window.MPFFL_ONLINE ? "Loading your saved choices… If this stays, reload the page." : 'To make a choice, open the site with "Start MPFFL".'}</p>` : "";
-    const body = rows.length ? h.table([["1-year player"], ["BUK price", 1]], rows)
+    const body = rows.length ? h.table([["1-year player"], ["Holdover price", 1]], rows)
       : '<p class="sub">No players on 1-year deals on the ESPN roster.</p>';
     return `<section class="card money"><h2>BUK Token</h2><p class="note">${status}${only}</p>${body}${closed}` +
-      `<p class="note">The price is the salary plus $25 for a QB or $20 for others, never under the holdover minimum. Use it before the auction. ` +
-      `To make it a 3-year deal at that salary, tick 3-year in the auction Results.</p></section>`;
+      `<p class="note">A token is used one of two ways, before the auction. <b>Hold over:</b> keep him for the salary plus $25 for a QB or $20 ` +
+      `for others, never under the holdover minimum; to make it a 3-year deal at that salary, tick 3-year in the auction Results. ` +
+      `<b>Topper:</b> he goes to the auction, and after the bidding ${h.esc(team.name)} can take him for $1 more than the winning bid.</p></section>`;
   }
 
   function freeAgentMoney(team) {

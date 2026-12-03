@@ -84,6 +84,20 @@ language sql security definer set search_path = '' as $$
     and (s.opened_at is not null or coalesce(public.auction_starts(p_season) <= clock_timestamp(), false)))
 $$;
 
+-- The BUK Tokens that count, whether used as a holdover or a topper: each on a 1-year player the team really has, and
+-- no more of them than the team has tokens (the earliest are kept).
+create or replace function public.auction_buk(p_season int) returns table (team_id text, player_key text, choice text)
+language sql security definer set search_path = '' as $$
+  select x.team_id, x.player_key, x.choice from (
+    select c.team_id, c.player_key, c.details->>'choice' as choice,
+      coalesce((s.base->c.team_id->>'tokens')::int, 0) as tokens,
+      row_number() over (partition by c.team_id order by c.updated_at, c.player_key) as n
+    from public.team_choices c join public.auction_setup s on s.season = c.season
+    where c.season = p_season and c.details->>'buk' = 'true' and c.details->>'choice' in ('holdover', 'topper')
+      and s.one_year->c.player_key->>'team' = c.team_id
+  ) x where x.n <= x.tokens
+$$;
+
 -- The holdovers that count: each is checked against who really holds the player, and priced from the saved data.
 create or replace function public.auction_holdovers(p_season int) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -92,7 +106,6 @@ declare
   choice record;
   drafted record;
   info jsonb;
-  used jsonb := '{}';
   held jsonb := '[]';
   price int;
 begin
@@ -113,11 +126,10 @@ begin
         'price', price, 'rookie', true, 'pick', drafted.number, 'choice', 'holdover'));
     elsif choice.details->>'buk' = 'true' then
       info := setup.one_year->choice.player_key;
-      if info is null or info->>'team' <> choice.team_id
-         or coalesce((used->>choice.team_id)::int, 0) >= coalesce((setup.base->choice.team_id->>'tokens')::int, 0) then
+      if not exists (select 1 from public.auction_buk(p_season) b
+          where b.team_id = choice.team_id and b.player_key = choice.player_key) then
         continue;
       end if;
-      used := used || jsonb_build_object(choice.team_id, coalesce((used->>choice.team_id)::int, 0) + 1);
       held := held || jsonb_build_array(info || jsonb_build_object('key', choice.player_key, 'buk', true, 'choice', 'holdover'));
     else
       info := setup.expiring->choice.player_key;
@@ -331,7 +343,9 @@ begin
     end if;
     v_opened := setup.contracts->v_key;
   end if;
-  v_topper := coalesce(setup.expiring->v_key->>'team', '');
+  -- A BUK Token used as a topper, or else the topper that comes with an ending contract.
+  v_topper := coalesce((select b.team_id from public.auction_buk(p_season) b where b.player_key = v_key and b.choice = 'topper' limit 1),
+    setup.expiring->v_key->>'team', '');
   select * into money from public.auction_money(p_season, v_team);
   if v_opened is null and money.most >= 1 then first_bid := 1; end if;
   update public.auction_state s set version = s.version + 1,
@@ -656,9 +670,12 @@ begin
     return query select 0, 'There is no account to test with'::text, 'PROBLEM'::text;
     return;
   end if;
-  select jsonb_object_agg(t, jsonb_build_object('money', 100, 'players', 0, 'tokens', 0)) into base from unnest(teams) t;
+  select jsonb_object_agg(t, jsonb_build_object('money', 100, 'players', 0, 'tokens', case when t = 'trey' then 1 else 0 end))
+    into base from unnest(teams) t;
   -- Test One's old team is Xavier, which has the topper. Test Held can be held over by Trey for $20.
-  league := jsonb_build_object('base', base, 'contracts', '{}'::jsonb, 'oneYear', '{}'::jsonb, 'expiring', jsonb_build_object(
+  -- Test Token is a 1-year player of Trey's, who has one BUK Token.
+  league := jsonb_build_object('base', base, 'contracts', '{}'::jsonb, 'oneYear', jsonb_build_object(
+    'test-token', jsonb_build_object('team', 'trey', 'price', 40, 'salary', 5, 'name', 'Test Token', 'pos', 'WR')), 'expiring', jsonb_build_object(
     'test-one', jsonb_build_object('team', 'xavier', 'price', 60, 'name', 'Test One', 'pos', 'QB'),
     'test-held', jsonb_build_object('team', 'trey', 'price', 20, 'name', 'Test Held', 'pos', 'WR')));
 
@@ -680,6 +697,14 @@ begin
     tried := tried || 'Before the start, an owner holds a player over (should work)'::text;
     begin
       insert into public.team_choices (season, team_id, player_key, details) values (1900, 'trey', 'test-held', '{"choice": "holdover"}');
+      outcome := outcome || 'OK - allowed'::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    tried := tried || 'Before the start, an owner uses a BUK Token as a topper (should work)'::text;
+    begin
+      insert into public.team_choices (season, team_id, player_key, details)
+        values (1900, 'trey', 'test-token', '{"choice": "topper", "buk": true}');
       outcome := outcome || 'OK - allowed'::text;
     exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
     end;
@@ -836,6 +861,14 @@ begin
       seen := public.auction_view(1900);
       outcome := outcome || (case when seen->'sales'->1->>'team' = 'leif' and seen->'sales'->1->>'price' = '2'
         and seen->'sales'->1->>'how' = 'topper' then 'OK - allowed' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    tried := tried || 'A BUK Token topper gives that team the topper on its 1-year player'::text;
+    begin
+      perform public.auction_nominate(1900, '{"key": "test-token", "name": "Test Token", "pos": "WR"}');
+      outcome := outcome || (case when public.auction_view(1900)->'block'->>'topper' = 'trey' then 'OK' else 'PROBLEM' end)::text;
+      perform public.auction_cancel(1900);
     exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
     end;
 

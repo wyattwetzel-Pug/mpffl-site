@@ -94,7 +94,7 @@
       return { open: false, text: sale.how === "stays" ? `Stays with ${name(sale.team)}` : `Won by ${name(sale.team)}` };
     }
     const keeper = keeperOf(world, a, key);
-    if (keeper?.buk) return { open: false, text: `Kept by ${name(keeper.team)} with a BUK Token` };
+    if (keeper?.buk && keeper.choice === "holdover") return { open: false, text: `Kept by ${name(keeper.team)} with a BUK Token` };
     if (keeper?.choice === "holdover") return { open: false, text: `Held over by ${name(keeper.team)}` };
     const held = findContract(world, key);
     if (held && !a.opened.includes(key)) return { open: false, text: `Under contract with ${name(held.team)}` };
