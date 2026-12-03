@@ -2455,7 +2455,12 @@ body[data-page="voting"] footer { color: #cfc8b4; }
 .avteam, .avgame { display: flex; align-items: center; justify-content: center; gap: calc(22 * var(--v)); }
 .avowner { position: relative; display: grid; place-items: center; flex: none; overflow: hidden; width: calc(84 * var(--v)); height: calc(84 * var(--v)); border: calc(3 * var(--v)) solid #e9c980; border-radius: 50%; background: #f4e8d4; color: #17402a; font-size: calc(36 * var(--v)); font-weight: 700; }
 .avowner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.avgame i { color: #e9c980; font-size: calc(30 * var(--v)); font-weight: 700; }
+.avgame i { color: #e9c980; font-size: calc(30 * var(--v)); font-weight: 700; text-shadow: 0 1px 4px rgba(0, 0, 0, .75); }
+.avteam { background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .22), transparent 60%), linear-gradient(100deg, color-mix(in srgb, var(--team) 70%, #05070a), var(--team) 50%, color-mix(in srgb, var(--team) 70%, #05070a)); }
+.avgame { background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .18), transparent 60%), linear-gradient(100deg, var(--team) 38%, var(--other) 62%); }
+/* Team photos grow with the room at the top of the card. */
+.avteam .avowner { width: auto; height: min(80%, calc(176 * var(--v))); aspect-ratio: 1; }
+.avgame .avowner { width: auto; height: min(70%, calc(128 * var(--v))); aspect-ratio: 1; }
 .avplate { position: relative; min-height: calc(62 * var(--v)); border-top: 1px solid rgba(255, 240, 205, .45); border-radius: calc(16 * var(--v)) calc(16 * var(--v)) 0 0; padding: calc(6 * var(--v)) calc(10 * var(--v)) calc(6 * var(--v)); background: linear-gradient(#17231f, #0d1713); color: #f6efe0; }
 .avpanel .avplate h3 { margin: 0; color: inherit; font: 700 calc(24 * var(--v))/1.25 var(--serif); text-transform: uppercase; overflow-wrap: anywhere; }
 .avpanel .avplate h3.long { font-size: calc(21 * var(--v)); line-height: 1.5; }
@@ -2520,6 +2525,7 @@ body[data-page="voting"] footer { color: #cfc8b4; }
   .avstats dd { font-size: 22px; }
   .avstats dt { font-size: 13px; }
   .avgame i { font-size: 24px; }
+  .avart.avteam, .avart.avgame { height: 140px; }
   .avbuttons button { font-size: 16px; padding: 8px 20px; }
   .avtotal { font-size: 16px; }
   .avsure, .avnone, .avpanel > .note, .avadmin p, .avballots { font-size: 14px; }

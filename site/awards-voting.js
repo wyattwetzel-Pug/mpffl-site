@@ -275,10 +275,12 @@
 
   const photoOf = (t) => `<span class="avowner">${esc(t.name[0])}${t.photo ? `<img src="${esc(t.photo)}" alt="" onerror="this.remove()">` : ""}</span>`;
 
-  // The top of a card: the player over his NFL team's colour and logo, the team's photo, or the two teams of a game.
+  // The top of a card: the player over his NFL team's colour and logo, or team photos over their division colours
+  // (a game is split between its two teams).
   function art(n) {
-    if (n.kind === "game") return `<div class="avart avgame">${photoOf(ctx.team(n.teams[0]))}<i>VS</i>${photoOf(ctx.team(n.teams[1]))}</div>`;
-    if (n.kind === "team") return `<div class="avart avteam">${ctx.team(n.team) ? photoOf(ctx.team(n.team)) : ""}</div>`;
+    const division = (id) => `var(--${esc(ctx.team(id)?.division || "")}, #17402a)`;
+    if (n.kind === "game") return `<div class="avart avgame" style="--team:${division(n.teams[0])};--other:${division(n.teams[1])}">${photoOf(ctx.team(n.teams[0]))}<i>VS</i>${photoOf(ctx.team(n.teams[1]))}</div>`;
+    if (n.kind === "team") return `<div class="avart avteam" style="--team:${division(n.team)}">${ctx.team(n.team) ? photoOf(ctx.team(n.team)) : ""}</div>`;
     const colors = ctx.nflColors[n.nfl];
     const color = CARD_COLOR[n.nfl] || (colors ? colors.split(" ")[0] : "#3c4a40");
     const id = n.sleeper || ctx.photoId(n.name);
