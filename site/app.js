@@ -690,7 +690,7 @@
 
   /* ---------- awards page ---------- */
 
-  let awardYear = L.season; // the Awards page has its own year menu
+  let awardYear = 0; // the Awards page has its own year menu; it opens on the newest season with a champion
   // The six cards under the champion, in order. Any other award is added once it has a winner.
   const AWARD_CARDS = ["MVP", "Coach of the Year", "Super Bowl MVP", "League Winner of the Year", "Game of the Year", "Runner Up", "The 8/9 Classic",
     "Comeback Team of the Year"];
@@ -773,23 +773,30 @@
   const awardTitles = (year) => [...AWARD_CARDS, ...L.awards.map((a) => a.title)
     .filter((t) => t !== "Champion" && !AWARD_CARDS.includes(t) && (year === undefined || winners(t, year).length))];
 
-  const awardTile = (title, body) => `<section class="awardcard"><header><span class="awardicon">${AWARD_ICONS[title] || AWARD_ICONS.other}</span>` +
-    `<h2>${esc(title)}</h2></header>${body}</section>`;
+  // The colour of the stripe under each card's title, by the award or the picture on the card.
+  const AWARD_TONES = { "MVP": "#4a8bd8", "Coach of the Year": "#1f6b3a", "Super Bowl MVP": "#6a3d9c", "League Winner of the Year": "#6a3d9c",
+    "Game of the Year": "#c8962e", "Comeback Team of the Year": "#2f8f83", "Runner Up": "#8c8c8c", "The 8/9 Classic": "#a5552a",
+    shield: "#4a8bd8", flame: "#c4572b", slide: "#8e2b2b" };
+  // kind picks the picture and colour; a card with no winner yet has a plain stripe.
+  const awardTile = (title, body, kind = title, empty = false) => `<section class="awardcard"${empty ? "" : ` style="--tone: ${AWARD_TONES[kind] || "#c8962e"}"`}>` +
+    `<header><span class="awardicon">${AWARD_ICONS[kind] || AWARD_ICONS.other}</span><h2>${esc(title)}</h2></header>${body}</section>`;
   const awardEntry = (picture, name, season, facts = []) => `<div class="awardwinner">${picture}<div><b>${name}</b><span>${esc(season)}</span>` +
     `${facts.filter(Boolean).length ? `<p>${facts.filter(Boolean).join(" · ")}</p>` : ""}</div></div>`;
 
+  const grouped = (v) => (/^\d{4,}$/.test(v) ? Number(v).toLocaleString("en-US") : v);
   function championBanner(year) {
     const row = awardRows().find((a) => a.title === "Champion" && Number(a.row.Year) === year)?.row;
     const team = row && ownerNamed(row.Team);
     // The runner up (who lost the Super Bowl) comes from the scores, and follows Points Against.
     const second = row ? runnerUp(year) : null;
     const stats = row ? Object.entries(row).filter(([c, v]) => v && c !== "Year" && c !== "Team")
-      .map(([c, v]) => `<div><dt>${esc(c)}</dt><dd>${c === "Best Player" ? awardPlayer(v) : esc(v)}</dd></div>`).join("") +
+      .map(([c, v]) => `<div><dt>${esc(c)}</dt><dd>${c === "Best Player" ? awardPlayer(v) : esc(grouped(v))}</dd></div>`).join("") +
       (second ? `<div><dt>Runner Up</dt><dd>${link(second.team.id)}</dd></div>` : "") : "";
-    return `<section class="titlebanner${row ? "" : " waiting"}"><img class="titleart" src="art/trophy.svg" alt="">` +
-      `<div class="titletext"><p class="kicker">League Champion</p><h2>${row ? ownerLink(row.Team) : "Not Yet Awarded"}</h2>` +
-      `<p class="year">${year} Season</p>${stats ? `<dl>${stats}</dl>` : ""}</div>` +
-      `${team?.photo ? `<img class="titleshot" src="${esc(team.photo)}" alt="">` : ""}</section>`;
+    // The champion's photo sits in the gold ring; their initial shows if there is no photo.
+    const shot = team ? `<span class="champshot">${esc(team.name[0])}${team.photo ? `<img src="${esc(team.photo)}" alt="" onerror="this.remove()">` : ""}</span>`
+      : '<span class="champshot">?</span>';
+    return `<section class="champbox"><span class="champcup" aria-hidden="true"></span>${shot}<p class="kicker">League Champion</p>` +
+      `<h2>${row ? ownerLink(row.Team) : "Not Yet Awarded"}</h2><p class="year">${year} Season</p>${stats ? `<dl>${stats}</dl>` : ""}</section>`;
   }
 
   function awardWinners() {
@@ -798,7 +805,7 @@
       return awardTile(title, found.length
         ? found.map((w) => awardEntry(w.picture, w.name, `${awardYear} Season`, w.facts)).join("")
         : awardEntry(NOBODY, noWinner(title, awardYear), `${awardYear} Season`,
-          [awardYear < AWARD_STARTS[title] ? "" : AWARD_NOTES[title]]));
+          [awardYear < AWARD_STARTS[title] ? "" : AWARD_NOTES[title]]), title, !found.length);
     });
     const open = Array(OPEN_AWARDS).fill(awardTile("New Award", awardEntry(NOBODY, "Coming soon", `${awardYear} Season`)));
     return `${championBanner(awardYear)}<div class="awardgrid">${[...cards, ...open].join("")}</div>`;
@@ -953,7 +960,7 @@
     const wanted = RECORD_GROUPS.find(([key]) => key === recordGroup)?.[2];
     const shown = wanted ? wanted.map((name) => items.find((item) => item[1] === name)).filter(Boolean) : items;
     return `<div class="awardgrid">${shown.map(([icon, title, best, facts, season]) => {
-      const tile = (body) => `<section class="awardcard"><header><span class="awardicon">${AWARD_ICONS[icon]}</span><h2>${title}</h2></header>${body}</section>`;
+      const tile = (body) => awardTile(title, body, icon);
       if (!best) {
         const team = allTeams().find((t) => t.id === recordTeam);
         return tile(team ? awardEntry(teamFace(team.name), link(team.id), "None yet") : awardEntry(NOBODY, "No games yet", "All time"));
@@ -968,6 +975,7 @@
 
   function awardsPage(wanted) {
     const view = AWARD_VIEWS.some(([key]) => key === wanted) ? wanted : "";
+    awardYear ||= seasons.find((s) => awardRows().some((a) => a.title === "Champion" && Number(a.row.Year) === s)) || L.season;
     const years = seasons.map((s) => `<option value="${s}"${s === awardYear ? " selected" : ""}>${s} Season</option>`).join("");
     const tabs = AWARD_VIEWS.map(([key, label]) =>
       `<a href="#awards${key ? "/" + key : ""}"${key === view ? ' aria-current="page"' : ""}>${label}</a>`).join("");
@@ -980,9 +988,12 @@
         `<select class="yearpick" id="record-team" aria-label="Team">${teamChoices}</select></div>`
       : view ? "" : `<select class="yearpick" id="award-year" aria-label="Award season">${years}</select>`;
     const sub = view === "records" ? "The best marks in league history." : "League award winners by season.";
-    return `<div class="awards"><h1>Awards</h1><p class="sub">${sub}</p>` +
-      `<div class="awardbar">${picker}<div class="awardtabs">${tabs}</div></div>` +
-      `${view === "history" ? awardHistory() : view === "records" ? leagueRecords() : awardWinners()}</div>`;
+    const art = '<image href="art/trophies-banner.jpg" width="1378" height="288"/>';
+    const header = `<header class="awbanner"><h1 class="sr-only">League Awards</h1>` +
+      `<svg class="awwide" viewBox="0 0 1378 288" aria-hidden="true">${art}<text x="651" y="204">${sub}</text></svg>` +
+      `<svg class="awnarrow" viewBox="390 0 564 172" aria-hidden="true">${art}</svg><p class="awnarrow">${sub}</p></header>`;
+    return `<div class="awards"><div class="awpage">${header}<div class="awardbar">${picker}<div class="awardtabs">${tabs}</div></div>` +
+      `<div class="awbody">${view === "history" ? awardHistory() : view === "records" ? leagueRecords() : awardWinners()}</div></div></div>`;
   }
 
   function picksSection() {
