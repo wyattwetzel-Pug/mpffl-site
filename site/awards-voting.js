@@ -348,7 +348,6 @@
     const cards = list.length ? list.map((n) => nomineeCard(tab, n, total)).join("")
       : `<p class="avnone">${tab === "Super Bowl MVP" ? "The nominees appear once the two teams in the Super Bowl are set." : "There are no nominees yet. They appear as the season goes on."}</p>`;
     slide = Math.min(slide, Math.max(0, list.length - 1));
-    const dots = list.length > 1 ? `<div class="avdots">${list.map((n, i) => `<button type="button" data-av="dot" data-i="${i}" aria-label="Show ${esc(n.name)}" aria-current="${i === slide}"></button>`).join("")}</div>` : "";
     const message = said ? `<p class="notice${said.bad ? " bad" : ""}" role="status">${esc(said.text)}</p>` : "";
     const me = window.ACCOUNT?.signedIn?.() ? window.ACCOUNT.team() : "";
     const helper = status() === "open" && ctx.online && !missing
@@ -357,7 +356,7 @@
     requestAnimationFrame(place);
     return `<div class="votingpage"><div class="avpage">${banner()}<nav class="avtabs" aria-label="Awards">${tabs}</nav>` +
       `<section class="avpanel"><header class="avhead"><img src="art/laurel.svg" alt=""><h2${tab.length > 16 ? ' class="long"' : ""}>${esc(tab)}</h2><p class="avabout">${esc(about)}</p>${pill(tab)}</header>` +
-      `${adminPanel()}${message}<div class="avgrid">${cards}</div>${dots}${helper}${ballots(tab)}</section></div></div>`;
+      `${adminPanel()}${message}<div class="avgrid">${cards}</div>${helper}${ballots(tab)}</section></div></div>`;
   }
 
   // On narrow screens the tabs and cards scroll sideways: a redraw keeps the chosen ones in view.
@@ -368,11 +367,6 @@
     const grid = document.querySelector(".avgrid");
     const card = grid?.children[slide];
     if (card) grid.scrollLeft = card.offsetLeft - (grid.clientWidth - card.offsetWidth) / 2;
-  }
-
-  function dot(i) {
-    slide = i;
-    document.querySelectorAll(".avdots button").forEach((b, n) => b.setAttribute("aria-current", String(n === i)));
   }
 
   function attach(helpers) {
@@ -392,8 +386,7 @@
       const act = t.closest("button[data-av]");
       if (!act || !t.closest(".votingpage")) return;
       const what = act.dataset.av;
-      if (what === "dot") { dot(Number(act.dataset.i)); place(); }
-      else if (what === "ask") { ask = { award: act.dataset.award, key: act.dataset.key }; said = null; ctx.redraw(); }
+      if (what === "ask") { ask = { award: act.dataset.award, key: act.dataset.key }; said = null; ctx.redraw(); }
       else if (what === "no") { ask = null; ctx.redraw(); }
       else if (what === "yes" && ask) send("award_vote", { p_season: ctx.season, p_award: ask.award, p_nominee: ask.key }, "Your vote is in.");
       else if (what === "confirm") { sure = act.dataset.to; said = null; ctx.redraw(); }
@@ -405,14 +398,13 @@
           to === "open" ? "Voting is open." : to === "done" ? "Voting is over. The totals are shown." : "Voting is off.");
       }
     });
-    // Swiping the cards moves the dots with them.
+    // Remembers the card swiped to, so a redraw stays on it.
     document.addEventListener("scroll", (event) => {
       const grid = event.target;
       if (!grid.classList?.contains("avgrid") || grid.scrollWidth <= grid.clientWidth + 2) return;
       const middle = grid.scrollLeft + grid.clientWidth / 2;
       const away = [...grid.children].map((c) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - middle));
-      const i = away.indexOf(Math.min(...away));
-      if (i !== slide) dot(i);
+      slide = away.indexOf(Math.min(...away));
     }, true);
     window.addEventListener("hashchange", () => { ask = null; sure = ""; said = null; if (location.hash.startsWith("#voting")) load(); });
     if (!ctx.online) return;

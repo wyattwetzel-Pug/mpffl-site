@@ -2473,9 +2473,6 @@ body[data-page="voting"] footer { color: #cfc8b4; }
 .avpicked { margin: calc(26 * var(--v)) 0 0; color: #17402a; font-size: calc(22 * var(--v)); font-weight: 700; line-height: calc(50 * var(--v)); }
 .avsure { margin: calc(14 * var(--v)) 0 calc(8 * var(--v)); font-size: calc(17 * var(--v)); }
 .avnone { grid-column: 1 / -1; margin: calc(30 * var(--v)) 0; font-size: calc(19 * var(--v)); text-align: center; }
-.avdots { display: flex; justify-content: center; gap: calc(14 * var(--v)); margin-top: calc(24 * var(--v)); }
-.avdots button { width: calc(18 * var(--v)); height: calc(18 * var(--v)); border: 2px solid #b3a483; border-radius: 50%; padding: 0; background: transparent; cursor: pointer; }
-.avdots button[aria-current="true"] { border-color: #10301e; background: #10301e; }
 .votingpage .notice { margin: calc(16 * var(--v)) 0 0; }
 .avpanel > .note { margin: calc(16 * var(--v)) 0 0; font-size: calc(16 * var(--v)); text-align: center; }
 .avadmin { margin-top: calc(14 * var(--v)); border-radius: calc(12 * var(--v)); padding: calc(10 * var(--v)) calc(18 * var(--v)); background: #e9dfc6; }
@@ -2486,7 +2483,7 @@ body[data-page="voting"] footer { color: #cfc8b4; }
 .avpanel .avballots h3 { margin: 0 0 calc(6 * var(--v)); font-size: calc(20 * var(--v)); }
 .avballots p { margin: 0 0 calc(6 * var(--v)); }
 
-/* Narrower screens: the tabs and the cards scroll sideways, and the dots show which card is in view. */
+/* Narrower screens: the tabs and the cards scroll sideways, with the edge of the next card showing. */
 @container voting (max-width: 840px) {
   .avpage { --v: 1px; max-width: none; }
   .avbanner .avwide { display: none; }
@@ -2506,7 +2503,7 @@ body[data-page="voting"] footer { color: #cfc8b4; }
   .avpill b::before { left: -20px; width: 12px; height: 12px; margin-top: -6px; }
   .avpill span { font-size: 13px; }
   .avgrid { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 28px 2px 14px; scrollbar-width: none; }
-  .avcard { flex: 0 0 min(100%, 380px); scroll-snap-align: center; }
+  .avcard { flex: 0 0 min(90%, 380px); scroll-snap-align: center; }
   .avcard:first-child { margin-left: auto; }
   .avcard:last-child { margin-right: auto; }
   .avpanel .avplate h3 { font-size: 24px; }
@@ -2514,7 +2511,6 @@ body[data-page="voting"] footer { color: #cfc8b4; }
   .avstats dd { font-size: 22px; }
   .avstats dt { font-size: 13px; }
   .avgame i { font-size: 24px; }
-  .avdots { margin-top: 6px; }
   .avbuttons button { font-size: 16px; padding: 8px 20px; }
   .avtotal { font-size: 16px; }
   .avsure, .avnone, .avpanel > .note, .avadmin p, .avballots { font-size: 14px; }
