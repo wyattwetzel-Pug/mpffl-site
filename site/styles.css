@@ -1984,6 +1984,10 @@ body[data-page="playoffs"] main { max-width: 1672px; }
 .gbanner .gphone { display: none; }
 .gbanner .gname { fill: #fbf6ea; font-family: var(--serif); font-weight: 700; }
 .gbanner .grecord { fill: #f4ecd9; font: 500 25px var(--serif); }
+.gbanner .gend { text-anchor: end; }
+.gbanner .gface { fill: #f6ead6; stroke: #d9b872; stroke-width: 2.5; }
+.gbanner .ginitial { fill: #12220f; font: 700 28px var(--serif); text-anchor: middle; }
+.gbanner .gphoto { clip-path: circle(50%); }
 .gbanner .gpill { fill: #f6ead6; }
 .gbanner .gseed { fill: #12220f; font: 700 14px var(--serif); text-anchor: middle; }
 .gtitle { position: absolute; inset: 0; pointer-events: none; }

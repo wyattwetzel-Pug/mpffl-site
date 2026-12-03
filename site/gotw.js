@@ -218,15 +218,23 @@
     const title = other ? '<text class="gother" x="706" y="99" textLength="568" lengthAdjust="spacingAndGlyphs">OTHER BIG GAME</text>' : "";
     // Long names are set smaller so that they stay inside their half of the plate.
     const size = (text, room) => Math.min(38, Math.floor(room / (text.length * 0.54)));
-    const plate = (id, at, room, pill) => {
+    // A team's round picture, on the side of its name nearest the VS. Its initial shows when it has no picture.
+    const circle = (id, at) => {
+      const photo = ctx.team(id)?.photo;
+      return `<circle class="gface" cx="${at}" cy="189" r="28"/><text class="ginitial" x="${at}" y="199">${esc(name(id)[0])}</text>` +
+        (photo ? `<image class="gphoto" href="${esc(photo)}" x="${at - 26}" y="163" width="52" height="52" preserveAspectRatio="xMidYMid slice"/>` : "");
+    };
+    // "at" is where the name starts on the left plate and where it ends on the right one.
+    const plate = (id, at, end, face, pill) => {
       if (!id) return "";
+      const side = end ? " gend" : "";
       const seed = current ? seedText(id).toUpperCase() : "";
-      return `<text class="gname" x="${at}" y="183" style="font-size:${size(name(id), room)}px">${esc(name(id))}</text>` +
-        `<text class="grecord" x="${at + 2}" y="212">${shortRecord(basis(id, week))}</text>` +
+      return `<text class="gname${side}" x="${at}" y="183" style="font-size:${size(name(id), 125)}px">${esc(name(id))}</text>` +
+        `<text class="grecord${side}" x="${end ? at - 2 : at + 2}" y="212">${shortRecord(basis(id, week))}</text>` + circle(id, face) +
         (seed ? `<rect class="gpill" x="${pill - 46}" y="176" width="92" height="29" rx="14.5"/><text class="gseed" x="${pill}" y="196">${seed}</text>` : "");
     };
-    const left = plate(ids?.[0], 478, 168, 336);
-    const right = plate(ids?.[1], 900, 148, 1098);
+    const left = plate(ids?.[0], 456, false, 616, 336);
+    const right = plate(ids?.[1], 970, true, 810, 1098);
     const options = [...list].reverse().map((w) => `<option value="${w}"${w === week ? " selected" : ""}>WEEK ${w}</option>`).join("");
     const heading = other ? "Other Big Game" : "Game of the Week";
     const label = ids ? `${heading}, Week ${week}: ${ids.map(name).join(" against ")}` : `${heading}, Week ${week}`;
