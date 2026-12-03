@@ -185,13 +185,15 @@
     const own = mine ? ctx.team(mine) : null;
     const rosters = !data || data.season !== ctx.season ? [] : Object.entries(data.teams)
       .filter(([id]) => !own || id === mine).flatMap(([id, t]) => t.players.map((p) => ({ ...p, club: id })));
-    const rows = ["QB", "RB", "WR"].map((pos) => {
-      const p = rosters.filter((x) => x.pos === pos && known(x.average)).sort((a, b) => b.average - a.average)[0];
-      const tag = `<em data-pos="${pos}">${pos}</em>`;
-      if (!p) return `<li><span class="face" aria-hidden="true"></span><span class="hwho"><b>—</b>${tag}</span><span class="hppg">— PPG</span></li>`;
+    // The three who have scored the most points this season, whatever their positions.
+    const top = rosters.filter((x) => known(x.total)).sort((a, b) => b.total - a.total).slice(0, 3);
+    const rows = [0, 1, 2].map((i) => {
+      const p = top[i];
+      if (!p) return '<li><span class="face" aria-hidden="true"></span><span class="hwho"><b>—</b></span><span class="hppg">— PTS</span></li>';
+      const tag = `<em data-pos="${esc(p.pos)}">${esc(p.pos)}</em>`;
       return `<li>${ctx.face(p.name)}<span class="hwho"><button type="button" class="playerlink" data-player="${esc(p.name)}"` +
         `${p.sleeper ? ` data-sleeper="${esc(p.sleeper)}"` : ""}>${esc(p.name)}</button><span>${tag}${own ? "" : `<small>${esc(name(p.club))}</small>`}</span></span>` +
-        `<span class="hppg"><b>${p.average.toFixed(1)}</b> PPG</span></li>`;
+        `<span class="hppg"><b>${p.total.toFixed(1)}</b> PTS</span></li>`;
     }).join("");
     return card("hperformers", head("Top Performers", more(own ? "#my" : "#free", "View All"), own ? "(Season)" : "(League)") + `<ul>${rows}</ul>`);
   }

@@ -2263,6 +2263,9 @@ body[data-page="start"] main { max-width: none; margin-right: 0; padding: 0; }
 .hwho em { display: inline-block; width: calc(49 * var(--c)); border-radius: calc(5 * var(--c)); background: #2c66bf; color: #fff; font: 700 calc(12 * var(--c))/calc(20 * var(--c)) var(--serif); text-align: center; }
 .hwho em[data-pos="RB"] { background: #1f6a39; }
 .hwho em[data-pos="WR"] { background: #6b4b9b; }
+.hwho em[data-pos="TE"] { background: #92271d; }
+.hwho em[data-pos="K"] { background: #7a5230; }
+.hwho em[data-pos="D/ST"] { background: #4d4d46; }
 .hwho small { color: var(--muted); font-size: calc(12.5 * var(--c)); }
 .hppg { flex: none; font-size: calc(16 * var(--c)); }
 
