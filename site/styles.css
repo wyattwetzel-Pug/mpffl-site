@@ -2526,6 +2526,25 @@ body[data-page="voting"] footer { color: #cfc8b4; }
   .avpanel .avadmin h3, .avpanel .avballots h3 { font-size: 17px; }
 }
 
+/* On a computer, Awards Voting and Awards fill the window from top to bottom: the cards take up any spare height,
+   and the note at the foot of the site is left off these two pages. */
+@media (min-width: 1000px) {
+  body[data-page="voting"] :is(footer, .legal), body[data-page="awards"] :is(footer, .legal) { display: none; }
+  .avpage { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100vh; }
+  .avpanel { display: flex; flex: 1; flex-direction: column; }
+  .avgrid { flex: 1 0 auto; grid-auto-rows: 1fr; }
+  .avart { flex: 1 0 auto; }
+  .avbody { flex: none; }
+  .avart img.avplayer { width: auto; height: calc(100% + 24 * var(--v)); max-height: calc(250 * var(--v)); }
+  .avart img.avlogo { height: min(62%, calc(130 * var(--v))); width: calc(115 * var(--v)); }
+  .awpage { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100vh; }
+  .awbody { display: flex; flex: 1; flex-direction: column; }
+  .champbox { flex: none; }
+  .champbox + .awardgrid { flex: 1 0 auto; grid-auto-rows: 1fr; }
+  .champbox + .awardgrid .awardcard { display: flex; flex-direction: column; }
+  .champbox + .awardgrid .awardwinner { flex: 1; }
+}
+
 /* The team page has six tabs, so they sit closer together to stay on one line. */
 #page .teamtabs { gap: calc(8 * var(--u)); }
 #page .teamtabs a { min-width: 0; padding-left: calc(24 * var(--u)); padding-right: calc(24 * var(--u)); }
