@@ -20,7 +20,7 @@
   const PICKS = {};
 
   /* { season, league, esc, face, avatar, team(id), teams(), record(team, season), find(name), espn(), signedIn(), isAdmin(),
-       online, redraw() } */
+       online, redraw(), nflColors, photoId(name) } */
   let ctx;
   let remote = null; // what the database said: { status, nominees, mine, voted, counts, ballots }
   let missing = false; // the database step has not been run
@@ -61,8 +61,11 @@
   }
   const eligible = () => { const out = traded(); return everyPlayer().filter((p) => !out.has(plain(p.name))); };
 
-  const player = (p, facts) => ({ key: p.sleeper ? `s${p.sleeper}` : p.name, name: p.name, sub: `${p.pos} · ${p.nfl} · ${name(p.club)}`, facts, kind: "player", sleeper: p.sleeper || "", team: p.club });
-  const team = (id, facts) => ({ key: id, name: name(id), sub: ctx.team(id).division, facts, kind: "team", team: id });
+  // A nominee: info is the line under the name; stats are the figures on the card, each [figure, what it is].
+  const player = (p, stats) => ({ key: p.sleeper ? `s${p.sleeper}` : p.name, name: p.name, info: [p.pos, p.nfl, name(p.club)], stats, kind: "player", sleeper: p.sleeper || "", nfl: p.nfl, team: p.club });
+  const team = (id, stats) => ({ key: id, name: name(id), info: [ctx.team(id).division], stats, kind: "team", team: id });
+  const standing = (id) => { const r = ctx.record(ctx.team(id), ctx.season); return `${r.w} – ${r.l}${r.t ? " – " + r.t : ""}`; };
+  const scoring = (p) => [[points(p.total || 0), "Points"], [points(p.average || 0), "PPG"], [standing(p.club), "Team Record"]];
 
   // Teams in the playoff places as things stand.
   const inPlayoffs = () => new Set(ctx.playoffs().map((t) => t.id));
@@ -73,7 +76,7 @@
     const set = inPlayoffs();
     return eligible().filter((p) => known(p.total) && set.has(p.club))
       .map((p) => ({ p, score: p.total * (0.5 + pct(p.club)) })).sort((a, b) => b.score - a.score).slice(0, NOMINEES)
-      .map(({ p }) => player(p, [`${points(p.total)} points, ${points(p.average || 0)} per game`, `${name(p.club)} is ${recordText(ctx.record(ctx.team(p.club), ctx.season))}`]));
+      .map(({ p }) => player(p, scoring(p)));
   }
 
   // Wins, points scored and points allowed all count: each is rated against the rest of the league.
@@ -82,7 +85,7 @@
     const scale = (get) => { const v = rows.map(get); const lo = Math.min(...v), hi = Math.max(...v); return (x) => (hi === lo ? 0 : (x - lo) / (hi - lo)); };
     const wins = scale(({ r }) => r.pct), scored = scale(({ r }) => r.pf), allowed = scale(({ r }) => r.pa);
     return rows.map((x) => ({ ...x, score: wins(x.r.pct) + scored(x.r.pf) + allowed(x.r.pa) })).sort((a, b) => b.score - a.score).slice(0, NOMINEES)
-      .map(({ t, r }) => team(t.id, [`${recordText(r)} record`, `${points(r.pf)} scored, ${points(r.pa)} allowed`]));
+      .map(({ t, r }) => team(t.id, [[standing(t.id), "Record"], [points(r.pf), "Points For"], [points(r.pa), "Points Against"]]));
   }
 
   // The two teams in the title game, once the bracket has set it.
@@ -100,7 +103,7 @@
     const live = data?.week === set.week && starters.some((p) => known(p.points) && p.points > 0);
     const score = (p) => (live ? p.points || 0 : p.total || 0);
     return starters.sort((a, b) => score(b) - score(a)).slice(0, NOMINEES)
-      .map((p) => player(p, [live ? `${points(p.points || 0)} points in the Super Bowl` : `${points(p.total || 0)} points this season`]));
+      .map((p) => player(p, live ? [[points(p.points || 0), "Super Bowl Points"], ...scoring(p).slice(1)] : scoring(p)));
   }
 
   // Where the player stood among players at his position in the preseason superflex draft rankings (not ranked = after the list).
@@ -143,8 +146,7 @@
     return pool.map((x) => ({ ...x, score: (0.375 * value(x.jump) + 0.275 * made(x.made) + 0.175 * edge(x.edge) + 0.075 * x.games
         + (counted ? 0.1 * (known(x.late) ? end(x.late - typical[x.p.pos]) : 0) : 0)) / (counted ? 1 : 0.9) }))
       .sort((a, b) => b.score - a.score).slice(0, NOMINEES)
-      .map(({ p, before, jump, late }) => player(p, [`${p.pos}${before} in the preseason, ${p.pos}${p.rank} now (up ${jump})`,
-        `${points(p.total || 0)} points, ${points(p.average)} per game`, ...(known(late) ? [`${points(late)} per game in weeks 15 to 17`] : [])]));
+      .map(({ p, before }) => player(p, [[`${p.pos}${before}`, "Preseason"], [`${p.pos}${p.rank}`, "Rank Now"], [points(p.average), "PPG"]]));
   }
 
   // High scoring, close games that matter: at least one team is in the playoffs, and a playoff game counts the most.
@@ -157,15 +159,16 @@
     const most = Math.max(...games.map((g) => g.total));
     const rate = (g) => (1 - Math.min(g.margin, 30) / 30) + g.total / most + 0.7 * (g.round || (set.has(g.winner) && set.has(g.loser)) ? 1 : 0.5);
     return games.sort((a, b) => rate(b) - rate(a)).slice(0, NOMINEES)
-      .map((g) => ({ key: `w${g.week}|${g.winner}|${g.loser}`, name: `${name(g.winner)} over ${name(g.loser)}`, sub: g.round ? `${g.round}, week ${g.week}` : `Week ${g.week}`,
-        facts: [`${g.pf.toFixed(2)}–${g.pa.toFixed(2)}`, `Won by ${g.margin.toFixed(2)} points`], kind: "game", teams: [g.winner, g.loser] }));
+      .map((g) => ({ key: `w${g.week}|${g.winner}|${g.loser}`, name: `${name(g.winner)} over ${name(g.loser)}`, info: g.round ? [g.round, `Week ${g.week}`] : [`Week ${g.week}`],
+        stats: [[g.pf.toFixed(2), name(g.winner)], [g.pa.toFixed(2), name(g.loser)], [g.margin.toFixed(2), "Won By"]], kind: "game", teams: [g.winner, g.loser] }));
   }
 
   function comeback() {
     return ctx.teams().map((t) => ({ t, now: ctx.record(t, ctx.season), before: ctx.record(t, ctx.season - 1) }))
       .filter(({ now, before }) => now.w + now.l + now.t > 0 && before.w + before.l + before.t > 0)
       .sort((a, b) => (b.now.pct - b.before.pct) - (a.now.pct - a.before.pct) || b.now.pct - a.now.pct).slice(0, NOMINEES)
-      .map(({ t, now, before }) => team(t.id, [`${recordText(now)} this season`, `${recordText(before)} last season`]));
+      .map(({ t, now, before }) => team(t.id, [[recordText(before), "Last Season"], [recordText(now), "This Season"],
+        [`${now.pct >= before.pct ? "+" : "-"}${Math.round(Math.abs(now.pct - before.pct) * 100)}%`, "Win Rate"]]));
   }
 
   const MAKERS = { MVP: mvp, "Coach of the Year": coach, "Super Bowl MVP": superBowl, "League Winner of the Year": leagueWinner,
@@ -176,10 +179,10 @@
     const picks = PICKS[award];
     if (!picks?.length) return MAKERS[award]();
     if (["Coach of the Year", "Comeback Team of the Year"].includes(award)) {
-      return picks.filter((id) => ctx.team(id)).map((id) => team(id, [`${recordText(ctx.record(ctx.team(id), ctx.season))} record`]));
+      return picks.filter((id) => ctx.team(id)).map((id) => team(id, [[standing(id), "Record"]]));
     }
     const all = eligible();
-    return picks.map((n) => all.find((p) => p.name === n)).filter(Boolean).map((p) => player(p, [`${points(p.total || 0)} points this season`]));
+    return picks.map((n) => all.find((p) => p.name === n)).filter(Boolean).map((p) => player(p, scoring(p)));
   }
 
   // Once voting has opened the nominees are the ones the database kept; before that, the latest worked out.
@@ -237,20 +240,52 @@
 
   /* ---------- the page ---------- */
 
-  const POOL_BALL = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 6h16v9a8 8 0 0 1-16 0ZM12 9H6v2a7 7 0 0 0 7 7M28 9h6v2a7 7 0 0 1-7 7M20 23v7M14 34h12M16 30h8v4h-8Z" fill="none" stroke="#f5f1ea" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  // The short name and picture on each award's tab.
+  const TABS = {
+    MVP: ["MVP", "M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4v1a4 4 0 0 0 4 4M17 6h3v1a4 4 0 0 1-4 4M12 14v3M8 20h8M10 17h4v3h-4Z"],
+    "Coach of the Year": ["Coach of the Year", "M5 11a7 7 0 0 1 14 0M3 12h4v5H5a2 2 0 0 1-2-2ZM21 12h-4v5h2a2 2 0 0 0 2-2ZM19 17c0 2-2 3-5 3h-2"],
+    "Super Bowl MVP": ["Super Bowl MVP", "M4 20C3 11 11 3 20 4c1 9-7 17-16 16ZM9 15l6-6M10 11l3 3M12 9l3 3M6 13l5 5M13 6l5 5"],
+    "League Winner of the Year": ["League Winner", "M4 17 3 7l5 4 4-6 4 6 5-4-1 10ZM4 20h16"],
+    "Game of the Year": ["Game of the Year", "M4 10h16v10H4ZM4 10 3.4 6.5l15.4-3 .8 3.6ZM8 5.6l3 2.8M13 4.6l3 2.8M7 14h10M7 17h6"],
+    "Comeback Team of the Year": ["Comeback Team", "M4 20h16M5 20v-4M10 20v-6M15 20v-8M4 12l6-5 4 2 6-6M15 3h5v5"],
+  };
+  const CARD_COLOR = { HOU: "#a71930" }; // where a team's second colour makes the better card
 
-  function pictures(n) {
-    if (n.kind === "player") return ctx.face(n.name);
-    if (n.kind === "game") return n.teams.map((id) => ctx.avatar(ctx.team(id))).join("");
-    return ctx.team(n.team) ? ctx.avatar(ctx.team(n.team)) : "";
+  let slide = 0; // the card in view where the cards are side by side on a narrow screen
+
+  function banner() {
+    const art = '<image href="art/awards-banner.jpg" width="1376" height="259"/>';
+    const season = `<text class="avseason" x="509" y="179">${ctx.season} SEASON</text>`;
+    const words = "Cast your votes for the league’s biggest awards. Nominees update throughout the season.";
+    return `<header class="avbanner"><h1 class="sr-only">Awards Voting, ${ctx.season} season</h1>` +
+      `<svg class="avwide" viewBox="0 0 1376 259" aria-hidden="true">${art}${season}<text class="avwords" x="505" y="220">${words}</text></svg>` +
+      `<svg class="avnarrow" viewBox="170 0 676 192" aria-hidden="true">${art}${season}</svg><p class="avnarrow">${words}</p></header>`;
   }
 
-  function statusText() {
-    if (!ctx.online) return "Voting happens on the league website. These are the nominees as they stand.";
-    if (missing) return "Voting is not set up yet. These are the nominees as they stand.";
-    if (status() === "off") return "Voting has not opened yet. These nominees update by themselves as the season goes on.";
-    if (status() === "open") return "Voting is open. Each team gets one vote for each award, and a vote can’t be changed.";
-    return "Voting is over. The totals are shown.";
+  // The dot, words and second line at the top right of the panel.
+  function pill(award) {
+    let words = "Voting not open", under = "Nominees still changing", cls = "off";
+    if (!ctx.online) under = "Vote on the league website";
+    else if (missing) under = "Not set up yet";
+    else if (status() === "open") { cls = "open"; words = "Voting open"; under = `${remote?.voted?.[award] || 0} of ${ctx.teams().length} teams voted`; }
+    else if (status() === "done") { cls = "done"; words = "Voting over"; under = "Final totals"; }
+    return `<p class="avpill ${cls}"><b>${words}</b><span>${under}</span></p>`;
+  }
+
+  const photoOf = (t) => `<span class="avowner">${esc(t.name[0])}${t.photo ? `<img src="${esc(t.photo)}" alt="" onerror="this.remove()">` : ""}</span>`;
+
+  // The top of a card: the player over his NFL team's colour and logo, the team's photo, or the two teams of a game.
+  function art(n) {
+    if (n.kind === "game") return `<div class="avart avgame">${photoOf(ctx.team(n.teams[0]))}<i>VS</i>${photoOf(ctx.team(n.teams[1]))}</div>`;
+    if (n.kind === "team") return `<div class="avart avteam">${ctx.team(n.team) ? photoOf(ctx.team(n.team)) : ""}</div>`;
+    const colors = ctx.nflColors[n.nfl];
+    const color = CARD_COLOR[n.nfl] || (colors ? colors.split(" ")[0] : "#3c4a40");
+    const id = n.sleeper || ctx.photoId(n.name);
+    const initials = n.name.split(" ").slice(0, 2).map((word) => word[0]).join("");
+    const logo = colors ? `<img class="avlogo" src="https://sleepercdn.com/images/team_logos/nfl/${n.nfl.toLowerCase()}.png" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+    const photo = /^\d+$/.test(id || "") ? `<img class="avplayer" src="https://sleepercdn.com/content/nfl/players/${id}.jpg" alt="" referrerpolicy="no-referrer" onload="this.previousElementSibling.hidden = true" onerror="this.remove()">` : "";
+    return `<div class="avart" style="--team:${color}">${logo}<span class="avinitials">${esc(initials)}</span>${photo}</div>`;
   }
 
   function nomineeCard(award, n, total) {
@@ -261,16 +296,20 @@
     const open = status() === "open" && ctx.online && !missing;
     const canVote = open && window.ACCOUNT.team() && !mine;
     const picked = mine === n.key;
-    const asking = ask?.award === award && ask.key === n.key;
+    const asking = canVote && ask?.award === award && ask.key === n.key;
     let action = "";
     if (picked) action = '<p class="avpicked">✓ Your team’s vote</p>';
-    else if (canVote && asking) {
+    else if (asking) {
       action = `<p class="avsure">Vote for <b>${esc(n.name)}</b>? It can’t be changed.</p><div class="avbuttons">` +
         `<button type="button" class="primary" data-av="yes"${busy ? " disabled" : ""}>Yes, vote</button><button type="button" data-av="no">Cancel</button></div>`;
-    } else if (canVote) action = `<button type="button" class="avvote" data-av="ask" data-award="${esc(award)}" data-key="${esc(n.key)}">Vote</button>`;
+    } else if (status() !== "done") {
+      const why = canVote ? "" : !open ? "Voting is not open yet" : mine ? "Your team already voted for this award" : "Only accounts with a team can vote";
+      action = `<button type="button" class="avvote" data-av="ask" data-award="${esc(award)}" data-key="${esc(n.key)}"${canVote ? "" : ` disabled title="${why}"`}><span aria-hidden="true">✓</span> Vote</button>`;
+    }
     const bar = known(count) ? `<div class="avtotal"><b>${count}</b> ${count === 1 ? "vote" : "votes"}<span><i style="width:${total ? Math.round((count / total) * 100) : 0}%"></i></span></div>` : "";
-    return `<article class="avcard${picked ? " picked" : ""}"><div class="avpics">${pictures(n)}</div><h3>${esc(n.name)}</h3>` +
-      `<p class="avsub">${esc(n.sub || "")}</p><ul class="avfacts">${(n.facts || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>${bar}${action}</article>`;
+    return `<article class="avcard${picked ? " picked" : ""}">${art(n)}<div class="avplate"><h3${n.name.length > 16 ? ' class="long"' : ""}>${esc(n.name)}</h3>` +
+      `<p>${(n.info || []).map((x) => `<span>${esc(x)}</span>`).join("")}</p></div><div class="avbody">` +
+      `<dl class="avstats">${(n.stats || []).map(([figure, label]) => `<div><dt>${esc(label)}</dt><dd>${esc(figure)}</dd></div>`).join("")}</dl>${bar}${action}</div></article>`;
   }
 
   function adminPanel() {
@@ -305,19 +344,35 @@
     const [, about] = AWARDS.find(([award]) => award === tab) || AWARDS[0];
     const list = nomineesOf(tab);
     const total = list.reduce((n, x) => n + (remote?.counts?.[tab]?.[x.key] || 0), 0);
-    const tabs = AWARDS.map(([award]) => `<button type="button" data-av-tab="${esc(award)}" aria-pressed="${award === tab}">${esc(award)}</button>`).join("");
+    const tabs = AWARDS.map(([award]) => `<button type="button" data-av-tab="${esc(award)}" aria-pressed="${award === tab}">${icon(TABS[award][1])}<span>${esc(TABS[award][0])}</span></button>`).join("");
     const cards = list.length ? list.map((n) => nomineeCard(tab, n, total)).join("")
-      : `<p class="sub avnone">${tab === "Super Bowl MVP" ? "The nominees appear once the two teams in the Super Bowl are set." : "There are no nominees yet. They appear as the season goes on."}</p>`;
+      : `<p class="avnone">${tab === "Super Bowl MVP" ? "The nominees appear once the two teams in the Super Bowl are set." : "There are no nominees yet. They appear as the season goes on."}</p>`;
+    slide = Math.min(slide, Math.max(0, list.length - 1));
+    const dots = list.length > 1 ? `<div class="avdots">${list.map((n, i) => `<button type="button" data-av="dot" data-i="${i}" aria-label="Show ${esc(n.name)}" aria-current="${i === slide}"></button>`).join("")}</div>` : "";
     const message = said ? `<p class="notice${said.bad ? " bad" : ""}" role="status">${esc(said.text)}</p>` : "";
     const me = window.ACCOUNT?.signedIn?.() ? window.ACCOUNT.team() : "";
     const helper = status() === "open" && ctx.online && !missing
       ? (!window.ACCOUNT.signedIn() ? '<p class="note"><a href="#account">Sign in</a> to vote.</p>' : !me ? '<p class="note">Your account needs a team before it can vote.</p>' : "")
       : "";
-    const counted = remote?.voted?.[tab] ? `<p class="note">${remote.voted[tab]} of ${ctx.teams().length} teams have voted for this award.</p>` : "";
-    return `<div class="freeagents votingpage"><div class="livehead poolhead"><div><p class="eyebrow">League</p><h1>Awards Voting</h1>` +
-      `<p class="sub">${ctx.season} season. ${esc(statusText())}</p></div></div><div class="poolview"><div class="toggle positions">${tabs}</div>` +
-      `<section class="card"><div class="poolcardhead nofind"><span class="poolball">${POOL_BALL}</span><div><h2>${esc(tab)}</h2><p class="note">${esc(about)}</p></div></div>` +
-      `${adminPanel()}${message}<div class="avgrid">${cards}</div>${helper}${counted}${ballots(tab)}</section></div></div>`;
+    requestAnimationFrame(place);
+    return `<div class="votingpage"><div class="avpage">${banner()}<nav class="avtabs" aria-label="Awards">${tabs}</nav>` +
+      `<section class="avpanel"><header class="avhead"><img src="art/laurel.svg" alt=""><h2${tab.length > 16 ? ' class="long"' : ""}>${esc(tab)}</h2><p class="avabout">${esc(about)}</p>${pill(tab)}</header>` +
+      `${adminPanel()}${message}<div class="avgrid">${cards}</div>${dots}${helper}${ballots(tab)}</section></div></div>`;
+  }
+
+  // On narrow screens the tabs and cards scroll sideways: a redraw keeps the chosen ones in view.
+  function place() {
+    const tabs = document.querySelector(".avtabs");
+    const pressed = tabs?.querySelector('[aria-pressed="true"]');
+    if (pressed) tabs.scrollLeft = pressed.offsetLeft - (tabs.clientWidth - pressed.offsetWidth) / 2;
+    const grid = document.querySelector(".avgrid");
+    const card = grid?.children[slide];
+    if (card) grid.scrollLeft = card.offsetLeft - (grid.clientWidth - card.offsetWidth) / 2;
+  }
+
+  function dot(i) {
+    slide = i;
+    document.querySelectorAll(".avdots button").forEach((b, n) => b.setAttribute("aria-current", String(n === i)));
   }
 
   function attach(helpers) {
@@ -327,6 +382,7 @@
       const tabButton = t.closest("button[data-av-tab]");
       if (tabButton) {
         tab = tabButton.dataset.avTab;
+        slide = 0;
         ask = null;
         said = null;
         ctx.redraw();
@@ -336,7 +392,8 @@
       const act = t.closest("button[data-av]");
       if (!act || !t.closest(".votingpage")) return;
       const what = act.dataset.av;
-      if (what === "ask") { ask = { award: act.dataset.award, key: act.dataset.key }; said = null; ctx.redraw(); }
+      if (what === "dot") { dot(Number(act.dataset.i)); place(); }
+      else if (what === "ask") { ask = { award: act.dataset.award, key: act.dataset.key }; said = null; ctx.redraw(); }
       else if (what === "no") { ask = null; ctx.redraw(); }
       else if (what === "yes" && ask) send("award_vote", { p_season: ctx.season, p_award: ask.award, p_nominee: ask.key }, "Your vote is in.");
       else if (what === "confirm") { sure = act.dataset.to; said = null; ctx.redraw(); }
@@ -348,6 +405,15 @@
           to === "open" ? "Voting is open." : to === "done" ? "Voting is over. The totals are shown." : "Voting is off.");
       }
     });
+    // Swiping the cards moves the dots with them.
+    document.addEventListener("scroll", (event) => {
+      const grid = event.target;
+      if (!grid.classList?.contains("avgrid") || grid.scrollWidth <= grid.clientWidth + 2) return;
+      const middle = grid.scrollLeft + grid.clientWidth / 2;
+      const away = [...grid.children].map((c) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - middle));
+      const i = away.indexOf(Math.min(...away));
+      if (i !== slide) dot(i);
+    }, true);
     window.addEventListener("hashchange", () => { ask = null; sure = ""; said = null; if (location.hash.startsWith("#voting")) load(); });
     if (!ctx.online) return;
     setInterval(() => { if (document.visibilityState === "visible") load(); }, REFRESH);

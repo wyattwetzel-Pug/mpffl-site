@@ -1326,7 +1326,7 @@
       : `Data from the league sheet as of ${L.updated}, plus recorded moves.`);
   }
   // The pages that show this week's ESPN data.
-  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .matchup, .leaguewide, .boxscore, .freeagents, .gotw, .hub"));
+  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .matchup, .leaguewide, .boxscore, .freeagents, .gotw, .hub, .votingpage"));
   const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "gotw", "biggame", "start", "voting"].includes(document.body.dataset.page);
   const content = (data) => JSON.stringify(data && [data.week, data.teams, data.matchups, data.free]);
   function refreshEspn() {
@@ -1407,7 +1407,7 @@
   });
   window.AWARD_VOTING.attach({
     season: L.season, league: L, esc, face, avatar, team: (id) => teams[id], teams: allTeams, record, find: findPlayer, online: ONLINE,
-    espn: () => espn, isAdmin, playoffs: () => playoffSeeds(L.season), trades: () => window.TRANSACTIONS_PAGE.latest().rows, redraw: () => { if (!page.hidden && document.body.dataset.page === "voting") render(); },
+    espn: () => espn, isAdmin, nflColors: NFL_COLORS, photoId: (name) => sleeperIds[name], playoffs: () => playoffSeeds(L.season), trades: () => window.TRANSACTIONS_PAGE.latest().rows, redraw: () => { if (!page.hidden && document.body.dataset.page === "voting") render(); },
   });
   window.HOME.attach({
     season: L.season, league: L, esc, face, team: (id) => teams[id], teams: allTeams, standings: () => standings(allTeams(), L.season),
