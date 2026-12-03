@@ -234,15 +234,20 @@
       `<button type="button" data-reset>Undo all moves</button></div>${hint}`;
   }
 
-  function render(team) {
+  // This week's ESPN roster for a team, or a card saying it has not loaded (with "extra" beside the title).
+  function loaded(team, title, extra = "") {
     const { data } = h.espn();
     const roster = data?.teams[team.id];
-    if (!roster || data.season !== h.league.season) {
-      return '<section class="card lineup"><h2>Lineup</h2><p class="sub">The ESPN lineup has not loaded yet. ' +
-        `${window.MPFFL_ONLINE ? "Try again in a few minutes." : 'Open the site with "Start MPFFL" while connected to the internet.'}</p></section>`;
-    }
-    const me = h.signedIn();
-    const mine = team.id === me;
+    if (roster && data.season === h.league.season) return { data, roster };
+    return { missing: `<section class="card lineup"><div class="cardhead"><h2>${title}</h2>${extra}</div><p class="sub">The ESPN lineup has not loaded yet. ` +
+      `${window.MPFFL_ONLINE ? "Try again in a few minutes." : 'Open the site with "Start MPFFL" while connected to the internet.'}</p></section>` };
+  }
+
+  // The Lineup tab. "picker" is the year menu, which sits beside the title.
+  function render(team, picker = "") {
+    const { data, roster, missing } = loaded(team, "Lineup", picker);
+    if (missing) return missing;
+    const mine = team.id === h.signedIn();
     let shown = roster;
     let edit;
     let notes = "";
@@ -254,6 +259,15 @@
       edit = { data, players, from };
       notes = moveNotes(data, team, changed, from);
     }
+    return `<section class="card lineup"><div class="cardhead"><h2>Week ${data.week} Lineup</h2>${picker}</div>${notes}${lineupTable(data, team, shown, edit)}` +
+      `<p class="note"><span data-stamp>${h.esc(updatedText())}</span> Contract salaries come from your league sheet; 1-year salaries are the auction price, or $0 for a player who was not in the auction. “Thru” is the last year of the deal.</p></section>`;
+  }
+
+  // The Matchup tab: this week's two lineups side by side.
+  function versus(team) {
+    const { data, missing } = loaded(team, "Matchup");
+    if (missing) return missing;
+    const me = h.signedIn();
     // Either side of the comparison may be your team.
     let moved = false;
     const compared = (id) => {
@@ -264,8 +278,7 @@
     };
     const opponent = data.matchups.find((m) => m.sides.some((s) => s.team === team.id))?.sides.find((s) => s.team !== team.id);
     const playing = [team.id, opponent?.team].includes(me) && Boolean(data.teams[me]) && planned(data, me).changed.length > 0;
-    return `${matchup(data, team, compared, playing)}<section class="card lineup"><h2>Week ${data.week} Lineup</h2>${notes}${lineupTable(data, team, shown, edit)}` +
-      `<p class="note"><span data-stamp>${h.esc(updatedText())}</span> Contract salaries come from your league sheet; 1-year salaries are the auction price, or $0 for a player who was not in the auction. “Thru” is the last year of the deal.</p></section>`;
+    return matchup(data, team, compared, playing);
   }
 
   /* ---------- the League page: every matchup this week ---------- */
@@ -366,6 +379,7 @@
   }
 
   window.LINEUP = {
+    versus,
     league,
     boxscore,
     attach(helpers) {

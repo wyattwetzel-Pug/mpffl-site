@@ -8,7 +8,7 @@ There is one bar, down the left side (`site/index.html`), following the owner's 
 
 The site opens on **My Team**. Pick a different team with the "Your team" menu; the browser remembers it. To see any other team, click its row on **Standings**. Every team page opens on **Lineup** (its roster), with **Contracts** as the tab beside it.
 
-Each team's **Lineup** tab shows this week's matchup and full roster from ESPN (league 1865381540, which is set to viewable to the public, so no password is used). While the site is open through Start MPFFL it checks ESPN about once a minute. Each check also saves a copy in `site/espn.js`, which is shown when there is no connection. To refresh that copy by hand:
+Each team's **Lineup** tab shows its full roster from ESPN, and its **Matchup** tab shows this week's two lineups side by side (league 1865381540, which is set to viewable to the public, so no password is used). While the site is open through Start MPFFL it checks ESPN about once a minute. Each check also saves a copy in `site/espn.js`, which is shown when there is no connection. To refresh that copy by hand:
 
 ```bash
 python3 -I tools/espn.py

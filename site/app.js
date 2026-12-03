@@ -389,7 +389,7 @@
   const playerName = (name, extra = "") =>
     `<button type="button" class="playerlink" data-player="${esc(name)}">${face(name)}<span><span class="pname">${esc(name)}</span>${extra}</span></button>`;
   // In the order shown. A team page opens on the first one.
-  const TEAM_TABS = [["lineup", "Lineup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
+  const TEAM_TABS = [["lineup", "Lineup"], ["matchup", "Matchup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
     ["stats", "Stats"]];
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
   const sorted = (players) => [...players].sort((a, b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || b.salary - a.salary);
@@ -583,7 +583,11 @@
         return `<div class="teamcolumns withlineup past"><div class="roster">${auctionRoster(team, shown, picker)}</div>` +
           `${scheduleCard(team, shown)}</div>`;
       }
-      return `<div class="lineupyear">${picker}</div><div class="teamcolumns withlineup"><div class="roster">${window.LINEUP.render(team)}</div>` +
+      return `<div class="teamcolumns withlineup"><div class="roster">${window.LINEUP.render(team, picker)}</div>` +
+        `${scheduleCard(team, L.season)}</div>`;
+    }
+    if (tab === "matchup") {
+      return `<div class="teamcolumns withlineup"><div class="roster">${window.LINEUP.versus(team)}</div>` +
         `${scheduleCard(team, L.season)}</div>`;
     }
     if (tab === "finances") return window.FINANCES.render(team);
@@ -649,7 +653,7 @@
       stat("coins", money(committed(team, now)), `Committed, ${now}`) +
       stat("tag", money(next), `Committed for ${now + 1}`,
         `<small>${room < 0 ? money(-room) + " over the cap" : money(room) + " of room"}</small>`, room < 0 ? " over" : "") +
-      `</div></div><div class="tabs">${tabs}${owner}</div>${teamTab(team, tab)}`;
+      `</div></div><div class="tabs teamtabs">${tabs}${owner}</div>${teamTab(team, tab)}`;
   }
 
   // The notebook icon beside the name on My Team, with how many players are flagged.
@@ -1322,7 +1326,7 @@
       : `Data from the league sheet as of ${L.updated}, plus recorded moves.`);
   }
   // The pages that show this week's ESPN data.
-  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .leaguewide, .boxscore, .freeagents, .gotw, .hub"));
+  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .matchup, .leaguewide, .boxscore, .freeagents, .gotw, .hub"));
   const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "gotw", "biggame", "start", "voting"].includes(document.body.dataset.page);
   const content = (data) => JSON.stringify(data && [data.week, data.teams, data.matchups, data.free]);
   function refreshEspn() {
