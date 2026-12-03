@@ -59,6 +59,12 @@ TEAM_IN_2025 = {
     "Marvin Harrison": "Robby",
     "Jalen Hurts": "Marco",
     "D'Andre Swift": "Marco",
+    "Woody Marks": "Robby",
+    "DeVonta Smith": "Will T",
+    "Quentin Johnston": "Xavier",
+    "Stefon Diggs": "Marco",
+    "James Cook": "Xavier",
+    "George Pickens": "Marco",
 }
 
 # Names used for opponents in the current season that differ from the tab names.

@@ -80,7 +80,8 @@ window.LEAGUE = {
       "bye": 6,
       "nfl": "HOU"
      },
-     "sleeper": "12474"
+     "sleeper": "12474",
+     "team2025": "robby"
     },
     {
      "pos": "RB",
@@ -454,7 +455,8 @@ window.LEAGUE = {
       "bye": 12,
       "nfl": "LAC"
      },
-     "sleeper": "9754"
+     "sleeper": "9754",
+     "team2025": "xavier"
     },
     {
      "pos": "WR",
@@ -748,7 +750,8 @@ window.LEAGUE = {
       "bye": 9,
       "nfl": "PHI"
      },
-     "sleeper": "7525"
+     "sleeper": "7525",
+     "team2025": "will-t"
     },
     {
      "pos": "WR",
@@ -3378,7 +3381,8 @@ window.LEAGUE = {
       "bye": 14,
       "nfl": "NE"
      },
-     "sleeper": "2449"
+     "sleeper": "2449",
+     "team2025": "marco"
     },
     {
      "pos": "WR",
@@ -3684,7 +3688,8 @@ window.LEAGUE = {
       "bye": 7,
       "nfl": "BUF"
      },
-     "sleeper": "8138"
+     "sleeper": "8138",
+     "team2025": "xavier"
     },
     {
      "pos": "WR",
@@ -3714,7 +3719,8 @@ window.LEAGUE = {
       "bye": 10,
       "nfl": "DAL"
      },
-     "sleeper": "8137"
+     "sleeper": "8137",
+     "team2025": "marco"
     },
     {
      "pos": "TE",
