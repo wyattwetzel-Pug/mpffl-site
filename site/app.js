@@ -1436,7 +1436,7 @@
   });
   window.HOME.attach({
     season: L.season, league: L, esc, face, team: (id) => teams[id], teams: allTeams, standings: () => standings(allTeams(), L.season),
-    myTeam: signedIn, isAdmin, online: ONLINE, espn: () => espn, transactions: () => window.TRANSACTIONS_PAGE.latest(),
+    myTeam: signedIn, isAdmin, online: ONLINE, espn: () => espn, transactions: () => window.TRANSACTIONS_PAGE.latest(), redraw: render,
   });
 
   window.PAST_AUCTION.attach({ esc, money, position, teams: allTeams, teamName: (id) => teams[id].name, redraw: render });

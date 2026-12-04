@@ -3,8 +3,9 @@
 (function () {
   "use strict";
 
-  /* { season, league, esc, face, team(id), teams(), standings(), myTeam(), isAdmin(), online, espn(), transactions() } */
+  /* { season, league, esc, face, team(id), teams(), standings(), myTeam(), isAdmin(), online, espn(), transactions(), redraw() } */
   let ctx;
+  let viewing = null; // whose season is in Season at a Glance: a team, "" for the league, null for the reader's own
 
   const esc = (v) => ctx.esc(v);
   const known = (n) => n !== null && n !== undefined;
@@ -20,32 +21,33 @@
     bolt: draw('<path d="M13.500 2 5 13.500h5.500L10 22l9-12h-5.700Z"/>'),
     up: draw('<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/>'),
     teams: draw('<circle cx="12" cy="8" r="3.500"/><path d="M6 19c0-3.600 2.600-5.500 6-5.500s6 1.900 6 5.500ZM5.500 6.500a2.700 2.700 0 0 0 0 5.400M18.500 6.500a2.700 2.700 0 0 1 0 5.400M2 18c0-2.300 1.200-3.700 3.200-4.200M22 18c0-2.300-1.200-3.700-3.200-4.200"/>'),
+    cup: draw('<path d="M7 3.500h10V9a5 5 0 0 1-10 0ZM7 5H3.500v1.500C3.500 9 5 10.500 7.300 10.800M17 5h3.500v1.500c0 2.500-1.500 4-3.800 4.300M12 14v3.500M8 20.500h8M9.500 17.500h5v3h-5Z"/>'),
+    pulse: draw('<path d="M2.500 12h4l2.500-7 5 14 2.500-7h5"/>'),
+    ribbon: draw('<circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.500"/><path d="M8.500 14 7 21.500l5-3 5 3-1.500-7.500"/>'),
+    info: draw('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.500"/>'),
+    bracket: draw('<path d="M3 4.500h5.500v5H3M8.500 7H13v10H8.500M3 14.500h5.500v5H3M13 12h8"/>'),
     gear: draw('<circle cx="12" cy="12" r="3.200"/><path d="M10.300 3h3.400l.5 2.500 1.700.7 2.100-1.400 2.400 2.400-1.400 2.100.7 1.700 2.500.5v3.4l-2.500.5-.7 1.700 1.400 2.100-2.400 2.400-2.1-1.400-1.7.7-.5 2.500h-3.4l-.5-2.500-1.700-.7-2.100 1.400-2.4-2.400 1.400-2.100-.7-1.700-2.500-.5v-3.4l2.500-.5.700-1.700L3.6 7.2 6 4.800l2.1 1.4 1.7-.7Z"/>'),
   };
   const LAUREL = '<img class="hlaurel" src="art/laurel.svg" alt="">';
-  const head = (title, link = "", small = "") => `<header><h2>${title}${small ? ` <small>${small}</small>` : ""}</h2>${link}</header>`;
+  const head = (icon, title, link = "", small = "") => `<header>${ICONS[icon]}<h2>${title}${small ? ` <small>${small}</small>` : ""}</h2>${link}</header>`;
   const more = (href, label) => `<a href="${href}">${label} <span aria-hidden="true">→</span></a>`;
   const card = (cls, inside) => `<section class="hcard ${cls}">${inside}</section>`;
 
   /* ---------- the banner and its five buttons ---------- */
 
-  // Where each button sits in the banner art, which is 1496 by 314.
-  const BUTTONS = [["#gotw", "Game of the Week", 18, 304], ["#playoffs", "Playoffs", 336, 258], ["#home", "Standings", 608, 281],
-    ["#draft", "Draft", 903, 306], ["#awards", "Awards", 1223, 258]];
-  const ART = '<image href="art/home-banner.jpg" width="1496" height="314"/>';
-
+  // The banner art is 1349 by 219; the season is drawn over the place it holds there.
   function banner() {
-    const season = `<text class="hseason" x="722" y="176">${ctx.season} SEASON</text>`;
-    const draft = '<text class="hsub" x="1100" y="277">Picks, prices and prospects →</text>';
-    const spot = (x, width) => `<rect class="hspot" x="${x}" y="216" width="${width}" height="86" rx="14"/>`;
-    const wide = `<svg class="hwide" viewBox="0 0 1496 314" role="group" aria-label="Pages">${ART}${season}${draft}` +
-      BUTTONS.map(([href, label, x, width]) => `<a href="${href}" aria-label="${label}">${spot(x, width)}</a>`).join("") + "</svg>";
-    // Narrow screens show the title and then each button as its own piece of the art.
-    const title = `<svg class="hnarrow" viewBox="408 0 628 200" aria-hidden="true">${ART}${season}</svg>`;
-    const stack = BUTTONS.map(([href, label, x, width]) => `<a href="${href}" aria-label="${label}">` +
-      `<svg viewBox="${x} 215 ${width} 88" style="width:${(width / 306) * 100}%;border-radius:${(1400 / width).toFixed(1)}% / 16%" aria-hidden="true">` +
-      `${ART}${label === "Draft" ? draft : ""}</svg></a>`).join("");
-    return `<div class="hbanner"><h1 class="sr-only">MPFFL League Hub, ${ctx.season} season</h1>${wide}${title}<nav class="hnarrow hbuttons" aria-label="Pages">${stack}</nav></div>`;
+    const art = `<image href="art/hub-banner.jpg" width="1349" height="219"/><text class="hseason" x="671" y="187">${ctx.season} SEASON</text>`;
+    const button = (href, icon, title, text) => `<a href="${href}">${icon}<span><b>${title}</b><small>${text} <i aria-hidden="true">→</i></small></span></a>`;
+    const wreath = '<span class="hwreath" aria-hidden="true"></span>';
+    return `<div class="hbanner"><h1 class="sr-only">MPFFL League Hub, ${ctx.season} season</h1>` +
+      `<svg class="hwide" viewBox="0 0 1349 219" aria-hidden="true">${art}</svg><svg class="hnarrow" viewBox="397 0 550 205" aria-hidden="true">${art}</svg></div>` +
+      '<nav class="hbuttons" aria-label="Pages">' +
+      button("#gotw", ICONS.cup, "Game of the Week", "Vote, preview, and more") +
+      button("#playoffs", ICONS.bracket, "Playoffs", "Track the race") +
+      button("#home", ICONS.bars, "Standings", "League leaderboard") +
+      button("#draft", '<img src="art/helmets/green.png" alt="">', "Draft", "Picks, prices and prospects") +
+      button("#awards", wreath, "Awards", "League honors") + "</nav>";
   }
 
   /* ---------- the season's games ---------- */
@@ -75,7 +77,7 @@
     const body = shown.map(({ team, r, place }) => `<tr${team.id === mine ? ' class="mine"' : ""}><td><b>${place}</b></td>` +
       `<th scope="row"><a href="#teams/${team.id}">${esc(team.name)}</a></th><td>${r.w}-${r.l}${r.t ? "-" + r.t : ""}</td>` +
       `<td>${points(r.pf)}</td><td>${points(r.pa)}</td><td>${streak(team)}</td></tr>`).join("");
-    return card("hstandings", head("League Standings", more("#home", "View Full")) +
+    return card("hstandings", head("cup", "League Standings", more("#home", "View Full")) +
       '<table><thead><tr><th>#</th><th>Team</th><th>Record</th><th>PF</th><th>PA</th><th>Strk</th></tr></thead>' +
       `<tbody>${body}</tbody></table>`);
   }
@@ -109,7 +111,7 @@
     const nothing = loaded ? "None yet this season" : "Reading from ESPN…";
     const line = (icon, title, text, when, href) => `<li><a href="${href}"><span class="hicon">${ICONS[icon]}</span>` +
       `<span class="htext"><b>${title}</b><small>${esc(text || "—")}</small></span><time>${esc(when || "—")}</time></a></li>`;
-    return card("hactivity", head("League Activity", more("#transactions", "All Activity")) + "<ul>" +
+    return card("hactivity", head("pulse", "League Activity", more("#transactions", "All Activity")) + "<ul>" +
       line("trade", "Trade Completed", trade ? traded(trade) : nothing, trade && shortDay(trade.at), "#transactions") +
       line("claim", "Waiver Claim", claim ? signed(claim, "claimed") : nothing, claim && shortDay(claim.at), "#transactions") +
       line("added", "Player Added (Free Agency)", added ? signed(added, "added") : nothing, added && shortDay(added.at), "#transactions") +
@@ -149,7 +151,7 @@
     const all = ctx.teams().flatMap(played);
     const weeks = [...new Set((own ? played(own) : all).map((g) => g.week))].sort((a, b) => a - b);
     const lines = own
-      ? [["Points for", weeks.map((w) => played(own).find((g) => g.week === w).pf)], ["Points against", weeks.map((w) => played(own).find((g) => g.week === w).pa)]]
+      ? [["Points For", weeks.map((w) => played(own).find((g) => g.week === w).pf)], ["Points Against", weeks.map((w) => played(own).find((g) => g.week === w).pa)]]
       : [["Week’s high", weeks.map((w) => Math.max(...all.filter((g) => g.week === w).map((g) => g.pf)))],
         ["League average", weeks.map((w) => { const list = all.filter((g) => g.week === w); return list.reduce((n, g) => n + g.pf, 0) / list.length; })]];
     if (!weeks.length) return '<div class="hchart"><p>The chart starts after the first games.</p></div>';
@@ -171,11 +173,14 @@
   }
 
   function glanceCard(mine) {
-    const own = mine ? ctx.team(mine) : null;
-    const whose = own ? more("#my", esc(own.name)) : ctx.online ? more("#account", "Sign in for yours") : "";
+    const shown = viewing === null || (viewing && !ctx.team(viewing)) ? mine : viewing;
+    const own = shown ? ctx.team(shown) : null;
+    const options = [["", "League"], ...ctx.teams().map((team) => [team.id, team.name]).sort((a, b) => a[1].localeCompare(b[1]))]
+      .map(([id, label]) => `<option value="${id}"${id === shown ? " selected" : ""}>${esc(label)}</option>`).join("");
+    const whose = `<select id="hub-team" aria-label="Whose season">${options}</select>`;
     const tiles = figures(own ? [own] : ctx.teams(), Boolean(own)).map(([icon, value, label, note]) =>
       `<div>${ICONS[icon]}<b>${value}</b><span>${label}</span><small>${esc(note) || "&nbsp;"}</small></div>`).join("");
-    return card("hglance", head("Season at a Glance", whose) + `<div class="htiles">${tiles}</div>${chart(own)}`);
+    return card("hglance", head("bars", "Season at a Glance", whose) + `<div class="htiles">${tiles}</div>${chart(own)}`);
   }
 
   /* ---------- top performers ---------- */
@@ -195,7 +200,7 @@
         `${p.sleeper ? ` data-sleeper="${esc(p.sleeper)}"` : ""}>${esc(p.name)}</button><span>${tag}${own ? "" : `<small>${esc(name(p.club))}</small>`}</span></span>` +
         `<span class="hppg"><b>${p.total.toFixed(1)}</b> PTS</span></li>`;
     }).join("");
-    return card("hperformers", head("Top Performers", more(own ? "#my" : "#free", "View All"), own ? "(Season)" : "(League)") + `<ul>${rows}</ul>`);
+    return card("hperformers", head("ribbon", "Top Performers", more(own ? "#my" : "#free", "View All"), own ? "(Season)" : "(League)") + `<ul>${rows}</ul>`);
   }
 
   /* ---------- upcoming games and league info ---------- */
@@ -216,15 +221,16 @@
     const list = [...games.values()].sort((a, b) => b.includes(mine) - a.includes(mine)).slice(0, 3);
     const rows = list.map(([a, b]) => {
       const href = data?.week === week ? `#matchup/${a}` : "#league";
-      return `<li${[a, b].includes(mine) ? ' class="mine"' : ""}><a href="${href}">${LAUREL}<b>${esc(name(a))}</b><i>VS</i><b>${esc(name(b))}</b>${LAUREL}</a></li>`;
+      const side = (id) => `<span><img src="${window.HELMETS.src(id)}" alt=""><b class="nohelm">${esc(name(id))}</b></span>`;
+      return `<li${[a, b].includes(mine) ? ' class="mine"' : ""}><a href="${href}">${LAUREL}${side(a)}<i>VS</i>${side(b)}${LAUREL}</a></li>`;
     }).join("");
-    return card("hupcoming", head("Upcoming Games", week ? more("#league", `Week ${week}`) : "") +
+    return card("hupcoming", head("lineups", "Upcoming Games", week ? more("#league", `Week ${week}`) : "") +
       (rows ? `<ul>${rows}</ul>` : '<p class="hnone">No games are scheduled.</p>'));
   }
 
   function infoCard() {
     const line = (href, icon, text) => `<li><a href="${href}">${ICONS[icon]}<span>${text}</span></a></li>`;
-    return card("hinfo", head("League Info") + `<div><div class="hcrest">${LAUREL}<b>MPFFL</b><span>Fantasy Football League</span></div><ul>` +
+    return card("hinfo", head("info", "League Info") + `<div><div class="hcrest">${LAUREL}<b>MPFFL</b><span>Fantasy Football League</span></div><ul>` +
       line("#home", "lineups", `${ctx.season} Season`) + line("#divisions", "teams", `${ctx.teams().length} Teams`) +
       line(ctx.isAdmin() ? "#account" : "#rules", "gear", "League Settings") + "</ul></div>");
   }
@@ -235,5 +241,15 @@
       `<div class="hrow lower">${performersCard(mine)}${upcomingCard(mine)}${infoCard()}</div></div></div>`;
   }
 
-  window.HOME = { attach(helpers) { ctx = helpers; }, render };
+  function attach(helpers) {
+    ctx = helpers;
+    document.addEventListener("change", (event) => {
+      if (event.target.id !== "hub-team") return;
+      viewing = event.target.value;
+      ctx.redraw();
+      document.getElementById("hub-team")?.focus({ preventScroll: true });
+    });
+  }
+
+  window.HOME = { attach, render };
 })();
