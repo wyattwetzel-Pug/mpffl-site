@@ -2,6 +2,7 @@
 
 Each "League Data/auctions/<year>.txt" holds that season's auction. Players get their fantasy points from the
 season before (what owners knew when they bid), with the league's scoring, read from ESPN's public pages.
+It also saves what everyone scored in each finished season, which colors that season's contract salaries.
 Run it again after adding or correcting a list:
     python3 -I "tools/past_auctions.py"
 It uses Sleeper's saved files in "League Data/sleeper" (see sleeper.py).
@@ -177,9 +178,15 @@ def main():
         auctions[year] = {"held": HELD.get(year, ""), "statsSeason": year - 1, "players": players}
         scored = sum(1 for p in players if "points" in p)
         print(f"{year}: {len(players)} players, {scored} with {year - 1} points")
+    # A finished season's production: the one each later auction was held after.
+    seasons = {year - 1: [{k: p[k] for k in ("name", "pos", "points", "average")}
+                          for p in whole_pool(year, ids) if "points" in p]
+               for year in auctions if year > FIRST}
+    for year, players in seasons.items():
+        print(f"{year}: points saved for {len(players)} players")
     with open(OUTPUT, "w", encoding="utf-8") as f:
         f.write("// Made by tools/past_auctions.py. Do not edit.\n")
-        f.write("window.PAST = " + json.dumps({"auctions": auctions}, separators=(",", ":")) + ";\n")
+        f.write("window.PAST = " + json.dumps({"auctions": auctions, "seasons": seasons}, separators=(",", ":")) + ";\n")
 
 
 if __name__ == "__main__":
