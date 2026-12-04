@@ -396,18 +396,65 @@
   const position = (pos) => `<span class="pos pos-${esc(pos)}">${esc(pos)}</span>`;
   const card = (title, body, extra = "") => `<section class="card ${extra}"><h2>${title}</h2>${body}</section>`;
 
+  /* Is a contract worth it? A player's place at his position this season (the middle of his place by total points
+     and by points a game) is matched to the salary at the same place: the 5th best receiver is worth what the 5th
+     highest paid receiver gets. The salaries are this season's auction prices and the contracts still running.
+     The color slides from green (worth it) through yellow to red (paid far more than he is producing). */
+  // Names the league sheet spells differently from ESPN.
+  const ESPN_NAMES = { "saquan barkley": "saquon barkley", "baker mayfeild": "baker mayfield", "justin feilds": "justin fields",
+    "tetairoa mcmilian": "tetairoa mcmillan", "kenyan sadiq": "kenyon sadiq", "chigoziem okonkwo": "chig okonkwo" };
+  const plainName = (n) => {
+    const plain = n.toLowerCase().replace(/-/g, " ").replace(/[^a-z ]/g, "").trim().replace(/\s+(jr|sr|ii|iii|iv|v)$/, "");
+    return ESPN_NAMES[plain] || plain;
+  };
+  function contractValues() {
+    if (!espn || espn.season !== L.season) return () => null;
+    const played = [...Object.values(espn.teams).flatMap((t) => t.players), ...(espn.free || [])];
+    if (!played.some((p) => p.total > 0)) return () => null;
+    const paid = new Map((window.PAST?.auctions?.[L.season]?.players || []).map((p) => [plainName(p.name), { pos: p.pos, salary: p.bid }]));
+    for (const p of allTeams().flatMap((t) => t.players)) if (p.through >= L.season) paid.set(plainName(p.name), { pos: p.pos, salary: p.salary });
+    const prices = {};
+    for (const { pos, salary } of paid.values()) (prices[pos] ||= []).push(salary);
+    for (const list of Object.values(prices)) list.sort((a, b) => b - a);
+    const found = new Map(played.map((p) => [plainName(p.name), p]));
+    const place = (me, key) => 1 + played.filter((p) => p.pos === me.pos && (p[key] || 0) > (me[key] || 0)).length;
+    return (contract) => {
+      const me = found.get(plainName(contract.name));
+      if (!me || me.pos !== contract.pos) return null;
+      const scored = me.total > 0;
+      const rank = scored ? Math.round((place(me, "total") + place(me, "average")) / 2) : 0;
+      const worth = (scored && prices[me.pos]?.[rank - 1]) || 1;
+      // How much of the salary is not being earned; small salaries are judged against $25 so a cheap miss is no disaster.
+      const short = Math.min(1, Math.max(0, contract.salary - worth) / Math.max(contract.salary, 25) / 0.6);
+      const mix = (a, b, t) => Math.round(a + (b - a) * t);
+      const [from, to, t] = short < 0.5 ? [[105, 45, 77], [48, 92, 72], short * 2] : [[48, 92, 72], [6, 78, 77], short * 2 - 1];
+      return {
+        color: `hsl(${mix(from[0], to[0], t)} ${mix(from[1], to[1], t)}% ${mix(from[2], to[2], t)}%)`,
+        note: scored ? `Paid ${money(contract.salary)}, producing like the number ${rank} ${me.pos}, a place worth about ${money(worth)}`
+          : `Paid ${money(contract.salary)}, no points yet this season`,
+      };
+    };
+  }
+
   // For a past season, NFL team, age and bye come from Sleeper (the sheet only has current ones).
   function contractsTable(players, season = L.season) {
     const current = season === L.season;
+    const judge = current ? contractValues() : () => null;
+    const salary = (p) => {
+      const v = judge(p);
+      return v ? `<span class="value" style="--pay: ${v.color}" title="${esc(v.note)}">${amount(p.salary)}<span class="sr-only">. ${esc(v.note)}</span></span>` : amount(p.salary);
+    };
     const rows = sorted(players).map((p) => {
       const info = current ? p : p.y2025 || {};
       return `<tr><td>${position(p.pos)}</td><td class="player">` +
         playerName(p.name, p.through === season ? ' <span class="tag">Expiring</span>' : "") +
         `</td><td class="extra">${info.nfl ? badge(info.nfl) + esc(info.nfl) : "—"}</td><td class="num extra">${info.age ?? "—"}</td>` +
-        `<td class="num">${amount(p.salary)}</td><td class="num">${p.through}</td><td class="num extra">${info.bye ?? "—"}</td></tr>`;
+        `<td class="num">${salary(p)}</td><td class="num">${p.through}</td><td class="num extra">${info.bye ?? "—"}</td></tr>`;
     });
+    const key = players.some((p) => judge(p)) ? '<p class="valuekey"><span>Worth it</span><i aria-hidden="true"></i><span>Overpaid</span>' +
+      "<small>Salary color compares this season’s points with what that production costs in our league.</small></p>" : "";
     return rows.length
-      ? table([["Pos"], ["Player"], ["NFL", 0, 1], ["Age", 1, 1], ["Salary", 1], ["Last year", 1], ["Bye", 1, 1]], rows)
+      ? table([["Pos"], ["Player"], ["NFL", 0, 1], ["Age", 1, 1], ["Salary", 1], ["Last year", 1], ["Bye", 1, 1]], rows) + key
       : `<p class="sub">No contracts recorded for ${season}.</p>`;
   }
 

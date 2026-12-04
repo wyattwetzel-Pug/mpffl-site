@@ -2661,7 +2661,7 @@ body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: cl
 .withcontracts .contracts th:first-child, .withcontracts .contracts td:first-child { padding-left: calc(12 * var(--u)); }
 .withcontracts .contracts th:nth-child(n+3), .withcontracts .contracts td:nth-child(n+3) { text-align: center; }
 .withcontracts .contracts td:nth-child(3) { white-space: nowrap; }
-.withcontracts .contracts td:nth-child(5) .usd { display: inline-block; min-width: calc(70 * var(--u)); border-radius: 99px; padding: 0 calc(8 * var(--u)); background: #e2ead5; font-weight: 700; line-height: calc(30 * var(--u)); text-align: center; }
+.withcontracts .contracts td:nth-child(5) .usd { display: inline-block; min-width: calc(70 * var(--u)); border-radius: 99px; padding: 0 calc(8 * var(--u)); background: #eee8dc; font-weight: 700; line-height: calc(30 * var(--u)); text-align: center; }
 .withcontracts .pos { min-width: calc(60 * var(--u)); font-weight: 700; }
 .withcontracts .pos-QB { background: #cadcec; color: #1b4170; }
 .withcontracts .pos-RB { background: #cbdcbd; color: #1f4a26; }
@@ -2677,6 +2677,13 @@ body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: cl
   .withcontracts .contracts td:nth-child(5) .usd { min-width: 0; padding: 0 6px; line-height: 22px; }
   .withcontracts .pos { min-width: 36px; }
 }
+
+/* How good a contract is, as the color behind the salary, with a key under the table. */
+.withcontracts .contracts td:nth-child(5) .value .usd { background: var(--pay); color: #14150f; }
+.valuekey { display: flex; flex-wrap: wrap; align-items: center; gap: calc(4 * var(--u)) calc(10 * var(--u)); margin: calc(12 * var(--u)) 0 0; font-size: calc(15 * var(--u)); font-weight: 700; }
+.valuekey i { width: calc(150 * var(--u)); height: calc(10 * var(--u)); border-radius: 99px; background: linear-gradient(90deg, hsl(105 45% 77%), hsl(48 92% 72%), hsl(6 78% 77%)); }
+.valuekey small { flex-basis: 100%; color: var(--muted); font-size: calc(14 * var(--u)); font-weight: 500; }
+@media (max-width: 640px) { .valuekey { font-size: 13px; } .valuekey i { width: 110px; height: 8px; } .valuekey small { font-size: 12px; } }
 
 /* The year always fits in its menu on the Lineup and Contracts tabs. */
 #page .withlineup .cardhead .yearpick { flex: none; width: auto; min-width: calc(180 * var(--u)); padding-right: 34px; }
