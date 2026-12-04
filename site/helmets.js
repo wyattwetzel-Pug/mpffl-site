@@ -1,11 +1,27 @@
 /* Each team's helmet. A team listed in COLORS gets its helmet beside its name wherever the site writes it,
-   and big on the Matchup tab. To give a team a color, add its picture to art/helmets/ and a line here. */
+   and big on the Matchup tab. To give a team a color, use a picture in art/helmets/
+   (tools/helmets.py paints new colors) and set it here. No two teams share one. */
 (() => {
   "use strict";
 
   const COLORS = {
     wyatt: "green",
     robby: "white",
+    // The rest were handed out at random until their owners pick.
+    "will-t": "lime",
+    xavier: "navy",
+    marco: "teal",
+    trey: "sky",
+    diego: "yellow",
+    dalton: "red",
+    ludda: "purple",
+    adrian: "brown",
+    dylan: "pink",
+    qasim: "black",
+    "rob-t": "blue",
+    "zane-x-charlie": "maroon",
+    leif: "silver",
+    "griff-x-lucca": "orange",
   };
 
   const has = (id) => Object.hasOwn(COLORS, id);

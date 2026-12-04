@@ -190,13 +190,16 @@ tr:last-child td { border-bottom: 0; }
 .standings th, .standings td { height: calc(40 * var(--u)); padding: 0; text-align: center; font-size: calc(20 * var(--u)); }
 .standings th { height: calc(42 * var(--u)); font-size: calc(12.5 * var(--u)); }
 .standings th:nth-child(1) { width: 12.9%; }
-.standings th:nth-child(2) { width: 32%; }
+.standings th:nth-child(2) { width: 37%; }
 .standings th:nth-child(3) { width: 13.4%; }
-.standings th:nth-child(4) { width: 20.2%; }
+.standings th:nth-child(4) { width: 17.8%; }
 .standings th:nth-child(-n+2), .standings td:nth-child(-n+2) { text-align: left; }
 .standings th:first-child, .standings td:first-child { padding-left: calc(22 * var(--u)); }
 .standings .team a { color: var(--text); font-weight: 700; }
 .standings tbody tr { cursor: pointer; }
+/* Each name has a helmet beside it, so a long one may take two lines. */
+.standings .team a { min-width: 0; white-space: normal; line-height: 1.1; }
+.standings img.helm { height: 1.2em; margin-right: .22em; }
 .standings tbody tr:hover td { background: var(--beige); }
 .standings tbody tr:hover .team a { text-decoration: underline; }
 .standings .leader td { background: var(--green-soft); border-bottom-color: transparent; }
@@ -1231,6 +1234,7 @@ body .boxside h1::before { content: none; }
   .standings th:nth-child(3) { width: 12%; }
   .standings th:nth-child(4) { width: 19%; }
   .standings .team a { min-width: 0; white-space: normal; line-height: 1.15; }
+  .standings img.helm { height: 1.05em; margin-right: .12em; }
   .standings .crown { flex: none; margin-left: 4px; }
   .extra { display: none; }
 }
