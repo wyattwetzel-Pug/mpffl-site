@@ -255,7 +255,7 @@ Awards in the sidebar opens two tabs: Awards (the history page) and Awards Votin
 ## Putting it on the web
 For everyone who is not signed in, the web copy is view only. Signed-in owners can save their team's choices (see Accounts above). "Start MPFFL" can still run an auction from one screen on this Mac.
 
-`tools/publish.py` builds the web copy in `dist/`, and `.github/workflows/publish.yml` runs it on GitHub after every upload and about every 15 minutes, with fresh ESPN scores. `.gitignore` lists what stays on this Mac: the spreadsheet, downloaded data, original photos, notes and records (except `records/ranks.json`).
+`tools/publish.py` builds the web copy in `dist/`, and `.github/workflows/publish.yml` runs it on GitHub after every upload and about every 15 minutes, with fresh ESPN scores. The last step waits a moment and tries a second time, because GitHub sometimes cannot find the upload it was just given. `.gitignore` lists what stays on this Mac: the spreadsheet, downloaded data, original photos, notes and records (except `records/ranks.json`).
 
 First time:
 1. Install GitHub Desktop (desktop.github.com) and sign in.
