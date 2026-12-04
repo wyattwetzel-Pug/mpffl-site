@@ -3103,3 +3103,120 @@ body[data-page="league"]::before { left: var(--side, 0px); width: auto; height: 
   .mp-game .mp-vs::after { width: 26px; height: 26px; }
   .mp-heading { gap: 10px; margin-bottom: 10px; font-size: 21px; }
 }
+
+/* The Playoffs page in the left bar (bracket.js), following the owner's picture. */
+body[data-page="bracket"]::before { left: var(--side, 0px); width: auto; height: calc(240 * var(--u)); background: url("art/bracket-banner.jpg") center top / cover no-repeat; }
+.bk-head { position: relative; min-height: calc(214 * var(--u)); text-align: center; }
+.bk-back { position: absolute; top: calc(16 * var(--u)); left: 0; color: #10301e; font-size: calc(23 * var(--u)); font-weight: 700; }
+.bk-brand { display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--u)); margin: 0; padding-top: calc(10 * var(--u)); font-size: calc(38 * var(--u)); font-style: italic; font-weight: 700; }
+.bk-brand img { width: calc(50 * var(--u)); height: calc(46 * var(--u)); }
+.bk-page .bk-head h1 { margin: calc(-6 * var(--u)) 0 0; font-size: calc(88 * var(--u)); font-style: italic; line-height: 1.12; }
+.bk-page .bk-head h1::before { content: none; }
+.bk-season { display: flex; align-items: center; justify-content: center; gap: calc(40 * var(--u)); margin: 0; font-size: calc(22 * var(--u)); font-weight: 700; letter-spacing: .6em; text-transform: uppercase; }
+.bk-season::before, .bk-season::after { content: ""; width: calc(170 * var(--u)); border-top: 2px solid #b8922a; }
+.bk-head .yearpick { position: absolute; top: calc(100 * var(--u)); right: calc(6 * var(--u)); width: auto; min-width: calc(200 * var(--u)); height: calc(54 * var(--u)); margin: 0; padding: 0 38px 0 calc(34 * var(--u)); border-radius: 99px; background-color: #fbf8f1; font-size: calc(23 * var(--u)); font-weight: 700; box-shadow: var(--shadow); }
+.bk-cols { display: grid; grid-template-columns: minmax(0, 976fr) minmax(0, 330fr); gap: calc(20 * var(--u)); align-items: start; }
+.bk-main, .bk-side { min-width: 0; }
+.bk-tabs { display: flex; max-width: calc(1022 * var(--u)); margin: 0 0 calc(22 * var(--u)) calc(20 * var(--u)); padding: calc(5 * var(--u)); border: 1px solid #dcd4c4; border-radius: calc(26 * var(--u)); background: #fbf8f1; box-shadow: var(--shadow); }
+.bk-tabs button { flex: 1; height: calc(54 * var(--u)); border: 0; border-radius: calc(22 * var(--u)); background: none; color: var(--text); font: 700 calc(23 * var(--u)) var(--serif); cursor: pointer; }
+.bk-tabs button[aria-pressed="true"] { background: linear-gradient(150deg, #14472f, #071f13); color: #fbf5e8; }
+.bk-board { overflow: hidden; border-radius: calc(22 * var(--u)); background: linear-gradient(rgba(6, 38, 23, .86), rgba(4, 28, 17, .93)), url("art/standings-banner.jpg") center / cover; box-shadow: 0 8px 20px rgba(15, 30, 18, .3); }
+.bk-scroll { overflow-x: auto; }
+.bk-art { display: block; width: 100%; height: auto; font-family: var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.bk-art text { fill: #fbf5e8; font-weight: 700; }
+.bk-art .bk-title { font-size: 34px; font-style: italic; }
+.bk-art .bk-head { font-size: 18px; letter-spacing: .02em; }
+.bk-art .bk-round { fill: #e8c562; font-size: 14px; letter-spacing: .06em; }
+.bk-art .bk-name { font-size: 21px; }
+.bk-art .bk-name.long { font-size: 15px; }
+.bk-art .bk-record { font-size: 15px; }
+.bk-art .bk-score { fill: #e8c562; font-size: 18px; }
+.bk-art .bk-seed { fill: #1a1d10; font-size: 22px; }
+.bk-art .bk-bye { fill: #1a1d10; font-size: 12px; letter-spacing: .04em; }
+.bk-art .bk-plate { fill: #1a1d10; font-size: 17px; }
+.bk-box { fill: rgba(3, 26, 15, .78); stroke: #e9e2cf; stroke-width: 1.5; }
+.bk-box.clinched { stroke: #d4ae5c; stroke-width: 2; }
+.bk-box.won { fill: #14472f; }
+.bk-ribbon { fill: url(#bk-gold); }
+.bk-line { fill: none; stroke: #e9e2cf; stroke-width: 1.5; opacity: .75; }
+.bk-art a:hover .bk-name, .bk-art a:focus-visible .bk-name { text-decoration: underline; }
+.bk-note { margin: calc(10 * var(--u)) calc(10 * var(--u)); color: var(--muted); font-size: calc(15 * var(--u)); }
+
+#page .bk-glance { margin: 0 calc(10 * var(--u)) calc(14 * var(--u)); padding: calc(16 * var(--u)) calc(24 * var(--u)); border-radius: calc(22 * var(--u)); background: #fbf7f0; }
+.bk-page h2 svg { flex: none; width: calc(40 * var(--u)); height: calc(40 * var(--u)); fill: none; stroke: #a9852a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#page .bk-glance h2 { display: flex; align-items: center; gap: calc(18 * var(--u)); margin: 0; font-size: calc(23 * var(--u)); letter-spacing: .1em; text-transform: uppercase; }
+.bk-glance ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; text-align: center; }
+.bk-glance li + li { border-left: 1px solid #ddd3bf; }
+.bk-glance li b { display: block; font-size: calc(54 * var(--u)); line-height: 1.15; }
+.bk-glance li span { display: block; font-size: calc(17 * var(--u)); font-weight: 700; line-height: 1.25; text-transform: uppercase; }
+.bk-glance li strong { display: block; font-size: 1.18em; }
+.bk-glance li.cup b { display: flex; justify-content: center; align-items: center; height: calc(62 * var(--u)); }
+.bk-glance li.cup svg { width: calc(48 * var(--u)); height: calc(48 * var(--u)); fill: none; stroke: #a9852a; stroke-width: 2.4; stroke-linejoin: round; }
+
+.bk-side { display: grid; gap: calc(20 * var(--u)); margin-top: calc(-6 * var(--u)); }
+#page .bk-panel { margin: 0; padding: calc(18 * var(--u)) calc(20 * var(--u)) calc(14 * var(--u)); border-radius: calc(20 * var(--u)); background: #fbf7f0; }
+#page .bk-panel h2 { display: flex; align-items: center; gap: calc(16 * var(--u)); margin: 0 0 calc(14 * var(--u)); font-size: calc(26 * var(--u)); text-transform: uppercase; }
+.bk-panel table, .bk-table table { width: 100%; border-collapse: collapse; }
+#page .bk-panel th, #page .bk-panel td { height: calc(44 * var(--u)); padding: 0 calc(3 * var(--u)); border-bottom: 1px solid #e4dccb; font-size: calc(21 * var(--u)); font-weight: 700; text-align: center; white-space: nowrap; }
+#page .bk-panel th { height: calc(32 * var(--u)); color: var(--muted); font-size: calc(15 * var(--u)); letter-spacing: .04em; text-transform: uppercase; }
+#page .bk-panel .team, #page .bk-table .team { text-align: left; }
+#page .bk-panel td.team { white-space: normal; line-height: 1.15; }
+#page .bk-panel tbody tr:last-child td { border-bottom: 0; }
+.bk-panel .team a, .bk-table .team a { color: var(--text); }
+.bk-chip { display: inline-block; min-width: calc(48 * var(--u)); border-radius: calc(7 * var(--u)); background: #12452c; color: #fbf5e8; line-height: 1.5; text-align: center; }
+.bk-chip.off { background: #8b857a; }
+
+#page .bk-table { margin: 0 0 calc(14 * var(--u)); padding: calc(18 * var(--u)) calc(22 * var(--u)); border-radius: calc(20 * var(--u)); background: #fbf7f0; }
+#page .bk-table h2 { margin: 0 0 calc(10 * var(--u)); font-size: calc(28 * var(--u)); }
+#page .bk-table th, #page .bk-table td { height: calc(42 * var(--u)); padding: 0 calc(8 * var(--u)); border-bottom: 1px solid #e4dccb; font-size: calc(19 * var(--u)); text-align: center; white-space: nowrap; }
+#page .bk-table th { font-size: calc(14 * var(--u)); letter-spacing: .04em; text-transform: uppercase; }
+#page .bk-table td.team { font-weight: 700; }
+#page .bk-table tr.mine td { background: #dde8d0; }
+#page .bk-table tr.cut td { border-bottom: 3px solid #b8922a; }
+#page .bk-table td.status { font-size: calc(16 * var(--u)); }
+.bk-table .meter span { display: inline-block; width: calc(150 * var(--u)); height: calc(12 * var(--u)); margin-right: calc(10 * var(--u)); overflow: hidden; border-radius: 99px; background: #e8e1d2; vertical-align: middle; }
+.bk-table .meter i { display: block; height: 100%; background: linear-gradient(#5c8a52, #3f6d3a); }
+.bk-table .meter b { display: inline-block; min-width: 3.2em; text-align: right; }
+
+@media (max-width: 1099px) {
+  body[data-page="bracket"]::before { left: 0; top: 56px; height: 190px; opacity: 1; }
+  .bk-head { min-height: 0; padding-bottom: 14px; }
+  .bk-back { position: static; display: block; padding-top: 10px; font-size: 15px; text-align: left; }
+  .bk-brand { gap: 8px; padding-top: 4px; font-size: 22px; }
+  .bk-brand img { width: 28px; height: 26px; }
+  .bk-page .bk-head h1 { margin: 0; font-size: 38px; }
+  .bk-season { gap: 12px; font-size: 12px; }
+  .bk-season::before, .bk-season::after { width: 50px; }
+  .bk-head .yearpick { position: static; min-width: 0; height: 36px; margin-top: 10px; padding: 0 30px 0 14px; font-size: 14px; }
+  .bk-cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .bk-tabs { margin: 0 0 14px; border-radius: 18px; }
+  .bk-tabs button { height: auto; min-height: 40px; border-radius: 14px; font-size: 14px; }
+  .bk-board { border-radius: 14px; }
+  .bk-art { min-width: 720px; }
+  .bk-note { margin: 8px 2px; font-size: 12px; }
+  #page .bk-glance { margin: 0; padding: 12px; border-radius: 16px; }
+  .bk-page h2 svg { width: 24px; height: 24px; }
+  #page .bk-glance h2 { gap: 8px; font-size: 14px; }
+  .bk-glance ul { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; margin-top: 8px; }
+  .bk-glance li:nth-child(3) { border-left: 0; }
+  .bk-glance li b { font-size: 30px; }
+  .bk-glance li span { font-size: 11px; }
+  .bk-glance li.cup b { height: 34px; }
+  .bk-glance li.cup svg { width: 28px; height: 28px; }
+  .bk-side { gap: 14px; margin: 0 0 14px; }
+  #page .bk-panel, #page .bk-table { padding: 12px; border-radius: 16px; }
+  #page .bk-panel h2 { gap: 8px; font-size: 18px; margin-bottom: 8px; }
+  #page .bk-panel th, #page .bk-panel td { height: 34px; font-size: 14px; }
+  #page .bk-panel th { height: 26px; font-size: 11px; }
+  .bk-chip { min-width: 30px; }
+  #page .bk-table h2 { font-size: 20px; }
+  #page .bk-table th, #page .bk-table td { height: 34px; padding: 0 4px; font-size: 13px; }
+  #page .bk-table th { font-size: 10px; }
+  #page .bk-table td.status { font-size: 11px; white-space: normal; line-height: 1.15; }
+  .bk-table .meter span { width: 80px; margin-right: 4px; }
+}
+@media (max-width: 600px) {
+  .bk-table .wide, .bk-table .meter span { display: none; }
+  #page .bk-table th.meter { white-space: normal; }
+}
+

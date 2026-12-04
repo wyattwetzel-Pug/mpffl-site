@@ -44,7 +44,7 @@
       `<svg class="hwide" viewBox="0 0 1349 219" aria-hidden="true">${art}</svg><svg class="hnarrow" viewBox="397 0 550 205" aria-hidden="true">${art}</svg></div>` +
       '<nav class="hbuttons" aria-label="Pages">' +
       button("#gotw", ICONS.cup, "Game of the Week", "Vote, preview, and more") +
-      button("#playoffs", ICONS.bracket, "Playoffs", "Track the race") +
+      button("#bracket", ICONS.bracket, "Playoffs", "Track the race") +
       button("#home", ICONS.bars, "Standings", "League leaderboard") +
       button("#draft", '<img src="art/helmets/green.png" alt="">', "Draft", "Picks, prices and prospects") +
       button("#awards", wreath, "Awards", "League honors") + "</nav>";

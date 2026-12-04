@@ -115,7 +115,10 @@
     .every((t) => { const r = record(t, season); return r.w + r.l + r.t >= L.regularWeeks; });
   // The playoff teams by the standings: the 4 division winners, then the 3 best of the rest.
   function playoffSeeds(season) {
-    const order = standings(allTeams(), season).map((row) => row.team);
+    return seedsFrom(standings(allTeams(), season).map((row) => row.team));
+  }
+  // order: every team, best first.
+  function seedsFrom(order) {
     const winners = order.filter((t, i) => order.findIndex((o) => o.division === t.division) === i);
     return [...winners, ...order.filter((t) => !winners.includes(t)).slice(0, 3)];
   }
@@ -220,6 +223,152 @@
       season, week: lastWeek(season) + 1, final: regularDone(season), byes: 1, seeds: inside,
       hunt: chasing.filter((t) => !t.out), out: chasing.filter((t) => t.out),
     };
+  }
+
+  /* ---------- the Playoffs page in the left bar (bracket.js) ---------- */
+
+  const PLAYOFF_WEEKS = 3;
+  const lastPlayoffWeek = () => L.regularWeeks + PLAYOFF_WEEKS;
+
+  // The week being played or coming up; one past the championship once that has its score.
+  const nextWeek = () => Math.min(lastPlayoffWeek() + 1,
+    Math.max(0, ...allTeams().flatMap((t) => t.seasons[L.season].filter((g) => g.pf !== null).map((g) => g.week))) + 1);
+
+  // Runs "work" on this season as it stood going into a week: a copy in which later games have no scores.
+  function asOf(week, work) {
+    const key = "asof";
+    for (const t of allTeams()) t.seasons[key] = t.seasons[L.season].map((g) => (g.week < week ? { ...g } : { ...g, pf: null, pa: null }));
+    try { return work(key); } finally { for (const t of allTeams()) delete t.seasons[key]; }
+  }
+
+  const SIMULATIONS = 4000;
+  let lastOdds = { key: "", rows: [] };
+
+  /* Each team's chances, found by playing the games left many times over. A team's score in a game is drawn
+     around its average so far (pulled toward the league's while there are few games). The week being played
+     uses ESPN's chance of winning. The same results always give the same numbers. */
+  function playoffOdds(week, letters) {
+    const live = week === nextWeek() && espn && espn.season === L.season && espn.week === week ? espn.matchups : [];
+    const chance = {};
+    for (const m of live) for (const s of m.sides) if (!m.decided && typeof s.win === "number") chance[s.team] = s.win;
+    const played = allTeams().map((t) => t.seasons[L.season].filter((g) => g.week < week && g.pf !== null));
+    const key = JSON.stringify([week, played.map((games) => games.map((g) => g.pf)), chance]);
+    if (lastOdds.key === key) return lastOdds.rows;
+
+    const all = played.flat().map((g) => g.pf);
+    const mean = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 115;
+    const spread = Math.max(18, Math.sqrt(all.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, all.length)) || 0);
+    const strength = Object.fromEntries(allTeams().map((t, i) =>
+      [t.id, (played[i].reduce((a, g) => a + g.pf, 0) + 3 * mean) / (played[i].length + 3)]));
+
+    let seed = 2026;
+    const random = () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+    const score = (id) => strength[id] + spread * Math.sqrt(-2 * Math.log(random() || 1e-9)) * Math.cos(2 * Math.PI * random());
+
+    const sim = "sim";
+    for (const t of allTeams()) {
+      t.seasons[sim] = t.seasons[L.season].filter((g) => !g.round && g.week <= L.regularWeeks)
+        .map((g) => (g.week < week ? { ...g } : { ...g, pf: null, pa: null }));
+    }
+    const open = [];
+    for (const t of allTeams()) {
+      for (const g of t.seasons[sim]) {
+        if (g.week >= week && t.id < g.opponent) open.push([g, teams[g.opponent].seasons[sim].find((x) => x.week === g.week), t.id, g.opponent]);
+      }
+    }
+    const counts = Object.fromEntries(allTeams().map((t) => [t.id, { playoffs: 0, division: 0, bye: 0, title: 0 }]));
+    // A playoff game already played keeps its result.
+    const winner = (a, b) => {
+      const real = a.seasons[L.season].find((g) => g.round && g.round !== "Consolation" && g.opponent === b.id && g.week < week && g.pf !== null);
+      if (real) return real.pf >= real.pa ? a : b;
+      return score(a.id) >= score(b.id) ? a : b;
+    };
+    try {
+      for (let run = 0; run < SIMULATIONS; run++) {
+        for (const [mine, theirs, a, b] of open) {
+          let [x, y] = [score(a), score(b)];
+          if (mine.week === week && a in chance) {
+            const wins = random() < chance[a];
+            if (wins !== x > y) [x, y] = [y, x];
+          }
+          mine.pf = theirs.pa = x;
+          mine.pa = theirs.pf = y;
+        }
+        const order = standings(allTeams(), sim).map((row) => row.team);
+        const seeds = seedsFrom(order);
+        seeds.forEach((t, i) => { counts[t.id].playoffs++; if (i < 4) counts[t.id].division++; });
+        counts[seeds[0].id].bye++;
+        // Reseeded each round: the best seed left always plays the worst.
+        const rank = (list) => list.sort((a, b) => seeds.indexOf(a) - seeds.indexOf(b));
+        const left = rank([seeds[0], winner(seeds[1], seeds[6]), winner(seeds[2], seeds[5]), winner(seeds[3], seeds[4])]);
+        const two = rank([winner(left[0], left[3]), winner(left[1], left[2])]);
+        counts[winner(two[0], two[1]).id].title++;
+      }
+    } finally {
+      for (const t of allTeams()) delete t.seasons[sim];
+    }
+    const rows = asOf(week, (season) => standings(allTeams(), season).map(({ team, r }) => {
+      const share = Object.fromEntries(Object.entries(counts[team.id]).map(([name, n]) => [name, n / SIMULATIONS]));
+      // What is certain is shown as certain.
+      if (letters[team.id] === "E") Object.assign(share, { playoffs: 0, division: 0, bye: 0, title: 0 });
+      if (["*", "Z", "Y"].includes(letters[team.id])) share.playoffs = 1;
+      if (["*", "Z"].includes(letters[team.id])) share.division = 1;
+      if (letters[team.id] === "*") share.bye = 1;
+      return { id: team.id, name: team.name, w: r.w, l: r.l, t: r.t, ...share };
+    })).sort((a, b) => b.playoffs - a.playoffs || b.title - a.title);
+    lastOdds = { key, rows };
+    return rows;
+  }
+
+  const STATUS = { "*": "Clinched bye", Z: "Clinched division", Y: "Clinched spot", E: "Eliminated" };
+
+  // Everything the bracket page shows, as of a week (0 or a week not offered: the latest).
+  function bracketData(asked) {
+    const latest = nextWeek();
+    const weeks = Array.from({ length: latest }, (_, i) => i + 1).slice(latest > 1 ? 1 : 0);
+    const week = weeks.includes(asked) ? asked : latest;
+    return asOf(week, (season) => {
+      const picture = playoffPicture(season);
+      const letters = { ...seasonLetters(season) };
+      const rows = standings(allTeams(), season);
+      const seeds = picture.seeds;
+      const byId = Object.fromEntries(seeds.map((t) => [t.id, t]));
+      // A playoff game of the bracket: its two teams, their scores once played before the week shown, and the winner.
+      const game = (round, a, b) => {
+        const name = ["Round 1", "Round 2", "Title"][round - 1];
+        const found = a && b && teams[a.id].seasons[season].find((g) => g.round === name && g.opponent === b.id && g.pf !== null);
+        const winner = found ? (found.pf >= found.pa ? a : b) : null;
+        return { teams: [a, b], scores: found ? [found.pf, found.pa] : null, winner };
+      };
+      // Wild card, in the order drawn: 4 v 5, 3 v 6, 2 v 7.
+      const wildCard = [[4, 5], [3, 6], [2, 7]].map(([a, b]) => game(1, seeds[a - 1], seeds[b - 1]));
+      const first = picture.final ? wildCard.map((g) => g.winner) : [];
+      // Reseeding: once the wild card games are over, the semifinal pairs are known.
+      const left = first.every(Boolean) && first.length ? first.sort((a, b) => a.seed - b.seed) : [];
+      const semis = [game(2, byId[seeds[0].id], left[2]), game(2, left[0], left[1])];
+      const through = semis.map((g) => g.winner).sort((a, b) => (a?.seed || 99) - (b?.seed || 99));
+      const final = game(3, semis[0].winner || undefined, semis[1].winner || undefined);
+      if (!final.winner && through.every(Boolean)) final.teams = [semis[0].winner, semis[1].winner];
+
+      const place = new Map([...picture.seeds, ...picture.hunt, ...picture.out].map((t) => [t.id, t]));
+      const table = [...place.values()].map((t) => {
+        const row = rows.find((o) => o.team.id === t.id);
+        const mark = letters[t.id];
+        return { ...t, pf: row.r.pf, division: row.team.division,
+          status: STATUS[mark] || (picture.final ? "In" : byId[t.id] ? "In position" : "In the hunt") };
+      });
+      return {
+        season: L.season, week, weeks, lastWeek: lastPlayoffWeek(), done: picture.final,
+        seeds, hunt: picture.hunt, out: picture.out, table, wildCard, semis, final,
+        runs: SIMULATIONS, espn: week === latest && espn?.week === week,
+        odds: () => playoffOdds(week, letters),
+      };
+    });
   }
 
   /* A season's honors for a team, worked out from the scores and the awards given. "—" until decided.
@@ -1295,7 +1444,7 @@
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
     const known = name === "teams" && Object.hasOwn(teams, id || "");
     const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
-      : ["home", "start", "stats", "notebook", "biggame", "voting", "free", "transactions", "divisions", "playoffs", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
+      : ["home", "start", "stats", "notebook", "biggame", "voting", "free", "transactions", "divisions", "playoffs", "bracket", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
     const teamShown = current === "my" ? myTeam : known ? id : "";
     seasonMenu(current);
     const past = Object.hasOwn(EVENTS, current) && eventYear !== UPCOMING;
@@ -1333,6 +1482,7 @@
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "stats") page.innerHTML = window.STATS.everyone(signedIn());
     else if (current === "notebook") page.innerHTML = window.NOTEBOOK.render();
+    else if (current === "bracket") page.innerHTML = window.BRACKET.render();
     else if (current === "playoffs") page.innerHTML = window.PLAYOFFS.render(playoffPicture(L.season), esc);
     else if (current === "gotw") page.innerHTML = window.GOTW.render();
     else if (current === "start") page.innerHTML = window.HOME.render();
@@ -1342,7 +1492,7 @@
     else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
     else page.innerHTML = home();
     // A team's page counts as Standings, and one matchup as Matchups.
-    const marked = current === "teams" ? "home" : current === "matchup" ? "league" : current === "notebook" ? "my" : current;
+    const marked = current === "teams" || current === "playoffs" ? "home" : current === "matchup" ? "league" : current === "notebook" ? "my" : current;
     for (const a of document.querySelectorAll("#sidebar nav a")) {
       if ((a.id ? "account" : a.dataset.page) === marked) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -1483,7 +1633,7 @@
   }
   // The pages that show this week's ESPN data.
   const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .matchup, .mp-page, .boxscore, .freeagents, .gotw, .hub, .votingpage, .mu-page"));
-  const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "gotw", "biggame", "start", "voting"].includes(document.body.dataset.page);
+  const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "bracket", "gotw", "biggame", "start", "voting"].includes(document.body.dataset.page);
   const content = (data) => JSON.stringify(data && [data.week, data.teams, data.matchups, data.free]);
   function refreshEspn() {
     if (!location.protocol.startsWith("http")) return;
@@ -1508,6 +1658,7 @@
   }
   learnPlayers();
   useSchedules();
+  window.BRACKET.attach({ esc, signedIn, data: bracketData, redraw: render });
   window.LINEUP.attach({
     gameOf: (week) => window.GOTW.gameOf(week),
     league: L, esc, money, amount, avatar, link, badge, face, table,
