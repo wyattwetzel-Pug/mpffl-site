@@ -624,8 +624,8 @@
     const note = current ? "" : `<p class="note">Showing the two- and three-year contracts signed in ${year} (${players.length}, ${money(total)}), ` +
       "under their 2025 team where known, otherwise the team that holds them now. Contracts since cut are not in the sheet. " +
       `NFL team, age and bye are from Sleeper's ${year} data.</p>`;
-    return `<div class="teamcolumns"><div class="roster">` +
-      `<section class="card contracts"><div class="cardhead"><h2>Contracts</h2>${picker}</div>${contractsTable(players, year)}${note}</section>` +
+    return `<div class="teamcolumns withlineup withcontracts"><div class="roster">` +
+      `<section class="card contracts"><div class="cardhead"><div><h2>Contracts</h2><p>All players on ${team.id === signedIn() ? "your" : "this"} roster and their contract details.</p></div>${picker}</div>${contractsTable(players, year)}${note}</section>` +
       (signed.length ? card(`Signed at the ${L.season + 1} auction`, table([["Pos"], ["Player"], ["Salary", 1], ["Last year", 1]], signed)) : "") +
       (dead.length ? card("Cut players still on the books", table([["Pos"], ["Player"], ["Cut"], ["Charges"]], dead)) : "") +
       `</div>${scheduleCard(team, year)}</div>`;
