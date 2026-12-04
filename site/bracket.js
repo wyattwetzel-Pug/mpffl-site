@@ -62,7 +62,8 @@
       '<stop offset="1" stop-color="#b08a3c"/></linearGradient></defs>' +
       '<image href="art/laurel.svg" x="348" y="20" width="48" height="44"/>' + text(410, 55, "MPFFL PLAYOFFS", "bk-title") +
       text(132, 97, "WILD CARD", "bk-head", "middle") + text(132, 116, "ROUND", "bk-round", "middle") +
-      text(412, 97, "SEMIFINALS", "bk-head", "middle") + text(689, 104, "CHAMPIONSHIP", "bk-head", "middle") +
+      text(423, 97, "CONFERENCE", "bk-head", "middle") + text(423, 116, "CHAMPIONSHIP", "bk-round", "middle") +
+      text(689, 104, "SUPER BOWL", "bk-head", "middle") +
       lines + first.map(drawn).join("") + slots +
       '<image href="art/trophy-gold.png" x="800" y="178" width="168" height="168"/>' +
       '<rect x="809" y="340" width="148" height="52" rx="6" fill="url(#bk-gold)"/>' +
@@ -94,7 +95,7 @@
     const item = (big, small, cls = "") => `<li class="${cls}"><b>${big}</b><span>${small}</span></li>`;
     return `<section class="card bk-glance"><h2>${BARS}Playoffs at a glance</h2><ul>` +
       item(d.seeds.length, "<strong>Teams</strong> make the playoffs") + item(1, "First round<br>bye") + item(3, "Wild card<br>matchups") +
-      item(CUP, `<strong>Week ${d.lastWeek}</strong> Championship`, "cup") + "</ul></section>";
+      item(CUP, `<strong>Week ${d.lastWeek}</strong> Super Bowl`, "cup") + "</ul></section>";
   }
 
   /* ---------- the other two tabs ---------- */
