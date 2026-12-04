@@ -440,6 +440,20 @@
   const scheduleCard = (team, year) => card(`${year} Schedule` +
     (year === L.season ? "" : ` <span class="tag">${recordText(record(team, year))}</span>`), schedule(team, year), "schedule");
 
+  // The Matchup tab's schedule: the same games, with the coming one picked out.
+  function matchupSchedule(team) {
+    const next = team.seasons[L.season].find((g) => g.pf === null);
+    const rows = team.seasons[L.season].map((g) => {
+      const played = g.pf !== null;
+      const outcome = !played ? "" : g.pf > g.pa ? '<span class="win">W</span>' : g.pf < g.pa ? '<span class="loss">L</span>' : "<span>T</span>";
+      return `<tr${g === next ? ' class="next"' : ""}><td>${esc(g.round ? ROUND_NAMES[g.round] : g.week)}</td><td class="player">${link(g.opponent)}</td>` +
+        `<td class="num">${played ? `${g.pf.toFixed(2)} – ${g.pa.toFixed(2)}` : "Upcoming"}</td><td class="num">${outcome}</td></tr>`;
+    }).join("");
+    const calendar = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 7h22v21H5ZM5 13h22M10 4v6M22 4v6M10 18h2M15 18h2M20 18h2M10 23h2M15 23h2"/></svg>';
+    return `<section class="card mu-schedule"><header>${calendar}<h2>${L.season} Schedule</h2></header>` +
+      `<table><thead><tr><th>Wk</th><th>Opponent</th><th class="num">Score</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>`;
+  }
+
   /* ---------- trophy case ---------- */
 
   const OWNER_COLUMNS = ["Team", "Coach", "Owner", "Winner"];
@@ -587,8 +601,8 @@
         `${scheduleCard(team, L.season)}</div>`;
     }
     if (tab === "matchup") {
-      return `<div class="teamcolumns withlineup"><div class="roster">${window.LINEUP.versus(team)}</div>` +
-        `${scheduleCard(team, L.season)}</div>`;
+      return `<div class="mu-page"><div class="mu-main">${window.LINEUP.versus(team)}</div>` +
+        `<aside class="mu-side">${matchupSchedule(team)}${window.LINEUP.insights(team)}</aside></div>`;
     }
     if (tab === "finances") return window.FINANCES.render(team);
     if (tab === "stats") return window.STATS.render(team);
@@ -1337,7 +1351,7 @@
       : `Data from the league sheet as of ${L.updated}, plus recorded moves.`);
   }
   // The pages that show this week's ESPN data.
-  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .matchup, .leaguewide, .boxscore, .freeagents, .gotw, .hub, .votingpage"));
+  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .matchup, .leaguewide, .boxscore, .freeagents, .gotw, .hub, .votingpage, .mu-page"));
   const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "gotw", "biggame", "start", "voting"].includes(document.body.dataset.page);
   const content = (data) => JSON.stringify(data && [data.week, data.teams, data.matchups, data.free]);
   function refreshEspn() {

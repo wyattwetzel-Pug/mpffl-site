@@ -387,23 +387,6 @@ body[data-page="draft"] .tabs, body[data-page="analytics"] .tabs { margin: calc(
 /* This week's matchup and ESPN lineup */
 #page .matchup, #page .lineup { padding: calc(18 * var(--u)) calc(30 * var(--u)) calc(20 * var(--u)); }
 .matchup h2, .lineup h2 { font-size: calc(35 * var(--u)); }
-.comparer:hover { text-decoration: none; background: var(--green-soft); }
-.comparer { display: inline-block; white-space: nowrap; padding: calc(9 * var(--u)) calc(22 * var(--u)); border: 0; border-radius: 99px; background: var(--beige); color: var(--text); font: 600 calc(19 * var(--u))/1.3 var(--serif); cursor: pointer; }
-.versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(34 * var(--u)); }
-.side { display: flex; align-items: center; min-width: 0; }
-.side .team-face { width: calc(72 * var(--u)); height: calc(72 * var(--u)); margin-right: calc(18 * var(--u)); font-size: calc(24 * var(--u)); }
-.side .club { min-width: 0; margin-right: auto; }
-.side .club a { display: block; color: var(--text); font-size: calc(30 * var(--u)); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-.side .club span, .side .tally span { display: block; color: var(--muted); font-size: calc(18 * var(--u)); }
-.side .tally { margin-left: calc(14 * var(--u)); text-align: right; }
-.side .tally b { display: block; font-size: calc(46 * var(--u)); line-height: 1.1; }
-.side:last-child { flex-direction: row-reverse; }
-.side:last-child .team-face { margin: 0 0 0 calc(18 * var(--u)); }
-.side:last-child .club { margin: 0 0 0 auto; text-align: right; }
-.side:last-child .tally { margin: 0 calc(14 * var(--u)) 0 0; text-align: left; }
-.vs { color: var(--muted); font-style: italic; font-size: calc(24 * var(--u)); }
-.chance { height: calc(8 * var(--u)); margin-top: calc(16 * var(--u)); overflow: hidden; border-radius: 99px; background: #d9d0c1; }
-.chance i { display: block; height: 100%; background: var(--green); }
 .lineup th, .lineup td { height: calc(56 * var(--u)); padding: 0 calc(6 * var(--u)); font-size: calc(19 * var(--u)); }
 .lineup th { height: calc(40 * var(--u)); font-size: calc(11.5 * var(--u)); letter-spacing: .06em; }
 .lineup th:first-child, .lineup td:first-child { width: 1%; padding-left: 0; }
@@ -422,15 +405,6 @@ body[data-page="draft"] .tabs, body[data-page="analytics"] .tabs { margin: calc(
 .injury { color: #b3261e; font: 800 calc(13 * var(--u)) var(--sans); }
 .vacant { color: var(--muted); font-weight: 500; }
 .phone { display: none; }
-.compare { margin-top: calc(16 * var(--u)); border-top: 1px solid var(--line); }
-.compare td { height: calc(58 * var(--u)); padding: 0 calc(10 * var(--u)); }
-.compare td:nth-child(1), .compare td:nth-child(5) { width: 38%; }
-.compare .num small { display: block; color: var(--muted); font-size: calc(14 * var(--u)); }
-.compare .num b { font-size: calc(21 * var(--u)); }
-.compare td:nth-child(4) { text-align: left; }
-.compare .middle { text-align: center; }
-.compare .far .playerlink { flex-direction: row-reverse; margin-left: auto; text-align: right; }
-.compare .far .face { margin: 0 0 0 calc(12 * var(--u)); }
 
 /* The lineup needs more room than the contracts list, so its schedule column is narrower. */
 .teamcolumns.withlineup { grid-template-columns: minmax(0, 1fr) calc(400 * var(--u)); gap: calc(22 * var(--u)); }
@@ -1126,7 +1100,6 @@ body[data-page="league"] h1::before { content: "LEAGUE"; }
 .matchside small { display: block; color: var(--muted); font-size: calc(16 * var(--u)); }
 .matchside .tally { margin-left: calc(12 * var(--u)); text-align: right; }
 .matchside .tally b { display: block; font-size: calc(36 * var(--u)); line-height: 1.1; }
-.matchup .note { margin: calc(12 * var(--u)) 0 0; font-size: calc(16 * var(--u)); }
 
 /* One matchup, laid out like a box score */
 .back { margin: calc(16 * var(--u)) 0 calc(18 * var(--u)); font-size: calc(21 * var(--u)); font-weight: 600; }
@@ -1266,16 +1239,6 @@ body .boxside h1::before { content: none; }
   .phone { display: block; }
   #page .matchup, #page .lineup { padding: 12px; }
   .matchup h2, .lineup h2 { font-size: 24px; }
-  .comparer { padding: 6px 12px; font-size: 13px; }
-  .versus { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .vs { display: none; }
-  .side, .side:last-child { flex-direction: row; }
-  .side .team-face, .side:last-child .team-face { width: 44px; height: 44px; margin: 0 10px 0 0; }
-  .side .club, .side:last-child .club { margin: 0 auto 0 0; text-align: left; }
-  .side .club a { font-size: 20px; }
-  .side .tally, .side:last-child .tally { margin: 0 0 0 8px; text-align: right; }
-  .side .tally b { font-size: 28px; }
-  .side .club span, .side .tally span { font-size: 13px; }
   .lineup th, .lineup td { padding: 0 3px; font-size: 14px; }
   .lineup th { font-size: 9.5px; letter-spacing: .03em; }
   .lineup td.player { white-space: normal; font-size: 13px; }
@@ -1285,13 +1248,6 @@ body .boxside h1::before { content: none; }
   .movehint, .unsent { font-size: 13px; }
   .lineup button.slot { line-height: 26px; padding: 0 2px; }
   .player small { font-size: 11px; }
-  .compare td { padding: 0 2px; }
-  .compare td.player { white-space: normal; font-size: 12px; }
-  .compare td:nth-child(1), .compare td:nth-child(5) { width: 34%; }
-  .compare .face, .compare .player small .nfl, .compare .phone { display: none; }
-  .compare .num b { font-size: 13px; }
-  .compare .num small { font-size: 10px; }
-  .compare .slot { min-width: 34px; font-size: 9px; }
 }
 @media (max-width: 1099px) {
   .teamcolumns.withlineup { grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -2549,6 +2505,137 @@ body[data-page="voting"] footer { color: #cfc8b4; }
   .champbox + .awardgrid { flex: 1 0 auto; grid-auto-rows: 1fr; }
   .champbox + .awardgrid .awardcard { display: flex; flex-direction: column; }
   .champbox + .awardgrid .awardwinner { flex: 1; }
+}
+
+/* The Matchup tab: a scoreboard over the two lineups, with the schedule and a few figures down the right. */
+.mu-page { display: grid; grid-template-columns: minmax(0, 976fr) minmax(0, 340fr); gap: calc(20 * var(--u)); align-items: start; }
+.mu-main, .mu-side { min-width: 0; }
+.mu-side { display: grid; gap: calc(14 * var(--u)); }
+.mu-page .card { border-radius: calc(16 * var(--u)); background: #fbf7f0; }
+.mu-main > .note { margin: calc(10 * var(--u)) calc(4 * var(--u)) 0; color: var(--muted); font-size: calc(14 * var(--u)); }
+
+#page .mu-board { position: relative; padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(14 * var(--u)); text-align: center; }
+.mu-board header { display: flex; align-items: center; justify-content: center; gap: calc(26 * var(--u)); }
+#page .mu-board h2 { margin: 0; font-size: calc(18 * var(--u)); font-weight: 700; letter-spacing: .34em; text-transform: uppercase; }
+.mu-leaf { width: calc(17 * var(--u)); height: calc(30 * var(--u)); object-fit: cover; object-position: left; }
+.mu-leaf.right { object-position: right; }
+.mu-all { position: absolute; top: calc(12 * var(--u)); right: calc(16 * var(--u)); color: var(--muted); font-size: calc(14 * var(--u)); }
+.mu-teams { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto; align-items: center; gap: calc(14 * var(--u)); margin-top: calc(6 * var(--u)); }
+.mu-helmet { width: calc(160 * var(--u)); height: calc(128 * var(--u)); object-fit: contain; mix-blend-mode: multiply; }
+.mu-name { min-width: 0; }
+.mu-name a { display: block; color: var(--text); font-size: calc(26 * var(--u)); font-weight: 700; line-height: 1.15; text-decoration: none; overflow-wrap: anywhere; }
+.mu-name a:hover { text-decoration: underline; }
+.mu-name span { display: block; margin-top: calc(4 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 600; }
+.mu-score { min-width: calc(140 * var(--u)); border-radius: calc(16 * var(--u)); padding: calc(6 * var(--u)) calc(10 * var(--u)); background: #efe9de; }
+.mu-score b { display: block; font-size: calc(38 * var(--u)); line-height: 1.15; }
+.mu-score span { display: block; color: var(--muted); font-size: calc(14 * var(--u)); }
+.mu-vs { border-radius: 99px; padding: calc(6 * var(--u)) calc(18 * var(--u)); background: #efe9de; color: #8a6a1f; font-size: calc(19 * var(--u)); font-weight: 700; letter-spacing: .1em; }
+.mu-odds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, calc(320 * var(--u))) minmax(0, 1fr); align-items: center; gap: calc(26 * var(--u)); margin-top: calc(-8 * var(--u)); }
+.mu-chance b { display: block; font-size: calc(24 * var(--u)); line-height: 1.2; }
+.mu-chance span { display: block; color: var(--muted); font-size: calc(13 * var(--u)); }
+.mu-chance.left { justify-self: end; }
+.mu-chance.right { justify-self: start; }
+.mu-bar { height: calc(16 * var(--u)); overflow: hidden; border-radius: 99px; background: #e8e2d6; }
+.mu-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(#5c8a52, #3f6d3a); }
+
+.mu-lineups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(16 * var(--u)); margin-top: calc(16 * var(--u)); align-items: start; }
+#page .mu-lineup { min-width: 0; padding: calc(12 * var(--u)) calc(16 * var(--u)) calc(10 * var(--u)); }
+.mu-lineup header { display: flex; align-items: center; gap: calc(14 * var(--u)); padding-bottom: calc(10 * var(--u)); border-bottom: 1px solid var(--line); }
+.mu-wreath { flex: none; width: calc(38 * var(--u)); height: calc(33 * var(--u)); }
+#page .mu-lineup h2 { flex: 1; min-width: 0; margin: 0; font-size: calc(23 * var(--u)); line-height: 1.2; }
+.mu-lineup header p { margin: 0; color: var(--muted); font-size: calc(14 * var(--u)); white-space: nowrap; }
+.mu-lineup header p b { margin-left: calc(4 * var(--u)); color: var(--text); font-size: calc(21 * var(--u)); }
+.mu-lineup table { width: 100%; border-collapse: collapse; }
+#page .mu-lineup th, #page .mu-lineup td { height: calc(42 * var(--u)); border-bottom: 1px solid var(--line); padding: 0 calc(4 * var(--u)); text-align: left; vertical-align: middle; font-size: calc(14 * var(--u)); }
+#page .mu-lineup th { height: calc(32 * var(--u)); font: 700 calc(11.5 * var(--u)) var(--serif); letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
+#page .mu-lineup tbody tr:last-child td { border-bottom: 0; }
+#page .mu-lineup th:first-child, #page .mu-lineup td:first-child { width: 1%; padding-right: calc(10 * var(--u)); }
+#page .mu-lineup .mu-opp { width: 1%; padding-right: calc(14 * var(--u)); text-align: center; white-space: nowrap; }
+#page .mu-lineup .mu-num { width: 1%; min-width: calc(44 * var(--u)); text-align: right; white-space: nowrap; }
+.mu-lineup .mu-num b { font-size: calc(18 * var(--u)); }
+.mu-lineup .mu-num b.waiting { color: var(--muted); font-weight: 600; }
+.mu-lineup .mu-opp small, .mu-lineup .mu-num small { display: block; color: var(--muted); font-size: calc(11 * var(--u)); }
+#page .mu-lineup td.player { max-width: 0; font-weight: 700; line-height: 1.2; }
+.mu-lineup .playerlink { max-width: 100%; }
+.mu-lineup .playerlink > span:last-child { min-width: 0; }
+.mu-lineup .face { width: calc(34 * var(--u)); height: calc(34 * var(--u)); margin-right: calc(9 * var(--u)); }
+.mu-lineup .pname { font-size: calc(15 * var(--u)); }
+.mu-lineup .player small { font-size: calc(11.5 * var(--u)); }
+.mu-lineup .player small .nfl { width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
+.mu-pos { display: inline-block; min-width: calc(46 * var(--u)); border-radius: calc(7 * var(--u)); color: #fff; font: 700 calc(12 * var(--u))/calc(23 * var(--u)) var(--serif); text-align: center; background: #8b857a; }
+.mu-pos.qb { background: #1766c4; }
+.mu-pos.rb { background: #1f6636; }
+.mu-pos.wr { background: #6c43a6; }
+.mu-pos.te { background: #b32d2d; }
+.mu-pos.sflex { background: #3d5675; }
+.mu-pos.dst { background: #5f5f5f; }
+.mu-pos.k { background: #8a561a; }
+
+#page .mu-schedule, #page .mu-insights { padding: calc(14 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); }
+.mu-side header { display: flex; align-items: center; gap: calc(12 * var(--u)); padding-bottom: calc(10 * var(--u)); border-bottom: 1px solid var(--line); }
+.mu-side header svg { flex: none; width: calc(26 * var(--u)); height: calc(26 * var(--u)); fill: none; stroke: #17402a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#page .mu-side h2 { margin: 0; font-size: calc(22 * var(--u)); line-height: 1.2; }
+.mu-schedule table { width: 100%; border-collapse: separate; border-spacing: 0; }
+#page .mu-schedule th, #page .mu-schedule td { height: calc(26 * var(--u)); border-bottom: 1px solid var(--line); padding: 0 calc(4 * var(--u)); text-align: left; font-size: calc(13.5 * var(--u)); font-weight: 600; }
+#page .mu-schedule th { font: 700 calc(10.5 * var(--u)) var(--serif); letter-spacing: .05em; text-transform: uppercase; color: var(--text); }
+#page .mu-schedule .num { text-align: right; white-space: nowrap; }
+#page .mu-schedule td.player a { color: var(--text); font-weight: 700; text-decoration: none; }
+#page .mu-schedule tbody tr:last-child td { border-bottom: 0; }
+.mu-schedule td span.win, .mu-schedule td span.loss { display: inline-block; min-width: calc(26 * var(--u)); border-radius: calc(6 * var(--u)); background: #1f5c33; color: #fff; font-size: calc(12 * var(--u)); line-height: calc(19 * var(--u)); text-align: center; }
+.mu-schedule td span.loss { background: #b8372f; }
+#page .mu-schedule tr.next td { height: calc(32 * var(--u)); border-bottom: 0; background: #10301e; color: #fff; }
+#page .mu-schedule tr.next td:first-child { border-radius: calc(8 * var(--u)) 0 0 calc(8 * var(--u)); padding-left: calc(9 * var(--u)); }
+#page .mu-schedule tr.next td:last-child { border-radius: 0 calc(8 * var(--u)) calc(8 * var(--u)) 0; }
+#page .mu-schedule tr.next a { color: #fff; }
+.mu-insights dl { margin: 0; }
+.mu-insights dl div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: calc(36 * var(--u)); border-bottom: 1px solid var(--line); }
+.mu-insights dl div:last-child { border-bottom: 0; }
+.mu-insights dt { font-size: calc(14.5 * var(--u)); font-weight: 600; }
+.mu-insights dd { margin: 0; font-size: calc(19 * var(--u)); font-weight: 700; }
+.mu-insights dd.good { color: #1f6a35; }
+.mu-insights dd.bad { color: #b3261e; }
+
+@media (max-width: 1099px) {
+  .mu-page { grid-template-columns: minmax(0, 1fr); }
+  .mu-side { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+}
+@media (max-width: 899px) { .mu-lineups { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .mu-teams { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; }
+  .mu-helmet { grid-row: 1; width: 100%; max-width: 130px; height: 100px; justify-self: center; }
+  .mu-helmet.left { grid-column: 1; }
+  .mu-helmet.right { grid-column: 3; }
+  .mu-name { grid-row: 2; }
+  .mu-name:first-of-type { grid-column: 1; }
+  .mu-name:last-of-type { grid-column: 3; }
+  .mu-score { grid-row: 3; min-width: 0; }
+  .mu-score:nth-of-type(2) { grid-column: 1; }
+  .mu-score:nth-of-type(3) { grid-column: 3; }
+  .mu-vs { grid-row: 3; grid-column: 2; padding: 4px 10px; font-size: 14px; }
+  .mu-name a { font-size: 19px; }
+  .mu-name span { font-size: 13px; }
+  .mu-score b { font-size: 26px; }
+  .mu-score span, .mu-chance span { font-size: 11px; }
+  .mu-chance b { font-size: 18px; }
+  .mu-odds { grid-template-columns: 66px minmax(0, 1fr) 66px; gap: 8px; margin-top: 10px; }
+  .mu-chance.left, .mu-chance.right { justify-self: center; }
+  .mu-chance span { line-height: 1.2; }
+  #page .mu-board h2 { font-size: 13px; letter-spacing: .18em; }
+  .mu-board header { gap: 12px; }
+  .mu-all { position: static; order: 4; display: none; }
+  #page .mu-lineup { padding: 10px; }
+  #page .mu-lineup h2, #page .mu-side h2 { font-size: 19px; }
+  #page .mu-lineup th, #page .mu-lineup td { padding: 0 2px; font-size: 12px; }
+  #page .mu-lineup th { font-size: 9.5px; }
+  #page .mu-lineup .mu-opp { padding-right: 6px; }
+  .mu-lineup .pname { font-size: 13px; }
+  .mu-lineup .player small { font-size: 10.5px; }
+  .mu-lineup .player .phone { display: none; }
+  .mu-pos { min-width: 36px; font-size: 9.5px; line-height: 19px; }
+  .mu-lineup .face { width: 28px; height: 28px; margin-right: 6px; }
+  .mu-lineup .mu-num b { font-size: 14px; }
+  #page .mu-schedule th, #page .mu-schedule td { height: 28px; font-size: 13px; }
+  .mu-insights dt { font-size: 13px; }
 }
 
 /* The team page has six tabs, so they sit closer together to stay on one line. */

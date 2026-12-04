@@ -172,43 +172,69 @@
     return h.table(headings, [...first.map((s) => row(deal, s.slot, s.p, edit)), totals, ...rest]);
   }
 
-  function compareTable(data, mine, theirs) {
-    const left = starters(data, mine);
-    const right = starters(data, theirs);
-    const side = (p, cls) => (p
-      ? [`<td class="player ${cls}">${who(p)}</td>`, `<td class="num"><b>${points(p)}</b><small>proj ${one(p.proj)}</small></td>`]
-      : [`<td class="player vacant ${cls}">Empty</td>`, "<td></td>"]);
-    const rows = left.map(({ slot, p }, i) => {
-      const [name, pts] = side(p, "");
-      const [otherName, otherPts] = side(right[i]?.p, "far");
-      return `<tr>${name}${pts}<td class="middle"><span class="slot">${h.esc(slot)}</span></td>${otherPts}${otherName}</tr>`;
-    });
-    return `<div class="scroll"><table class="compare"><tbody>${rows.join("")}</tbody></table></div>`;
+  /* ---------- the Matchup tab ---------- */
+
+  // This week's matchup for a team: its side and the other one.
+  function pairing(data, teamId) {
+    const match = data.matchups.find((m) => m.sides.some((s) => s.team === teamId));
+    const mine = match?.sides.find((s) => s.team === teamId);
+    const other = match?.sides.find((s) => s.team !== teamId);
+    return mine && other ? { match, mine, other } : null;
+  }
+  const underWay = ({ match, mine, other }) => match.decided || mine.score > 0 || other.score > 0;
+  const chances = ({ match, mine, other }) => {
+    if (match.decided || !number(mine.win)) return null;
+    const first = Math.round(mine.win * 100);
+    return [first, number(other.win) ? Math.round(other.win * 100) : 100 - first];
+  };
+  const COLORS = { QB: "qb", RB: "rb", WR: "wr", TE: "te", FLEX: "flex", SFLEX: "sflex", "D/ST": "dst", K: "k" };
+  const against = (p) => {
+    const opp = p.game?.opp;
+    if (!opp) return "BYE";
+    return opp.startsWith("@") ? `@ ${opp.slice(1)}` : `vs ${opp.replace(/^vs\.? */, "")}`;
+  };
+  const laurel = (side) => `<img class="mu-leaf ${side}" src="art/laurel.svg" alt="">`;
+
+  // One team's starters. "side" is its half of the matchup; the figure shown for a player is their points once their game starts.
+  function starterCard(data, side, roster, moved) {
+    const chosen = starters(data, roster);
+    const players = chosen.map((s) => s.p).filter(Boolean);
+    const live = players.some(played);
+    const projected = !moved && number(side.proj) ? side.proj : sum(players, "proj");
+    const rows = chosen.map(({ slot, p }) => {
+      const label = `<td><span class="mu-pos ${COLORS[slot] || "flex"}">${h.esc(slot)}</span></td>`;
+      if (!p) return `<tr>${label}<td class="player vacant" colspan="3">Empty</td></tr>`;
+      const figure = played(p) ? `<b>${points(p)}</b><small>proj ${one(p.proj)}</small>`
+        : live ? `<b class="waiting">${one(p.proj)}</b><small>proj</small>` : `<b>${one(p.proj)}</b>`;
+      return `<tr>${label}<td class="player">${who(p)}</td><td class="mu-opp">${h.esc(against(p))}` +
+        `${played(p) ? `<small>${h.esc(gameText(p))}</small>` : ""}</td><td class="mu-num">${figure}</td></tr>`;
+    }).join("");
+    const club = h.team(side.team);
+    const total = live ? `Score <b>${sum(players.filter(played), "points").toFixed(2)}</b>` : `Proj. <b>${projected.toFixed(1)}</b>`;
+    return `<section class="card mu-lineup"><header>${'<img class="mu-wreath" src="art/laurel.svg" alt="">'}<h2>${h.esc(club.name)}’s Lineup</h2><p>${total}</p></header>` +
+      `<table><thead><tr><th>Pos</th><th>Player</th><th class="mu-opp">Opp</th><th class="mu-num">${live ? "Pts" : "Proj"}</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   }
 
-  // "shown" holds the rosters to compare: ESPN's, or with your own moves applied.
-  function matchup(data, team, shown, moved) {
-    const title = `<h2>Week ${data.week} Matchup</h2>`;
-    const match = data.matchups.find((m) => m.sides.some((s) => s.team === team.id));
-    const mine = match?.sides.find((s) => s.team === team.id);
-    const other = match?.sides.find((s) => s.team !== team.id);
-    if (!mine || !other) return `<section class="card matchup">${title}<p class="sub">No matchup this week.</p></section>`;
-    const chance = (s) => (!match.decided && number(s.win) ? `${Math.round(s.win * 100)}% to win` : "");
-    const result = (a, b) => (!match.decided ? "" : a.score > b.score ? "Winner" : "");
-    const column = (s, against) => {
-      const club = h.team(s.team);
-      const roster = data.teams[s.team];
-      return `<div class="side">${h.avatar(club)}<div class="club">${h.link(s.team)}<span>${recordText(roster.record)}</span></div>` +
-        `<div class="tally"><b>${s.score.toFixed(2)}</b><span>${number(s.proj) && !match.decided ? `Proj ${s.proj.toFixed(1)}` : result(s, against)}</span>` +
-        `<span>${chance(s)}</span></div></div>`;
+  // The scoreboard over the two lineups. The team whose page it is stands on the left, in the green helmet.
+  function scoreboard(data, pair) {
+    const { match, mine, other } = pair;
+    const started = underWay(pair);
+    const odds = chances(pair);
+    const name = (s) => `<div class="mu-name">${h.link(s.team)}<span>${recordText(data.teams[s.team].record)}</span></div>`;
+    const box = (s, rival) => {
+      const big = started ? s.score.toFixed(2) : number(s.proj) ? s.proj.toFixed(1) : dash;
+      const under = match.decided ? (s.score > rival.score ? "Winner" : "Final")
+        : started ? (number(s.proj) ? `Proj. ${s.proj.toFixed(1)}` : "Live") : "Proj.";
+      return `<div class="mu-score"><b>${big}</b><span>${under}</span></div>`;
     };
-    const bar = !match.decided && number(mine.win)
-      ? `<div class="chance" aria-hidden="true"><i style="width:${Math.round(mine.win * 100)}%"></i></div>` : "";
-    return `<section class="card matchup"><div class="cardhead">${title}` +
-      '<a class="comparer" href="#league">League</a></div>' +
-      `<div class="versus">${column(mine, other)}<span class="vs">vs</span>${column(other, mine)}</div>${bar}` +
-      compareTable(data, shown(team.id), shown(other.team)) +
-      (moved ? '<p class="note">These lineups include your moves that are not on ESPN yet. The scores above are ESPN’s.</p>' : "") + "</section>";
+    const chance = (value, cls) => `<div class="mu-chance ${cls}"><b>${value}%</b><span>Win Probability</span></div>`;
+    return `<section class="card mu-board"><header>${laurel("left")}<h2>Week ${data.week} Matchup</h2>${laurel("right")}` +
+      '<a class="mu-all" href="#league">All matchups</a></header>' +
+      '<div class="mu-teams"><img class="mu-helmet left" src="art/helmet-green.jpg" alt="">' +
+      `${name(mine)}${box(mine, other)}<span class="mu-vs">VS</span>${box(other, mine)}${name(other)}` +
+      '<img class="mu-helmet right" src="art/helmet-white.jpg" alt=""></div>' +
+      (odds ? `<div class="mu-odds">${chance(odds[0], "left")}<div class="mu-bar" aria-hidden="true"><i style="width:${odds[0]}%"></i></div>${chance(odds[1], "right")}</div>` : "") +
+      "</section>";
   }
 
   function updatedText() {
@@ -263,22 +289,49 @@
       `<p class="note"><span data-stamp>${h.esc(updatedText())}</span> Contract salaries come from your league sheet; 1-year salaries are the auction price, or $0 for a player who was not in the auction. “Thru” is the last year of the deal.</p></section>`;
   }
 
-  // The Matchup tab: this week's two lineups side by side.
+  // The Matchup tab: the scoreboard, then this week's two lineups side by side.
   function versus(team) {
     const { data, missing } = loaded(team, "Matchup");
     if (missing) return missing;
+    const pair = pairing(data, team.id);
+    if (!pair) return `<section class="card lineup"><h2>Week ${data.week} Matchup</h2><p class="sub">No matchup this week.</p></section>`;
     const me = h.signedIn();
-    // Either side of the comparison may be your team.
     let moved = false;
-    const compared = (id) => {
-      if (id !== me) return data.teams[id];
-      const plan = planned(data, id);
-      moved = moved || plan.changed.length > 0;
-      return { ...data.teams[id], players: plan.players };
+    // Either side of the comparison may be your team, shown with your moves applied.
+    const card = (side) => {
+      const plan = side.team === me ? planned(data, me) : null;
+      const changed = Boolean(plan?.changed.length);
+      moved = moved || changed;
+      return starterCard(data, side, plan ? { ...data.teams[me], players: plan.players } : data.teams[side.team], changed);
     };
-    const opponent = data.matchups.find((m) => m.sides.some((s) => s.team === team.id))?.sides.find((s) => s.team !== team.id);
-    const playing = [team.id, opponent?.team].includes(me) && Boolean(data.teams[me]) && planned(data, me).changed.length > 0;
-    return matchup(data, team, compared, playing);
+    const cards = card(pair.mine) + card(pair.other);
+    return `${scoreboard(data, pair)}<div class="mu-lineups">${cards}</div>` +
+      (moved ? '<p class="note">These lineups include your moves that are not on ESPN yet. The scores above are ESPN’s.</p>' : "") +
+      `<p class="note" data-stamp>${h.esc(updatedText())}</p>`;
+  }
+
+  // A few figures about the week's matchup, beside it.
+  function insights(team) {
+    const { data, missing } = loaded(team, "Matchup");
+    const pair = !missing && pairing(data, team.id);
+    if (!pair) return "";
+    const { match, mine, other } = pair;
+    const recent = (id) => {
+      const scores = (h.team(id).seasons[h.league.season] || []).filter((g) => g.pf !== null).slice(-3).map((g) => g.pf);
+      return scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : dash;
+    };
+    const [a, b] = match.decided ? [mine.score, other.score] : [mine.proj, other.proj];
+    const margin = number(a) && number(b) ? a - b : null;
+    const odds = chances(pair);
+    const rows = [
+      [match.decided ? "Final Margin" : "Projected Margin", margin === null ? dash : `${margin < 0 ? "−" : "+"}${Math.abs(margin).toFixed(1)}`, margin === null ? "" : margin < 0 ? "bad" : "good"],
+      ...(odds ? [["Win Probability", `${odds[0]}%`]] : []),
+      ["Avg. Points (Last 3)", recent(mine.team)],
+      [`${h.team(other.team).name} Avg. (Last 3)`, recent(other.team)],
+    ];
+    const bars = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 28V16h6v12M13 28V9h6v19M22 28V4h6v24M2 28h28"/></svg>';
+    return `<section class="card mu-insights"><header>${bars}<h2>Matchup Insights</h2></header><dl>` +
+      rows.map(([label, value, cls = ""]) => `<div><dt>${h.esc(label)}</dt><dd class="${cls}">${value}</dd></div>`).join("") + "</dl></section>";
   }
 
   /* ---------- the League page: every matchup this week ---------- */
@@ -380,6 +433,7 @@
 
   window.LINEUP = {
     versus,
+    insights,
     league,
     boxscore,
     attach(helpers) {
