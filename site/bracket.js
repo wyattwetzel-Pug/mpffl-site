@@ -21,7 +21,7 @@
   function entry(x, y, w, t, score, won) {
     if (!t) return `<rect class="bk-box" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>`;
     return `<a href="#teams/${h.esc(t.id)}"><rect class="bk-box${t.clinched ? " clinched" : ""}${won ? " won" : ""}" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>` +
-      `<rect x="${x + 9}" y="${y + 9}" width="42" height="36" rx="6" fill="url(#bk-gold)"/>${text(x + 30, y + 35, t.seed, "bk-seed", "middle")}` +
+      `<rect x="${x + 9}" y="${y + 9}" width="42" height="36" rx="6" fill="${t.clinched ? "url(#bk-gold)" : "#e9e2cf"}"/>${text(x + 30, y + 35, t.seed, "bk-seed", "middle")}` +
       `${text(x + 63, y + 25, h.esc(t.name), `bk-name${t.name.length > 11 ? " long" : ""}`)}${text(x + 63, y + 45, record(t), "bk-record")}` +
       (score === undefined || score === null
         ? `<image href="${helmet(t.id)}" x="${x + w - 56}" y="${y + 6}" width="50" height="42"/>`
@@ -126,7 +126,7 @@
     const tabs = TABS.map(([id, label]) => `<button type="button" data-bk="${id}" aria-pressed="${tab === id}">${label}</button>`).join("");
     const main = tab === "standings" ? standingsTable(d) : tab === "odds" ? oddsTable(d)
       : `<section class="bk-board">${bracket(d)}</section>` +
-        '<p class="bk-note">Seeds are as of the week picked. Teams are reseeded each round, so #1 plays the lowest seed left. A gold border means a playoff spot is clinched.</p>' +
+        '<p class="bk-note">Gold means that team has clinched a playoff spot. Seeds 1–4 are the four division winners and 5–7 are the wild cards. Teams are reseeded each round, so #1 plays the lowest seed left.</p>' +
         glance(d);
     return '<div class="bk-page"><header class="bk-head"><a class="bk-back" href="#home">← Standings</a>' +
       '<p class="bk-brand"><img src="art/laurel.svg" alt="">MPFFL</p><h1 class="nohelm">Playoff Picture</h1>' +
