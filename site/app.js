@@ -295,9 +295,42 @@
     '<path d="M2 4l5 4 5-7 5 7 5-4-2 10H4ZM4 15h16v2H4Z"/></svg>';
   const points = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+  // The Full Standings card can show another season, all seasons together, or playoff games instead.
+  let full = { follows: 0, season: 0, kind: "regular" }; // season: a year or "all"; follows: the page's season when set
+
+  // A team's record over several seasons, in regular season or playoff games (consolation games do not count).
+  function combined(team, years, kind, divisionOnly) {
+    const r = { w: 0, l: 0, t: 0, pf: 0, pa: 0 };
+    for (const season of years) {
+      for (const g of team.seasons[season] || []) {
+        if (g.pf === null || (kind === "playoffs" ? !g.round || g.round === "Consolation" : g.round || g.week > L.regularWeeks)) continue;
+        if (divisionOnly && teams[g.opponent]?.division !== team.division) continue;
+        r[g.pf > g.pa ? "w" : g.pf < g.pa ? "l" : "t"]++;
+        r.pf += g.pf;
+        r.pa += g.pa;
+      }
+    }
+    r.played = r.w + r.l + r.t;
+    r.pct = r.played ? (r.w + r.t / 2) / r.played : 0;
+    return r;
+  }
+
+  // A season's regular standings keep their tie-breakers; anything else goes by win share, wins, then points.
+  function fullRows(season, kind) {
+    const years = season === "all" ? seasons : [season];
+    const order = season !== "all" && kind === "regular" ? standings(allTeams(), season).map((row) => row.team) : null;
+    const rows = allTeams().map((team) => ({ team, r: combined(team, years, kind), d: combined(team, years, kind, true) }));
+    return rows.sort(order ? (a, b) => order.indexOf(a.team) - order.indexOf(b.team)
+      : (a, b) => b.r.pct - a.r.pct || b.r.w - a.r.w || b.r.pf - a.r.pf);
+  }
+
+  const GAMEPAD = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9h14c5 0 7 10 6 14s-5 3-8-2H11c-3 5-7 6-8 2S4 9 9 9ZM10 12v6M7 15h6M21 13h.1M24 17h.1"/></svg>';
+  const LAYERS = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 4 10l12 6 12-6ZM4 16l12 6 12-6M4 22l12 6 12-6"/></svg>';
+
   function home() {
     const champ = champion(shownSeason);
     const league = standings(allTeams(), shownSeason);
+    const current = shownSeason === L.season;
     // League leader: whoever tops the full standings, with ties broken as the standings break them.
     const leader = league[0];
     const byPoints = [...league].sort((a, b) => b.r.pf - a.r.pf);
@@ -310,52 +343,79 @@
     // The winner of the season before the one shown has a gold name.
     const holder = seasons.includes(shownSeason - 1) ? champion(shownSeason - 1) : undefined;
     // This season's teams carry their clinch letters.
-    const letters = shownSeason === L.season ? seasonLetters(L.season) : {};
-    // The letter and two dashes go before the team's picture. A team without one keeps the room, so pictures line up.
+    const letters = current ? seasonLetters(L.season) : {};
+    // The letter and two dashes go before the team's helmet. A team without one keeps the room, so helmets line up.
     const letter = (id) => {
-      if (shownSeason !== L.season) return "";
       const mark = letters[id];
       return `<span class="lead${mark ? "" : " none"}"${mark ? ` title="${LETTERS[mark]}"` : ""}><span class="clinch${mark === "*" ? " star" : ""}">${mark || "Z"}</span>` +
         `<span class="dashes" aria-hidden="true">--</span>${mark ? `<span class="sr-only"> ${LETTERS[mark]} </span>` : ""}</span>`;
     };
-    const row = ({ team, r }, i, extra = "") => {
-      const top = team.id === leader.team.id;
+    // "crowned" has the crown; "lettered" shows the clinch letter.
+    const name = (team, crowned, lettered) => {
       const defending = holder && team.id === holder.id;
-      const style = defending ? ` class="champion${top ? " leader" : ""}" title="Defending champion"` : top ? ' class="leader"' : "";
-      return `<tr${style}><td>${i + 1}</td><td class="team"><div class="playercell">${letter(team.id)}${avatar(team)}${link(team.id)}${top ? CROWN : ""}` +
-        `${defending ? '<span class="sr-only"> (defending champion)</span>' : ""}</div></td>` +
-        `${extra}<td>${recordText(r)}</td>${extra ? `<td class="wide">${recordText(divisionRecord(team, shownSeason))}</td>` +
-          `<td class="wide">${Math.round(r.pct * 100)}%</td>` : ""}` +
-        `<td>${points(r.pf)}</td><td>${points(r.pa)}</td></tr>`;
+      return `<td class="team"${defending ? ' title="Defending champion"' : ""}><div class="playercell">${lettered ? letter(team.id) : ""}${link(team.id)}` +
+        `${crowned ? CROWN : ""}${defending ? '<span class="sr-only"> (defending champion)</span>' : ""}</div></td>`;
     };
+    const style = (team) => {
+      const names = [team.id === signedIn() ? "mine" : "", holder && team.id === holder.id ? "champion" : ""].filter(Boolean).join(" ");
+      return names ? ` class="${names}"` : "";
+    };
+
     const cards = L.divisions.map((division) => {
       const list = allTeams().filter((t) => t.division === division);
-      const rows = standings(list, shownSeason).map((entry, i) => row(entry, i));
-      return `<section class="card division" ${tone(division)}><h2>${esc(division)}</h2>` +
+      const rows = standings(list, shownSeason).map(({ team, r }, i) =>
+        `<tr${style(team)}><td>${i + 1}</td>${name(team, team === leader.team, current)}<td>${recordText(r)}</td>` +
+        `<td>${points(r.pf)}</td><td>${points(r.pa)}</td></tr>`);
+      return `<section class="card division" ${tone(division)}><h2><b>${esc(division)}</b> Division</h2>` +
         `<div class="scroll"><table class="standings"><thead><tr><th>#</th><th>Team</th><th>W-L</th><th>For</th><th>Against</th></tr></thead>` +
         `<tbody>${rows.join("")}</tbody></table></div></section>`;
     });
-    // Every team in one table, in the same order the divisions use.
-    const everyone = league.map((entry, i) => row(entry, i, `<td class="wide"><span class="divname" ${tone(entry.team.division)}>` +
-      `<i class="dot"></i>${esc(entry.team.division)}</span></td>`));
-    const full = `<section class="card fulltable"><h2>Full Standings</h2><div class="scroll"><table class="standings full"><thead><tr>` +
-      '<th>#</th><th>Team</th><th class="wide">Division</th><th>W-L</th><th class="wide">Division record</th><th class="wide">Win %</th>' +
-      '<th>For</th><th>Against</th></tr></thead>' +
-      `<tbody>${everyone.join("")}</tbody></table></div>` +
-      '<p class="note">All teams by record, then head-to-head among tied teams, then division record, then points scored. Regular season only.</p>' +
-      (shownSeason === L.season ? `<p class="note clinchkey">${Object.entries(LETTERS).map(([mark, meaning]) =>
+
+    // The full table starts on the season the page shows.
+    if (full.follows !== shownSeason) full = { follows: shownSeason, season: shownSeason, kind: "regular" };
+    const regular = full.kind === "regular";
+    const lettered = full.season === L.season && current && regular;
+    const everyone = fullRows(full.season, full.kind).map(({ team, r, d }, i) => {
+      const value = (text) => (r.played ? text : "—");
+      return `<tr${style(team)}><td>${i + 1}</td>${name(team, i === 0 && r.played > 0, lettered)}` +
+        `<td class="wide"><span class="divname" ${tone(team.division)}><i class="dot"></i>${esc(team.division)}</span></td>` +
+        `<td>${value(recordText(r))}</td><td class="wide">${d.played ? recordText(d) : "—"}</td>` +
+        `<td class="wide">${value(`${Math.round(r.pct * 100)}%`)}</td><td>${value(points(r.pf))}</td><td>${value(points(r.pa))}</td></tr>`;
+    });
+    const years = [...seasons].sort((a, b) => b - a)
+      .map((y) => `<option value="${y}"${full.season === y ? " selected" : ""}>${y} Season</option>`).join("");
+    const kinds = [["regular", "Regular Season"], ["playoffs", "Playoffs"]]
+      .map(([value, label]) => `<option value="${value}"${full.kind === value ? " selected" : ""}>${label}</option>`).join("");
+    const order = !regular ? "Playoff games only (no consolation games): by win share, then wins, then points scored."
+      : full.season === "all" ? "Every season’s regular season together: by win share, then wins, then points scored."
+      : "All teams by record, then head-to-head among tied teams, then division record, then points scored. Regular season only.";
+    const table = '<section class="card fulltable" id="full-standings"><div class="cardhead"><h2>Full Standings</h2><div class="filters">' +
+      `<button type="button" data-full="all" aria-pressed="${full.season === "all"}">All Time</button>` +
+      `<select class="yearpick${full.season === "all" ? "" : " on"}" id="full-season" aria-label="Full standings season">` +
+      `<option value=""${full.season === "all" ? " selected" : ""} disabled>By Season</option>${years}</select>` +
+      `<select class="yearpick" id="full-kind" aria-label="Which games to count">${kinds}</select></div></div>` +
+      '<div class="scroll"><table class="standings full"><thead><tr>' +
+      '<th>#</th><th>Team</th><th class="wide">Division</th><th>W-L</th><th class="wide">Division rec</th><th class="wide">Win %</th>' +
+      `<th>For</th><th>Against</th></tr></thead><tbody>${everyone.join("")}</tbody></table></div>` +
+      `<p class="note">${order}</p>` +
+      (lettered ? `<p class="note clinchkey">${Object.entries(LETTERS).map(([mark, meaning]) =>
         `<span><span class="clinch${mark === "*" ? " star" : ""}">${mark}</span> ${meaning}</span>`).join("")}</p>` : "") + "</section>";
+
     const note = champ
       ? `${shownSeason} champion: <em>${link(champ.id)}.</em>`
-      : `Regular season through <em>Week ${lastWeek(shownSeason)}.</em>`;
-    return `<div class="hero"><div><h1>Standings</h1><p class="sub">${note}</p></div>` +
-      `<div class="highlights">${stat("trophy", "League leader", leader, recordText(leader.r))}` +
+      : `Regular season through <em>Week ${lastWeek(shownSeason)}</em>.`;
+    return '<div class="standpage"><header class="standhero"><div class="standtitle"><h1>Standings</h1>' +
+      `<p>${note}</p></div><div class="highlights">${stat("trophy", "League leader", leader, recordText(leader.r))}` +
       `${stat("target", "Highest scoring", high, points(high.r.pf))}` +
-      `${stat("bars", "Lowest scoring", low, points(low.r.pf))}</div><div class="herobuttons">` +
-      (shownSeason === L.season ? '<a class="divbutton gotwbutton" href="#gotw" title="Game of the Week">GOTW</a>' : "") +
-      '<a class="divbutton" href="#divisions">Full Division Stats</a></div></div>' +
-      `<div class="divisions">${cards.join("")}</div>` +
-      (shownSeason === L.season ? '<div class="playoffrow"><a class="divbutton" href="#playoffs">Playoff Picture</a></div>' : "") + full;
+      `${stat("bars", "Lowest scoring", low, points(low.r.pf))}</div>` +
+      '<img class="standhelmet nohelm" src="art/helmets/green.png" alt=""></header>' +
+      '<div class="standbar"><nav class="standtabs" aria-label="Standings views">' +
+      '<button type="button" data-jump="division-standings" aria-current="true">Division Standings</button>' +
+      '<button type="button" data-jump="full-standings">Full Standings</button>' +
+      (current ? '<a href="#playoffs">Playoff Picture</a>' : "") + '</nav><div class="standlinks">' +
+      (current ? `<a href="#gotw" title="Game of the Week">${GAMEPAD}GOTW</a>` : "") +
+      `<a href="#divisions">${LAYERS}Full Division Stats</a></div></div>` +
+      `<div class="divisions" id="division-standings">${cards.join("")}</div>${table}</div>`;
   }
 
   // NFL logos load from Sleeper's image server. If one cannot load (no internet), a circle in the team's two colours shows.
@@ -1318,6 +1378,8 @@
     else if (id === "draft-year") draftYear = value;
     else if (id === "team-year") chosen.year = Number(value);
     else if (id === "fin-year") window.FINANCES.pick(Number(value));
+    else if (id === "full-season") full.season = Number(value);
+    else if (id === "full-kind") full.kind = value;
     else if (id === "trophy-year") trophyYear = value === "all" ? value : Number(value);
     else if (id === "my-team") {
       myTeam = value;
@@ -1329,6 +1391,18 @@
   });
   page.addEventListener("click", (event) => {
     if (event.target.closest("button[data-resave]")) window.AUCTION.retry();
+  });
+  // The Standings page's tabs move down the page; All Time puts every season into the full table.
+  page.addEventListener("click", (event) => {
+    const jump = event.target.closest("button[data-jump]");
+    if (jump) {
+      document.getElementById(jump.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (!event.target.closest("button[data-full]")) return;
+    full.season = "all";
+    render();
+    page.querySelector("button[data-full]")?.focus({ preventScroll: true });
   });
   // Clicking anywhere on a team's row in the standings opens that team.
   page.addEventListener("click", (event) => {
