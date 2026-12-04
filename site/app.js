@@ -598,7 +598,7 @@
       (won.length ? won.map((award) => awardBanner(team, award)).join("") : none()) + "</div>";
   }
 
-  // The rookie draft picks a team holds and, beside them, its cuts, shown on its Finances tab.
+  // The rookie draft picks a team holds and, beside them, its cuts: two cards on its Finances tab.
   // Who holds which cuts is settled once the season is over, so those places are blank until then.
   function pickCard(team) {
     const rows = Object.entries(built.state.picks).map(([year, list]) => {
@@ -612,9 +612,10 @@
     const cuts = ["Conditional", "Unconditional"].map((name) => `<tr><td><b>${name}</b></td><td class="num">—</td></tr>`);
     const tokens = bukTokens(team.id);
     cuts.push(`<tr><td><b>BUK Token</b></td><td class="num">${tokens.done ? tokens.held : "—"}</td></tr>`);
-    return `<section class="card money picks"><div><h2>Rookie draft picks</h2>${table([["Year"], ["Picks held"]], rows)}</div>` +
-      `<div class="cutsheld"><h2>Cuts &amp; tokens</h2>${table([["Type"], ["Held", 1]], cuts)}` +
-      `<p class="note">Updated after the ${L.season} season.</p></div></section>`;
+    return `<div class="finpair"><section class="card money fin-picks"><h2><img src="${window.HELMETS.src(team.id)}" alt="">Rookie Draft Picks</h2>` +
+      `${table([["Year"], ["Picks held"]], rows)}</section>` +
+      `<section class="card money fin-cuts"><h2>Cuts &amp; Tokens</h2>${table([["Type"], ["Held", 1]], cuts)}` +
+      `<p class="note">Updated after the ${L.season} season.</p></section></div>`;
   }
 
   // The year chosen on a team's Contracts tab; it starts over on another team.
@@ -1316,6 +1317,7 @@
     else if (id === "record-team") recordTeam = value;
     else if (id === "draft-year") draftYear = value;
     else if (id === "team-year") chosen.year = Number(value);
+    else if (id === "fin-year") window.FINANCES.pick(Number(value));
     else if (id === "trophy-year") trophyYear = value === "all" ? value : Number(value);
     else if (id === "my-team") {
       myTeam = value;
