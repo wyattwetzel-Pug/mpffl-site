@@ -1,4 +1,5 @@
-/* A team's Stats tab: career totals, the league's Legacy Tab and the admin's team ranks.
+/* A team's Stats tab, laid out like the owner's picture: career totals and honors, then every team's standings
+   (the league's Legacy Tab and the admin's team ranks).
    The sheet's Legacy Tab covers seasons through legacy.through; later seasons are added from their schedules.
    Ranks are saved by the local server after every change. */
 (function () {
@@ -8,7 +9,8 @@
   // The sheet calls this BPOTYA. The "s" stays small where the label around it is in capitals.
   const MVPS = 'MVP<span class="asis">s</span>';
   let view = "all"; // the league table shows "all" time or one season
-  let picked = { team: "", year: "all" }; // the same for a team's career card
+  let kind = "regular"; // and counts "regular" season games or "playoffs"
+  let picked = { team: "", year: "all" }; // all time or one season, for a team's own two cards
   let sort = { key: "rank", reversed: false }; // the league table's order
   let ranks = null; // { teams: { id: place } } once read from the server
   let revision = 0;
@@ -173,31 +175,46 @@
   const seasonsFor = (team) => [...later(team).reverse(), h.league.legacy.through];
   const seasonLabel = (y) => (y === h.league.season ? `${y} season so far` : `${y} season`);
 
-  function career(team) {
-    const years = seasonsFor(team);
-    // The card starts on all time again for another team.
-    if (picked.team !== team.id || (picked.year !== "all" && !years.includes(picked.year))) picked = { team: team.id, year: "all" };
-    const x = picked.year === "all" ? allTime(team) : oneSeason(team, picked.year);
-    const rows = [["Total wins", x.wins], ["Total losses", x.losses], ["Win %", percent(x.winPct)],
-      ["Points scored", points(x.pf)], ["Points against", points(x.pa)]]
-      .map(([label, value]) => `<tr><th scope="row">${label}</th><td class="num">${value}</td></tr>`).join("");
-    const options = [["all", "All time"], ...years.map((y) => [y, seasonLabel(y)])]
-      .map(([value, label]) => `<option value="${value}"${picked.year === value ? " selected" : ""}>${label}</option>`).join("");
-    return `<section class="card statcard"><div class="cardhead"><h2>${h.esc(team.name)} career</h2>` +
-      `<select class="yearpick" id="career-year" aria-label="Career years">${options}</select></div>` +
-      `<table class="career"><tbody>${rows}</tbody></table>` +
-      '<p class="note">Regular season only. Playoff results are under Honors.</p></section>';
-  }
+  // A line drawing for each honor.
+  const ICONS = {
+    trophy: "M10 5h12v8a6 6 0 0 1-12 0ZM10 8H5c0 5 2 7 6 7M22 8h5c0 5-2 7-6 7M16 19v5M11 27h10M12 27l1-3h6l1 3",
+    laurel: "M11 27c-6-3-8-9-6-18M21 27c6-3 8-9 6-18M5 13l4 2M5 18l5 1M8 23l5-1M27 13l-4 2M27 18l-5 1M24 23l-5-1M7 8l3 3M25 8l-3 3",
+    ribbon: "M16 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM11 17l-3 11 8-4 8 4-3-11M16 7.5l1 2.5h2.5l-2 1.700.8 2.600L16 12.800l-2.300 1.500.8-2.600-2-1.700H15Z",
+    star: "M16 4l3.600 7.800 8.400 1-6.200 5.800 1.700 8.400L16 22.800 8.500 27l1.700-8.400L4 12.800l8.400-1Z",
+    crown: "M5 24L3 9l8 6 5-10 5 10 8-6-2 15ZM6 28h20",
+    medal: "M4 10h24v17H4ZM11 10V6h10v4M16 15l1.500 3h3l-2.400 2 .9 3-3-1.800-3 1.800.9-3-2.400-2h3Z",
+    football: "M5 27C3 15 13 4 27 5c1 13-9 23-22 22ZM11 21l10-10M13 16l3 3M16 13l3 3",
+    bars: "M4 27h24M7 27v-7M13 27v-11M19 27V12M25 27V6",
+    gamepad: "M9 9h14c5 0 7 10 6 14s-5 3-8-2H11c-3 5-7 6-8 2S4 9 9 9ZM10 12v6M7 15h6M21 13h.100M24 17h.100",
+  };
+  const icon = (name) => `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
-  function honors(team) {
-    const x = allTime(team);
-    const items = [["Highest scorer seasons", count(x.highScorer)], ["Playoff appearances", count(x.playoffs)],
-      ["Playoff record", x.playoffRecord || "—"], ["#1 seed appearances", count(x.oneSeed)], ["Title appearances", count(x.titleGames)],
-      ["Title wins", count(x.titles)], [MVPS, count(x.bpoty)], ["COTY", count(x.coty)], ["GOTW record", x.gotw || "—"]];
-    return `<section class="card statcard"><h2>Honors</h2><dl class="honors">` +
-      items.map(([label, value]) => `<div><dt>${label}</dt><dd>${h.esc(value)}</dd></div>`).join("") +
-      `</dl><p class="note">All time: the Legacy Tab through ${h.league.legacy.through}, then ESPN results as they are decided. ` +
-      "GOTW record adds each right and wrong Game of the Week pick made on this site.</p></section>";
+  // The title with its years menu, then the career figures and the honors for what is picked.
+  function overview(team) {
+    const years = seasonsFor(team);
+    // Starts on all time again for another team.
+    if (picked.team !== team.id || (picked.year !== "all" && !years.includes(picked.year))) picked = { team: team.id, year: "all" };
+    const all = picked.year === "all";
+    const x = all ? allTime(team) : oneSeason(team, picked.year);
+    const options = [["all", "All Time"], ...years.map((y) => [y, seasonLabel(y)])]
+      .map(([value, label]) => `<option value="${value}"${picked.year === value ? " selected" : ""}>${label}</option>`).join("");
+    const figure = (label, value) => `<div><dd>${value}</dd><dt>${label}</dt></div>`;
+    const award = (title) => h.awardCount(team.id, title, picked.year);
+    const honor = (name, label, value) => `<div>${icon(name)}<dd>${h.esc(value)}</dd><dt>${label}</dt></div>`;
+    const honors = [
+      honor("trophy", "Highest Scorer Seasons", count(x.highScorer)), honor("laurel", "Playoff Appearances", count(x.playoffs)),
+      honor("ribbon", "Playoff Record", x.playoffRecord || "—"), honor("star", "Title Appearances", count(x.titleGames)),
+      honor("crown", "#1 Seed Appearances", count(x.oneSeed)), honor("medal", MVPS, count(x.bpoty)),
+      honor("ribbon", "Coach of the Year", count(x.coty)), honor("football", `Super Bowl ${MVPS}`, award("Super Bowl MVP")),
+      honor("bars", "Comeback Team of the Year", award("Comeback Team of the Year")), honor("gamepad", "Game of the Week Record", x.gotw || "—"),
+    ].join("");
+    return '<div class="stathead">' + icon("bars") + "<div><h2>Team Statistics</h2>" +
+      "<p>Career and league stats, performance, and all-time honors.</p></div>" +
+      `<select class="yearpick" id="career-year" aria-label="Years for career and honors">${options}</select></div>` +
+      `<div class="statstop"><section class="card statcard overview"><h2>${all ? "Career" : picked.year} Overview</h2>` +
+      `<dl class="figures">${figure("Total Wins", x.wins)}${figure("Total Losses", x.losses)}${figure("Win %", percent(x.winPct))}</dl>` +
+      `<dl class="figures two">${figure("Points Scored", points(x.pf))}${figure("Points Against", points(x.pa))}</dl></section>` +
+      `<section class="card statcard honorcard"><h2>${all ? "All-Time" : picked.year} Honors</h2><dl class="honors">${honors}</dl></section></div>`;
   }
 
   // One season: the Legacy Tab's own season takes all but the record from the sheet, a later one its results.
@@ -219,23 +236,38 @@
   // The league table's columns: what each shows, what it sorts by, and whether a low number is the good one.
   const honor = (key, label, field) => ({ key, label, show: (x) => count(x[field]), value: (x) => numeric(count(x[field])) });
   const standing = (key, label, field) => ({ key, label, show: (x) => x[field] || "—", value: (x) => recordScore(x[field]) });
-  const RANK = { key: "rank", label: "Rank", value: (x, team) => rankOf(team), low: true };
+  const RANK = { key: "rank", label: "#", value: (x, team) => rankOf(team), low: true };
   const COLUMNS = [
-    { key: "wins", label: "Total<br>wins", show: (x) => x.wins, value: (x) => x.wins },
-    { key: "losses", label: "Total<br>losses", show: (x) => x.losses, value: (x) => x.losses, low: true },
+    { key: "wins", label: "W", show: (x) => x.wins, value: (x) => x.wins },
+    { key: "losses", label: "L", show: (x) => x.losses, value: (x) => x.losses, low: true },
     { key: "winPct", label: "Win %", show: (x) => percent(x.winPct), value: (x) => numeric(x.winPct) },
-    { key: "pf", label: "Points<br>scored", show: (x) => points(x.pf), value: (x) => x.pf },
-    { key: "pa", label: "Points<br>against", show: (x) => points(x.pa), value: (x) => x.pa, low: true },
-    honor("highScorer", "Highest<br>scorer", "highScorer"),
-    honor("playoffs", "Playoff<br>apps", "playoffs"),
-    standing("playoffRecord", "Playoff<br>record", "playoffRecord"),
-    honor("oneSeed", "#1<br>seeds", "oneSeed"),
-    honor("titleGames", "Title<br>apps", "titleGames"),
-    honor("titles", "Title<br>wins", "titles"),
+    { key: "pf", label: "PF", show: (x) => (x.pf === null ? "—" : points(x.pf)), value: (x) => x.pf },
+    { key: "pa", label: "PA", show: (x) => (x.pa === null ? "—" : points(x.pa)), value: (x) => x.pa, low: true },
+    honor("highScorer", "High<br>score", "highScorer"),
+    honor("playoffs", "Playoff<br>app", "playoffs"),
+    standing("playoffRecord", "Playoff<br>rec", "playoffRecord"),
+    honor("oneSeed", "#1<br>seed", "oneSeed"),
+    honor("titles", "Titles", "titles"),
     honor("bpoty", MVPS, "bpoty"),
     honor("coty", "COTY", "coty"),
-    standing("gotw", "GOTW<br>record", "gotw"),
+    standing("gotw", "GOTW", "gotw"),
   ];
+
+  /* Wins, losses and points in playoff games (consolation games do not count). */
+  function playoffLine(team, seasons) {
+    const games = seasons.flatMap((s) => team.seasons[s] || []).filter((g) => g.pf !== null && g.round && g.round !== "Consolation");
+    const wins = games.filter((g) => g.pf > g.pa).length;
+    const losses = games.filter((g) => g.pf < g.pa).length;
+    const sum = (field) => (games.length ? games.reduce((n, g) => n + g[field], 0) : null);
+    return { wins, losses, winPct: games.length ? (wins + (games.length - wins - losses) / 2) / games.length : null, pf: sum("pf"), pa: sum("pa") };
+  }
+
+  // One team's row: the chosen years, with the record and points of the chosen kind of game.
+  function tableLine(team) {
+    const x = view === "all" ? allTime(team) : oneSeason(team, view);
+    if (kind === "regular") return x;
+    return { ...x, ...playoffLine(team, view === "all" ? [h.league.legacy.through, ...later(team)] : [view]) };
+  }
 
   /* Best first for the chosen column, or worst first once it is clicked again. Blanks stay at the bottom,
      and level teams are separated by wins, win percentage and points scored. */
@@ -270,12 +302,12 @@
     const years = seasonsFor(current);
     if (view !== "all" && !years.includes(view)) view = "all";
     const all = h.teams();
-    const list = ordered(all.map((team) => ({ team, x: view === "all" ? allTime(team) : oneSeason(team, view) })));
+    const list = ordered(all.map((team) => ({ team, x: tableLine(team) })));
     if (held) list.sort((a, b) => held.indexOf(a.team.id) - held.indexOf(b.team.id));
     else if (editing) held = list.map((row) => row.team.id);
     const rows = list.map(({ team, x }) =>
       `<tr${team.id === marked ? ' class="current"' : ""}><td class="rank">${rankCell(team, all)}</td>` +
-      `<td class="teamcol"><div class="playercell">${h.avatar(team)}${h.link(team.id, "stats")}</div></td>` +
+      `<td class="teamcol">${h.link(team.id, "stats")}</td>` +
       COLUMNS.map((c) => `<td class="num">${h.esc(c.show(x))}</td>`).join("") + "</tr>");
     const heading = (key, label, cls) => {
       const on = sort.key === key;
@@ -285,18 +317,22 @@
     };
     const head = heading(RANK.key, RANK.label, "rank") + heading("team", "Team", "teamcol") +
       COLUMNS.map((c) => heading(c.key, c.label, "num")).join("");
-    const options = [["", "Pick a year"], ...years.map((y) => [y, seasonLabel(y)])]
+    const options = [["", "By Season"], ...years.map((y) => [y, seasonLabel(y)])]
       .map(([value, label]) => `<option value="${value}"${(view === "all" ? "" : view) === value ? " selected" : ""}${value ? "" : " disabled"}>${label}</option>`).join("");
+    const kinds = [["regular", "Regular Season"], ["playoffs", "Playoffs"]]
+      .map(([value, label]) => `<option value="${value}"${kind === value ? " selected" : ""}>${label}</option>`).join("");
     const edit = canRank() ? `<button type="button" data-ranks="edit" aria-pressed="${editing}">${editing ? "Done ranking" : "Edit ranks"}</button>` : "";
-    const toggle = `${edit}<button type="button" data-stats="all" aria-pressed="${view === "all"}">All time</button>` +
-      `<select class="yearpick${view === "all" ? "" : " on"}" id="stats-year" aria-label="Show one season">${options}</select>`;
-    const note = "Wins, losses and win % are regular season only, from the weekly scores. " +
-      (view === "all" ? `Points and honors are the ${through} Legacy Tab plus later results from ESPN. GOTW record adds the Game of the Week picks made on this site.`
-        : view === through ? "Everything else is from your sheet’s Legacy Tab."
-        : `Points and honors are worked out from ESPN scores and awards given; “—” is not decided yet.`);
+    const toggle = `${edit}<button type="button" data-stats="all" aria-pressed="${view === "all"}">All Time</button>` +
+      `<select class="yearpick${view === "all" ? "" : " on"}" id="stats-year" aria-label="Show one season">${options}</select>` +
+      `<select class="yearpick" id="stats-kind" aria-label="Which games to count">${kinds}</select>`;
+    const note = (kind === "regular" ? "W, L, Win %, PF and PA are regular season only, from the weekly scores. "
+      : "W, L, Win %, PF and PA count playoff games only (no consolation games), from the weekly scores; the other columns are unchanged. ") +
+      (view === "all" ? `Honors are the ${through} Legacy Tab plus later results from ESPN. GOTW adds the Game of the Week picks made on this site.`
+        : view === through ? "Honors are from your sheet’s Legacy Tab."
+        : "Honors are worked out from ESPN scores and awards given; “—” is not decided yet.");
     const hint = editing ? '<p class="note">Choose each team’s rank, 1 to 16. Picking a number another team has swaps the two. Changes save right away.</p>' : "";
     const warning = message && h.isAdmin() ? `<p class="note warn" role="alert">${message}</p>` : "";
-    return `<section class="card statcard legacy"><div class="cardhead"><h2>All teams</h2><div class="toggle">${toggle}</div></div>${hint}${warning}` +
+    return `<section class="card statcard legacy"><div class="cardhead"><h2>League Standings</h2><div class="toggle">${toggle}</div></div>${hint}${warning}` +
       `<div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` +
       `<p class="note">${note} Tap a heading to sort best to worst, and again to reverse. ` +
       "For losses and points against, fewer is best. Ranks are set by the admin.</p></section>";
@@ -432,6 +468,7 @@
         }
         if (id === "division-year") divisionView = Number(value);
         else if (id === "stats-year") view = Number(value);
+        else if (id === "stats-kind") kind = value;
         else if (id === "career-year") picked.year = value === "all" ? value : Number(value);
         else return;
         h.redraw();
@@ -440,7 +477,7 @@
     },
     render(team) {
       if (!h.league.legacy) return '<section class="card statcard"><p class="sub">The Legacy Tab has not been imported.</p></section>';
-      return `<div class="statstop">${career(team)}${honors(team)}</div>${everyTeam(team)}`;
+      return `<div class="statpage">${overview(team)}${everyTeam(team)}</div>`;
     },
   };
 })();

@@ -1137,47 +1137,64 @@ body .boxside h1::before { content: none; }
 .box tfoot td { background: var(--beige); font-weight: 700; }
 .boxscore .note { margin: 0; color: var(--muted); font-size: calc(16 * var(--u)); }
 
-/* A team's Stats tab */
-.statstop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(24 * var(--u)); align-items: stretch; margin-bottom: calc(24 * var(--u)); }
-#page .card.statcard { padding: calc(18 * var(--u)) calc(26 * var(--u)) calc(20 * var(--u)); }
-#page .statstop .card { margin: 0; }
-.statcard h2 { font-size: calc(26 * var(--u)); }
-.statcard th, .statcard td { height: calc(46 * var(--u)); padding: 0 calc(7 * var(--u)); font-size: calc(20 * var(--u)); }
-.statcard th { height: calc(40 * var(--u)); font-size: calc(11.5 * var(--u)); letter-spacing: .06em; line-height: 1.35; }
-.statcard th:first-child, .statcard td:first-child { padding-left: 0; }
-.statcard th:last-child, .statcard td:last-child { padding-right: 0; }
-.statcard .career th, .statcard .career td { height: calc(38 * var(--u)); padding: 0; font-family: var(--serif); font-size: calc(18 * var(--u)); letter-spacing: 0; text-transform: none; }
-.statcard .career th { color: var(--muted); font-weight: 500; text-align: left; }
-.statcard .career td { font-weight: 600; }
-.statcard .career tr:last-child th, .statcard .career tr:last-child td { border-bottom: 0; }
-#career-year { width: calc(190 * var(--u)); height: calc(36 * var(--u)); font-size: calc(16 * var(--u)); }
-.statcard .note { margin: calc(14 * var(--u)) 0 0; font-size: calc(16 * var(--u)); }
-.statcard .toggle { margin: 0; }
-.statcard .toggle button { min-width: 0; font-size: calc(18 * var(--u)); }
-.statcard .toggle button[aria-pressed="true"] { background: var(--green); color: var(--on-green); }
-.statcard .toggle { align-items: center; }
-.statcard .toggle .yearpick { margin: 0; width: calc(230 * var(--u)); height: calc(46 * var(--u)); padding: 0 calc(38 * var(--u)) 0 calc(18 * var(--u)); border-radius: calc(8 * var(--u)); background-color: var(--beige); font-size: calc(18 * var(--u)); font-weight: 600; }
-/* The menu turns green, with a light arrow, while a single season is showing. */
+/* A team's Stats tab, like the owner's picture: a title, the career and honors cards, then every team's standings. */
+.stathead { display: flex; align-items: center; gap: calc(22 * var(--u)); margin-bottom: calc(18 * var(--u)); }
+.stathead > svg { flex: none; width: calc(54 * var(--u)); height: calc(54 * var(--u)); margin-left: calc(8 * var(--u)); fill: none; stroke: #b8942f; stroke-width: 3.6; }
+.stathead > div { flex: 1; min-width: 0; }
+.stathead h2 { margin: 0; font-size: calc(43 * var(--u)); line-height: 1.1; }
+.stathead p { margin: 0; color: var(--muted); font-size: calc(18 * var(--u)); }
+#page .stathead .yearpick { flex: none; width: auto; min-width: calc(180 * var(--u)); height: calc(46 * var(--u)); margin: 0; padding-right: 34px; border-radius: 99px; background-color: #fbf9f4; font-size: calc(18 * var(--u)); }
+.statstop { display: grid; grid-template-columns: minmax(0, 438fr) minmax(0, 832fr); gap: calc(24 * var(--u)); align-items: stretch; margin-bottom: calc(22 * var(--u)); }
+#page .card.statcard { margin: 0; padding: calc(18 * var(--u)) calc(24 * var(--u)) calc(18 * var(--u)); border: 1px solid #dcd4c4; border-radius: calc(18 * var(--u)); background: #fbf7f0; }
+.statcard h2 { margin: 0; font-size: calc(31 * var(--u)); line-height: 1.2; }
+.statcard dl, .statcard dd { margin: 0; }
+.statcard dl > div { min-width: 0; text-align: center; }
+.statcard dd { font-weight: 700; line-height: 1.2; }
+.statcard dt { line-height: 1.2; }
+/* The career figures, over a pale ridge of hills. */
+#page .card.overview { padding-bottom: calc(52 * var(--u)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 38 40 24l38 12 52-20 60 24 50-10 46 14 54-30 60-8v54H0Z' fill='%23c9dab4' fill-opacity='.55'/%3E%3Cpath d='M0 48l70-12 66 14 70-18 84 20 110-22v30H0Z' fill='%23b4cb9d' fill-opacity='.45'/%3E%3C/svg%3E") bottom / 100% calc(58 * var(--u)) no-repeat, #fbf7f0; }
+.figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: calc(20 * var(--u)) 0; }
+.figures.two { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 0; border-top: 1px solid var(--line); }
+.figures > div + div { border-left: 1px solid var(--line); }
+.figures dd { font-size: calc(33 * var(--u)); }
+.figures dt { font-size: calc(17 * var(--u)); }
+.honors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-top: calc(6 * var(--u)); }
+.honors > div { padding: calc(10 * var(--u)) calc(6 * var(--u)); }
+.honors > div:not(:nth-child(5n + 1)) { border-left: 1px solid var(--line); }
+.honors > div:nth-child(n + 6) { border-top: 1px solid var(--line); }
+.honors svg { width: calc(36 * var(--u)); height: calc(36 * var(--u)); fill: none; stroke: #b8942f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.honors dd { font-size: calc(28 * var(--u)); }
+.honors dt { font-size: calc(15.5 * var(--u)); }
+/* The standings. */
+.statcard .cardhead { flex-wrap: wrap; margin-bottom: calc(10 * var(--u)); }
+.statcard .toggle { align-items: center; gap: calc(12 * var(--u)); margin: 0; }
+.statcard .toggle button { min-width: calc(130 * var(--u)); height: calc(44 * var(--u)); padding: 0 calc(18 * var(--u)); border: 1px solid #dcd4c4; border-radius: calc(12 * var(--u)); font-size: calc(18 * var(--u)); }
+.statcard .toggle button[aria-pressed="true"] { border-color: #10301e; background: linear-gradient(150deg, #1d412e, #0d2418); color: #fbf5e8; }
+.statcard .toggle .yearpick { width: auto; min-width: calc(165 * var(--u)); height: calc(44 * var(--u)); margin: 0; padding: 0 34px 0 calc(18 * var(--u)); border-radius: calc(12 * var(--u)); background-color: #fbf9f4; font-size: calc(18 * var(--u)); font-weight: 600; }
+/* The season menu turns green, with a light arrow, while a single season is showing. */
 .statcard .toggle .yearpick.on { border-color: var(--green); color: var(--on-green); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23fbf8f1' stroke-width='1.6'/%3E%3C/svg%3E") right calc(14 * var(--u)) center / calc(14 * var(--u)) no-repeat, var(--green); }
-.legacy th, .legacy td { padding: 0 calc(5 * var(--u)); font-size: calc(18 * var(--u)); }
-.legacy th { font-size: calc(10.5 * var(--u)); letter-spacing: .03em; }
-.legacy td a { color: var(--text); font-weight: 700; }
+.legacy table { width: 100%; }
+.legacy th, .legacy td { height: calc(46 * var(--u)); padding: 0 calc(5 * var(--u)); font-size: calc(18.5 * var(--u)); text-align: center; white-space: nowrap; }
+.legacy th { height: calc(46 * var(--u)); font-size: calc(12.5 * var(--u)); color: var(--text); font-weight: 700; letter-spacing: .02em; line-height: 1.25; }
+.legacy td.num { text-align: center; }
+.legacy td a { color: var(--text); font-weight: 700; text-decoration: none; }
+.legacy td a:hover { text-decoration: underline; }
 /* Headings are sort buttons; the arrow's room is always kept so columns do not shift. */
-.legacy th button { display: inline-flex; flex-direction: column; align-items: flex-end; width: 100%; padding: calc(4 * var(--u)) 0 0; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; text-transform: inherit; line-height: inherit; cursor: pointer; }
-.legacy th.teamcol button { align-items: flex-start; }
-.legacy th.rank button { align-items: center; }
-.legacy th.rank, .legacy td.rank { width: calc(52 * var(--u)); text-align: center; }
+.legacy th button { display: inline-flex; flex-direction: column; align-items: center; width: 100%; padding: calc(4 * var(--u)) 0 0; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: center; text-transform: inherit; line-height: inherit; cursor: pointer; }
+.legacy th.teamcol, .legacy td.teamcol { padding-left: calc(14 * var(--u)); text-align: left; }
+.legacy th.teamcol button { align-items: flex-start; text-align: left; }
+.legacy td.teamcol img.helm { height: 1.7em; margin-right: .5em; vertical-align: middle; }
+.legacy th.rank, .legacy td.rank { width: calc(48 * var(--u)); text-align: center; }
 .legacy td.rank { font-weight: 700; font-variant-numeric: tabular-nums; }
-.legacy th.teamcol, .legacy td.teamcol { padding-left: calc(10 * var(--u)); }
 .rankpick { width: calc(64 * var(--u)); height: calc(34 * var(--u)); padding: 0 calc(4 * var(--u)); border: 1px solid var(--line); border-radius: calc(7 * var(--u)); background: #fbf9f4; color: var(--text); font: 700 calc(17 * var(--u)) var(--serif); text-align: center; cursor: pointer; }
 .legacy th button:hover span { text-decoration: underline; }
-.legacy th button i { height: 1.2em; font-style: normal; font-size: .8em; line-height: 1.2; }
+.legacy th button i { height: 1.2em; font-style: normal; font-size: .75em; line-height: 1.2; }
 .legacy th[aria-sort] button { color: var(--accent); font-weight: 800; }
-.legacy tr.current td { background: var(--green-soft); font-weight: 700; }
+.legacy tr.current td { background: #dde8d0; font-weight: 700; }
+.legacy tr.current td:first-child { border-radius: calc(9 * var(--u)) 0 0 calc(9 * var(--u)); }
+.legacy tr.current td:last-child { border-radius: 0 calc(9 * var(--u)) calc(9 * var(--u)) 0; }
+.statcard .note { margin: calc(14 * var(--u)) 0 0; color: var(--muted); font-size: calc(15 * var(--u)); }
 .statcard .note.warn { color: var(--bad); font-weight: 600; }
-.honors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(20 * var(--u)) calc(16 * var(--u)); margin: calc(6 * var(--u)) 0 0; }
-.honors dt { color: var(--muted); font: 500 calc(11.5 * var(--u))/1.5 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
-.honors dd { margin: calc(2 * var(--u)) 0 0; font-size: calc(32 * var(--u)); font-weight: 700; line-height: 1.15; }
 
 /* Wide screens: scale the whole design with the window */
 @media (min-width: 1100px) {
@@ -1401,22 +1418,36 @@ body .boxside h1::before { content: none; }
   .statstop { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
+  .stathead { gap: 10px; margin-bottom: 12px; }
+  .stathead > svg { display: none; }
+  .stathead h2 { font-size: 24px; }
+  .stathead p { font-size: 13px; }
+  #page .stathead .yearpick { min-width: 120px; height: 34px; font-size: 13px; }
+  .statstop { gap: 12px; margin-bottom: 12px; }
   #page .card.statcard { padding: 12px; }
+  #page .card.overview { padding-bottom: 38px; background-size: 100% 40px; }
   .statcard h2 { font-size: 20px; }
-  #career-year { width: 160px; height: 32px; font-size: 13px; }
-  .statcard .career th, .statcard .career td { height: 32px; font-size: 13.5px; }
-  .statcard th, .statcard td { padding: 0 3px; font-size: 13px; }
-  .statcard th { font-size: 9px; }
-  .statcard .cardhead { flex-wrap: wrap; }
-  .statcard .toggle button { padding: 6px 12px; font-size: 13px; }
-  .statcard .toggle .yearpick, .statcard .toggle .yearpick.on { width: 170px; height: 34px; padding: 0 28px 0 10px; font-size: 13px; background-position: right 10px center, 0 0; }
-  .honors dd { font-size: 22px; }
-  .honors dt { font-size: 9px; }
+  .figures { padding: 12px 0; }
+  .figures dd { font-size: 22px; }
+  .figures dt { font-size: 12px; }
+  .honors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .honors > div:nth-child(n) { border: 0; border-top: 1px solid var(--line); }
+  .honors > div:nth-child(even) { border-left: 1px solid var(--line); }
+  .honors > div:nth-child(-n + 2) { border-top: 0; }
+  .honors svg { width: 24px; height: 24px; }
+  .honors dd { font-size: 20px; }
+  .honors dt { font-size: 12px; }
+  .legacy th, .legacy td { height: 38px; padding: 0 5px; font-size: 13px; }
+  .legacy th { font-size: 9.5px; }
+  .statcard .note { font-size: 12px; }
+  .statcard .toggle { gap: 6px; }
+  .statcard .toggle button { min-width: 0; height: 34px; padding: 0 12px; font-size: 13px; }
+  .statcard .toggle .yearpick, .statcard .toggle .yearpick.on { min-width: 0; height: 34px; padding: 0 26px 0 10px; font-size: 13px; background-position: right 10px center, 0 0; }
   /* The ranks and team names stay put while the league table scrolls sideways. */
-  .legacy td.rank, .legacy th.rank, .legacy td.teamcol, .legacy th.teamcol { position: sticky; z-index: 1; background: var(--card); }
+  .legacy td.rank, .legacy th.rank, .legacy td.teamcol, .legacy th.teamcol { position: sticky; z-index: 1; background: #fbf7f0; }
   .legacy th.rank, .legacy td.rank { left: 0; width: 46px; min-width: 46px; }
   .legacy th.teamcol, .legacy td.teamcol { left: 46px; padding-left: 6px; }
-  .legacy tr.current td.rank, .legacy tr.current td.teamcol { background: var(--green-soft); }
+  .legacy tr.current td.rank, .legacy tr.current td.teamcol { background: #dde8d0; }
   .rankpick { width: 44px; height: 30px; padding: 0; font-size: 13px; }
   .tabs a, .tabs a[aria-current="page"] { padding: 7px 5px; font-size: 12.5px; }
 }

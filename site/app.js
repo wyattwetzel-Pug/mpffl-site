@@ -1502,6 +1502,12 @@
     league: L, esc, table, avatar, teams: allTeams, redraw: render, isAdmin, honors: seasonHonors,
     changed: () => { if (!page.hidden && page.querySelector(".legacy")) render(); },
     link: (id, tab) => `<a href="#teams/${id}/${tab}">${esc(teams[id].name)}</a>`,
+    // How many times a team has won an award, in all or in one season ("—" if not given that season yet).
+    awardCount: (id, title, season) => {
+      const rows = awardRows().filter((a) => a.title === title && (season === "all" || Number(a.row.Year) === season));
+      if (!rows.length && season !== "all") return "—";
+      return rows.filter((a) => OWNER_COLUMNS.some((c) => a.row[c] && namesTeam(a.row[c], teams[id]))).length;
+    },
     picks: (id, season) => window.GOTW.record(id, season), // Game of the Week picks made on this site
   });
 
