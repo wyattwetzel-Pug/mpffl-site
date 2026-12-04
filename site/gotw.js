@@ -334,6 +334,36 @@
       (said ? `<p class="notice${said.bad ? " bad" : ""}" role="status">${esc(said.text)}</p>` : "") + "</section>";
   }
 
+  /* The score of the game, in the middle of the page: 0.00 until it starts, then ESPN's live score, then the final. */
+  function tracker(week, ids, match, end) {
+    const sides = ids.map((id) => match?.sides.find((s) => s.team === id));
+    const rosters = ids.map((id) => (match && !end ? ctx.roster(id) : null));
+    const players = rosters.map((r) => (r?.starters || []).map((s) => s.p).filter((p) => p?.game));
+    const started = Boolean(match) && (match.decided || sides.some((s) => s.score > 0) || players.flat().some(played));
+    const final = Boolean(end || match?.decided);
+    const scores = end ? ids.map((id) => end.scores[id]) : match ? sides.map((s) => s.score) : null;
+    const [state, kind] = final ? ["Final", "final"] : started ? ["Live", "live"] : ["Not started", "soon"];
+    const gap = scores ? Math.abs(scores[0] - scores[1]) : 0;
+    const ahead = scores && ids[scores[0] >= scores[1] ? 0 : 1];
+    let line = `The score shows here when Week ${week} starts.`;
+    if (scores && final) line = gap < .005 ? "The game ended in a tie." : `${esc(name(ahead))} won by ${gap.toFixed(2)}`;
+    else if (scores && started) line = gap < .005 ? "All tied up" : `${esc(name(ahead))} leads by ${gap.toFixed(2)}`;
+    else if (match) line = "The score moves once the first starter kicks off.";
+    const odds = !final && sides.every((s) => s && known(s.win)) ? Math.round(sides[0].win * 100) : null;
+    const side = (id, i) => {
+      const proj = !final && known(sides[i]?.proj) ? `<small>Proj. ${sides[i].proj.toFixed(1)}</small>` : "";
+      const now = players[i].filter((p) => p.game.state === "in").length;
+      const left = players[i].filter((p) => p.game.state === "pre").length;
+      return `<div class="gsc-side"><img src="${window.HELMETS.src(id)}" alt=""><a class="gsc-name" href="#teams/${id}">${esc(name(id))}</a>` +
+        `<b>${scores ? scores[i].toFixed(2) : "—"}</b>${proj}` +
+        (players[i].length ? `<small>${now ? `<em>${now} playing</em> · ` : ""}${left} yet to play</small>` : "") + "</div>";
+    };
+    return `<section class="gscore"><header><h2>Score Tracker</h2><span class="gsc-state ${kind}">${state}</span></header>` +
+      `<div class="gsc-teams">${side(ids[0], 0)}<span class="gsc-vs">VS</span>${side(ids[1], 1)}</div>` +
+      (odds === null ? "" : `<div class="gsc-odds"><span>${odds}%</span><i aria-hidden="true"><u style="width:${odds}%"></u></i><span>${100 - odds}%</span></div><p class="gsc-key">Chance to win</p>`) +
+      `<p class="gsc-line">${line}</p></section>`;
+  }
+
   function preview(week, ids, match, end) {
     const [a, b] = ids.map((id) => basis(id, week));
     const games = (r) => r.w + r.l + r.t;
@@ -419,7 +449,7 @@
     const about = '<section class="gvote"><h2>The 2nd biggest game</h2><p class="gabout">The runner-up to the game of the week, on the same mix of wins and points. There is no voting on this one.</p></section>';
     return `<div class="gotw">${banner(week, list, ids, current, other)}<div class="gcols">` +
       `${rosterCard(ids[0], week, data, match, end, current)}` +
-      `<div class="gmiddle">${other ? about : voteBox(week, ids, end)}${preview(week, ids, match, end)}${trend(week, ids)}</div>` +
+      `<div class="gmiddle">${other ? about : voteBox(week, ids, end)}${tracker(week, ids, match, end)}${preview(week, ids, match, end)}${trend(week, ids)}</div>` +
       `${rosterCard(ids[1], week, data, match, end, current)}</div>` +
       `<div class="gbelow">${admin ? `<section class="gextra">${admin}</section>` : ""}` +
       `<p class="gwhy">${why}It counts like any other game in the standings.${other ? "" : " Each team’s record of right and wrong picks is on its Stats tab."}${stamp}</p></div></div>`;

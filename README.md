@@ -152,6 +152,8 @@ Voting is online only (`database/gotw.sql`, run once in the SQL Editor). Each te
 
 **Each new season, add its first kickoff times to `gotw_weeks` in `database/gotw.sql` and run it again.**
 
+Both pages have a **Score Tracker** in the middle column, above Matchup Preview: each team's helmet and score (0.00 before kickoff, ESPN's live score during the games, then the final), projections, how many starters are playing or still to play, and ESPN's chance to win.
+
 ## Other Big Game
 **Other Big Game** (under **Games** in the left bar) is the Game of the Week page for the week's second-best game, picked by the same rule (`ranked` in `site/gotw.js`), skipping the game of the week itself (the one being voted on, once a team has voted). It has the same banner (`site/art/gotw-banner-other.jpg`, with its title drawn over the art), lineups, matchup preview and chart, but no voting, and it needs no database step.
 

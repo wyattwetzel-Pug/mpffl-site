@@ -28,7 +28,7 @@
   const src = (id) => `art/helmets/${has(id) ? COLORS[id] : "blank"}.png`;
 
   // Not where the big helmets already are, and not inside menus, fields or drawings.
-  const SKIP = "option, select, textarea, script, style, svg, h1, .mu-name";
+  const SKIP = "option, select, textarea, script, style, svg, h1, .mu-name, .gsc-name";
   let names = []; // [name, id, pattern] for the teams that have a color
 
   function mark(node) {

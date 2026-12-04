@@ -2365,6 +2365,26 @@ body[data-page="stats"] h1, body[data-page="stats"] main > .sub { margin-left: c
   .nbwhere { font-size: 12.5px; }
 }
 
+.gscore { overflow: hidden; margin-top: calc(13 * var(--c)); border-radius: calc(12 * var(--c)); background: #f8f0e3; box-shadow: 0 calc(6 * var(--c)) calc(16 * var(--c)) rgba(20, 30, 15, .18); text-align: center; }
+.gscore header { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(4 * var(--c)) calc(12 * var(--c)); padding: calc(5 * var(--c)) calc(8 * var(--c)); background: linear-gradient(#0f3b24, #072719); color: #fbf6ea; }
+.gscore h2 { font-size: calc(16.5 * var(--c)); font-weight: 600; letter-spacing: .26em; text-transform: uppercase; }
+.gsc-state { border-radius: 99px; padding: 0 calc(10 * var(--c)); background: #e9dfca; color: #14150f; font-size: calc(11.5 * var(--c)); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.gsc-state.live { background: #b3261e; color: #fff; }
+.gsc-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: calc(8 * var(--c)) calc(10 * var(--c)) 0; }
+.gsc-side { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.gsc-side img { width: calc(58 * var(--c)); height: auto; }
+.gsc-teams .gsc-side + .gsc-vs + .gsc-side img { transform: scaleX(-1); }
+.gsc-name { max-width: 100%; color: var(--text); font-size: calc(17 * var(--c)); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.gsc-side b { font-size: calc(36 * var(--c)); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.gsc-side small { color: var(--muted); font-size: calc(12 * var(--c)); line-height: 1.35; }
+.gsc-side em { color: #b3261e; font-style: normal; font-weight: 700; }
+.gsc-vs { padding: 0 calc(4 * var(--c)); color: var(--muted); font-size: calc(13 * var(--c)); font-weight: 700; }
+.gsc-odds { display: flex; align-items: center; gap: calc(8 * var(--c)); margin: calc(8 * var(--c)) calc(16 * var(--c)) 0; font-size: calc(13 * var(--c)); font-weight: 700; }
+.gsc-odds i { flex: 1; height: calc(8 * var(--c)); overflow: hidden; border-radius: 99px; background: #c9a96a; }
+.gsc-odds u { display: block; height: 100%; background: #1d6b3d; }
+.gsc-key { margin: 0; color: var(--muted); font-size: calc(11 * var(--c)); letter-spacing: .1em; text-transform: uppercase; }
+.gsc-line { margin: calc(6 * var(--c)) calc(12 * var(--c)); font-size: calc(14.5 * var(--c)); font-weight: 700; }
+
 /* The Other Big Game: its title over the banner, and the words where the vote would be. */
 .gbanner .gother { fill: #f7f0de; font: italic 700 74px var(--serif); text-anchor: middle; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .55)); }
 .gabout { margin: 0 calc(26 * var(--c)); color: #f4ecd9; font-size: calc(16.5 * var(--c)); line-height: 1.4; text-align: center; }
