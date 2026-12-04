@@ -1695,64 +1695,74 @@ body .boxside h1::before { content: none; }
 }
 
 /* Awards page: a banner, the champion's box and a card for each award. --v is one pixel of the design, which is 1378 wide. */
-body[data-page="awards"] { background: #efe5d2; }
+body[data-page="awards"] { background: #f9f1e6; }
 body[data-page="awards"]::before { display: none; }
 body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
 .awards { container: awards / inline-size; }
-.awpage { --v: clamp(.6px, min(calc(100cqw / 1378), calc(100vh / 775)), 1.15px); max-width: calc(1378 * var(--v)); margin: 0 auto; padding-bottom: calc(12 * var(--v)); font-family: var(--serif); color: #14251a; }
+.awpage { --v: clamp(.6px, min(calc(100cqw / 1378), calc(100vh / 975)), 1.15px); max-width: calc(1378 * var(--v)); margin: 0 auto; padding-bottom: calc(18 * var(--v)); font-family: var(--serif); color: #14251a; }
 .awbanner svg { display: block; width: 100%; height: auto; }
-.awbanner { width: 100cqw; margin-left: calc(50% - 50cqw); background: #11291c; }
-.awbanner .awwide { width: calc(1378 * var(--v)); margin: 0 auto; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.awbanner { width: 100cqw; margin-left: calc(50% - 50cqw); }
+.awbanner .awwide { width: calc(1378 * var(--v)); margin: 0 auto; }
 .awbanner .awnarrow { display: none; }
-.awbanner text { fill: #f1e9d3; font: italic 500 22px var(--serif); text-anchor: middle; }
+@container awards (min-width: 1600px) {
+  .awbanner .awwide { -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+}
 
-.awardbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: calc(16 * var(--v)); height: calc(47 * var(--v)); margin: calc(-56 * var(--v)) calc(35 * var(--v)) calc(11 * var(--v)) calc(36 * var(--v)); }
-#page .awardbar .yearpick { margin: 0; width: calc(192 * var(--v)); height: calc(46 * var(--v)); border: 0; border-radius: 99px; padding: 0 calc(30 * var(--v)); background-color: #f7efde; color: #14251a; font: 700 calc(19 * var(--v)) var(--serif); box-shadow: 0 calc(3 * var(--v)) calc(10 * var(--v)) rgba(0, 0, 0, .3); }
-#page .awardbar #record-group { width: calc(270 * var(--v)); } /* room for the longest kind of record */
+.awardbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: calc(16 * var(--v)); height: calc(56 * var(--v)); margin: calc(1 * var(--v)) calc(23 * var(--v)) calc(31 * var(--v)) calc(28 * var(--v)); }
+#page .awardbar .yearpick { margin: 0; width: calc(225 * var(--v)); height: calc(56 * var(--v)); border: 0; border-radius: 99px; padding: 0 calc(30 * var(--v)); background-color: #f8f0e0; color: #14251a; font: 700 calc(22 * var(--v)) var(--serif); box-shadow: 0 calc(4 * var(--v)) calc(12 * var(--v)) rgba(70, 52, 24, .22); }
 .recordpicks { display: flex; gap: calc(12 * var(--v)); }
-.awardtabs { display: flex; gap: calc(16 * var(--v)); margin-left: auto; }
-.awardtabs a { display: grid; place-items: center; min-width: calc(147 * var(--v)); height: calc(47 * var(--v)); border: 1px solid #e9dcb4; border-radius: 99px; padding: 0 calc(26 * var(--v)); background: rgba(8, 30, 18, .86); color: #f5eedc; font: 700 calc(18 * var(--v))/1 var(--serif); text-decoration: none; white-space: nowrap; }
-.awardtabs a:first-child { min-width: calc(190 * var(--v)); }
-.awardtabs a:last-child { padding: 0 calc(20 * var(--v)); }
-.awardtabs a:hover { background: #17402a; }
-.awardtabs a[aria-current="page"] { border-color: #f8e2a6; background: linear-gradient(#fbe7ab, #eec975); color: #17210f; box-shadow: 0 0 calc(14 * var(--v)) rgba(246, 214, 140, .45); }
+#page .awardbar .recordpicks .yearpick { padding: 0 calc(22 * var(--v)); font-size: calc(19 * var(--v)); }
+#page .awardbar #record-group { width: calc(262 * var(--v)); } /* room for the longest kind of record */
+#page .awardbar #record-team { width: calc(190 * var(--v)); }
+.awardtabs { display: flex; flex: 0 1 calc(1004 * var(--v)); margin-left: auto; height: calc(56 * var(--v)); border-radius: 99px; padding: calc(2 * var(--v)); box-sizing: border-box; background: #f8f0e0; box-shadow: 0 calc(4 * var(--v)) calc(12 * var(--v)) rgba(70, 52, 24, .22); }
+.awardtabs a { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; gap: calc(18 * var(--v)); border-radius: 99px; color: #14251a; font: 700 calc(21 * var(--v))/1 var(--serif); text-decoration: none; white-space: nowrap; }
+.awardtabs a svg { flex: none; width: calc(30 * var(--v)); height: calc(30 * var(--v)); fill: none; stroke: #3d3f37; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.awardtabs a:hover { background: #efe4cc; }
+.awardtabs a + a:not([aria-current="page"])::before { content: ""; position: absolute; top: calc(11 * var(--v)); bottom: calc(11 * var(--v)); left: 0; width: 1px; background: #d8cbac; }
+.awardtabs a[aria-current="page"] { border: 1px solid #c9a24e; background: linear-gradient(#1c4a2e, #0d2a1a); color: #fbf4e2; }
+.awardtabs a[aria-current="page"] svg { stroke: #e9c46a; }
+.awardtabs a[aria-current="page"] + a::before { display: none; }
 
-.awbody { margin: 0 calc(18 * var(--v)); }
-.champbox { position: relative; width: calc(1345 * var(--v)); height: calc(216 * var(--v)); margin-left: calc(-1 * var(--v)); background: url("art/champion-box.jpg") center / 100% 100%; border-radius: calc(20 * var(--v)); box-shadow: 0 calc(6 * var(--v)) calc(18 * var(--v)) rgba(60, 44, 16, .3); color: #f7f0dd; }
+.awbody { margin: 0 calc(23 * var(--v)) 0 calc(28 * var(--v)); }
+.champbox { position: relative; width: calc(1327 * var(--v)); height: calc(251 * var(--v)); background: url("art/champion-box.jpg") center / 100% 100%; border-radius: calc(22 * var(--v)); box-shadow: 0 calc(6 * var(--v)) calc(18 * var(--v)) rgba(60, 44, 16, .3); color: #f7f0dd; }
 .champcup { display: none; }
-.champbox .kicker { position: absolute; top: calc(17 * var(--v)); left: calc(372 * var(--v)); margin: 0; font-size: calc(19 * var(--v)); font-weight: 700; letter-spacing: .3em; line-height: 1.3; text-transform: uppercase; }
-#page .champbox h2 { position: absolute; top: calc(37 * var(--v)); left: calc(369 * var(--v)); margin: 0; color: #f7efda; font: italic 700 calc(58 * var(--v))/1.15 var(--serif); white-space: nowrap; }
-.champbox .year { position: absolute; top: calc(109 * var(--v)); left: calc(372 * var(--v)); margin: 0; font-size: calc(18 * var(--v)); font-style: italic; font-weight: 600; letter-spacing: .1em; line-height: 1.3; text-transform: uppercase; }
-.champbox dl { position: absolute; top: calc(143 * var(--v)); left: calc(373 * var(--v)); display: flex; gap: calc(44 * var(--v)); margin: 0; text-align: center; }
-.champbox dt { font-size: calc(13.5 * var(--v)); letter-spacing: .06em; line-height: 1.4; text-transform: uppercase; white-space: nowrap; }
-.champbox dd { margin: calc(2 * var(--v)) 0 0; font-size: calc(24 * var(--v)); font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.champbox .kicker { position: absolute; top: calc(15 * var(--v)); left: calc(408 * var(--v)); margin: 0; color: #ecd08a; font-size: calc(25 * var(--v)); font-weight: 700; letter-spacing: .24em; line-height: 1.3; text-transform: uppercase; white-space: nowrap; }
+#page .champbox h2 { position: absolute; top: calc(44 * var(--v)); left: calc(418 * var(--v)); display: flex; align-items: center; margin: 0; color: #f9f1dc; font: italic 700 calc(72 * var(--v))/1.2 var(--serif); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+#page .champbox h2 img.helm { height: calc(76 * var(--v)); margin-right: calc(14 * var(--v)); }
+.champbox .year { position: absolute; top: calc(131 * var(--v)); left: calc(479 * var(--v)); margin: 0; font-size: calc(18 * var(--v)); font-weight: 600; letter-spacing: .3em; line-height: 1.3; text-transform: uppercase; }
+.champbox dl { position: absolute; top: calc(167 * var(--v)); left: calc(359 * var(--v)); display: grid; grid-template-columns: repeat(4, auto); grid-template-columns: calc(155 * var(--v)) calc(183 * var(--v)) calc(207 * var(--v)) calc(205 * var(--v)); margin: 0; text-align: center; }
+.champbox dl div + div { border-left: 1px solid rgba(214, 176, 92, .55); }
+.champbox dt { color: #e6d8b4; font-size: calc(14.5 * var(--v)); font-weight: 600; letter-spacing: .08em; line-height: 1.4; text-transform: uppercase; white-space: nowrap; }
+.champbox dd { margin: calc(3 * var(--v)) 0 0; font-size: calc(31 * var(--v)); font-weight: 700; line-height: 1.25; white-space: nowrap; }
 .champbox a, .champbox .playerlink { color: inherit; text-decoration: none; }
 .champbox .playerlink { display: inline-block; width: auto; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; }
 .champbox a:hover, .champbox .playerlink:hover { text-decoration: underline; }
-.champshot { position: absolute; top: calc(33 * var(--v)); left: calc(1108 * var(--v)); display: grid; place-items: center; width: calc(162 * var(--v)); height: calc(162 * var(--v)); overflow: hidden; border-radius: 50%; color: #e9c980; font-size: calc(70 * var(--v)); font-weight: 700; }
+.champshot { position: absolute; top: calc(44 * var(--v)); left: calc(1117 * var(--v)); display: grid; place-items: center; width: calc(177 * var(--v)); height: calc(177 * var(--v)); overflow: hidden; border-radius: 50%; color: #e9c980; font-size: calc(76 * var(--v)); font-weight: 700; }
 .champshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 
-.awardgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(12 * var(--v)) calc(15 * var(--v)); margin: calc(12 * var(--v)) calc(3 * var(--v)) 0 calc(6 * var(--v)); }
-.awardcard { --tone: #b9ad92; min-width: 0; min-height: calc(136 * var(--v)); border: 1px solid #dfd2b6; border-radius: calc(16 * var(--v)); padding: calc(8 * var(--v)) calc(14 * var(--v)) calc(8 * var(--v)); background: #f6eddc; box-shadow: 0 calc(4 * var(--v)) calc(12 * var(--v)) rgba(70, 52, 24, .18); }
-.awardcard header { display: flex; align-items: stretch; gap: calc(18 * var(--v)); }
-.awardicon { flex: none; display: grid; place-items: center; width: calc(54 * var(--v)); height: calc(32 * var(--v)); border-radius: calc(8 * var(--v)); background: linear-gradient(#17402a, #0b2416); color: #f1cd78; }
-.awardicon svg { width: calc(24 * var(--v)); height: calc(24 * var(--v)); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.laurelicon { width: calc(32 * var(--v)); height: calc(28 * var(--v)); background: currentColor; -webkit-mask: url("art/laurel.svg") center / contain no-repeat; mask: url("art/laurel.svg") center / contain no-repeat; }
-#page .awardcard h2 { position: relative; flex: 1; min-width: 0; margin: 0; padding: 0 0 calc(11 * var(--v)); color: #12251a; font: 700 calc(21 * var(--v))/1.25 var(--serif); letter-spacing: 0; text-transform: none; white-space: nowrap; }
-#page .awardcard h2::after { content: ""; position: absolute; right: 0; bottom: 0; left: 0; height: calc(8 * var(--v)); border-top: 1px solid #d9cba9; background: linear-gradient(90deg, transparent 22%, var(--tone)); }
-.awardwinner { display: flex; align-items: center; gap: calc(18 * var(--v)); margin: calc(5 * var(--v)) 0 0 calc(3 * var(--v)); }
+.awardgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(18 * var(--v)); margin: calc(20 * var(--v)) 0 0 calc(2 * var(--v)); }
+.awardcard { --tone: #c8962e; min-width: 0; min-height: calc(191 * var(--v)); box-sizing: border-box; border: 1px solid #e6dac0; border-radius: calc(18 * var(--v)); padding: calc(13 * var(--v)) calc(19 * var(--v)) calc(12 * var(--v)); background: #f8f0e2; box-shadow: 0 calc(5 * var(--v)) calc(14 * var(--v)) rgba(70, 52, 24, .18); }
+.awardcard header { display: flex; align-items: flex-start; gap: calc(17 * var(--v)); }
+.awardicon { flex: none; display: grid; place-items: center; width: calc(60 * var(--v)); height: calc(41 * var(--v)); border-radius: calc(9 * var(--v)); background: linear-gradient(#17402a, #0b2416); color: #f1cd78; }
+.awardicon svg { width: calc(28 * var(--v)); height: calc(28 * var(--v)); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.laurelicon { width: calc(34 * var(--v)); height: calc(30 * var(--v)); background: currentColor; -webkit-mask: url("art/laurel.svg") center / contain no-repeat; mask: url("art/laurel.svg") center / contain no-repeat; }
+#page .awardcard h2 { position: relative; flex: 1; min-width: 0; margin: 0; padding: calc(2 * var(--v)) 0 calc(18 * var(--v)); color: #12251a; font: 700 calc(24 * var(--v))/1.25 var(--serif); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+#page .awardcard h2::after { content: ""; position: absolute; right: 0; bottom: 0; left: 0; height: calc(7 * var(--v)); background: linear-gradient(90deg, transparent 4%, var(--tone) 75%); }
+.awardwinner { display: flex; align-items: center; gap: calc(20 * var(--v)); margin: calc(16 * var(--v)) 0 0 calc(4 * var(--v)); }
 .awardwinner > div { min-width: 0; }
-.awardwinner b { display: block; font-size: calc(22 * var(--v)); line-height: 1.2; }
+.awardwinner b { display: block; font-size: calc(26 * var(--v)); line-height: 1.2; }
 .awardwinner b a, .awardwinner b .playerlink, .pastwinner a, .pastwinner .playerlink { color: #12251a; text-decoration: none; }
 .awardwinner .playerlink, .pastwinner .playerlink { display: inline; width: auto; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 .awardwinner .playerlink:hover, .pastwinner .playerlink:hover, .awardwinner b a:hover, .pastwinner a:hover { text-decoration: underline; }
-.awardwinner span:not(.awardface):not(.face) { display: block; margin-top: calc(1 * var(--v)); font-size: calc(11.5 * var(--v)); font-weight: 700; letter-spacing: .22em; line-height: 1.4; text-transform: uppercase; }
-.awardwinner p { margin: 0 0 0; font-size: calc(15.5 * var(--v)); line-height: 1.35; }
+.awardwinner span:not(.awardface):not(.face) { display: block; margin-top: calc(2 * var(--v)); font-size: calc(13 * var(--v)); font-weight: 700; letter-spacing: .24em; line-height: 1.4; text-transform: uppercase; }
+.awardwinner p { margin: calc(2 * var(--v)) 0 0; font-size: calc(19 * var(--v)); line-height: 1.35; }
+.awardwinner .sep { margin: 0 calc(12 * var(--v)); color: #b3a688; font-style: normal; }
 .awardwinner p a { color: #17512f; font-weight: 700; text-decoration: none; }
 .awardwinner p a:hover { text-decoration: underline; }
 .awardwinner .recordheld { color: #17512f; }
-.awardface { flex: none; display: block; width: calc(76 * var(--v)); height: calc(76 * var(--v)); }
-#page .awardface .face { width: 100%; height: 100%; margin: 0; font-size: calc(28 * var(--v)); }
+.champbox + .awardgrid .awardwinner b img.helm { display: none; } /* a winner's own name stands alone, as in the picture */
+.awardface { flex: none; display: block; width: calc(93 * var(--v)); height: calc(93 * var(--v)); }
+#page .awardface .face { width: 100%; height: 100%; margin: 0; font-size: calc(32 * var(--v)); }
 .awardface.nobody { overflow: hidden; border-radius: 50%; background: #e3d8c0; }
 .awardface.nobody svg { display: block; width: 100%; height: 100%; fill: #a39b84; }
 
@@ -1771,27 +1781,30 @@ body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
 /* Narrower screens: the title alone for a banner, then everything stacked. */
 @container awards (max-width: 840px) {
   .awpage { --v: 1px; max-width: none; padding-bottom: 20px; }
-  .awbanner { width: auto; margin: 0; background: #0d2b1c; }
+  .awbanner { width: auto; margin: 0; }
   .awbanner .awwide { display: none; }
-  .awbanner svg.awnarrow { display: block; max-width: 520px; margin: 0 auto; }
-  .awbanner p.awnarrow { display: block; margin: 0; padding: 0 16px 12px; color: #f1e9d3; font-size: 15px; font-style: italic; text-align: center; }
-  .awardbar { flex-wrap: wrap; height: auto; margin: 0 0 14px; padding: 4px 10px 14px; background: #0d2b1c; gap: 10px; justify-content: center; }
-  .awardtabs { order: 1; width: 100%; max-width: 520px; margin: 0; gap: 6px; }
-  .awardtabs a, .awardtabs a:first-child, .awardtabs a:last-child { flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 6px; font-size: 13px; }
+  .awbanner .awnarrow { display: block; }
+  .awardbar { flex-direction: column; height: auto; gap: 10px; margin: 6px 10px 14px; }
+  .awardtabs { order: 1; flex: none; width: 100%; max-width: 520px; height: 44px; margin: 0; }
+  .awardtabs a { flex: 1 1 auto; gap: 4px; padding: 0 6px; font-size: 12px; }
+  .awardtabs a svg { width: 15px; height: 15px; }
+  #page .awardbar .recordpicks .yearpick { height: 38px; font-size: 14px; }
   #page .awardbar .yearpick { order: 2; width: 180px; height: 38px; padding: 0 28px 0 18px; font-size: 15px; }
   .recordpicks { order: 2; width: 100%; max-width: 520px; gap: 8px; }
-  #page .recordpicks #record-group, #page .recordpicks #record-team { flex: 1; width: auto; min-width: 0; padding-left: 14px; }
-  #page .recordpicks #record-group { flex: 1.2; }
+  #page .awardbar .recordpicks #record-group, #page .awardbar .recordpicks #record-team { flex: 1; width: auto; min-width: 0; padding-left: 14px; }
+  #page .awardbar .recordpicks #record-group { flex: 1.2; }
   .awbody { margin: 0 10px; }
   .champbox { display: flex; flex-direction: column; align-items: center; width: auto; height: auto; margin: 0; border: 2px solid #d9ac55; border-radius: 18px; padding: 14px 10px 16px; background: linear-gradient(#123621, #08180f); text-align: center; }
-  .champcup { display: block; width: 170px; aspect-ratio: 290 / 196; background: url("art/champion-box.jpg") 3% 50% / 464% auto; -webkit-mask-image: radial-gradient(closest-side, #000 78%, transparent); mask-image: radial-gradient(closest-side, #000 78%, transparent); }
+  .champcup { display: block; width: 170px; aspect-ratio: 255 / 210; background: url("art/champion-box.jpg") 4.3% 59% / 507% auto; -webkit-mask-image: radial-gradient(closest-side, #000 78%, transparent); mask-image: radial-gradient(closest-side, #000 78%, transparent); }
   .champbox .kicker, #page .champbox h2, .champbox .year, .champbox dl, .champshot { position: static; }
   .champbox .kicker { order: 1; margin-top: 4px; font-size: 13px; }
-  #page .champbox h2 { order: 2; font-size: 38px; white-space: normal; }
+  #page .champbox h2 { order: 2; justify-content: center; font-size: 38px; white-space: normal; }
+  #page .champbox h2 img.helm { height: 42px; margin-right: 8px; }
   .champbox .year { order: 3; font-size: 13px; }
   .champshot { position: relative; top: auto; left: auto; order: 4; width: 110px; height: 110px; margin: 12px 0; border: 3px solid #e9c980; font-size: 46px; }
   .champbox .champcup { order: 0; }
-  .champbox dl { order: 5; flex-wrap: wrap; justify-content: center; gap: 10px 26px; }
+  .champbox dl { order: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; }
+  .champbox dl div + div { border: 0; }
   .champbox dt { font-size: 11px; }
   .champbox dd { font-size: 18px; }
   .awardgrid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 12px 0 0; }

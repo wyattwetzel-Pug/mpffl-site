@@ -980,13 +980,18 @@
   const AWARD_NOTES = { "The 8/9 Classic": "Winner of the Week 15 game between the 8th and 9th pick teams" };
   const AWARD_STARTS = { "The 8/9 Classic": 2026 };
   const noWinner = (title, year) => (year < AWARD_STARTS[title] ? "No game played" : "Not yet awarded");
-  const AWARD_VIEWS = [["", "Award Winners"], ["history", "Award History"], ["records", "Records"]];
+  const AWARD_VIEWS = [
+    ["", "Award Winners", '<path d="M10 5h12v8a6 6 0 0 1-12 0ZM10 8H5c0 5 2 7 6 7M22 8h5c0 5-2 7-6 7M16 19v6M10 27h12"/>'],
+    ["history", "Award History", '<circle cx="16" cy="16" r="12"/><path d="M16 9v7l5 3"/>'],
+    ["records", "Records", '<path d="M7 27v-8M16 27V12M25 27V5"/>'],
+  ];
   const lined = (paths) => `<svg viewBox="0 0 32 32" aria-hidden="true">${paths}</svg>`;
   const AWARD_ICONS = {
-    "MVP": lined('<path d="M5 11l5.5 5L16 7l5.5 9 5.5-5-3 13H8ZM8 28h16"/>'),
-    "Coach of the Year": lined('<path d="M4 11h24v6h-9a7.5 7.5 0 1 1-12.5-1H4ZM14 11v6"/><circle cx="12" cy="20" r="2"/>'),
+    "MVP": lined('<path d="M10 5h12v8a6 6 0 0 1-12 0ZM10 8H5c0 5 2 7 6 7M22 8h5c0 5-2 7-6 7M16 19v6M10 27h12"/>'),
+    "Coach of the Year": lined('<path d="M16 4l10 4v8c0 6-4 10-10 12-6-2-10-6-10-12V8ZM16 11v10M11 16h10"/>'),
+    Champion: lined('<path d="M5 22C3 12 12 3 27 5c2 15-7 24-17 22ZM11 21l10-10M13 15l4 4M17 11l4 4"/>'),
     "Super Bowl MVP": lined('<path d="M16 4l3.600 7.800 8.400 1-6.200 5.800 1.700 8.400L16 22.800 8.500 27l1.700-8.400L4 12.800l8.400-1Z"/>'),
-    "League Winner of the Year": lined('<path d="M10 5h12v8a6 6 0 0 1-12 0ZM10 8H5c0 5 2 7 6 7M22 8h5c0 5-2 7-6 7M16 19v6M10 27h12"/>'),
+    "League Winner of the Year": lined('<path d="M5 11l5.5 5L16 7l5.5 9 5.5-5-3 13H8ZM8 28h16"/>'),
     "Game of the Year": lined('<path d="M10 10h12c4 0 7 5 7 11 0 5-4 5-6 2l-2-3H11l-2 3c-2 3-6 3-6-2 0-6 3-11 7-11ZM11 13v5M8.500 15.500h5"/><circle cx="21" cy="14" r="1"/><circle cx="23.500" cy="17" r="1"/>'),
     "Runner Up": '<i class="laurelicon" aria-hidden="true"></i>',
     "The 8/9 Classic": lined('<path d="M7 25C5 15 13 5 25 7c2 10-6 20-18 18ZM12.500 19.500l7-7M13.500 15.500l3 3M16.500 12.500l3 3"/>'),
@@ -1018,10 +1023,14 @@
     return null;
   }
 
-  // What the facts beside a winner's name say.
+  // What the facts beside a winner's name say. A fact marked { under } goes on its own line.
   function awardDetail(row) {
     if (row.Preseason) return [`Rank ${esc(row.Preseason)} → ${esc(row["End of season"])}`, row.Owner ? ownerLink(row.Owner) : ""];
-    if (row.Loser) return [`Beat ${ownerLink(row.Loser)}`, esc(row.Game || "")];
+    if (row.Loser) {
+      const [week, ...score] = String(row.Game || "").split(", ");
+      return [`Beat ${ownerLink(row.Loser)}${week ? ` · ${esc(week)}` : ""}`,
+        score.length ? { under: esc(score.join(", ").replace("–", " – ")) } : ""];
+    }
     // The column that names the winner is already the card's heading.
     const named = row.Player ? "Player" : OWNER_COLUMNS.find((c) => row[c]);
     return Object.entries(row).filter(([c, v]) => v && c !== "Year" && c !== named)
@@ -1054,13 +1063,16 @@
 
   // The colour of the stripe under each card's title, by the award or the picture on the card.
   const AWARD_TONES = { "MVP": "#4a8bd8", "Coach of the Year": "#1f6b3a", "Super Bowl MVP": "#6a3d9c", "League Winner of the Year": "#6a3d9c",
-    "Game of the Year": "#c8962e", "Comeback Team of the Year": "#2f8f83", "Runner Up": "#8c8c8c", "The 8/9 Classic": "#a5552a",
+    "Game of the Year": "#c8962e", "Comeback Team of the Year": "#7a5a2e", "Runner Up": "#8c8c8c", "The 8/9 Classic": "#a5552a",
     shield: "#4a8bd8", flame: "#c4572b", slide: "#8e2b2b" };
-  // kind picks the picture and colour; a card with no winner yet has a plain stripe.
-  const awardTile = (title, body, kind = title, empty = false) => `<section class="awardcard"${empty ? "" : ` style="--tone: ${AWARD_TONES[kind] || "#c8962e"}"`}>` +
+  // kind picks the picture and colour.
+  const awardTile = (title, body, kind = title) => `<section class="awardcard" style="--tone: ${AWARD_TONES[kind] || "#c8962e"}">` +
     `<header><span class="awardicon">${AWARD_ICONS[kind] || AWARD_ICONS.other}</span><h2>${esc(title)}</h2></header>${body}</section>`;
-  const awardEntry = (picture, name, season, facts = []) => `<div class="awardwinner">${picture}<div><b>${name}</b><span>${esc(season)}</span>` +
-    `${facts.filter(Boolean).length ? `<p>${facts.filter(Boolean).join(" · ")}</p>` : ""}</div></div>`;
+  function awardEntry(picture, name, season, facts = []) {
+    const beside = facts.filter((f) => f && !f.under).join('<i class="sep">|</i>');
+    const under = facts.filter((f) => f?.under).map((f) => `<p>${f.under}</p>`).join("");
+    return `<div class="awardwinner">${picture}<div><b>${name}</b><span>${esc(season)}</span>${beside ? `<p>${beside}</p>` : ""}${under}</div></div>`;
+  }
 
   const grouped = (v) => (/^\d{4,}$/.test(v) ? Number(v).toLocaleString("en-US") : v);
   function championBanner(year) {
@@ -1068,8 +1080,9 @@
     const team = row && ownerNamed(row.Team);
     // The runner up (who lost the Super Bowl) comes from the scores, and follows Points Against.
     const second = row ? runnerUp(year) : null;
-    const stats = row ? Object.entries(row).filter(([c, v]) => v && c !== "Year" && c !== "Team")
-      .map(([c, v]) => `<div><dt>${esc(c)}</dt><dd>${c === "Best Player" ? awardPlayer(v) : esc(grouped(v))}</dd></div>`).join("") +
+    const stats = row ? [["Record", "Record"], ["Points Scored", "Points For"], ["Points Against", "Points Against"]]
+      .filter(([column]) => row[column])
+      .map(([column, label]) => `<div><dt>${label}</dt><dd>${esc(grouped(row[column]))}</dd></div>`).join("") +
       (second ? `<div><dt>Runner Up</dt><dd>${link(second.team.id)}</dd></div>` : "") : "";
     // The champion's photo sits in the gold ring; their initial shows if there is no photo.
     const shot = team ? `<span class="champshot">${esc(team.name[0])}${team.photo ? `<img src="${esc(team.photo)}" alt="" onerror="this.remove()">` : ""}</span>`
@@ -1084,7 +1097,7 @@
       return awardTile(title, found.length
         ? found.map((w) => awardEntry(w.picture, w.name, `${awardYear} Season`, w.facts)).join("")
         : awardEntry(NOBODY, noWinner(title, awardYear), `${awardYear} Season`,
-          [awardYear < AWARD_STARTS[title] ? "" : AWARD_NOTES[title]]), title, !found.length);
+          [awardYear < AWARD_STARTS[title] ? "" : AWARD_NOTES[title]]), title);
     });
     const open = Array(OPEN_AWARDS).fill(awardTile("New Award", awardEntry(NOBODY, "Coming soon", `${awardYear} Season`)));
     return `${championBanner(awardYear)}<div class="awardgrid">${[...cards, ...open].join("")}</div>`;
@@ -1094,7 +1107,7 @@
   function awardHistory() {
     const titles = ["Champion", ...awardTitles()];
     const rows = titles.map((title) => `<tr><th scope="row"><span class="awardicon">` +
-      `${AWARD_ICONS[title === "Champion" ? "League Winner of the Year" : title] || AWARD_ICONS.other}</span>${esc(title)}</th>` +
+      `${AWARD_ICONS[title] || AWARD_ICONS.other}</span>${esc(title)}</th>` +
       seasons.map((year) => {
         const found = winners(title, year);
         return `<td>${found.length ? found.map((w) => `<div class="pastwinner">${w.picture}${w.name}</div>`).join("") : `<span class="none">${noWinner(title, year)}</span>`}</td>`;
@@ -1256,8 +1269,8 @@
     const view = AWARD_VIEWS.some(([key]) => key === wanted) ? wanted : "";
     awardYear ||= seasons.find((s) => awardRows().some((a) => a.title === "Champion" && Number(a.row.Year) === s)) || L.season;
     const years = seasons.map((s) => `<option value="${s}"${s === awardYear ? " selected" : ""}>${s} Season</option>`).join("");
-    const tabs = AWARD_VIEWS.map(([key, label]) =>
-      `<a href="#awards${key ? "/" + key : ""}"${key === view ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+    const tabs = AWARD_VIEWS.map(([key, label, icon]) =>
+      `<a href="#awards${key ? "/" + key : ""}"${key === view ? ' aria-current="page"' : ""}>${lined(icon)}<span>${label}</span></a>`).join("");
     const groups = RECORD_GROUPS.map(([key, label]) =>
       `<option value="${key}"${key === recordGroup ? " selected" : ""}>${label}</option>`).join("");
     const teamChoices = [["", "All Teams"], ...[...allTeams()].sort((a, b) => a.name.localeCompare(b.name)).map((t) => [t.id, t.name])]
@@ -1266,11 +1279,11 @@
     const picker = view === "records" ? `<div class="recordpicks"><select class="yearpick" id="record-group" aria-label="Kind of record">${groups}</select>` +
         `<select class="yearpick" id="record-team" aria-label="Team">${teamChoices}</select></div>`
       : view ? "" : `<select class="yearpick" id="award-year" aria-label="Award season">${years}</select>`;
-    const sub = view === "records" ? "The best marks in league history." : "League award winners by season.";
-    const art = '<image href="art/trophies-banner.jpg" width="1378" height="288"/>';
+    // The banner picture carries its own title; a phone shows just the middle of it.
+    const art = '<image href="art/awards-top.jpg" width="1340" height="191"/>';
     const header = `<header class="awbanner"><h1 class="sr-only">League Awards</h1>` +
-      `<svg class="awwide" viewBox="0 0 1378 262" aria-hidden="true">${art}<text x="651" y="199">${sub}</text></svg>` +
-      `<svg class="awnarrow" viewBox="390 0 564 172" aria-hidden="true">${art}</svg><p class="awnarrow">${sub}</p></header>`;
+      `<svg class="awwide" viewBox="0 0 1340 191" aria-hidden="true">${art}</svg>` +
+      `<svg class="awnarrow" viewBox="340 0 660 191" aria-hidden="true">${art}</svg></header>`;
     return `<div class="awards"><div class="awpage">${header}<div class="awardbar">${picker}<div class="awardtabs">${tabs}</div></div>` +
       `<div class="awbody">${view === "history" ? awardHistory() : view === "records" ? leagueRecords() : awardWinners()}</div></div></div>`;
   }
