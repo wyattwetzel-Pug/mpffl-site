@@ -2507,6 +2507,11 @@ body[data-page="voting"] footer { color: #cfc8b4; }
   .champbox + .awardgrid .awardwinner { flex: 1; }
 }
 
+/* A team's helmet beside its name (helmets.js puts it there). */
+img.helm { display: inline-block; flex: none; width: auto; max-width: none; height: 1.3em; margin: 0 .3em 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; vertical-align: -.28em; object-fit: contain; }
+img.helm.big { height: 2em; margin-right: .35em; vertical-align: middle; }
+.sidebar img.helm { height: 1.4em; }
+
 /* The team page header: forest behind it, a dark record card and a pale green card for next year. */
 body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: clamp(180px, calc((100vw - var(--side, 0px)) * .174), 290px); background: url("art/team-scenery.jpg") right top / 100% 100% no-repeat; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
 .teamstats .stat { border: 1px solid rgba(255, 255, 255, .85); border-radius: calc(18 * var(--u)); box-shadow: 0 8px 22px rgba(30, 40, 20, .16); }
@@ -2578,7 +2583,8 @@ body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: cl
 .mu-leaf.right { object-position: right; }
 .mu-all { position: absolute; top: calc(12 * var(--u)); right: calc(16 * var(--u)); color: var(--muted); font-size: calc(14 * var(--u)); }
 .mu-teams { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto; align-items: center; gap: calc(14 * var(--u)); margin-top: calc(6 * var(--u)); }
-.mu-helmet { width: calc(160 * var(--u)); height: calc(128 * var(--u)); object-fit: contain; mix-blend-mode: multiply; }
+.mu-helmet { width: calc(160 * var(--u)); height: calc(128 * var(--u)); object-fit: contain; }
+.mu-helmet.right { transform: scaleX(-1); }
 .mu-name { min-width: 0; }
 .mu-name a { display: block; color: var(--text); font-size: calc(26 * var(--u)); font-weight: 700; line-height: 1.15; text-decoration: none; overflow-wrap: anywhere; }
 .mu-name a:hover { text-decoration: underline; }

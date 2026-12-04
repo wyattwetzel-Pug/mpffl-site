@@ -1,0 +1,51 @@
+/* Each team's helmet. A team listed in COLORS gets its helmet beside its name wherever the site writes it,
+   and big on the Matchup tab. To give a team a color, add its picture to art/helmets/ and a line here. */
+(() => {
+  "use strict";
+
+  const COLORS = {
+    wyatt: "green",
+    robby: "white",
+  };
+
+  const has = (id) => Object.hasOwn(COLORS, id);
+  const src = (id) => `art/helmets/${has(id) ? COLORS[id] : "blank"}.png`;
+
+  // Not where the big helmets already are, and not inside menus, fields or drawings.
+  const SKIP = "option, select, textarea, script, style, svg, h1, .mu-name";
+  let names = []; // [name, id, pattern] for the teams that have a color
+
+  function mark(node) {
+    const text = node.nodeValue.trim();
+    if (!text) return;
+    const found = names.find(([, , pattern]) => pattern.test(text));
+    const parent = node.parentElement;
+    if (!found || !parent || parent.closest(SKIP) || node.previousSibling?.classList?.contains("helm")) return;
+    const img = document.createElement("img");
+    img.className = "helm";
+    img.src = src(found[1]);
+    img.alt = "";
+    parent.insertBefore(img, node);
+  }
+
+  function sweep(root) {
+    if (root.nodeType === Node.TEXT_NODE) return mark(root);
+    if (root.nodeType !== Node.ELEMENT_NODE) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(mark);
+  }
+
+  // "teams" is the league's list. The name has to start the piece of text: "Wyatt", "Wyatt’s Lineup", "Wyatt (9-3)".
+  function watch(teams) {
+    names = teams.filter((t) => has(t.id)).map((t) =>
+      [t.name, t.id, new RegExp(`^${t.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|’s\\b|\\s*[(,.:·])`)]);
+    sweep(document.body);
+    new MutationObserver((changes) => changes.forEach((c) =>
+      c.type === "characterData" ? mark(c.target) : c.addedNodes.forEach(sweep)))
+      .observe(document.body, { childList: true, characterData: true, subtree: true });
+  }
+
+  window.HELMETS = { has, src, watch };
+})();

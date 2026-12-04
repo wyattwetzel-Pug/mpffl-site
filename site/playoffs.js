@@ -38,7 +38,7 @@
         box(66, y + 8, 71, 52, 10, t.clinched ? "url(#pp-gold)" : CREAM) + text(101, y + 45, i + 1, { size: 31, anchor: "middle" }) +
         (t.clinched ? `<title>${esc(t.name)} has clinched the playoffs</title>` : "") +
         text(162, y + 32, esc(t.name), { size: 31, fill: PALE }) + text(162, y + 58, record(t), { size: 20, fill: PALE, weight: 600 }) +
-        `<image href="art/laurel.svg" x="480" y="${y + 9}" width="60" height="52"/>`);
+        `<image href="${window.HELMETS.has(t.id) ? window.HELMETS.src(t.id) : "art/laurel.svg"}" x="480" y="${y + 9}" width="60" height="52"/>`);
     }).join("");
     const middle = 326 + 4 * 74 + 18;
     return topped(37, 241, 538, 649, 90, 28) +
@@ -78,7 +78,8 @@
         const fill = gone ? "#767b6f" : i ? "#1d4a2c" : "#0b2014";
         return team(t, box(1097, top + (row - mark) / 2, 63, mark, 9, fill) +
           text(1128.5, top + row / 2 + size * 0.3, t.seed, { size: size * 0.85, fill: PALE, anchor: "middle" }) +
-          text(1191, base, esc(t.name), { size }) + text(1475, base, record(t), { size: size * 0.92, anchor: "middle", weight: 600 }) +
+          (window.HELMETS.has(t.id) ? `<image href="${window.HELMETS.src(t.id)}" x="1180" y="${top + (row - mark) / 2}" width="${mark * 1.15}" height="${mark}"/>` : "") +
+          text(window.HELMETS.has(t.id) ? 1186 + mark * 1.15 : 1191, base, esc(t.name), { size }) + text(1475, base, record(t), { size: size * 0.92, anchor: "middle", weight: 600 }) +
           text(1590, base, t.gb.toFixed(1), { size: size * 0.92, anchor: "middle", weight: 600 })) +
           (i < list.length - 1 ? line(1096, top + row, 1616, top + row, "#d8d1c1") : "");
       }).join("");

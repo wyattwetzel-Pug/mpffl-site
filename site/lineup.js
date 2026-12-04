@@ -212,7 +212,7 @@
     }).join("");
     const club = h.team(side.team);
     const total = live ? `Score <b>${sum(players.filter(played), "points").toFixed(2)}</b>` : `Proj. <b>${projected.toFixed(1)}</b>`;
-    return `<section class="card mu-lineup"><header>${'<img class="mu-wreath" src="art/laurel.svg" alt="">'}<h2>${h.esc(club.name)}’s Lineup</h2><p>${total}</p></header>` +
+    return `<section class="card mu-lineup"><header>${window.HELMETS.has(side.team) ? "" : '<img class="mu-wreath" src="art/laurel.svg" alt="">'}<h2>${h.esc(club.name)}’s Lineup</h2><p>${total}</p></header>` +
       `<table><thead><tr><th>Pos</th><th>Player</th><th class="mu-opp">Opp</th><th class="mu-num">${live ? "Pts" : "Proj"}</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   }
 
@@ -231,9 +231,9 @@
     const chance = (value, cls) => `<div class="mu-chance ${cls}"><b>${value}%</b><span>Win Probability</span></div>`;
     return `<section class="card mu-board"><header>${laurel("left")}<h2>Week ${data.week} Matchup</h2>${laurel("right")}` +
       '<a class="mu-all" href="#league">All matchups</a></header>' +
-      '<div class="mu-teams"><img class="mu-helmet left" src="art/helmet-green.jpg" alt="">' +
+      '<div class="mu-teams"><img class="mu-helmet left" src="' + window.HELMETS.src(mine.team) + '" alt="">' +
       `${name(mine)}${box(mine, other)}<span class="mu-vs">VS</span>${box(other, mine)}${name(other)}` +
-      '<img class="mu-helmet right" src="art/helmet-white.jpg" alt=""></div>' +
+      '<img class="mu-helmet right" src="' + window.HELMETS.src(other.team) + '" alt=""></div>' +
       (odds ? `<div class="mu-odds">${chance(odds[0], "left")}<div class="mu-bar" aria-hidden="true"><i style="width:${odds[0]}%"></i></div>${chance(odds[1], "right")}</div>` : "") +
       "</section>";
   }
