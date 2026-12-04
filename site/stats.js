@@ -350,6 +350,7 @@
   /* ---------- division stats ---------- */
 
   let divisionView = "all"; // "all" time or one season
+  let divisionTab = "breakdown";
 
   /* The Divisonal tab covers its own season; later ones are added from their results. */
   function divisionLine(team, season) {
@@ -373,9 +374,6 @@
     return { ...added, ...known, playoffRecord: won.playoffRecord || null };
   }
 
-  const DIVISION_ROWS = [["wins", "Wins"], ["losses", "Losses"], ["pf", "Points scored"], ["pa", "Points against"],
-    ["playoffs", "Playoffs made"], ["playoffRecord", "Playoff record"], ["titleGames", "Titles made"], ["titles", "Titles won"], ["awards", "Awards won"]];
-
   function divisionValue(field, value) {
     if (value === null || value === "") return "—";
     return field === "pf" || field === "pa" ? points(value) : value;
@@ -389,33 +387,104 @@
     return records.length ? `${records.reduce((n, r) => n + r[0], 0)}-${records.reduce((n, r) => n + r[1], 0)}` : "";
   }
 
+  const drawn = (paths) => `<svg viewBox="0 0 32 32" aria-hidden="true">${paths}</svg>`;
+  const CUP = '<path d="M10 5h12v8a6 6 0 0 1-12 0ZM10 8H5c0 5 2 7 6 7M22 8h5c0 5-2 7-6 7M16 19v6M10 27h12"/>';
+  const DIVISION_TABS = [
+    ["breakdown", "Division Breakdown", '<path d="M7 27v-9M16 27V6M25 27V13"/>'],
+    ["leaders", "Division Leaders", CUP],
+    ["compare", "Comparison", '<path d="M4 24l8-9 5 4L28 8M20 8h8v8"/>'],
+    ["totals", "Totals", '<path d="M16 4l12 6-12 6-12-6ZM4 16l12 6 12-6M4 22l12 6 12-6"/>'],
+  ];
+  const winShare = (wins, losses) => (wins + losses ? (wins / (wins + losses)).toFixed(3).replace(/^0/, "") : "—");
+  const shown = (field, value) => h.esc(divisionValue(field, value));
+  const teamCell = (team) => `<span class="dvteam nohelm">${h.avatar(team)}${h.link(team.id, "stats")}</span>`;
+
+  // A division's card with its ridge line across the top, used by the first two views.
+  const divisionCard = (division, body) => `<section class="dvcard" data-division="${h.esc(division.name)}"><h2>${h.esc(division.name)}</h2>${body}</section>`;
+
+  const BREAKDOWN = [["wins", "W"], ["losses", "L"], ["pf", "PF"], ["pa", "PA"], ["playoffs", "Playoffs"], ["titles", "Titles"], ["awards", "Awards"]];
+
+  function breakdownView(divisions) {
+    return `<div class="dvgrid">${divisions.map((d) => divisionCard(d,
+      `<table><thead><tr><th scope="col">Team</th>${BREAKDOWN.map(([, label]) => `<th scope="col">${label}</th>`).join("")}</tr></thead><tbody>` +
+      d.teams.map((team, i) => `<tr><th scope="row">${teamCell(team)}</th>` +
+        BREAKDOWN.map(([field]) => `<td>${shown(field, d.lines[i][field])}</td>`).join("") + "</tr>").join("") +
+      "</tbody></table>")).join("")}</div>`;
+  }
+
+  // Who is best in each division; everyone level at the top is named.
+  const LEADERS = [["wins", "Most wins"], ["pf", "Most points scored"], ["pa", "Fewest points against", true],
+    ["playoffs", "Most playoffs"], ["titles", "Most titles"], ["awards", "Most awards"]];
+
+  function leadersView(divisions) {
+    return `<div class="dvgrid">${divisions.map((d) => divisionCard(d, `<table class="dvleaders"><tbody>${LEADERS.map(([field, label, low]) => {
+      const values = d.lines.map((x) => (typeof x[field] === "number" ? x[field] : null));
+      const known = values.filter((v) => v !== null);
+      const best = known.length ? Math[low ? "min" : "max"](...known) : null;
+      const who = best === null || (!low && best === 0) ? [] : d.teams.filter((_, i) => values[i] === best);
+      return `<tr><th scope="row">${label}</th><td class="who"><div>${who.map(teamCell).join("") || "—"}</div></td>` +
+        `<td>${who.length ? shown(field, best) : ""}</td></tr>`;
+    }).join("")}</tbody></table>`)).join("")}</div>`;
+  }
+
+  // The four divisions against each other, a bar apiece.
+  const COMPARED = [["wins", "Wins"], ["pf", "Points scored"], ["pa", "Points against"], ["playoffs", "Playoffs made"],
+    ["titles", "Titles won"], ["awards", "Awards won"]];
+
+  function compareView(divisions) {
+    return `<div class="dvcompare">${COMPARED.map(([field, label]) => {
+      const values = divisions.map((d) => d.total[field]);
+      const most = Math.max(0, ...values.filter((v) => v !== null));
+      return `<section class="dvpanel"><h2>${label}</h2>${divisions.map((d, i) => `<div class="dvbar" data-division="${h.esc(d.name)}">` +
+        `<span>${h.esc(d.name)}</span><i><b style="width: ${most && values[i] ? (values[i] / most) * 100 : 0}%"></b></i>` +
+        `<em>${shown(field, values[i])}</em></div>`).join("")}</section>`;
+    }).join("")}</div>`;
+  }
+
+  const TOTALS = [["wins", "W"], ["losses", "L"], ["share", "Win %"], ["pf", "PF"], ["pa", "PA"], ["playoffs", "Playoffs"],
+    ["playoffRecord", "Playoff record"], ["titleGames", "Title games"], ["titles", "Titles"], ["awards", "Awards"]];
+
+  function totalsView(divisions) {
+    const league = Object.fromEntries(TOTALS.map(([field]) => [field, field === "share" ? null
+      : divisionTotal(field, divisions.flatMap((d) => d.lines))]));
+    const row = (name, total, division = "") => `<tr${division ? ` data-division="${h.esc(division)}"` : ' class="dvleague"'}>` +
+      `<th scope="row">${h.esc(name)}</th>${TOTALS.map(([field]) =>
+        `<td>${field === "share" ? winShare(total.wins, total.losses) : shown(field, total[field])}</td>`).join("")}</tr>`;
+    return `<section class="dvpanel dvtotals"><div class="scroll"><table><thead><tr><th scope="col">Division</th>` +
+      `${TOTALS.map(([, label]) => `<th scope="col">${label}</th>`).join("")}</tr></thead><tbody>` +
+      `${divisions.map((d) => row(d.name, d.total, d.name)).join("")}${row("League", league)}</tbody></table></div></section>`;
+  }
+
   function divisionsPage() {
     const data = h.league.divisional;
     if (!data) return '<h1>Division Stats</h1><p class="sub">The Divisonal tab has not been imported.</p>';
     const everyone = new Map(h.teams().map((t) => [t.id, t]));
     const years = seasonsFor(everyone.values().next().value);
     if (divisionView !== "all" && !years.includes(divisionView)) divisionView = "all";
-    const options = [["", "Pick a year"], ...years.map((y) => [y, seasonLabel(y)])]
+    const options = [["", "Pick a Year"], ...years.map((y) => [y, `${y} Season`])]
       .map(([value, label]) => `<option value="${value}"${(divisionView === "all" ? "" : divisionView) === value ? " selected" : ""}${value ? "" : " disabled"}>${label}</option>`).join("");
-    const cards = data.blocks.map((ids) => {
+    const divisions = data.blocks.map((ids) => {
       const teams = ids.map((id) => everyone.get(id));
       const lines = teams.map((t) => divisionLine(t, divisionView));
-      const head = teams.map((t) => `<th scope="col">${h.avatar(t)}${h.link(t.id, "stats")}</th>`).join("");
-      const rows = DIVISION_ROWS.map(([field, label]) => `<tr><th scope="row">${label}</th>` +
-        lines.map((x) => `<td>${h.esc(divisionValue(field, x[field]))}</td>`).join("") +
-        `<td class="total">${h.esc(divisionValue(field, divisionTotal(field, lines)))}</td></tr>`).join("");
-      return `<section class="card division divstats" style="--tone: var(--${h.esc(teams[0].division)})"><h2>${h.esc(teams[0].division)}</h2>` +
-        `<div class="scroll"><table><thead><tr><th scope="col">Stats</th>${head}<th scope="col" class="total">Total</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
-    }).join("");
+      const fields = ["wins", "losses", "pf", "pa", "playoffs", "playoffRecord", "titleGames", "titles", "awards"];
+      return { name: teams[0].division, teams, lines, total: Object.fromEntries(fields.map((f) => [f, divisionTotal(f, lines)])) };
+    }).sort((a, b) => h.league.divisions.indexOf(a.name) - h.league.divisions.indexOf(b.name));
+    const summary = divisions.map((d) => `<section class="dvsum" data-division="${h.esc(d.name)}"><h2>${h.esc(d.name)}</h2><div>` +
+      `<p><b>${d.total.wins} - ${d.total.losses}</b><span>${winShare(d.total.wins, d.total.losses)} Win %</span></p>` +
+      `<p><b>${drawn(CUP)}${shown("playoffs", d.total.playoffs)}</b><span>Playoffs</span></p></div></section>`).join("");
+    const tabs = DIVISION_TABS.map(([key, label, icon]) =>
+      `<button type="button" data-dvtab="${key}" aria-pressed="${key === divisionTab}">${drawn(icon)}<span>${label}</span></button>`).join("");
+    const view = { breakdown: breakdownView, leaders: leadersView, compare: compareView, totals: totalsView }[divisionTab];
     const through = data.through;
     const note = "Wins and losses are regular season only, from the weekly scores. " +
       (divisionView === "all" ? `Points, playoffs, titles and awards are your sheet’s Divisonal tab (${through}) plus later results from ESPN.`
         : divisionView === through ? "Everything else is from your sheet’s Divisonal tab."
         : `Points, playoffs and titles are worked out from ESPN scores; “—” is not decided yet.`);
-    return `<div class="divhead"><div><h1>Division Stats</h1><p class="sub"><a href="#home">← Back to Standings</a></p></div>` +
-      `<div class="toggle"><button type="button" data-divisions="all" aria-pressed="${divisionView === "all"}">All time</button>` +
-      `<select class="yearpick${divisionView === "all" ? "" : " on"}" id="division-year" aria-label="Show one season">${options}</select></div></div>` +
-      `<div class="divisions">${cards}</div><p class="divnote">${note}</p>`;
+    return `<div class="dv"><div class="dvpage"><header class="dvbanner"><p>League</p><h1><i aria-hidden="true"></i>Division Stats<i aria-hidden="true"></i></h1>` +
+      `<p>Detailed Division Breakdown</p></header><div class="dvbody"><div class="dvpick"><a href="#home">← Back to Standings</a>` +
+      `<button type="button" data-divisions="all" aria-pressed="${divisionView === "all"}">All Time</button>` +
+      `<select class="yearpick${divisionView === "all" ? "" : " on"}" id="division-year" aria-label="Show one season">${options}</select></div>` +
+      `<div class="dvsums">${summary}</div><div class="dvtabs">${tabs}</div>${view(divisions)}<p class="dvnote">${note}</p></div></div></div>`;
   }
 
   // The Stats page: the all teams table by itself, with the reader's own team standing out.
@@ -446,6 +515,13 @@
           // Finishing shows the new order.
           if (!editing) sort = { key: "rank", reversed: false };
           redrawTable("button[data-ranks]");
+          return;
+        }
+        const tab = event.target.closest("button[data-dvtab]");
+        if (tab) {
+          divisionTab = tab.dataset.dvtab;
+          h.redraw();
+          page.querySelector(`button[data-dvtab="${divisionTab}"]`)?.focus({ preventScroll: true });
           return;
         }
         if (event.target.closest("button[data-divisions]")) {

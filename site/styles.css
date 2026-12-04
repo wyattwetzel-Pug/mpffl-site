@@ -749,41 +749,9 @@ details.setup > summary { width: max-content; margin-bottom: calc(16 * var(--u))
 /* GOTW sits beside it. */
 .herobuttons { position: absolute; top: calc(198 * var(--u)); right: 0; display: flex; gap: calc(14 * var(--u)); }
 .herobuttons .divbutton { position: static; }
-/* Compact text and rows across the full width, so all four divisions fit together. */
-@media (min-width: 641px) { /* phones keep their narrower edges */
-  body[data-page="divisions"] main, body[data-page="divisions"] footer { max-width: none; padding-left: calc(24 * var(--u)); padding-right: calc(24 * var(--u)); }
-}
-/* On a wide screen the two rows of tables also share whatever height is left over. */
-@media (min-width: 1100px) {
-  body[data-page="divisions"] .divisions { grid-auto-rows: 1fr; min-height: calc(100vh - 240 * var(--u)); }
-  .divstats { display: flex; flex-direction: column; }
-  .divstats .scroll { flex: 1; }
-  .divstats table { height: 100%; }
-}
-body[data-page="divisions"] .divhead h1 { margin: calc(16 * var(--u)) 0 0; font-size: calc(38 * var(--u)); }
-body[data-page="divisions"] .divhead h1::before { margin: 0; font-size: calc(12.5 * var(--u)); }
-.divhead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: calc(12 * var(--u)); margin-bottom: calc(14 * var(--u)); }
-#page .divhead .sub { margin: 0; font-size: calc(15 * var(--u)); }
-.divhead .sub a { font-weight: 650; }
-.divhead .toggle { align-items: center; gap: calc(8 * var(--u)); margin: 0; }
-.divhead .toggle button { min-width: 0; padding: calc(5 * var(--u)) calc(14 * var(--u)); border-radius: calc(7 * var(--u)); font-size: calc(15 * var(--u)); }
-.divhead .toggle .yearpick { margin: 0; width: calc(180 * var(--u)); height: calc(32 * var(--u)); padding: 0 calc(30 * var(--u)) 0 calc(12 * var(--u)); border-radius: calc(7 * var(--u)); background-color: var(--beige); background-position: right calc(11 * var(--u)) center, 0 0; font-size: calc(15 * var(--u)); font-weight: 600; }
-.divhead .toggle .yearpick.on { border-color: var(--green); color: var(--on-green); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23fbf8f1' stroke-width='1.6'/%3E%3C/svg%3E") right calc(11 * var(--u)) center / calc(12 * var(--u)) no-repeat, var(--green); }
-body[data-page="divisions"] .divisions { gap: calc(14 * var(--u)); margin-bottom: 0; }
-#page .card.divstats { padding: 0 calc(12 * var(--u)) calc(6 * var(--u)); border-radius: calc(16 * var(--u)); }
-.divstats::before { height: calc(18 * var(--u)); border-radius: calc(16 * var(--u)) calc(16 * var(--u)) 0 0; }
-#page .divstats h2 { margin: 0 calc(-12 * var(--u)); padding: calc(7 * var(--u)) calc(14 * var(--u)) calc(6 * var(--u)); border-radius: calc(15 * var(--u)) calc(15 * var(--u)) 0 0; font-size: calc(15 * var(--u)); }
-.divstats table { table-layout: fixed; }
-.divstats th, .divstats td { padding: 0 calc(3 * var(--u)); height: calc(25 * var(--u)); text-align: center; font-size: calc(15 * var(--u)); }
-.divstats thead th { height: calc(50 * var(--u)); padding-bottom: calc(4 * var(--u)); font: 700 calc(13.5 * var(--u))/1.15 var(--serif); letter-spacing: 0; text-transform: none; white-space: normal; vertical-align: bottom; }
-.divstats thead .team-face { display: block; width: calc(24 * var(--u)); height: calc(24 * var(--u)); margin: 0 auto calc(2 * var(--u)); font-size: calc(10 * var(--u)); }
-.divstats thead a { color: var(--text); }
-.divstats tbody tr:last-child > * { border-bottom: 0; }
-.divstats tr > th:first-child { width: calc(116 * var(--u)); padding-left: 0; color: var(--muted); font: 500 calc(10 * var(--u))/1.3 var(--sans); letter-spacing: .06em; text-align: left; text-transform: uppercase; }
-.divstats thead tr > th:first-child { vertical-align: bottom; }
-.divstats .total { background: var(--beige); font-weight: 700; }
-.divstats thead .total { border-radius: calc(8 * var(--u)) calc(8 * var(--u)) 0 0; vertical-align: bottom; }
+/* The small print under the record boxes. */
 .divnote { margin-top: calc(10 * var(--u)); color: var(--muted); font-size: calc(13 * var(--u)); }
+@media (max-width: 640px) { .divnote { font-size: 11px; } }
 
 /* The whole league in one table, under the divisions. */
 #page .fulltable { padding: calc(20 * var(--u)) calc(23 * var(--u)); }
@@ -1513,19 +1481,6 @@ body .boxside h1::before { content: none; }
   .divbutton { text-align: center; font-size: 17px; }
   .herobuttons { align-self: stretch; }
   .herobuttons .divbutton:last-child { flex: 1; }
-  body[data-page="divisions"] .divhead h1 { margin-left: 4px; font-size: 28px; }
-  body[data-page="divisions"] .divhead h1::before { font-size: 11px; }
-  #page .divhead .sub { margin-left: 4px; font-size: 13px; }
-  .divhead .toggle .yearpick, .divhead .toggle .yearpick.on { width: 150px; height: 30px; padding: 0 26px 0 10px; font-size: 12px; background-position: right 9px center, 0 0; }
-  .divhead .toggle button { padding: 5px 10px; font-size: 12px; }
-  #page .card.divstats { padding: 0 8px 4px; }
-  #page .divstats h2 { margin: 0 -8px; padding: 7px 12px; font-size: 13px; }
-  .divstats table { table-layout: auto; }
-  .divstats th, .divstats td { height: 25px; padding: 0 2px; font-size: 11.5px; }
-  .divstats thead th { height: 44px; font-size: 10.5px; }
-  .divstats thead .team-face { width: 20px; height: 20px; }
-  .divstats tr > th:first-child { position: sticky; left: 0; z-index: 1; width: 74px; background: var(--card); font-size: 8px; letter-spacing: .02em; white-space: normal; }
-  .divnote { font-size: 11px; }
 }
 @media (max-width: 640px) {
   #page .fulltable { padding: 12px; }
@@ -2577,6 +2532,144 @@ body[data-page="voting"] footer { color: #cfc8b4; }
   .champbox + .awardgrid { flex: 1 0 auto; grid-auto-rows: 1fr; }
   .champbox + .awardgrid .awardcard { display: flex; flex-direction: column; }
   .champbox + .awardgrid .awardwinner { flex: 1; }
+}
+
+/* Division Stats: a banner, a summary for each division, four views. --v is one pixel of the owner's picture, 1342 wide. */
+body[data-page="divisions"] { background: #f6efe4; }
+body[data-page="divisions"]::before { display: none; }
+body[data-page="divisions"] main { max-width: none; margin-right: 0; padding: 0; }
+.dv { container: divstats / inline-size; }
+.dvpage { --v: clamp(.6px, min(calc(100cqw / 1342), calc(100vh / 978)), 1.15px); padding-bottom: calc(10 * var(--v)); font-family: var(--serif); color: #14251a; }
+.dvpage [data-division="Crimson"] { --tone: #8c272a; --tint: #f4ded6; --edge: #dfa89c; }
+.dvpage [data-division="Ivory"] { --tone: #1e3a6c; --tint: #e3e4ea; --edge: #9aa6c6; }
+.dvpage [data-division="Nova"] { --tone: #522165; --tint: #ece0ea; --edge: #b394c2; }
+.dvpage [data-division="Opal"] { --tone: #2a4b31; --tint: #e0e5da; --edge: #a8bca6; }
+.dvbanner { display: flex; flex-direction: column; align-items: center; box-sizing: border-box; height: calc(142 * var(--v)); padding-top: calc(18 * var(--v)); background: url("art/divisions-top.jpg") center / 100% 100%; text-align: center; }
+#page .dvbanner p { margin: 0; color: #12251a; font: 700 calc(25 * var(--v))/1.2 var(--serif); letter-spacing: .55em; text-indent: .55em; text-transform: uppercase; }
+#page .dvbanner p:last-child { font-size: calc(15 * var(--v)); letter-spacing: .38em; text-indent: .38em; }
+#page .dvbanner h1 { display: flex; align-items: center; gap: calc(14 * var(--v)); margin: calc(-6 * var(--v)) 0 0; color: #0e1c14; font: italic 700 calc(78 * var(--v))/1.08 var(--serif); letter-spacing: -.01em; white-space: nowrap; }
+#page .dvbanner h1::before { display: none; }
+.dvbanner h1 i { width: calc(48 * var(--v)); height: calc(84 * var(--v)); background: #b38a30; -webkit-mask: url("art/laurel.svg") left center / 200% 100% no-repeat; mask: url("art/laurel.svg") left center / 200% 100% no-repeat; }
+.dvbanner h1 i:last-child { -webkit-mask-position: right center; mask-position: right center; }
+.dvbody { padding: 0 calc(24 * var(--v)) 0 calc(27 * var(--v)); }
+.dvpick { position: relative; display: flex; align-items: center; gap: calc(14 * var(--v)); height: calc(37 * var(--v)); margin-top: calc(1 * var(--v)); }
+.dvpick a { margin-right: auto; color: #12251a; font-size: calc(18 * var(--v)); font-weight: 650; text-decoration: none; }
+.dvpick a:hover { text-decoration: underline; }
+.dvpick button { width: calc(111 * var(--v)); height: calc(37 * var(--v)); border: 1px solid #d8cbac; border-radius: 99px; background: #faf4e8; color: #14251a; font: 700 calc(18 * var(--v)) var(--serif); box-shadow: 0 calc(3 * var(--v)) calc(9 * var(--v)) rgba(70, 52, 24, .2); cursor: pointer; }
+.dvpick button[aria-pressed="true"] { border-color: #c9a24e; background: #0f2c1c; color: #fbf4e2; }
+#page .dvpick .yearpick { margin: 0; width: calc(193 * var(--v)); height: calc(37 * var(--v)); border: 1px solid #d8cbac; border-radius: 99px; padding: 0 calc(34 * var(--v)) 0 calc(20 * var(--v)); background-color: #faf4e8; color: #14251a; font: 700 calc(18 * var(--v)) var(--serif); box-shadow: 0 calc(3 * var(--v)) calc(9 * var(--v)) rgba(70, 52, 24, .2); }
+#page .dvpick .yearpick.on { border-color: #0f2c1c; box-shadow: 0 0 0 calc(2 * var(--v)) #0f2c1c; }
+
+.dvsums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(17 * var(--v)); margin-top: calc(18 * var(--v)); }
+.dvsum { height: calc(124 * var(--v)); box-sizing: border-box; overflow: hidden; border: 1px solid var(--edge); border-radius: calc(16 * var(--v)); background: color-mix(in srgb, var(--tint) 45%, #faf4e8); box-shadow: 0 calc(5 * var(--v)) calc(12 * var(--v)) rgba(70, 52, 24, .16); text-align: center; }
+#page .dvsum h2 { margin: 0; padding: 0; height: calc(42 * var(--v)); background: var(--tint); color: #12251a; font: 700 calc(21 * var(--v))/calc(42 * var(--v)) var(--serif); letter-spacing: .34em; text-indent: .34em; text-transform: uppercase; }
+.dvsum > div { display: grid; grid-template-columns: 1fr 1fr; margin-top: calc(13 * var(--v)); }
+#page .dvsum p { margin: 0; }
+.dvsum p + p { border-left: 1px solid #d9cdb6; }
+.dvsum b { display: flex; align-items: center; justify-content: center; gap: calc(9 * var(--v)); font-size: calc(28 * var(--v)); line-height: 1.15; white-space: nowrap; }
+.dvsum b svg { width: calc(26 * var(--v)); height: calc(26 * var(--v)); fill: none; stroke: #a57c27; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.dvsum span { display: block; margin-top: calc(2 * var(--v)); font-size: calc(13 * var(--v)); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+
+.dvtabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(8 * var(--v)); box-sizing: border-box; height: calc(52 * var(--v)); margin-top: calc(29 * var(--v)); padding: calc(4 * var(--v)); border-radius: 99px; background: #faf4e8; box-shadow: 0 calc(4 * var(--v)) calc(12 * var(--v)) rgba(70, 52, 24, .2); }
+.dvtabs button { display: flex; align-items: center; justify-content: center; gap: calc(15 * var(--v)); min-width: 0; padding: 0; border: 0; border-radius: 99px; background: none; color: #14251a; font: 700 calc(19 * var(--v))/1 var(--serif); white-space: nowrap; cursor: pointer; }
+.dvtabs button:hover { background: #efe4cc; }
+.dvtabs button svg { flex: none; width: calc(27 * var(--v)); height: calc(27 * var(--v)); fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.dvtabs button[aria-pressed="true"] { background: #0f2c1c; color: #fbf4e2; }
+
+.dvgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(27 * var(--v)) calc(21 * var(--v)); margin-top: calc(29 * var(--v)); }
+.dvcard { min-height: calc(238 * var(--v)); box-sizing: border-box; overflow: hidden; border-radius: calc(17 * var(--v)); padding-bottom: calc(12 * var(--v)); background: #faf3e8; box-shadow: 0 calc(5 * var(--v)) calc(14 * var(--v)) rgba(70, 52, 24, .2); }
+#page .dvcard h2 { margin: 0; padding: 0 calc(33 * var(--v)); height: calc(41 * var(--v)); color: #fbf4e2; font: 700 calc(23 * var(--v))/calc(41 * var(--v)) var(--serif); letter-spacing: .34em; text-transform: uppercase; background: var(--tone); }
+.dvcard[data-division="Crimson"] h2 { --ridge: url("art/division-crimson.jpg"); }
+.dvcard[data-division="Ivory"] h2 { --ridge: url("art/division-ivory.jpg"); }
+.dvcard[data-division="Nova"] h2 { --ridge: url("art/division-nova.jpg"); }
+.dvcard[data-division="Opal"] h2 { --ridge: url("art/division-opal.jpg"); }
+#page .dvcard h2 { background: linear-gradient(90deg, var(--tone) 34%, transparent 62%), var(--ridge) right center / 66% 100% no-repeat, var(--tone); }
+.dvcard table { width: calc(100% - 40 * var(--v)); margin: 0 calc(18 * var(--v)) 0 calc(22 * var(--v)); border-collapse: collapse; table-layout: fixed; }
+.dvcard th, .dvcard td { height: calc(35 * var(--v)); padding: 0; border: 0; border-bottom: 1px solid #e4dac6; text-align: center; vertical-align: middle; font-size: calc(16.5 * var(--v)); font-weight: 500; white-space: nowrap; }
+.dvcard thead th { height: calc(34 * var(--v)); font: 700 calc(12 * var(--v)) var(--serif); letter-spacing: .02em; text-transform: uppercase; color: #12251a; }
+.dvcard tbody tr:last-child > * { border-bottom: 0; }
+.dvcard thead th:first-child { width: 29%; padding-left: calc(32 * var(--v)); text-align: left; }
+.dvcard thead th:nth-child(2), .dvcard thead th:nth-child(3) { width: 6.6%; }
+.dvcard thead th:nth-child(4), .dvcard thead th:nth-child(5) { width: 12.2%; }
+.dvcard tbody th { text-align: left; text-transform: none; letter-spacing: 0; }
+.dvteam { display: flex; align-items: center; gap: calc(11 * var(--v)); min-width: 0; font-family: var(--serif); font-size: calc(18 * var(--v)); font-weight: 700; }
+.dvteam .team-face { flex: none; width: calc(26 * var(--v)); height: calc(26 * var(--v)); margin: 0; font-size: calc(12 * var(--v)); }
+.dvteam a { overflow: hidden; color: #12251a; text-decoration: none; text-overflow: ellipsis; }
+.dvteam a:hover { text-decoration: underline; }
+.dvleaders th, .dvcard .dvleaders th { width: 40%; color: #4b5348; font-size: calc(14 * var(--v)); font-weight: 700; letter-spacing: .04em; text-align: left; text-transform: uppercase; }
+.dvcard .dvleaders td { width: 18%; text-align: right; font-weight: 700; }
+.dvcard .dvleaders td.who { width: 42%; text-align: left; white-space: normal; }
+.dvleaders .who > div { display: flex; flex-wrap: wrap; column-gap: calc(14 * var(--v)); }
+.dvleaders .who .dvteam { gap: calc(7 * var(--v)); font-size: calc(16 * var(--v)); }
+.dvleaders .who .team-face { width: calc(22 * var(--v)); height: calc(22 * var(--v)); }
+.dvleaders th, .dvcard .dvleaders th, .dvcard .dvleaders td { height: calc(31 * var(--v)); }
+.dvcard:has(.dvleaders) { padding-top: 0; }
+
+.dvpanel { box-sizing: border-box; border-radius: calc(17 * var(--v)); padding: calc(18 * var(--v)) calc(24 * var(--v)); background: #faf3e8; box-shadow: 0 calc(5 * var(--v)) calc(14 * var(--v)) rgba(70, 52, 24, .2); }
+#page .dvpanel h2 { margin: 0 0 calc(10 * var(--v)); color: #12251a; font: 700 calc(21 * var(--v))/1.25 var(--serif); letter-spacing: 0; text-transform: none; }
+.dvcompare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(21 * var(--v)); margin-top: calc(29 * var(--v)); }
+.dvbar { display: grid; grid-template-columns: calc(82 * var(--v)) minmax(0, 1fr) auto; align-items: center; gap: calc(10 * var(--v)); height: calc(42 * var(--v)); font-size: calc(16 * var(--v)); font-weight: 700; }
+.dvbar i { height: calc(14 * var(--v)); border-radius: 99px; background: #eae0cb; }
+.dvbar b { display: block; height: 100%; border-radius: 99px; background: var(--tone); }
+.dvbar em { min-width: calc(30 * var(--v)); font-style: normal; text-align: right; }
+.dvtotals { margin-top: calc(29 * var(--v)); }
+.dvtotals table { width: 100%; border-collapse: collapse; }
+.dvtotals th, .dvtotals td { height: calc(62 * var(--v)); padding: 0 calc(6 * var(--v)); border: 0; border-bottom: 1px solid #e4dac6; text-align: center; font-size: calc(19 * var(--v)); font-weight: 500; white-space: nowrap; }
+.dvtotals thead th { height: calc(36 * var(--v)); color: #12251a; font: 700 calc(12.5 * var(--v)) var(--serif); text-transform: uppercase; }
+.dvtotals tr > th:first-child { text-align: left; }
+.dvtotals tbody th { font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--tone, #12251a); }
+.dvtotals .dvleague > * { border-bottom: 0; font-weight: 700; }
+#page .dvnote { margin: calc(14 * var(--v)) 0 0; color: #6b6a5c; font: calc(13 * var(--v)) var(--sans); text-align: center; }
+@media (min-width: 1000px) { body[data-page="divisions"] :is(footer, .legal) { display: none; } }
+
+/* Narrower screens: everything stacks, and wide tables swipe sideways. */
+@container divstats (max-width: 840px) {
+  .dvpage { --v: 1px; padding-bottom: 20px; }
+  .dvbanner { height: auto; padding: 14px 6px 16px; }
+  #page .dvbanner p { font-size: 14px; }
+  #page .dvbanner p:last-child { font-size: 10px; letter-spacing: .24em; text-indent: .24em; }
+  #page .dvbanner h1 { gap: 6px; margin: 0; font-size: 36px; }
+  .dvbanner h1 i { width: 20px; height: 38px; }
+  .dvbody { padding: 0 10px; }
+  .dvpick { flex-wrap: wrap; justify-content: flex-end; height: auto; gap: 8px; margin-top: 4px; }
+  .dvpick a { flex: 1 0 100%; font-size: 14px; }
+  .dvpick button { width: 100px; height: 34px; font-size: 14px; }
+  #page .dvpick .yearpick { width: auto; flex: 1; height: 34px; font-size: 14px; }
+  .dvsums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .dvsum { height: auto; padding-bottom: 10px; }
+  #page .dvsum h2 { height: 32px; font-size: 15px; line-height: 32px; }
+  .dvsum > div { margin-top: 8px; }
+  .dvsum b { gap: 4px; font-size: 18px; }
+  .dvsum b svg { width: 17px; height: 17px; }
+  .dvsum span { font-size: 9px; }
+  .dvtabs { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; gap: 4px; margin-top: 16px; border-radius: 20px; }
+  .dvtabs button { gap: 7px; height: 38px; font-size: 13px; }
+  .dvtabs button svg { width: 17px; height: 17px; }
+  .dvgrid, .dvcompare { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 14px; }
+  .dvcard { min-height: 0; padding-bottom: 6px; overflow-x: auto; }
+  #page .dvcard h2 { position: sticky; left: 0; padding: 0 16px; height: 34px; font-size: 16px; line-height: 34px; }
+  .dvcard table { width: 100%; min-width: 470px; margin: 0; }
+  .dvcard th, .dvcard td { height: 32px; font-size: 13px; }
+  .dvcard thead th { height: 28px; font-size: 10px; }
+  .dvcard tr > th:first-child { position: sticky; left: 0; z-index: 1; padding-left: 10px; background: #faf3e8; }
+  .dvteam { gap: 6px; font-size: 13px; }
+  .dvteam .team-face { width: 22px; height: 22px; font-size: 10px; }
+  .dvcard table.dvleaders { min-width: 0; }
+  .dvleaders th, .dvcard .dvleaders th, .dvcard .dvleaders td { height: 34px; }
+  .dvcard .dvleaders th { font-size: 10px; }
+  .dvcard .dvleaders td { padding-right: 10px; }
+  .dvleaders .who > div { column-gap: 8px; }
+  .dvleaders .who .dvteam { gap: 4px; font-size: 12px; }
+  .dvleaders .who .team-face { width: 18px; height: 18px; }
+  .dvpanel { padding: 12px; }
+  #page .dvpanel h2 { font-size: 16px; }
+  .dvbar { grid-template-columns: 70px minmax(0, 1fr) auto; height: 30px; font-size: 13px; }
+  .dvbar i { height: 10px; }
+  .dvtotals { margin-top: 14px; }
+  .dvtotals th, .dvtotals td { height: 40px; font-size: 13px; }
+  .dvtotals thead th { font-size: 10px; }
+  .dvtotals tr > th:first-child { position: sticky; left: 0; background: #faf3e8; }
+  #page .dvnote { font-size: 11px; }
 }
 
 /* A team's helmet beside its name (helmets.js puts it there). */
