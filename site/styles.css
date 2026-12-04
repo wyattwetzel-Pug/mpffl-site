@@ -2083,7 +2083,7 @@ body[data-page="playoffs"] main { max-width: 1672px; }
 .brand:hover { text-decoration: none; }
 .brand img { filter: saturate(1.6) brightness(1.04); }
 
-.sidebar { display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent; background: #071c12; color: #f4ecdc; }
+.sidebar { display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent; background: url("art/side-forest.jpg") center bottom / 100% auto no-repeat #071c12; color: #f4ecdc; }
 .sidebar > * { flex: none; }
 .sidebar .brand { justify-content: center; gap: calc(9 * var(--m)); margin: 0 calc(-10 * var(--m)) calc(10 * var(--m)); padding: calc(14 * var(--m)) calc(6 * var(--m)) calc(12 * var(--m)); border-bottom: 1px solid rgba(255, 255, 255, .14); font-size: calc(31 * var(--m)); }
 .sidebar .brand img { width: calc(39 * var(--m)); height: calc(35 * var(--m)); }
@@ -2505,6 +2505,63 @@ body[data-page="voting"] footer { color: #cfc8b4; }
   .champbox + .awardgrid { flex: 1 0 auto; grid-auto-rows: 1fr; }
   .champbox + .awardgrid .awardcard { display: flex; flex-direction: column; }
   .champbox + .awardgrid .awardwinner { flex: 1; }
+}
+
+/* The team page header: forest behind it, a dark record card and a pale green card for next year. */
+body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: clamp(180px, calc((100vw - var(--side, 0px)) * .174), 290px); background: url("art/team-scenery.jpg") right top / 100% 100% no-repeat; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.teamstats .stat { border: 1px solid rgba(255, 255, 255, .85); border-radius: calc(18 * var(--u)); box-shadow: 0 8px 22px rgba(30, 40, 20, .16); }
+.teamstats .stat:nth-child(1) { background: linear-gradient(140deg, #1d412e, #0c2317); color: #f7f0e0; }
+.teamstats .stat:nth-child(1) :is(b, span, small) { color: #f7f0e0; }
+.teamstats .stat:nth-child(1) svg, .teamstats .stat:nth-child(1) svg * { stroke: #e9d9a8; }
+.teamstats .stat.over:nth-child(3) :is(b, span, svg) { color: var(--text); }
+.teamstats .stat:nth-child(2) { background: rgba(243, 238, 228, .96); }
+.teamstats .stat:nth-child(3), .teamstats .stat.over:nth-child(3) { background: linear-gradient(150deg, #eef0d6, #c8dbb5); }
+.teamstats .stat.over:nth-child(3) small { color: var(--text); }
+.teamtabs { padding-bottom: calc(9 * var(--u)); border-bottom-width: 2px; border-bottom-color: #d8d1c3; }
+.teamtabs a { border-radius: calc(15 * var(--u)); }
+.teamtabs a[aria-current="page"] { position: relative; background: linear-gradient(150deg, #1d412e, #0d2418); box-shadow: 0 4px 10px rgba(20, 40, 25, .25); }
+.teamtabs a[aria-current="page"]::after { content: ""; position: absolute; right: 0; bottom: calc(-11 * var(--u) - 1px); left: 0; height: 3px; border-radius: 3px; background: #1d4a30; }
+
+/* The Lineup tab: a soft card with coloured positions, and the schedule under a dark green heading. */
+#page .withlineup .lineup, #page .withlineup .schedule { border: 1px solid #dcd4c4; border-radius: calc(18 * var(--u)); background: #fbf7f0; }
+.withlineup .lineup h2 { font-size: calc(43 * var(--u)); }
+.withlineup .lineup .cardhead .yearpick { height: calc(46 * var(--u)); border-radius: 99px; }
+.withlineup .lineup th { background: #f1ece1; color: var(--text); font-weight: 700; }
+.withlineup .lineup th:first-child { border-radius: calc(8 * var(--u)) 0 0 calc(8 * var(--u)); padding-left: calc(4 * var(--u)); }
+.withlineup .lineup th:last-child { border-radius: 0 calc(8 * var(--u)) calc(8 * var(--u)) 0; padding-right: calc(4 * var(--u)); }
+.withlineup .lineup .divide { border-left: 0; }
+.withlineup .lineup td.extra.divide span { display: inline-block; min-width: calc(48 * var(--u)); border-radius: 99px; background: #eee8dc; font-weight: 700; line-height: calc(27 * var(--u)); text-align: center; }
+.withlineup .lineup td.extra.divide span.win { background: #dce8cf; color: #1f5c2c; }
+.withlineup .lineup td.extra.divide span.loss { background: #f6ddd6; color: #a32a22; }
+.withlineup .slot.s-qb { background: #3f77b5; color: #fff; }
+.withlineup .slot.s-rb { background: #1f6a38; color: #fff; }
+.withlineup .slot.s-wr { background: #7a68bd; color: #fff; }
+.withlineup .slot.s-te { background: #9c7640; color: #fff; }
+.withlineup .slot.s-flex { background: #6f6038; color: #fff; }
+.withlineup .slot.s-sflex { background: #3d5675; color: #fff; }
+.withlineup .slot.s-dst { background: #5f5f5f; color: #fff; }
+.withlineup .slot.s-k { background: #8a561a; color: #fff; }
+.withlineup .lineup button.slot.movable { border-color: transparent; }
+.withlineup .lineup button.slot.movable:hover { box-shadow: 0 0 0 2px #fbf7f0, 0 0 0 4px var(--green); }
+.withlineup .lineup button.slot.moving { box-shadow: 0 0 0 2px #fbf7f0, 0 0 0 4px #c59a35; }
+.withlineup .lineup button.slot.target { border: 2px dashed var(--green); background: var(--green-soft); color: var(--text); }
+#page .withlineup .schedule { overflow: hidden; padding: 0 0 calc(10 * var(--u)); }
+.withlineup .schedule h2 { display: flex; align-items: center; gap: calc(16 * var(--u)); margin: 0 0 calc(4 * var(--u)); padding: calc(19 * var(--u)) calc(22 * var(--u)); background: linear-gradient(140deg, #1d412e, #0c2317); color: #fbf5e8; }
+.withlineup .schedule h2::before { content: ""; flex: none; width: calc(34 * var(--u)); height: calc(34 * var(--u)); background: currentColor; -webkit-mask: var(--calendar) center / contain no-repeat; mask: var(--calendar) center / contain no-repeat; }
+.withlineup .schedule { --calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h22v21H5ZM5 13h22M10 4v6M22 4v6'/%3E%3C/svg%3E"); }
+.withlineup .schedule h2 ~ * { margin-right: calc(12 * var(--u)); margin-left: calc(12 * var(--u)); }
+.withlineup .schedule th, .withlineup .schedule td { padding-right: calc(5 * var(--u)); }
+.withlineup .schedule th:last-child, .withlineup .schedule td:last-child { padding-right: 0; }
+.withlineup .schedule th { color: var(--text); font-weight: 700; }
+.withlineup .schedule .tag { background: #3d6b47; color: #fff; font-weight: 700; }
+@media (max-width: 640px) {
+  .withlineup .lineup h2 { font-size: 24px; }
+  .withlineup .lineup .cardhead .yearpick { height: 34px; }
+  .withlineup .schedule h2 { gap: 10px; padding: 14px; font-size: 20px; }
+  .withlineup .schedule h2::before { width: 24px; height: 24px; }
+  .withlineup .schedule h2 ~ * { margin-right: 10px; margin-left: 10px; }
+  .withlineup .lineup td.extra.divide span { min-width: 0; padding: 0 4px; line-height: 20px; }
+  .teamtabs a[aria-current="page"]::after { display: none; }
 }
 
 /* The Matchup tab: a scoreboard over the two lineups, with the schedule and a few figures down the right. */
