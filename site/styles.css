@@ -2516,6 +2516,18 @@ img.helm { display: inline-block; flex: none; width: auto; max-width: none; heig
 img.helm.big { height: 2em; margin-right: .35em; vertical-align: middle; }
 .sidebar img.helm { height: 1.4em; }
 
+/* A schedule always fits its card, helmets and all: the text shrinks with the card, and a long name
+   takes a second line before anything is pushed off the side. */
+#page .schedule, #page .mu-schedule { container-type: inline-size; }
+#page .schedule td, #page .mu-schedule td { font-size: min(calc(19 * var(--u)), 4.5cqw); }
+#page .mu-schedule td { font-size: min(calc(13.5 * var(--u)), 4.3cqw); }
+#page .schedule th, #page .schedule td, #page .mu-schedule th, #page .mu-schedule td { padding-right: min(calc(5 * var(--u)), 1.4cqw); }
+#page .schedule th:last-child, #page .schedule td:last-child, #page .mu-schedule th:last-child, #page .mu-schedule td:last-child { padding-right: 0; }
+#page .schedule td.player, #page .mu-schedule td.player { white-space: normal; line-height: 1.15; }
+#page .schedule img.helm, #page .mu-schedule img.helm { height: 1.2em; margin-right: .2em; }
+#page .schedule td .tag { padding: 0 min(calc(8 * var(--u)), 2cqw); font-size: min(calc(13 * var(--u)), 3.2cqw); }
+#page .schedule th, #page .mu-schedule th { letter-spacing: .03em; }
+
 /* The team page header: forest behind it, a dark record card and a pale green card for next year. */
 body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: clamp(180px, calc((100vw - var(--side, 0px)) * .174), 290px); background: url("art/team-scenery.jpg") right top / 100% 100% no-repeat; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
 .teamstats .stat { border: 1px solid rgba(255, 255, 255, .85); border-radius: calc(18 * var(--u)); box-shadow: 0 8px 22px rgba(30, 40, 20, .16); }
