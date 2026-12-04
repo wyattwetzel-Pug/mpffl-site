@@ -1699,14 +1699,12 @@ body[data-page="awards"] { background: #f9f1e6; }
 body[data-page="awards"]::before { display: none; }
 body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
 .awards { container: awards / inline-size; }
-.awpage { --v: clamp(.6px, min(calc(100cqw / 1378), calc(100vh / 975)), 1.15px); max-width: calc(1378 * var(--v)); margin: 0 auto; padding-bottom: calc(18 * var(--v)); font-family: var(--serif); color: #14251a; }
+.awpage { --v: clamp(.6px, min(calc(100cqw / 1378), calc(100vh / 995)), 1.15px); padding-bottom: calc(18 * var(--v)); font-family: var(--serif); color: #14251a; }
+.awbanner { position: relative; }
 .awbanner svg { display: block; width: 100%; height: auto; }
-.awbanner { width: 100cqw; margin-left: calc(50% - 50cqw); }
-.awbanner .awwide { width: calc(1378 * var(--v)); margin: 0 auto; }
+.awbanner .awwide { height: calc(191 * var(--v)); }
+.awbanner::after { content: ""; position: absolute; right: 0; bottom: 0; left: 0; height: calc(22 * var(--v)); background: linear-gradient(rgba(249, 241, 230, 0), #f9f1e6); }
 .awbanner .awnarrow { display: none; }
-@container awards (min-width: 1600px) {
-  .awbanner .awwide { -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
-}
 
 .awardbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: calc(16 * var(--v)); height: calc(56 * var(--v)); margin: calc(1 * var(--v)) calc(23 * var(--v)) calc(31 * var(--v)) calc(28 * var(--v)); }
 #page .awardbar .yearpick { margin: 0; width: calc(225 * var(--v)); height: calc(56 * var(--v)); border: 0; border-radius: 99px; padding: 0 calc(30 * var(--v)); background-color: #f8f0e0; color: #14251a; font: 700 calc(22 * var(--v)) var(--serif); box-shadow: 0 calc(4 * var(--v)) calc(12 * var(--v)) rgba(70, 52, 24, .22); }
@@ -1714,7 +1712,8 @@ body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
 #page .awardbar .recordpicks .yearpick { padding: 0 calc(22 * var(--v)); font-size: calc(19 * var(--v)); }
 #page .awardbar #record-group { width: calc(262 * var(--v)); } /* room for the longest kind of record */
 #page .awardbar #record-team { width: calc(190 * var(--v)); }
-.awardtabs { display: flex; flex: 0 1 calc(1004 * var(--v)); margin-left: auto; height: calc(56 * var(--v)); border-radius: 99px; padding: calc(2 * var(--v)); box-sizing: border-box; background: #f8f0e0; box-shadow: 0 calc(4 * var(--v)) calc(12 * var(--v)) rgba(70, 52, 24, .22); }
+.awardtabs { display: flex; flex: 1; margin-left: calc(80 * var(--v)); height: calc(56 * var(--v)); border-radius: 99px; padding: calc(2 * var(--v)); box-sizing: border-box; background: #f8f0e0; box-shadow: 0 calc(4 * var(--v)) calc(12 * var(--v)) rgba(70, 52, 24, .22); }
+.awardtabs:first-child { margin-left: 0; }
 .awardtabs a { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; gap: calc(18 * var(--v)); border-radius: 99px; color: #14251a; font: 700 calc(21 * var(--v))/1 var(--serif); text-decoration: none; white-space: nowrap; }
 .awardtabs a svg { flex: none; width: calc(30 * var(--v)); height: calc(30 * var(--v)); fill: none; stroke: #3d3f37; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .awardtabs a:hover { background: #efe4cc; }
@@ -1724,7 +1723,9 @@ body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
 .awardtabs a[aria-current="page"] + a::before { display: none; }
 
 .awbody { margin: 0 calc(23 * var(--v)) 0 calc(28 * var(--v)); }
-.champbox { position: relative; width: calc(1327 * var(--v)); height: calc(251 * var(--v)); background: url("art/champion-box.jpg") center / 100% 100%; border-radius: calc(22 * var(--v)); box-shadow: 0 calc(6 * var(--v)) calc(18 * var(--v)) rgba(60, 44, 16, .3); color: #f7f0dd; }
+.champbox { position: relative; overflow: hidden; height: calc(251 * var(--v)); background: #04190e; border-radius: calc(22 * var(--v)); box-shadow: 0 calc(6 * var(--v)) calc(18 * var(--v)) rgba(60, 44, 16, .3); color: #f7f0dd; }
+/* The art's two ends keep their shape at any width; only the plain middle stretches. */
+.champbox::before { content: ""; position: absolute; inset: 0; border-style: solid; border-width: 0 calc(463 * var(--v)) 0 calc(348 * var(--v)); border-image: url("art/champion-box.jpg") 0 906 0 680 fill stretch; }
 .champcup { display: none; }
 .champbox .kicker { position: absolute; top: calc(15 * var(--v)); left: calc(408 * var(--v)); margin: 0; color: #ecd08a; font-size: calc(25 * var(--v)); font-weight: 700; letter-spacing: .24em; line-height: 1.3; text-transform: uppercase; white-space: nowrap; }
 #page .champbox h2 { position: absolute; top: calc(44 * var(--v)); left: calc(418 * var(--v)); display: flex; align-items: center; margin: 0; color: #f9f1dc; font: italic 700 calc(72 * var(--v))/1.2 var(--serif); letter-spacing: 0; text-transform: none; white-space: nowrap; }
@@ -1737,7 +1738,7 @@ body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
 .champbox a, .champbox .playerlink { color: inherit; text-decoration: none; }
 .champbox .playerlink { display: inline-block; width: auto; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; }
 .champbox a:hover, .champbox .playerlink:hover { text-decoration: underline; }
-.champshot { position: absolute; top: calc(44 * var(--v)); left: calc(1117 * var(--v)); display: grid; place-items: center; width: calc(177 * var(--v)); height: calc(177 * var(--v)); overflow: hidden; border-radius: 50%; color: #e9c980; font-size: calc(76 * var(--v)); font-weight: 700; }
+.champshot { position: absolute; top: calc(44 * var(--v)); right: calc(33 * var(--v)); display: grid; place-items: center; width: calc(177 * var(--v)); height: calc(177 * var(--v)); overflow: hidden; border-radius: 50%; color: #e9c980; font-size: calc(76 * var(--v)); font-weight: 700; }
 .champshot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 
 .awardgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(18 * var(--v)); margin: calc(20 * var(--v)) 0 0 calc(2 * var(--v)); }
@@ -1756,6 +1757,8 @@ body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
 .awardwinner .playerlink:hover, .pastwinner .playerlink:hover, .awardwinner b a:hover, .pastwinner a:hover { text-decoration: underline; }
 .awardwinner span:not(.awardface):not(.face) { display: block; margin-top: calc(2 * var(--v)); font-size: calc(13 * var(--v)); font-weight: 700; letter-spacing: .24em; line-height: 1.4; text-transform: uppercase; }
 .awardwinner p { margin: calc(2 * var(--v)) 0 0; font-size: calc(19 * var(--v)); line-height: 1.35; }
+.awardwinner .fact { font-style: normal; }
+.awardwinner .fact:has(a) { white-space: nowrap; } /* a helmet stays beside its name */
 .awardwinner .sep { margin: 0 calc(12 * var(--v)); color: #b3a688; font-style: normal; }
 .awardwinner p a { color: #17512f; font-weight: 700; text-decoration: none; }
 .awardwinner p a:hover { text-decoration: underline; }
@@ -1785,7 +1788,9 @@ body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
   .awbanner .awwide { display: none; }
   .awbanner .awnarrow { display: block; }
   .awardbar { flex-direction: column; height: auto; gap: 10px; margin: 6px 10px 14px; }
-  .awardtabs { order: 1; flex: none; width: 100%; max-width: 520px; height: 44px; margin: 0; }
+  .awardtabs, .awardtabs:first-child { order: 1; flex: none; width: 100%; max-width: 520px; height: 44px; margin: 0; }
+  .awbanner .awwide, .champbox::before { display: none; }
+  .awbanner::after { height: 14px; }
   .awardtabs a { flex: 1 1 auto; gap: 4px; padding: 0 6px; font-size: 12px; }
   .awardtabs a svg { width: 15px; height: 15px; }
   #page .awardbar .recordpicks .yearpick { height: 38px; font-size: 14px; }
@@ -1801,7 +1806,7 @@ body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
   #page .champbox h2 { order: 2; justify-content: center; font-size: 38px; white-space: normal; }
   #page .champbox h2 img.helm { height: 42px; margin-right: 8px; }
   .champbox .year { order: 3; font-size: 13px; }
-  .champshot { position: relative; top: auto; left: auto; order: 4; width: 110px; height: 110px; margin: 12px 0; border: 3px solid #e9c980; font-size: 46px; }
+  .champshot { position: relative; top: auto; right: auto; order: 4; width: 110px; height: 110px; margin: 12px 0; border: 3px solid #e9c980; font-size: 46px; }
   .champbox .champcup { order: 0; }
   .champbox dl { order: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; }
   .champbox dl div + div { border: 0; }

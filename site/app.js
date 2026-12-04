@@ -1069,7 +1069,7 @@
   const awardTile = (title, body, kind = title) => `<section class="awardcard" style="--tone: ${AWARD_TONES[kind] || "#c8962e"}">` +
     `<header><span class="awardicon">${AWARD_ICONS[kind] || AWARD_ICONS.other}</span><h2>${esc(title)}</h2></header>${body}</section>`;
   function awardEntry(picture, name, season, facts = []) {
-    const beside = facts.filter((f) => f && !f.under).join('<i class="sep">|</i>');
+    const beside = facts.filter((f) => f && !f.under).map((f) => `<em class="fact">${f}</em>`).join('<i class="sep">|</i>');
     const under = facts.filter((f) => f?.under).map((f) => `<p>${f.under}</p>`).join("");
     return `<div class="awardwinner">${picture}<div><b>${name}</b><span>${esc(season)}</span>${beside ? `<p>${beside}</p>` : ""}${under}</div></div>`;
   }
@@ -1282,7 +1282,7 @@
     // The banner picture carries its own title; a phone shows just the middle of it.
     const art = '<image href="art/awards-top.jpg" width="1340" height="191"/>';
     const header = `<header class="awbanner"><h1 class="sr-only">League Awards</h1>` +
-      `<svg class="awwide" viewBox="0 0 1340 191" aria-hidden="true">${art}</svg>` +
+      `<svg class="awwide" viewBox="0 0 1340 191" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg>` +
       `<svg class="awnarrow" viewBox="340 0 660 191" aria-hidden="true">${art}</svg></header>`;
     return `<div class="awards"><div class="awpage">${header}<div class="awardbar">${picker}<div class="awardtabs">${tabs}</div></div>` +
       `<div class="awbody">${view === "history" ? awardHistory() : view === "records" ? leagueRecords() : awardWinners()}</div></div></div>`;
