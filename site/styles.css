@@ -573,7 +573,7 @@ details.setup > summary { width: max-content; margin-bottom: calc(16 * var(--u))
 :is(#auction-page, #page) .livehead { position: relative; }
 #auction-page .subtabs { position: absolute; top: calc(68 * var(--u)); right: 0; margin: 0; gap: calc(8 * var(--u)); }
 :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button[data-act] { min-width: 0; padding: calc(7 * var(--u)) calc(18 * var(--u)); border-radius: 99px; font-size: calc(17 * var(--u)); }
-.livecolumns { display: grid; grid-template-columns: minmax(0, 267fr) minmax(0, 885fr) minmax(0, 308fr); gap: calc(20 * var(--u)); align-items: start; margin-bottom: calc(24 * var(--u)); }
+.livecolumns { display: grid; grid-template-columns: minmax(0, 296fr) minmax(0, 856fr) minmax(0, 308fr); gap: calc(20 * var(--u)); align-items: start; margin-bottom: calc(24 * var(--u)); }
 .livecolumns > * { min-width: 0; }
 #auction-page .live .card { margin: 0; }
 #auction-page .live .card h2 { display: flex; align-items: center; margin: 0; font-size: calc(27 * var(--u)); line-height: 1.3; }
@@ -599,6 +599,13 @@ details.setup > summary { width: max-content; margin-bottom: calc(16 * var(--u))
 .budgets tr.bidding td { background: var(--green-soft); }
 .budgets tr.bidding td:first-child { border-radius: calc(14 * var(--u)) 0 0 calc(14 * var(--u)); }
 .budgets tr.bidding td:last-child { border-radius: 0 calc(14 * var(--u)) calc(14 * var(--u)) 0; }
+/* The budgets always fit their card: the text shrinks with it, and a long name takes a second line. */
+#auction-page .live .budgets { container-type: inline-size; }
+#auction-page .live .budgets td { font-size: min(calc(18 * var(--u)), 7.4cqw); }
+#auction-page .live .budgets td.num, #auction-page .live .budgets th.num { width: 1%; white-space: nowrap; }
+#auction-page .live .budgets button[data-act] { min-width: 0; font-size: min(calc(18.5 * var(--u)), 7.4cqw); line-height: 1.15; white-space: normal; }
+#auction-page .budgets .dot { flex: none; margin-right: min(calc(18 * var(--u)), 3cqw); }
+#auction-page .budgets img.helm { height: 1.2em; margin-right: .25em; }
 
 #auction-page .live .lot { display: grid; grid-template-columns: calc(140 * var(--u)) minmax(0, 1fr) calc(342 * var(--u)); column-gap: calc(20 * var(--u)); padding: calc(15 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u)) calc(18 * var(--u)); }
 .lotphoto { position: relative; display: grid; place-items: end center; align-self: start; overflow: hidden; width: calc(140 * var(--u)); height: calc(174 * var(--u)); border-radius: calc(12 * var(--u)); background: linear-gradient(#d3dbe4, #bcc6d2); color: #5a6472; font: 600 calc(24 * var(--u)) var(--sans); }
@@ -2114,7 +2121,7 @@ body[data-page="playoffs"] main { max-width: 1672px; }
 .sidebar nav #account-link[aria-current="page"] { background: #35603f; }
 /* The bell and the season menu, below the pages. */
 #bell-menu { margin: 0 0 0 calc(44 * var(--m)); padding: calc(4 * var(--m)) calc(9 * var(--m)) calc(8 * var(--m)); color: #c9cfc0; font-size: calc(18 * var(--m)); }
-.sidebar #season { width: 100%; height: calc(53 * var(--m)); margin: calc(10 * var(--m)) 0 0; padding: 0 calc(44 * var(--m)) 0 calc(18 * var(--m)); border: 1px solid rgba(255, 255, 255, .34); border-radius: 99px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23f4ecdc' stroke-width='1.6'/%3E%3C/svg%3E") right calc(18 * var(--m)) center / calc(15 * var(--m)) no-repeat; color: #f4ecdc; font: 600 calc(20 * var(--m)) var(--serif); }
+.sidebar #season { width: 100%; height: calc(53 * var(--m)); margin: calc(10 * var(--m)) 0 0; padding: 0 calc(32 * var(--m)) 0 calc(11 * var(--m)); border: 1px solid rgba(255, 255, 255, .34); border-radius: 99px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23f4ecdc' stroke-width='1.6'/%3E%3C/svg%3E") right calc(12 * var(--m)) center / calc(14 * var(--m)) no-repeat; color: #f4ecdc; font: 600 calc(18.5 * var(--m)) var(--serif); }
 .sidebar #season option { color: #14150f; }
 
 @media (min-width: 1100px) {
