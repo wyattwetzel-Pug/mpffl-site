@@ -9,10 +9,10 @@
 
   // The awards, in the order of their tabs.
   const AWARDS = [
-    ["MVP", "The top scorers on the best teams. A player has to be on a playoff team and not traded this season."],
+    ["MVP", "The top scorers on the best teams. A player has to be on a playoff team. A traded player has to be with the new team for 75% of the regular season."],
     ["Coach of the Year", "The owner who won games and scored a lot, against opponents who scored a lot too."],
-    ["Super Bowl MVP", "The best player in the Super Bowl, the title game, not traded this season. Nominees appear once the two finalists are known."],
-    ["League Winner of the Year", "A player on a winning team who beat his draft position. ADP value 37.5%, production 27.5%, edge over a typical starter 17.5%, availability 7.5%, and how he plays in weeks 15 to 17, 10%. No players traded this season."],
+    ["Super Bowl MVP", "The best player in the Super Bowl, the title game, however he joined his team. Nominees appear once the two finalists are known."],
+    ["League Winner of the Year", "A player on a winning team who beat his draft position. ADP value 37.5%, production 27.5%, edge over a typical starter 17.5%, availability 7.5%, and how he plays in weeks 15 to 17, 10%. A traded player has to be with the new team for 75% of the regular season."],
     ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
   ];
@@ -53,10 +53,17 @@
 
   // The same plain form of a name that tools/preseason_adp.py uses.
   const plain = (n) => n.toLowerCase().replace(/-/g, " ").replace(/[^a-z ]/g, "").trim().replace(/\s+(jr|sr|ii|iii|iv|v)$/, "");
-  // A player traded once the season had started can't win a player award (trades made before it don't count).
+  // A traded player can win MVP or League Winner only with at least 75% of the regular season on the team he was traded to.
+  const SHARE = 0.75;
   const SEASON_START = new Date(2026, 8, 9).getTime(); // the day of the first NFL game
+  const WEEK = 7 * 24 * 60 * 60 * 1000;
+  // The first week a new team has all of: a trade before a week's Thursday counts for that week.
+  const firstWeek = (at) => Math.max(1, Math.floor((at - (SEASON_START + WEEK / 7)) / WEEK) + 2);
+  // The players traded too late to count, going by their latest trade (trades before the season don't count).
   function traded() {
-    return new Set(ctx.trades().filter((row) => (row.type === "trade" || row.label === "Contract trade") && row.at >= SEASON_START)
+    const length = ctx.league.regularWeeks;
+    return new Set(ctx.trades().filter((row) => (row.type === "trade" || row.label === "Contract trade") && row.at >= SEASON_START
+        && length - firstWeek(row.at) + 1 < SHARE * length)
       .flatMap((row) => row.moves.flatMap((move) => move.players.map((p) => plain(p.name || "")))));
   }
   const eligible = () => { const out = traded(); return everyPlayer().filter((p) => !out.has(plain(p.name))); };
@@ -98,7 +105,7 @@
     const set = finalists();
     if (!set) return [];
     const data = ctx.espn();
-    const starters = eligible().filter((p) => set.ids.includes(p.club) && p.slot !== "Bench" && p.slot !== "IR");
+    const starters = everyPlayer().filter((p) => set.ids.includes(p.club) && p.slot !== "Bench" && p.slot !== "IR");
     // Once the title game is being played, the points scored in it count; until then the season's.
     const live = data?.week === set.week && starters.some((p) => known(p.points) && p.points > 0);
     const score = (p) => (live ? p.points || 0 : p.total || 0);
@@ -181,7 +188,7 @@
     if (["Coach of the Year", "Comeback Team of the Year"].includes(award)) {
       return picks.filter((id) => ctx.team(id)).map((id) => team(id, [[standing(id), "Record"]]));
     }
-    const all = eligible();
+    const all = award === "Super Bowl MVP" ? everyPlayer() : eligible();
     return picks.map((n) => all.find((p) => p.name === n)).filter(Boolean).map((p) => player(p, scoring(p)));
   }
 
