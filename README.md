@@ -16,7 +16,7 @@ python3 -I tools/espn.py
 
 This season's standings, schedules, records and champion also come from ESPN, so score changes in the sheet no longer show for the current season. Contracts, salaries, picks, awards and the 2025 results still come from the sheet.
 
-In the playoffs, ESPN's winners' bracket is shown as Wild Card, Conference Championship and Super Bowl; other games show as Consolation. That has been tried only with sample games, so check it after week 14.
+In the playoffs, ESPN's winners' bracket is shown as Wild Card, Conference Championship and Super Bowl; other games show as Consolation. The schedules shorten the three playoff rounds to WC, CC and SB. That has been tried only with sample games, so check it after week 14.
 
 ESPN does not officially support this connection, so a change on its side could stop it. Moving to CBS means replacing `tools/espn.py`. ESPN teams are matched to site teams at the top of that file.
 

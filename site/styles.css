@@ -2639,6 +2639,7 @@ body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: cl
 .withlineup .schedule th:last-child, .withlineup .schedule td:last-child { padding-right: 0; }
 .withlineup .schedule th { color: var(--text); font-weight: 700; }
 .withlineup .schedule .tag { background: #3d6b47; color: #fff; font-weight: 700; }
+.schedule abbr, .mu-schedule abbr { text-decoration: none; white-space: nowrap; }
 /* A two-digit record such as 4-10 stays on one line; the heading shrinks to make room. */
 .withlineup .schedule h2 { gap: calc(12 * var(--u)); white-space: nowrap; font-size: min(calc(35 * var(--u)), 9.2cqw); }
 .withlineup .schedule h2 .tag { flex: none; margin-left: auto; }

@@ -474,6 +474,10 @@
   }
 
   const ROUND_NAMES = { "Round 1": "Wild Card", "Round 2": "Conference Championship", Title: "Super Bowl", Consolation: "Consolation" };
+  // The schedules' Wk column has room for initials only; the full name shows on hover and to screen readers.
+  const ROUND_SHORT = { "Round 1": "WC", "Round 2": "CC", Title: "SB" };
+  const weekCell = (g) => !g.round ? esc(g.week) : !ROUND_SHORT[g.round] ? esc(ROUND_NAMES[g.round])
+    : `<abbr title="${ROUND_NAMES[g.round]}">${ROUND_SHORT[g.round]}</abbr>`;
 
   function schedule(team, season) {
     const next = team.seasons[season].find((g) => g.pf === null);
@@ -481,8 +485,7 @@
       const played = g.pf !== null;
       const outcome = !played ? (g === next ? '<span class="tag">Next</span>' : "")
         : g.pf > g.pa ? '<span class="win">W</span>' : g.pf < g.pa ? '<span class="loss">L</span>' : "T";
-      const week = g.round ? ROUND_NAMES[g.round] : g.week;
-      return `<tr><td>${esc(week)}</td><td class="player">${link(g.opponent)}</td>` +
+      return `<tr><td>${weekCell(g)}</td><td class="player">${link(g.opponent)}</td>` +
         `<td class="num">${played ? `${g.pf.toFixed(2)}–${g.pa.toFixed(2)}` : "Upcoming"}</td><td class="num">${outcome}</td></tr>`;
     });
     return table([["Wk"], ["Opponent"], ["Score", 1], ["", 1]], rows);
@@ -498,7 +501,7 @@
     const rows = team.seasons[L.season].map((g) => {
       const played = g.pf !== null;
       const outcome = !played ? "" : g.pf > g.pa ? '<span class="win">W</span>' : g.pf < g.pa ? '<span class="loss">L</span>' : "<span>T</span>";
-      return `<tr${g === next ? ' class="next"' : ""}><td>${esc(g.round ? ROUND_NAMES[g.round] : g.week)}</td><td class="player">${link(g.opponent)}</td>` +
+      return `<tr${g === next ? ' class="next"' : ""}><td>${weekCell(g)}</td><td class="player">${link(g.opponent)}</td>` +
         `<td class="num">${played ? `${g.pf.toFixed(2)} – ${g.pa.toFixed(2)}` : "Upcoming"}</td><td class="num">${outcome}</td></tr>`;
     }).join("");
     const calendar = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 7h22v21H5ZM5 13h22M10 4v6M22 4v6M10 18h2M15 18h2M20 18h2M10 23h2M15 23h2"/></svg>';
