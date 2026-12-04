@@ -1080,20 +1080,8 @@ body.draftroom .tabs a, body.draftroom .tabs a[aria-current="page"] { min-width:
 .needs .bar i { display: block; height: 100%; border-radius: 99px; background: var(--green); }
 .needs li b { min-width: calc(16 * var(--u)); font-size: calc(17 * var(--u)); text-align: right; }
 
-/* League page: every matchup this week */
+/* League page: every matchup this week (more near the end of this file) */
 body[data-page="league"] h1::before { content: "LEAGUE"; }
-.leaguewide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(24 * var(--u)); margin-bottom: calc(18 * var(--u)); }
-#page a.matchcard { display: block; margin: 0; padding: calc(14 * var(--u)) calc(26 * var(--u)); color: var(--text); text-decoration: none; }
-#page a.matchcard:hover { border-color: var(--green); }
-#page a.matchcard.own { border: 2px solid var(--green); }
-.matchside { display: flex; align-items: center; min-width: 0; padding: calc(10 * var(--u)) 0; }
-.matchside + .matchside { border-top: 1px solid var(--line); }
-.matchside .team-face { width: calc(52 * var(--u)); height: calc(52 * var(--u)); margin-right: calc(14 * var(--u)); font-size: calc(18 * var(--u)); }
-.matchside .club { min-width: 0; margin-right: auto; }
-.matchside .club b { display: block; font-size: calc(26 * var(--u)); line-height: 1.2; }
-.matchside small { display: block; color: var(--muted); font-size: calc(16 * var(--u)); }
-.matchside .tally { margin-left: calc(12 * var(--u)); text-align: right; }
-.matchside .tally b { display: block; font-size: calc(36 * var(--u)); line-height: 1.1; }
 
 /* One matchup, laid out like a box score */
 .back { margin: calc(16 * var(--u)) 0 calc(18 * var(--u)); font-size: calc(21 * var(--u)); font-weight: 600; }
@@ -1380,16 +1368,6 @@ body .boxside h1::before { content: none; }
   #draft-prospects .cardhead { flex-wrap: wrap; }
   #draft-prospects .cardhead .poolsearch { flex: 1 1 100%; }
   #draft-prospects .card h2 { font-size: 22px; }
-}
-@media (max-width: 800px) {
-  .leaguewide { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 640px) {
-  #page a.matchcard { padding: 8px 14px; }
-  .matchside .team-face { width: 38px; height: 38px; margin-right: 10px; }
-  .matchside .club b { font-size: 18px; }
-  .matchside .tally b { font-size: 24px; }
-  .matchside small { font-size: 12px; }
 }
 @media (max-width: 999px) {
   .boxes { grid-template-columns: minmax(0, 1fr); }
@@ -3019,3 +2997,109 @@ body[data-page="home"]::before { display: none; }
   .standpage .division .standings th:nth-child(4), .standpage .division .standings th:nth-child(5) { width: 18%; }
 }
 
+/* The Matchups page, like the owner's picture: misty woods behind the title, your game and the Game of the Week
+   large in green and gold, then the rest of the week. */
+body[data-page="league"]::before { left: var(--side, 0px); width: auto; height: calc(250 * var(--u)); background: url("art/matchups-banner.jpg") center top / cover no-repeat; }
+.mp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: calc(214 * var(--u)); }
+.mp-page .mp-head h1 { margin: calc(20 * var(--u)) 0 0; font-size: calc(84 * var(--u)); line-height: 1.08; }
+.mp-page .mp-head .sub { margin: calc(6 * var(--u)) 0 0; font-size: calc(22 * var(--u)); }
+.mp-controls { display: flex; flex-direction: column; align-items: flex-end; gap: calc(28 * var(--u)); padding-top: calc(54 * var(--u)); }
+.mp-weeks, .mp-tabs { display: flex; align-items: stretch; border: 1px solid #dcd4c4; background: #efe9dd; box-shadow: var(--shadow); }
+.mp-weeks { gap: calc(4 * var(--u)); padding: calc(3 * var(--u)) calc(8 * var(--u)); border-radius: 99px; }
+.mp-weeks button { width: calc(52 * var(--u)); border: 0; background: none; color: var(--text); font: 700 calc(30 * var(--u))/1 var(--serif); cursor: pointer; }
+.mp-weeks button:disabled { opacity: .25; cursor: default; }
+.mp-weeks .yearpick { width: auto; min-width: calc(178 * var(--u)); height: calc(56 * var(--u)); margin: 0; padding: 0 36px 0 calc(28 * var(--u)); border: 0; border-radius: calc(20 * var(--u)); background-color: #fbf8f1; font-size: calc(22 * var(--u)); font-weight: 700; }
+.mp-tabs { overflow: hidden; border-radius: calc(18 * var(--u)); background: #fbf8f1; }
+.mp-tabs button { min-width: calc(214 * var(--u)); height: calc(52 * var(--u)); border: 0; border-radius: calc(18 * var(--u)); background: none; color: var(--text); font: 700 calc(22 * var(--u)) var(--serif); cursor: pointer; }
+.mp-tabs button[aria-pressed="true"] { background: linear-gradient(150deg, #14472f, #082a1a); color: #fbf5e8; }
+
+#page .mp-game { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: calc(18 * var(--u)); color: var(--text); text-decoration: none; }
+#page a.mp-game:hover { text-decoration: none; filter: brightness(1.04); }
+#page a.mp-game:hover .mp-who b { text-decoration: underline; }
+#page .mp-game.feature { min-height: calc(160 * var(--u)); margin: 0 0 calc(28 * var(--u)); padding: calc(18 * var(--u)) calc(52 * var(--u)) calc(14 * var(--u)); border: calc(3 * var(--u)) solid #c9a24a; border-radius: calc(22 * var(--u)); background: linear-gradient(160deg, #13442c, #072316 70%); color: #fbf5e8; box-shadow: 0 6px 16px rgba(20, 35, 20, .28), inset 0 0 0 1px rgba(255, 232, 160, .35); }
+#page .mp-game.feature.gotwgame { background: linear-gradient(rgba(5, 36, 22, .46), rgba(5, 30, 18, .66)), url("art/standings-banner.jpg") center bottom / cover; }
+.mp-badge { position: absolute; top: 0; left: 50%; display: flex; align-items: center; gap: calc(10 * var(--u)); transform: translate(-50%, -52%); padding: calc(5 * var(--u)) calc(34 * var(--u)); border: calc(2 * var(--u)) solid #c9a24a; border-radius: 99px; background: #0a2b1b; color: #e8c562; font-size: calc(19 * var(--u)); font-weight: 700; letter-spacing: .16em; line-height: 1.4; text-transform: uppercase; white-space: nowrap; }
+.mp-badge.laurels::before, .mp-badge.laurels::after { content: ""; width: calc(22 * var(--u)); height: calc(20 * var(--u)); background: url("art/laurel.svg") center / contain no-repeat; }
+
+.mp-side { display: grid; align-items: center; min-width: 0; column-gap: calc(14 * var(--u)); }
+.mp-side.left { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "face helm who score" "face pill pill pill"; }
+.mp-side.right { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "helm who score face" "pill pill pill face"; }
+.mp-side .team-face { grid-area: face; margin: 0; }
+.mp-helm { grid-area: helm; object-fit: contain; }
+.mp-who { grid-area: who; min-width: 0; }
+.mp-who b { display: block; line-height: 1.1; }
+.mp-who small { display: block; padding-left: .3em; font-weight: 600; }
+.mp-score { grid-area: score; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mp-side.left .mp-score { text-align: right; }
+.mp-pill { grid-area: pill; justify-self: center; border-radius: 99px; font-weight: 700; white-space: nowrap; }
+.mp-pill i { color: #c9a24a; font-style: normal; }
+.mp-vs { position: relative; display: grid; place-items: center; align-self: stretch; }
+.mp-vs::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px solid currentColor; opacity: .18; }
+.mp-vs { font-weight: 700; }
+
+/* On the large cards each score has its own wide column beside the VS, with the figures under it. */
+.feature .mp-side.left { grid-template-columns: auto auto minmax(min-content, 1fr) minmax(max-content, 1.25fr); grid-template-areas: "face helm who score" "face helm who pill"; }
+.feature .mp-side.right { grid-template-columns: minmax(max-content, 1.25fr) auto minmax(min-content, 1fr) auto; grid-template-areas: "score helm who face" "pill helm who face"; }
+.feature .mp-side .mp-score { text-align: center; }
+.feature .mp-side .team-face { width: calc(88 * var(--u)); height: calc(88 * var(--u)); border: calc(3 * var(--u)) solid #c9a24a; font-size: calc(30 * var(--u)); }
+.feature .mp-side.left .team-face { margin-right: calc(14 * var(--u)); }
+.feature .mp-side.right .team-face { margin-left: calc(14 * var(--u)); }
+.feature .mp-helm { width: calc(88 * var(--u)); height: calc(76 * var(--u)); }
+.feature .mp-who b { font-size: calc(36 * var(--u)); }
+.feature .mp-who small { font-size: calc(21 * var(--u)); }
+.feature .mp-score { font-size: calc(60 * var(--u)); }
+.feature .mp-pill { min-width: calc(240 * var(--u)); padding: calc(3 * var(--u)) calc(20 * var(--u)); background: rgba(255, 255, 255, .16); font-size: calc(20 * var(--u)); text-align: center; }
+.feature .mp-vs { color: #e8c562; font-size: calc(19 * var(--u)); }
+.feature .mp-vs::before { border-color: #c9a24a; opacity: .7; }
+.feature .mp-vs::after { content: ""; position: absolute; top: 50%; left: 50%; z-index: 0; width: calc(40 * var(--u)); height: calc(40 * var(--u)); transform: translate(-50%, -50%); border: 1px solid #c9a24a; border-radius: 50%; background: #0a2b1b; }
+.mp-vs em { position: relative; z-index: 1; font-style: normal; }
+
+.mp-heading { display: flex; align-items: center; gap: calc(22 * var(--u)); margin: calc(-4 * var(--u)) 0 calc(12 * var(--u)); font-size: calc(34 * var(--u)); }
+.mp-heading::after { content: ""; flex: 1; border-top: 1px solid #ddd3bf; }
+.mp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(16 * var(--u)) calc(20 * var(--u)); margin-bottom: calc(14 * var(--u)); }
+#page .mp-game.small { margin: 0; min-height: calc(128 * var(--u)); padding: calc(10 * var(--u)) calc(20 * var(--u)); border: 1px solid #e3dac8; border-radius: calc(18 * var(--u)); background: #fbf7f0; box-shadow: var(--shadow); column-gap: calc(10 * var(--u)); }
+.small .mp-side { column-gap: calc(8 * var(--u)); row-gap: calc(4 * var(--u)); }
+.small .mp-side .team-face { width: calc(48 * var(--u)); height: calc(48 * var(--u)); font-size: calc(18 * var(--u)); }
+.small .mp-helm { width: calc(52 * var(--u)); height: calc(46 * var(--u)); }
+.small .mp-who b { font-size: calc(22 * var(--u)); }
+.small .mp-who small { color: var(--muted); font-size: calc(18 * var(--u)); }
+.small .mp-score { font-size: calc(28 * var(--u)); }
+.small .mp-pill { padding: calc(2 * var(--u)) calc(16 * var(--u)); background: #f0e9db; font-size: calc(17 * var(--u)); }
+.small .mp-vs { color: var(--text); font-size: calc(16 * var(--u)); }
+.small .mp-vs::after { content: ""; position: absolute; top: 50%; left: 50%; width: calc(32 * var(--u)); height: calc(32 * var(--u)); transform: translate(-50%, -50%); border-radius: 50%; background: #e6d9bd; }
+
+.mp-page > .mu-lineups { margin: 0 0 calc(14 * var(--u)); }
+.mp-page .mu-lineup { border-radius: calc(16 * var(--u)); background: #fbf7f0; }
+
+@media (max-width: 1099px) {
+  body[data-page="league"]::before { left: 0; top: 56px; height: 190px; opacity: 1; }
+  .mp-head { flex-direction: column; min-height: 0; margin-bottom: 26px; }
+  .mp-page .mp-head h1 { margin-top: 16px; font-size: 42px; }
+  .mp-page .mp-head .sub { font-size: 15px; }
+  .mp-controls { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 0; }
+  .mp-weeks button { width: 32px; font-size: 22px; }
+  .mp-weeks .yearpick { min-width: 0; height: 36px; padding: 0 30px 0 12px; font-size: 14px; }
+  .mp-tabs button { min-width: 0; height: 40px; padding: 0 14px; font-size: 14px; }
+  .mp-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+@media (max-width: 760px) {
+  #page .mp-game { column-gap: 6px; }
+  #page .mp-game.feature { margin-bottom: 22px; padding: 20px 8px 12px; border-width: 2px; border-radius: 16px; }
+  #page .mp-game.small { padding: 10px 8px; border-radius: 14px; }
+  .mp-badge { padding: 2px 14px; border-width: 1px; font-size: 11px; }
+  .mp-badge.laurels::before, .mp-badge.laurels::after { width: 13px; height: 12px; }
+  #page .mp-game .mp-side.left, #page .mp-game .mp-side.right { grid-template-columns: auto auto; grid-template-areas: "face helm" "who who" "score score" "pill pill"; justify-content: center; justify-items: center; align-content: start; align-self: start; column-gap: 4px; row-gap: 3px; text-align: center; }
+  #page .mp-game .mp-side.right { grid-template-areas: "helm face" "who who" "score score" "pill pill"; }
+  .mp-game .mp-side .mp-pill { justify-self: center; }
+  .mp-game .mp-side .mp-score { text-align: center; }
+  .mp-game .mp-side .team-face { width: 38px; height: 38px; margin: 0; font-size: 15px; }
+  .feature .mp-side .team-face { border-width: 2px; }
+  .mp-game .mp-helm { width: 44px; height: 38px; }
+  .mp-game .mp-who b { font-size: 16px; }
+  .mp-game .mp-who small { padding: 0; font-size: 12px; }
+  .mp-game .mp-score { font-size: 24px; }
+  .mp-game .mp-pill { min-width: 0; padding: 2px 8px; font-size: 11px; }
+  .mp-game .mp-vs { font-size: 12px; }
+  .mp-game .mp-vs::after { width: 26px; height: 26px; }
+  .mp-heading { gap: 10px; margin-bottom: 10px; font-size: 21px; }
+}

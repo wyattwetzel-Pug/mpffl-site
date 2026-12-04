@@ -1482,7 +1482,7 @@
       : `Data from the league sheet as of ${L.updated}, plus recorded moves.`);
   }
   // The pages that show this week's ESPN data.
-  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .matchup, .leaguewide, .boxscore, .freeagents, .gotw, .hub, .votingpage, .mu-page"));
+  const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .matchup, .mp-page, .boxscore, .freeagents, .gotw, .hub, .votingpage, .mu-page"));
   const showsSchedules = () => !page.hidden && ["home", "team", "playoffs", "gotw", "biggame", "start", "voting"].includes(document.body.dataset.page);
   const content = (data) => JSON.stringify(data && [data.week, data.teams, data.matchups, data.free]);
   function refreshEspn() {
@@ -1509,6 +1509,7 @@
   learnPlayers();
   useSchedules();
   window.LINEUP.attach({
+    gameOf: (week) => window.GOTW.gameOf(week),
     league: L, esc, money, amount, avatar, link, badge, face, table,
     team: (id) => teams[id], signedIn, oneYearPlayers,
     // Where a team stands in its division this season.
@@ -1691,7 +1692,7 @@
     },
     // The votes arrived or changed: redraw the pages that show them.
     changed: () => {
-      if (page.hidden || typingTime() || document.activeElement?.tagName === "SELECT" || !page.querySelector(".gotw, .legacy, .gotwadmin")) return;
+      if (page.hidden || typingTime() || document.activeElement?.tagName === "SELECT" || !page.querySelector(".gotw, .legacy, .gotwadmin, .mp-page")) return;
       const across = page.querySelector(".legacy .scroll")?.scrollLeft; // a phone's sideways place in the table
       render();
       if (across) page.querySelector(".legacy .scroll").scrollLeft = across;

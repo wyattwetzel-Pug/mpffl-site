@@ -296,19 +296,7 @@
     if (missing) return missing;
     const pair = pairing(data, team.id);
     if (!pair) return `<section class="card lineup"><h2>Week ${data.week} Matchup</h2><p class="sub">No matchup this week.</p></section>`;
-    const me = h.signedIn();
-    let moved = false;
-    // Either side of the comparison may be your team, shown with your moves applied.
-    const card = (side) => {
-      const plan = side.team === me ? planned(data, me) : null;
-      const changed = Boolean(plan?.changed.length);
-      moved = moved || changed;
-      return starterCard(data, side, plan ? { ...data.teams[me], players: plan.players } : data.teams[side.team], changed);
-    };
-    const cards = card(pair.mine) + card(pair.other);
-    return `${scoreboard(data, pair)}<div class="mu-lineups">${cards}</div>` +
-      (moved ? '<p class="note">These lineups include your moves that are not on ESPN yet. The scores above are ESPN’s.</p>' : "") +
-      `<p class="note" data-stamp>${h.esc(updatedText())}</p>`;
+    return `${scoreboard(data, pair)}${lineups(data, pair)}<p class="note" data-stamp>${h.esc(updatedText())}</p>`;
   }
 
   // A few figures about the week's matchup, beside it.
@@ -335,36 +323,137 @@
       rows.map(([label, value, cls = ""]) => `<div><dt>${h.esc(label)}</dt><dd class="${cls}">${value}</dd></div>`).join("") + "</dl></section>";
   }
 
-  /* ---------- the League page: every matchup this week ---------- */
+  /* ---------- the Matchups page: every game of a week ---------- */
 
-  function matchCard(data, match, me) {
-    // Your own matchup reads with you on top.
-    const sides = [...match.sides].sort((a, b) => (b.team === me) - (a.team === me));
-    const leader = Math.max(...sides.map((s) => s.score));
-    const rows = sides.map((s) => {
+  let chosenWeek = 0; // the week picked in the menu; 0 follows the week ESPN is on
+  let onlyMine = false; // the "My Matchup" tab
+
+  // A team's regular season record going into a week.
+  function recordBefore(id, week) {
+    const r = [0, 0, 0];
+    for (const g of h.team(id).seasons[h.league.season] || []) {
+      if (!g.round && g.pf !== null && g.week < week && g.week <= h.league.regularWeeks) r[g.pf > g.pa ? 0 : g.pf < g.pa ? 1 : 2]++;
+    }
+    return r;
+  }
+
+  // The weeks on the schedule, and the one being played (or else the first without final scores).
+  function calendar() {
+    const { data } = h.espn();
+    const live = data?.season === h.league.season ? data : null;
+    const games = h.league.teams.flatMap(({ id }) => h.team(id).seasons[h.league.season] || []);
+    const weeks = [...new Set(games.map((g) => g.week))].sort((a, b) => a - b);
+    const open = games.filter((g) => g.pf === null).map((g) => g.week);
+    const now = live ? live.week : open.length ? Math.min(...open) : weeks[weeks.length - 1];
+    return { live, weeks: weeks.includes(now) ? weeks : [...weeks, now].sort((a, b) => a - b), now };
+  }
+
+  // A week's games. The week being played has ESPN's live scores and projections; others come from the schedule.
+  function weekGames(live, week) {
+    if (live && live.week === week) {
+      return live.matchups.filter((m) => m.sides.length === 2).map((m) => {
+        const leader = Math.max(...m.sides.map((s) => s.score));
+        return {
+          live: true,
+          sides: m.sides.map((s) => ({ team: s.team, score: s.score, record: live.teams[s.team].record,
+            proj: m.decided ? null : s.proj, win: m.decided ? null : s.win, note: m.decided ? (s.score === leader ? "Winner" : "Final") : "" })),
+        };
+      });
+    }
+    const found = new Map();
+    for (const { id } of h.league.teams) {
+      const g = (h.team(id).seasons[h.league.season] || []).find((x) => x.week === week);
+      if (!g || !h.team(g.opponent)) continue;
+      const key = [id, g.opponent].sort().join("|");
+      if (found.has(key)) continue;
+      const side = (team, score, against) => ({ team, score, record: recordBefore(team, week), proj: null, win: null,
+        note: [g.round === "Consolation" ? "Consolation" : "", score === null ? "Not played" : score > against ? "Winner" : "Final"]
+          .filter(Boolean).join(" · ") });
+      found.set(key, { sides: [side(id, g.pf, g.pa), side(g.opponent, g.pa, g.pf)] });
+    }
+    return [...found.values()];
+  }
+
+  // The sides in the order given, so the first stands on the left.
+  const leading = (game, id) => ({ ...game, sides: [...game.sides].sort((a, b) => (b.team === id) - (a.team === id)) });
+
+  // One game. "size" is "feature" for the two big cards, or "small"; "labels" is what its badge says.
+  function gameCard(game, size, labels = []) {
+    const half = (s, where) => {
       const club = h.team(s.team);
-      const detail = match.decided ? (s.score === leader ? "Winner" : "")
-        : [number(s.proj) ? `Proj ${s.proj.toFixed(1)}` : "", number(s.win) ? `${Math.round(s.win * 100)}% to win` : ""].filter(Boolean).join(" · ");
-      return `<span class="matchside">${h.avatar(club)}<span class="club"><b>${h.esc(club.name)}</b><small>${recordText(data.teams[s.team].record)}</small></span>` +
-        `<span class="tally"><b>${s.score.toFixed(2)}</b><small>${detail}</small></span></span>`;
-    }).join("");
-    const own = sides[0].team === me;
-    return `<a class="card matchcard${own ? " own" : ""}" href="#matchup/${sides[0].team}" ` +
-      `aria-label="${h.esc(sides.map((s) => h.team(s.team).name).join(" against "))}: see both lineups">${rows}</a>`;
+      const odds = [number(s.proj) ? `Proj ${s.proj.toFixed(1)}` : "",
+        number(s.win) ? `${Math.round(s.win * 100)}%${size === "feature" ? " to win" : ""}` : ""].filter(Boolean);
+      const pill = s.note ? h.esc(s.note) : odds.join(" <i>•</i> ");
+      return `<span class="mp-side ${where}">${h.avatar(club)}<img class="mp-helm" src="${window.HELMETS.src(s.team)}" alt="">` +
+        `<span class="mp-who nohelm"><b>${h.esc(club.name)}</b><small>${recordText(s.record)}</small></span>` +
+        `<b class="mp-score">${number(s.score) ? s.score.toFixed(2) : dash}</b>${pill ? `<span class="mp-pill">${pill}</span>` : ""}</span>`;
+    };
+    const [a, b] = game.sides;
+    const badge = labels.length ? `<span class="mp-badge${labels.includes("Game of the Week") ? " laurels" : ""}">${labels.join(" · ")}</span>` : "";
+    const classes = `mp-game ${size}${labels.includes("Game of the Week") ? " gotwgame" : ""}`;
+    const inside = `${badge}${half(a, "left")}<span class="mp-vs"><em>vs</em></span>${half(b, "right")}`;
+    const names = `${h.team(a.team).name} against ${h.team(b.team).name}`;
+    // Only the week being played has lineups to open.
+    return game.live ? `<a class="${classes}" href="#matchup/${a.team}" aria-label="${h.esc(names)}: see both lineups">${inside}</a>`
+      : `<div class="${classes}">${inside}</div>`;
+  }
+
+  // Both starting lineups of this week's matchup, the signed-in team's with its unsent moves.
+  function lineups(data, pair) {
+    const me = h.signedIn();
+    let moved = false;
+    // Either side of the comparison may be your team, shown with your moves applied.
+    const card = (side) => {
+      const plan = side.team === me ? planned(data, me) : null;
+      const changed = Boolean(plan?.changed.length);
+      moved = moved || changed;
+      return starterCard(data, side, plan ? { ...data.teams[me], players: plan.players } : data.teams[side.team], changed);
+    };
+    const cards = card(pair.mine) + card(pair.other);
+    return `<div class="mu-lineups">${cards}</div>` +
+      (moved ? '<p class="note">These lineups include your moves that are not on ESPN yet. The scores above are ESPN’s.</p>' : "");
   }
 
   function league() {
-    const { data } = h.espn();
-    if (!data || data.season !== h.league.season) {
-      return '<h1>Matchups</h1><p class="sub">This week’s matchups have not loaded yet. ' +
-        `${window.MPFFL_ONLINE ? "Try again in a few minutes." : 'Open the site with "Start MPFFL".'}</p>`;
-    }
+    const { live, weeks, now } = calendar();
+    const week = weeks.includes(chosenWeek) ? chosenWeek : now;
+    const games = weekGames(live, week);
     const me = h.signedIn();
-    const has = (m) => m.sides.some((s) => s.team === me);
-    const cards = data.matchups.filter((m) => m.sides.length === 2).sort((a, b) => has(b) - has(a)).map((m) => matchCard(data, m, me)).join("");
-    return `<h1>Matchups</h1><p class="sub">Week ${data.week}, ${data.season}. Tap a matchup to compare the lineups.</p>` +
-      `<div class="leaguewide">${cards || '<p class="sub">No matchups this week.</p>'}</div>` +
-      `<p class="sub updated" data-stamp>${h.esc(updatedText())}</p>`;
+    const found = games.find((g) => g.sides.some((s) => s.team === me));
+    const mine = found && leading(found, me);
+    const tab = onlyMine && Boolean(me);
+    const pick = h.gameOf(week);
+    const same = (game) => pick && game.sides.every((s) => pick.includes(s.team));
+    const gotw = games.find(same);
+
+    const featured = [];
+    if (mine) featured.push(gameCard(mine, "feature", ["My Matchup", ...(gotw === found ? ["Game of the Week"] : [])]));
+    if (!tab && gotw && gotw !== found) featured.push(gameCard(leading(gotw, pick[0]), "feature", ["Game of the Week"]));
+    const rest = games.filter((g) => g !== found && g !== gotw).map((g) => gameCard(g, "small"));
+
+    let body;
+    if (tab) {
+      const pair = mine?.live && pairing(live, me);
+      body = mine ? featured.join("") + (pair ? lineups(live, pair) : "") : '<p class="sub">No matchup this week.</p>';
+    } else if (!games.length) {
+      body = '<p class="sub">No matchups this week.</p>';
+    } else {
+      body = featured.join("") +
+        (rest.length ? `<h2 class="mp-heading">League Matchups</h2><div class="mp-grid">${rest.join("")}</div>` : "");
+    }
+
+    const at = weeks.indexOf(week);
+    const step = (to, label, mark) => `<button type="button" data-mweek="${to || ""}" aria-label="${label}"${to ? "" : " disabled"}>${mark}</button>`;
+    const options = weeks.map((w) => `<option value="${w}"${w === week ? " selected" : ""}>Week ${w}</option>`).join("");
+    const view = (value, label) => `<button type="button" data-mview="${value}" aria-pressed="${tab === (value === "mine")}">${label}</button>`;
+    const note = games.some((g) => g.live) ? "Tap a matchup to view the lineups."
+      : week < now ? "Final scores." : week > now ? "Not played yet." : "This week’s lineups have not loaded yet.";
+    return '<div class="mp-page"><header class="mp-head"><div><h1>Matchups</h1>' +
+      `<p class="sub">Week ${week}, ${h.league.season}. ${note}</p></div><div class="mp-controls">` +
+      `<div class="mp-weeks">${step(weeks[at - 1], "Week before", "‹")}<select class="yearpick" id="match-week" aria-label="Week">${options}</select>` +
+      `${step(weeks[at + 1], "Week after", "›")}</div>` +
+      (me ? `<div class="mp-tabs">${view("all", "All Matchups")}${view("mine", "My Matchup")}</div>` : "") +
+      `</div></header>${body}` + (live ? `<p class="sub updated" data-stamp>${h.esc(updatedText())}</p>` : "") + "</div>";
   }
 
   /* ---------- one matchup, laid out like a box score ---------- */
@@ -441,6 +530,28 @@
       h = helpers;
       const page = document.getElementById("page");
       const focus = (name) => [...page.querySelectorAll("button[data-move]")].find((b) => b.dataset.move === name)?.focus({ preventScroll: true });
+      // The Matchups page: its week arrows and menu, and its two tabs.
+      page.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-mweek], button[data-mview]");
+        if (!button) return;
+        const { mweek, mview } = button.dataset;
+        if (mview) onlyMine = mview === "mine";
+        else chosenWeek = Number(mweek);
+        const label = button.getAttribute("aria-label");
+        h.redraw();
+        (mview ? page.querySelector(`button[data-mview="${mview}"]`) : page.querySelector(`.mp-weeks button[aria-label="${label}"]`))
+          ?.focus({ preventScroll: true });
+      });
+      page.addEventListener("change", (event) => {
+        if (event.target.id !== "match-week") return;
+        chosenWeek = Number(event.target.value);
+        h.redraw();
+        document.getElementById("match-week")?.focus({ preventScroll: true });
+      });
+      // Leaving the Matchups pages goes back to this week and every matchup.
+      window.addEventListener("hashchange", () => {
+        if (!/^#(league|matchup)/.test(location.hash)) { chosenWeek = 0; onlyMine = false; }
+      }, true);
       page.addEventListener("click", (event) => {
         const button = event.target.closest("button[data-move], button[data-to], button[data-reset]");
         if (!button) return;

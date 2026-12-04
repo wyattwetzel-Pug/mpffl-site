@@ -607,5 +607,5 @@
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") load(); });
   }
 
-  window.GOTW = { attach, load, render: () => render(false), renderOther: () => render(true), record, adminCard };
+  window.GOTW = { attach, load, gameOf: (week) => (ctx ? gameOf(week) : null), render: () => render(false), renderOther: () => render(true), record, adminCard };
 })();
