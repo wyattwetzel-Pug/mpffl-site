@@ -9,9 +9,13 @@ after fetching fresh scores from ESPN. Nothing here uploads anything.
 import os
 import shutil
 import struct
+import importlib.util
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
+_spec = importlib.util.spec_from_file_location("make_dark", os.path.join(ROOT, "tools", "make_dark.py"))
+make_dark = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(make_dark)
 DIST = os.path.join(ROOT, "dist")
 FLAG = "<script>window.MPFFL_ONLINE = true;</script>\n  "
 FIRST_SCRIPT = '<script src="data.js"></script>'
@@ -53,6 +57,7 @@ def write(path, content):
 def main():
     shutil.rmtree(DIST, ignore_errors=True)  # dist/ is only ever made by this script
     shutil.copytree(SITE, DIST, ignore=shutil.ignore_patterns(".*", "*.tmp"))
+    make_dark.main(os.path.join(DIST, "dark.css"))  # the dark colors are always rebuilt from the light ones
 
     photos = 0
     for folder, _, names in os.walk(os.path.join(DIST, "photos")):

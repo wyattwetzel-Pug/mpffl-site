@@ -1,0 +1,345 @@
+/* Made by tools/make_dark.py from styles.css and profile.css. Do not edit; put changes in dark-tweaks.css. */
+/* from styles.css */
+html[data-theme="dark"] .trophyhero dl { border-top: 1px solid rgba(30, 51, 40, 0.28); }
+html[data-theme="dark"] .trophyhero dl div { border-left: 1px solid rgba(30, 51, 40, 0.28); }
+html[data-theme="dark"] .trophyhero .ownershot { border: calc(3 * var(--u)) solid #4a3e26; }
+html[data-theme="dark"] .injury { color: #e28f8b; }
+html[data-theme="dark"] .money .yearpick { background-color: #0d1b14; }
+html[data-theme="dark"] #auction-page table .yearpick { background-color: #0d1b14; }
+html[data-theme="dark"] .lineup button.slot.movable { border-color: #325543; }
+html[data-theme="dark"] .lotphoto { background: linear-gradient(#1d242b, #2c343d); color: #aec2b8; }
+html[data-theme="dark"] .lotphoto img { background: linear-gradient(#1d242b, #2c343d); }
+html[data-theme="dark"] .mybid input { background: #0d1b14; }
+html[data-theme="dark"] .livepanel > select { background: #0d1b14; }
+html[data-theme="dark"] .pos-FLEX, html[data-theme="dark"] .pos-SFLEX, html[data-theme="dark"] .pos-BN { color: #cdd9d3; }
+html[data-theme="dark"] .leaguefacts { background: rgba(15, 30, 23, 0.95); }
+html[data-theme="dark"] .leaguefacts svg { fill: #b8c9c0; }
+html[data-theme="dark"] .leaguefacts svg.lines { stroke: #b8c9c0; }
+html[data-theme="dark"] .poolball .laces { stroke: #b4c7bd; }
+html[data-theme="dark"] :is(#auction-page, #page) .poolview .poolgrid button.playerlink { background: #0e1d15; }
+html[data-theme="dark"] :is(#auction-page, #page) button.rdownload[data-act] { background: #11231a; }
+html[data-theme="dark"] .rcard { background: rgba(14, 29, 22, 0.96); }
+html[data-theme="dark"] .rmoney { background: #13261c; }
+html[data-theme="dark"] .rmoney b { background: #13261d; }
+html[data-theme="dark"] .rmoney.out { background: #321913; }
+html[data-theme="dark"] :is(#auction-page, #page) .rcard th, html[data-theme="dark"] :is(#auction-page, #page) .rcard td { border-bottom: 1px solid #1a2d24; }
+html[data-theme="dark"] #page .txtabs button { background: #11231a; }
+html[data-theme="dark"] .txpanel { background: rgba(15, 30, 23, 0.7); }
+html[data-theme="dark"] .txrow { background: #0e1d15; }
+html[data-theme="dark"] .txicon, html[data-theme="dark"] .txswap { background: #12251b; }
+html[data-theme="dark"] .txbadge { background: #13261c; color: #b0dec3; }
+html[data-theme="dark"] #page .txmore { background: #12251b; }
+html[data-theme="dark"] .txcard { background: rgba(14, 29, 22, 0.96); }
+html[data-theme="dark"] .txrecent li + li { border-top: 1px solid #192b22; }
+html[data-theme="dark"] #page .txfilters select { background-color: #0d1b14; }
+html[data-theme="dark"] body[data-page="draft"] { background: #0e1d16; --card: #0e1d15; --line: #1c3026; }
+html[data-theme="dark"] .drtabs { background: #0e1d16; }
+html[data-theme="dark"] .drtabs a { color: #b6d8c2; }
+html[data-theme="dark"] .drtabs a svg { stroke: #b6d8c2; }
+html[data-theme="dark"] .drtabs a + a:not([aria-current="page"])::before { background: #463c26; }
+html[data-theme="dark"] #draft-room .card { border-color: #1a2c23; }
+html[data-theme="dark"] #draft-room h2 svg { fill: #b6d8c2; }
+html[data-theme="dark"] .clockpanel { background: radial-gradient(circle at 6% 4%, rgba(49, 77, 54, 0.38), transparent 26%), radial-gradient(circle at 94% 4%, rgba(49, 77, 54, 0.38), transparent 26%),
+    linear-gradient(180deg, #0b2815 0%, #10361d 42%, #1d5025 72%, #2c6a31 100%); }
+html[data-theme="dark"] .ring::after { background: conic-gradient(#5ab961 calc(var(--p) * 360deg), rgba(14, 28, 21, 0.26) 0); }
+html[data-theme="dark"] .clockright { border-left: 1px solid rgba(17, 29, 23, 0.3); }
+html[data-theme="dark"] #draft-room .clockextra button { border: 1px solid rgba(17, 29, 23, 0.55); }
+html[data-theme="dark"] .upnext { background: #0e1d15; }
+html[data-theme="dark"] .upnext .chev { color: #b7c8c0; }
+html[data-theme="dark"] .ordercard td.pk { color: #cdd9d3; }
+html[data-theme="dark"] .ordercard td.pk .tick { stroke: #e2e9e6; }
+html[data-theme="dark"] .ordercard select { background: #0d1b14; }
+html[data-theme="dark"] .mybid select, html[data-theme="dark"] .topfor select { background: #0d1b14; }
+html[data-theme="dark"] .rookiesearch { border: 1px solid #1f352a; background: #0e1c15; }
+html[data-theme="dark"] #draft-room .rookiecard tbody tr:nth-child(odd) td { background: rgba(20, 40, 30, 0.32); }
+html[data-theme="dark"] #draft-room .keepchoice { background: #0d1b14; }
+html[data-theme="dark"] .needs .bar { background: #12241b; }
+html[data-theme="dark"] .boxscores em.live, html[data-theme="dark"] .boxprogress b.live { color: #e28f8b; }
+html[data-theme="dark"] .stathead > svg { stroke: #dfc681; }
+html[data-theme="dark"] #page .stathead .yearpick { background-color: #0d1b14; }
+html[data-theme="dark"] #page .card.statcard { border: 1px solid #20372c; background: #0e1c15; }
+html[data-theme="dark"] #page .card.overview { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 38 40 24l38 12 52-20 60 24 50-10 46 14 54-30 60-8v54H0Z' fill='%23c9dab4' fill-opacity='.55'/%3E%3Cpath d='M0 48l70-12 66 14 70-18 84 20 110-22v30H0Z' fill='%23b4cb9d' fill-opacity='.45'/%3E%3C/svg%3E") bottom / 100% calc(58 * var(--u)) no-repeat, #0e1c15; }
+html[data-theme="dark"] .honors svg { stroke: #dfc681; }
+html[data-theme="dark"] .statcard .toggle button { border: 1px solid #20372c; }
+html[data-theme="dark"] .statcard .toggle .yearpick { background-color: #0d1b14; }
+html[data-theme="dark"] .rankpick { background: #0d1b14; }
+html[data-theme="dark"] .legacy tr.current td { background: #252e1a; }
+@media (max-width: 840px) {
+  html[data-theme="dark"] .clockright { border-top: 1px solid rgba(17, 29, 23, 0.3); }
+}
+@media (max-width: 640px) {
+  html[data-theme="dark"] .legacy td.rank, html[data-theme="dark"] .legacy th.rank, html[data-theme="dark"] .legacy td.teamcol, html[data-theme="dark"] .legacy th.teamcol { background: #0e1c15; }
+  html[data-theme="dark"] .legacy tr.current td.rank, html[data-theme="dark"] .legacy tr.current td.teamcol { background: #252e1a; }
+}
+html[data-theme="dark"] body[data-page="awards"] { background: #0f1e17; }
+html[data-theme="dark"] .awpage { color: #b6d8c2; }
+html[data-theme="dark"] .awbanner::after { background: linear-gradient(rgba(15, 30, 23, 0), #0f1e17); }
+html[data-theme="dark"] #page .awardbar .yearpick { background-color: #102018; color: #b6d8c2; }
+html[data-theme="dark"] .awardtabs { background: #102018; }
+html[data-theme="dark"] .awardtabs a { color: #b6d8c2; }
+html[data-theme="dark"] .awardtabs a svg { stroke: #c9d6cf; }
+html[data-theme="dark"] .awardtabs a + a:not([aria-current="page"])::before { background: #463c26; }
+html[data-theme="dark"] .awardtabs a[aria-current="page"] { border: 1px solid #4d4023; }
+html[data-theme="dark"] .champbox dl div + div { border-left: 1px solid rgba(80, 65, 33, 0.55); }
+html[data-theme="dark"] .awardcard { border: 1px solid #1f352a; background: #0f1f17; }
+html[data-theme="dark"] #page .awardcard h2 { color: #b4dac4; }
+html[data-theme="dark"] .awardwinner b a, html[data-theme="dark"] .awardwinner b .playerlink, html[data-theme="dark"] .pastwinner a, html[data-theme="dark"] .pastwinner .playerlink { color: #b4dac4; }
+html[data-theme="dark"] .awardwinner p a { color: #a8e6c2; }
+html[data-theme="dark"] .awardwinner .recordheld { color: #a8e6c2; }
+html[data-theme="dark"] .awardface.nobody { background: #152a20; }
+html[data-theme="dark"] .awbody .card.awardhistory { background: #102118; }
+html[data-theme="dark"] .awardhistory tbody th { color: #b4dac4; }
+html[data-theme="dark"] .account input { background: #0d1b14; }
+html[data-theme="dark"] .teammoves .field select, html[data-theme="dark"] .teammoves .field input { background: #0d1b14; }
+html[data-theme="dark"] .moveask { background: #0d1b14; }
+html[data-theme="dark"] .clinch { color: #eef2f0; }
+html[data-theme="dark"] .lead { color: #eef2f0; }
+html[data-theme="dark"] :is(body[data-page="gotw"], body[data-page="biggame"]) { background: #112219; }
+html[data-theme="dark"] .gbanner .ginitial { fill: #b8ddb1; }
+html[data-theme="dark"] .gbanner .gseed { fill: #b8ddb1; }
+html[data-theme="dark"] .gtitle select:hover { background-color: rgba(12, 24, 18, 0.08); }
+html[data-theme="dark"] .gtitle option { color: #e2e9e6; }
+html[data-theme="dark"] .gcols { background: linear-gradient(#12291a 0, #1b3422 calc(55 * var(--g)), #55684f calc(110 * var(--g)), #244936 calc(150 * var(--g)), #112219 calc(200 * var(--g))); }
+html[data-theme="dark"] .groster { background: #0f1f17; }
+html[data-theme="dark"] .ghead { border-top: 1px solid #22392e; }
+html[data-theme="dark"] .groster li { border-bottom: 1px solid #1d3228; }
+html[data-theme="dark"] .gpos[data-slot="BN"], html[data-theme="dark"] .gpos[data-slot="IR"] { background: #413726; color: #dee6e2; }
+html[data-theme="dark"] .gotw .groster .face img { background: #0f1f17; }
+html[data-theme="dark"] .gnum.scored { color: #a5e9bf; }
+html[data-theme="dark"] .gnone { border-top: 1px solid #22392e; }
+html[data-theme="dark"] .gpick { border: calc(2 * var(--c)) solid rgba(13, 22, 18, 0.75); background: #102018; color: #e2e9e6; }
+html[data-theme="dark"] .gpick[aria-checked="true"] i { border-color: #15241c; background: radial-gradient(circle, #062219 0 30%, #102018 36%); }
+html[data-theme="dark"] .gcast { border: calc(2 * var(--c)) solid rgba(13, 22, 18, 0.7); }
+html[data-theme="dark"] .gpreview { background: #0f1f17; }
+html[data-theme="dark"] .gpreview td, html[data-theme="dark"] .gpreview th { border-bottom: 1px solid #1d3228; }
+html[data-theme="dark"] .gtrend p .line1 i { background: #0c1812; }
+html[data-theme="dark"] .gextra { background: #0f1f17; }
+html[data-theme="dark"] .sidebar .brand { border-bottom: 1px solid rgba(13, 22, 18, 0.14); }
+html[data-theme="dark"] .sidebar nav a:hover, html[data-theme="dark"] .sidebar nav button:hover { background: rgba(12, 24, 18, 0.08); }
+html[data-theme="dark"] .me { border-bottom: 1px solid rgba(13, 22, 18, 0.14); }
+html[data-theme="dark"] .sidebar nav #account-link svg { background: #0f1f17; fill: #aae4c6; }
+html[data-theme="dark"] .sidebar nav #account-link img { border: 2px solid #4a3e26; background: #0f1f17; }
+html[data-theme="dark"] .sidebar #season { border: 1px solid rgba(13, 22, 18, 0.34); }
+html[data-theme="dark"] .sidebar #season option { color: #e2e9e6; }
+html[data-theme="dark"] .picturenow { border: 2px solid #4a3e26; }
+html[data-theme="dark"] body[data-page="start"] { background: #102018; }
+html[data-theme="dark"] .hbanner::after { background: linear-gradient(transparent, #102018); }
+html[data-theme="dark"] .hbuttons a { border: calc(3 * var(--g)) solid rgba(13, 22, 18, 0.8); background: #102018; }
+html[data-theme="dark"] .hbuttons svg { stroke: #a5e9c5; }
+html[data-theme="dark"] .hcard { background: #0f1f17; }
+html[data-theme="dark"] .hcard header select { border: 1px solid rgba(13, 22, 18, 0.45); }
+html[data-theme="dark"] .hcard header select option { color: #e2e9e6; }
+html[data-theme="dark"] .hstandings th, html[data-theme="dark"] .hstandings td { border-bottom: 1px solid #1d3227; }
+html[data-theme="dark"] .hstandings tr.mine > * { background: #14281e; }
+html[data-theme="dark"] .hactivity li { border-bottom: 1px solid #1d3227; }
+html[data-theme="dark"] .htiles > div { background: #12241b; }
+html[data-theme="dark"] .hchart p .line1 i { background: #0c1812; }
+html[data-theme="dark"] .hperformers li { border-bottom: 1px solid #1d3227; }
+html[data-theme="dark"] .hupcoming li { border-bottom: 1px solid #1d3227; }
+html[data-theme="dark"] .hupcoming li.mine a { background: #14281e; }
+html[data-theme="dark"] .hcrest { border-right: 1px solid #22392d; }
+html[data-theme="dark"] .hinfo li { border-bottom: 1px solid #1d3227; }
+html[data-theme="dark"] .notebookbtn:hover { background: #383d2c; }
+html[data-theme="dark"] .nbmenu { background: #0d1b14; }
+html[data-theme="dark"] #page .poolview .poolgrid li.nbcard { background: #0e1d15; }
+html[data-theme="dark"] .nbmove select { background: #0c1812; }
+html[data-theme="dark"] .nbnote { border-left: 3px solid #4a3e26; }
+html[data-theme="dark"] .nbnote textarea { background: #0c1812; }
+html[data-theme="dark"] .gscore { background: #0f1f17; }
+html[data-theme="dark"] .gsc-state { background: #13271d; color: #e2e9e6; }
+html[data-theme="dark"] .gsc-side em { color: #e28f8b; }
+html[data-theme="dark"] .gsc-odds i { background: #5b4a29; }
+html[data-theme="dark"] .avtabs button[aria-pressed="true"] { border-color: #594717; }
+html[data-theme="dark"] .avtabs button[aria-pressed="true"] svg { color: #c5dcb2; }
+html[data-theme="dark"] .avpanel { border: 1px solid #493f27; background: #102119; color: #b6d8c2; }
+html[data-theme="dark"] .avhead { border-bottom: 1px solid #463d2a; }
+html[data-theme="dark"] .avpanel .avhead h2 { color: #b4dac4; }
+html[data-theme="dark"] .avpill { border: 1px solid #463d2a; background: #0f1f17; }
+html[data-theme="dark"] .avpill b::before { background: #27503c; }
+html[data-theme="dark"] .avcard { background: #11231a; }
+html[data-theme="dark"] .avcard.picked { outline: calc(3 * var(--v)) solid #4d3f23; }
+html[data-theme="dark"] .avart { background: radial-gradient(circle at 50% 30%, rgba(12, 24, 18, 0.22), transparent 55%), linear-gradient(100deg, color-mix(in srgb, var(--team) 55%, #05070a), var(--team) 48%, color-mix(in srgb, var(--team) 45%, #05070a)); }
+html[data-theme="dark"] .avowner { border: calc(3 * var(--v)) solid #54431c; background: #11231a; color: #ace1c5; }
+html[data-theme="dark"] .avteam { background: radial-gradient(circle at 50% 40%, rgba(12, 24, 18, 0.22), transparent 60%), linear-gradient(100deg, color-mix(in srgb, var(--team) 70%, #05070a), var(--team) 50%, color-mix(in srgb, var(--team) 70%, #05070a)); }
+html[data-theme="dark"] .avgame { background: radial-gradient(circle at 50% 40%, rgba(12, 24, 18, 0.18), transparent 60%), linear-gradient(100deg, var(--team) 38%, var(--other) 62%); }
+html[data-theme="dark"] .avplate { border-top: 1px solid rgba(23, 40, 32, 0.45); }
+html[data-theme="dark"] .avplate p span + span { border-left: 1px solid rgba(67, 61, 46, 0.45); }
+html[data-theme="dark"] .avstats div + div { border-left: 1px solid #463d2b; }
+html[data-theme="dark"] .avtotal span { background: #453b26; }
+html[data-theme="dark"] .avbuttons button { color: #ace1c5; }
+html[data-theme="dark"] .avpicked { color: #ace1c5; }
+html[data-theme="dark"] .avadmin { background: #14281e; }
+html[data-theme="dark"] .avballots { border-top: 1px solid #463d2a; }
+html[data-theme="dark"] body[data-page="divisions"] { background: #0f1f17; }
+html[data-theme="dark"] .dvpage { color: #b6d8c2; }
+html[data-theme="dark"] .dvpage [data-division="Crimson"] { --tint: #11221a; }
+html[data-theme="dark"] .dvpage [data-division="Ivory"] { --tint: #112219; --edge: #2e3549; }
+html[data-theme="dark"] .dvpage [data-division="Nova"] { --tint: #271b25; --edge: #42304a; }
+html[data-theme="dark"] .dvpage [data-division="Opal"] { --tint: #12251b; --edge: #224533; }
+html[data-theme="dark"] #page .dvbanner p { color: #b4dac4; }
+html[data-theme="dark"] #page .dvbanner h1 { color: #b4dac4; }
+html[data-theme="dark"] .dvpick a { color: #b4dac4; }
+html[data-theme="dark"] .dvpick button { border: 1px solid #463e2a; background: #0f1e16; color: #b6d8c2; }
+html[data-theme="dark"] .dvpick button[aria-pressed="true"] { border-color: #4d4023; }
+html[data-theme="dark"] #page .dvpick .yearpick { border: 1px solid #463e2a; background-color: #0f1e16; color: #b6d8c2; }
+html[data-theme="dark"] .dvsum { background: color-mix(in srgb, var(--tint) 45%, #0f1e16); }
+html[data-theme="dark"] #page .dvsum h2 { color: #b4dac4; }
+html[data-theme="dark"] .dvsum p + p { border-left: 1px solid #443c2c; }
+html[data-theme="dark"] .dvsum b svg { stroke: #e2c78d; }
+html[data-theme="dark"] .dvtabs { background: #0f1e16; }
+html[data-theme="dark"] .dvtabs button { color: #b6d8c2; }
+html[data-theme="dark"] .dvcard { background: #0f1e16; }
+html[data-theme="dark"] .dvcard th, html[data-theme="dark"] .dvcard td { border-bottom: 1px solid #1e3429; }
+html[data-theme="dark"] .dvcard thead th { color: #b4dac4; }
+html[data-theme="dark"] .dvteam a { color: #b4dac4; }
+html[data-theme="dark"] .dvleaders th, html[data-theme="dark"] .dvcard .dvleaders th { color: #bdcdc5; }
+html[data-theme="dark"] .dvpanel { background: #0f1e16; }
+html[data-theme="dark"] #page .dvpanel h2 { color: #b4dac4; }
+html[data-theme="dark"] .dvbar i { background: #13271d; }
+html[data-theme="dark"] .dvtotals th, html[data-theme="dark"] .dvtotals td { border-bottom: 1px solid #1e3429; }
+html[data-theme="dark"] .dvtotals thead th { color: #b4dac4; }
+html[data-theme="dark"] .dvtotals tbody th { color: var(--tone, #b4dac4); }
+html[data-theme="dark"] #page .dvnote { color: #afc3b9; }
+html[data-theme="dark"] .teamstats .stat { border: 1px solid rgba(13, 22, 18, 0.85); }
+html[data-theme="dark"] .teamstats .stat:nth-child(2) { background: rgba(16, 32, 24, 0.96); }
+html[data-theme="dark"] .teamstats .stat:nth-child(3), html[data-theme="dark"] .teamstats .stat.over:nth-child(3) { background: linear-gradient(150deg, #11231a, #344326); }
+html[data-theme="dark"] .teamtabs { border-bottom-color: #21392d; }
+html[data-theme="dark"] #page .withlineup .lineup, html[data-theme="dark"] #page .withlineup .schedule { border: 1px solid #20372c; background: #0e1c15; }
+html[data-theme="dark"] .withlineup .lineup th { background: #102118; }
+html[data-theme="dark"] .withlineup .lineup td.extra.divide span { background: #11221a; }
+html[data-theme="dark"] .withlineup .lineup td.extra.divide span.win { background: #252e1a; color: #abe3b7; }
+html[data-theme="dark"] .withlineup .lineup td.extra.divide span.loss { background: #301912; color: #e39590; }
+html[data-theme="dark"] .withlineup .slot.s-wr { background: #382f5a; }
+html[data-theme="dark"] #page .withcontracts .roster > .card { border: 1px solid #20372c; background: #0e1c15; }
+html[data-theme="dark"] .withcontracts .contracts th { background: #102118; }
+html[data-theme="dark"] .withcontracts .contracts td:nth-child(5) .usd { background: #11221a; }
+html[data-theme="dark"] .withcontracts .pos-QB { background: #172532; color: #a5c3e9; }
+html[data-theme="dark"] .withcontracts .pos-RB { background: #28331f; color: #b0deb7; }
+html[data-theme="dark"] .withcontracts .pos-WR { background: #271b2f; color: #c5b0de; }
+html[data-theme="dark"] .withcontracts .contracts td:nth-child(5) .value .usd { color: #e2e9e6; }
+html[data-theme="dark"] .mu-page .card { background: #0e1c15; }
+html[data-theme="dark"] .mu-score { background: #112219; }
+html[data-theme="dark"] .mu-vs { background: #112219; color: #e6d09c; }
+html[data-theme="dark"] .mu-bar { background: #12251b; }
+html[data-theme="dark"] .mu-side header svg { stroke: #ace1c5; }
+html[data-theme="dark"] .mu-insights dd.good { color: #a8e6ba; }
+html[data-theme="dark"] .mu-insights dd.bad { color: #e28f8b; }
+html[data-theme="dark"] .finpage { --ring-wr: #3f2e54; }
+html[data-theme="dark"] #page .finhead .yearpick { background-color: #0d1b14; }
+html[data-theme="dark"] .fintiles li { border: 1px solid #20372c; background: #0f1f17; }
+html[data-theme="dark"] #page .finances .money { border: 1px solid #20372c; background: #0e1c15; }
+html[data-theme="dark"] .finances .money .totals td { background: #11221a; }
+html[data-theme="dark"] .finances .pos-QB { background: #172532; color: #a5c3e9; }
+html[data-theme="dark"] .finances .pos-RB { background: #28331f; color: #b0deb7; }
+html[data-theme="dark"] .finances .pos-WR { background: #271b2f; color: #c5b0de; }
+html[data-theme="dark"] .ring p { background: #0e1c15; }
+html[data-theme="dark"] .standhero::after { background: linear-gradient(transparent, var(--bg, #102118)); }
+html[data-theme="dark"] .standhero .highlight { border: 1px solid #433c2e; background: rgba(15, 30, 23, 0.96); }
+html[data-theme="dark"] .standhero .highlight .icon { stroke: #e2c98a; }
+html[data-theme="dark"] .standtabs { border: 1px solid #20372c; background: #0e1c15; }
+html[data-theme="dark"] .standpage .card { border-color: #20372c; background: #0e1c15; }
+html[data-theme="dark"] .standpage .standings tr.mine td { background: #252e1a; }
+html[data-theme="dark"] .standpage .crown { fill: #e0c783; }
+html[data-theme="dark"] .filters button { border: 1px solid #20372c; background: #0d1b14; }
+html[data-theme="dark"] .filters .yearpick { background-color: #0d1b14; }
+html[data-theme="dark"] .mp-weeks, html[data-theme="dark"] .mp-tabs { border: 1px solid #20372c; background: #112219; }
+html[data-theme="dark"] .mp-weeks .yearpick { background-color: #0e1c15; }
+html[data-theme="dark"] .mp-tabs { background: #0e1c15; }
+html[data-theme="dark"] #page .mp-game.feature { border: calc(3 * var(--u)) solid #4d4023; }
+html[data-theme="dark"] .mp-badge { border: calc(2 * var(--u)) solid #4d4023; }
+html[data-theme="dark"] .feature .mp-side .team-face { border: calc(3 * var(--u)) solid #4d4023; }
+html[data-theme="dark"] .feature .mp-pill { background: rgba(12, 24, 18, 0.16); }
+html[data-theme="dark"] .feature .mp-vs::before { border-color: #4d4023; }
+html[data-theme="dark"] .feature .mp-vs::after { border: 1px solid #4d4023; }
+html[data-theme="dark"] .mp-heading::after { border-top: 1px solid #21382d; }
+html[data-theme="dark"] #page .mp-game.small { border: 1px solid #1e3329; background: #0e1c15; }
+html[data-theme="dark"] .small .mp-pill { background: #11221a; }
+html[data-theme="dark"] .small .mp-vs::after { background: #152a20; }
+html[data-theme="dark"] .mp-page .mu-lineup { background: #0e1c15; }
+html[data-theme="dark"] .bk-back { color: #abe3c3; }
+html[data-theme="dark"] .bk-head .yearpick { background-color: #0e1c15; }
+html[data-theme="dark"] .bk-tabs { border: 1px solid #20372c; background: #0e1c15; }
+html[data-theme="dark"] .bk-art .bk-seed { fill: #d0d7b7; }
+html[data-theme="dark"] .bk-art .bk-bye { fill: #d0d7b7; }
+html[data-theme="dark"] .bk-art .bk-plate { fill: #d0d7b7; }
+html[data-theme="dark"] .bk-box { fill: rgba(165, 233, 200, 0.78); }
+html[data-theme="dark"] .bk-box.won { fill: #a7e6c9; }
+html[data-theme="dark"] #page .bk-glance { background: #0e1c15; }
+html[data-theme="dark"] .bk-page h2 svg { stroke: #e2c98a; }
+html[data-theme="dark"] .bk-glance li + li { border-left: 1px solid #21382d; }
+html[data-theme="dark"] .bk-glance li.cup svg { stroke: #e2c98a; }
+html[data-theme="dark"] #page .bk-panel { background: #0e1c15; }
+html[data-theme="dark"] #page .bk-panel th, html[data-theme="dark"] #page .bk-panel td { border-bottom: 1px solid #1d3228; }
+html[data-theme="dark"] #page .bk-table { background: #0e1c15; }
+html[data-theme="dark"] #page .bk-table th, html[data-theme="dark"] #page .bk-table td { border-bottom: 1px solid #1d3228; }
+html[data-theme="dark"] #page .bk-table tr.mine td { background: #252e1a; }
+html[data-theme="dark"] .bk-table .meter span { background: #13261c; }
+html[data-theme="dark"] body:has(.poolhead) { background: #0e1d16; --card: #0e1d15; --line: #1c3026; }
+html[data-theme="dark"] #auction-page .poolhead .leaguefacts { background: #0e1d15; }
+html[data-theme="dark"] #auction-page .poolhead .leaguefacts svg { fill: #b7d6c2; }
+html[data-theme="dark"] #auction-page .poolhead .leaguefacts svg.lines { stroke: #b7d6c2; }
+html[data-theme="dark"] #auction-page .poolhead .leaguefacts span { color: #c9d6d0; }
+html[data-theme="dark"] #auction-page .poolhead .subtabs { background: #0e1d16; }
+html[data-theme="dark"] #auction-page .poolhead .subtabs button[data-act] { color: #b6d8c2; }
+html[data-theme="dark"] #auction-page .poolhead .subtabs button + button:not([aria-pressed="true"])::before { background: #463c26; }
+html[data-theme="dark"] #auction-page .poolview .toggle.positions button { border: 1px solid #1c3026; background: #0e1d15; color: #b6d8c2; }
+html[data-theme="dark"] #auction-page .poolball .laces { stroke: #ace2c3; }
+html[data-theme="dark"] #auction-page .poolfind { background: #0e1c15; }
+html[data-theme="dark"] #auction-page .poolview .poolgrid button.playerlink { border: 1px solid #1a2c23; background: #0e1d15; }
+html[data-theme="dark"] #auction-page .poolview .poolgrid .rank { background: #13271d; }
+html[data-theme="dark"] :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs { background: #0e1d16; }
+html[data-theme="dark"] :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button[data-act] { color: #b6d8c2; }
+html[data-theme="dark"] :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button + button:not([aria-pressed="true"])::before { background: #463c26; }
+html[data-theme="dark"] :is(#auction-page, #page) .rhead .leaguefacts.rfacts { background: #0e1d15; }
+html[data-theme="dark"] #auction-page .live .card { border-color: #1a2c23; background: #0e1d15; }
+html[data-theme="dark"] #auction-page .live .lot { background: radial-gradient(circle at 3% 6%, rgba(49, 77, 54, 0.34), transparent 20%), radial-gradient(circle at 97% 6%, rgba(49, 77, 54, 0.34), transparent 20%), linear-gradient(180deg, #0b2815 0%, #10361d 55%, #1a4a24 100%); }
+html[data-theme="dark"] .clockring::after { background: conic-gradient(#58b560 calc(var(--p) * 360deg), #f4e1a4 0 calc(var(--p) * 360deg + 40deg), rgba(14, 28, 21, 0.2) 0); }
+html[data-theme="dark"] .lotmain { border-left: 1px solid rgba(17, 29, 23, 0.25); }
+html[data-theme="dark"] .lotmain .lotphoto.empty { background: rgba(14, 28, 21, 0.14); }
+html[data-theme="dark"] .statline { border-top: 1px solid rgba(17, 29, 23, 0.3); }
+html[data-theme="dark"] .lottags .tag { background: rgba(14, 28, 21, 0.18); }
+html[data-theme="dark"] #auction-page .live .lot .lotbid { border-left: 1px solid rgba(17, 29, 23, 0.25); }
+html[data-theme="dark"] .bidtop > div + div { border-left: 1px solid rgba(17, 29, 23, 0.25); }
+html[data-theme="dark"] .bidtop .pill { background: #112219; color: #d7ddb0; }
+html[data-theme="dark"] #auction-page .live .lot .bidbuttons button.step { border: 1px solid rgba(17, 29, 23, 0.6); }
+html[data-theme="dark"] #auction-page .live .lot .bidbuttons button.step:hover:enabled { background: rgba(14, 28, 21, 0.15); }
+html[data-theme="dark"] #auction-page .live .lot .lotactions { border-top-color: rgba(17, 29, 23, 0.25); }
+html[data-theme="dark"] #auction-page .live .lot button[data-act]:not(.place):not(.step) { background: rgba(14, 28, 21, 0.16); }
+html[data-theme="dark"] #auction-page .live .lot .tag { background: rgba(14, 28, 21, 0.18); }
+html[data-theme="dark"] .livetabs { background: #0e1d16; }
+html[data-theme="dark"] #auction-page .live .livetabs button[data-act] { color: #b6d8c2; }
+html[data-theme="dark"] .recentbids li + li { border-left: 1px solid rgba(17, 29, 23, 0.3); }
+html[data-theme="dark"] .recentbids li b { background: rgba(14, 28, 21, 0.18); }
+@media (max-width: 1099px) {
+  html[data-theme="dark"] .lotmain, html[data-theme="dark"] #auction-page .live .lot .lotbid { border-top: 1px solid rgba(17, 29, 23, 0.25); }
+}
+/* from profile.css */
+html[data-theme="dark"] dialog.pp { border: 1px solid #1d3228; background: #0f1e17; color: #d7e1dc; }
+html[data-theme="dark"] .pp a { color: #afc2b8; }
+html[data-theme="dark"] .pp button { border: 1px solid #1d3228; background: #0d1b14; color: #d7e1dc; }
+html[data-theme="dark"] .pp button:hover { background: #12251b; }
+html[data-theme="dark"] .pp-hero { background: #112219; }
+html[data-theme="dark"] .pp-hero .face { background: #3d362a; }
+html[data-theme="dark"] .pp-hero .face img { background: #3d362a; }
+html[data-theme="dark"] .pp-who p { color: #bfcfc7; }
+html[data-theme="dark"] .pp-pos.WR { background: #3e2a5d; }
+html[data-theme="dark"] .pp-rookie { background: #244224; color: #a5e9bd; }
+html[data-theme="dark"] .pp-stat { border: 1px solid #1d3228; background: #0d1b14; }
+html[data-theme="dark"] .pp-stat span:last-child { color: #a5bbb0; }
+html[data-theme="dark"] .pp-panel { border: 1px solid #1d3228; background: #0d1b14; }
+html[data-theme="dark"] .pp-panel h3 small { color: #a5bbb0; }
+html[data-theme="dark"] .pp-muted { color: #a5bbb0; }
+html[data-theme="dark"] .pp-big small { color: #a5bbb0; }
+html[data-theme="dark"] .pp dt { color: #a5bbb0; }
+html[data-theme="dark"] .pp th { color: #a5bbb0; }
+html[data-theme="dark"] .pp td { border-top: 1px solid #172820; }
+html[data-theme="dark"] .pp .hl { background: #242a1a; }
+html[data-theme="dark"] .pp .best { color: #afc2b8; }
+html[data-theme="dark"] .pp tr.total td { background: #242a1a; }
+html[data-theme="dark"] .pp-adp { background: #242a1a; color: #b9cac1; }
+html[data-theme="dark"] .pp-point circle { fill: #d7e1dc; }
+html[data-theme="dark"] .pp-point.active line { stroke: #afc2b8; }
+html[data-theme="dark"] .pp-point.active text { fill: #d7e1dc; }
+html[data-theme="dark"] .pp-foot { color: #a5bbb0; }
+html[data-theme="dark"] .pp-flag { color: #b7c8c0; }
+html[data-theme="dark"] .flagbutton { color: #b0dec5; }
