@@ -40,3 +40,31 @@ html[data-theme="dark"] select.yearpick, html[data-theme="dark"] .myteam select 
   background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 12px 8px !important;
 }
 html[data-theme="dark"] body[data-page="team"]::before { filter: brightness(.38) saturate(.6); }
+
+/* Playoff Picture poster: its cream cards and dark ink are drawn with fixed colors, so they are swapped here. */
+html[data-theme="dark"] svg [fill="#efe9dc"] { fill: #10261b; }
+html[data-theme="dark"] svg [fill="#111a12"] { fill: #e8f1ec; }
+html[data-theme="dark"] svg [fill="#6d6f63"] { fill: #9db3a7; }
+html[data-theme="dark"] svg [stroke="#fbf6ea"], html[data-theme="dark"] svg [stroke="#efe9dc"] { stroke: #3d6350; }
+html[data-theme="dark"] svg [stroke="#cfc8b8"], html[data-theme="dark"] svg [stroke="#d8d1c1"], html[data-theme="dark"] svg [stroke="#b9b2a1"], html[data-theme="dark"] svg [stroke="#2b3a2e"] { stroke: #2c4d3b; }
+
+/* Playoff Bracket boxes: dark boxes with light names. */
+html[data-theme="dark"] .bk-box { fill: rgba(3, 26, 15, .78); stroke: #7fa18f; }
+html[data-theme="dark"] .bk-box.clinched { stroke: #d4ae5c; }
+html[data-theme="dark"] .bk-box.won { fill: #14472f; }
+
+/* The cream mountain shape drawn behind page titles. */
+html[data-theme="dark"] body::before { filter: brightness(.3) saturate(.5); }
+
+/* Division Stats banner: the pale picture is dimmed to dark green so its title can be read. */
+html[data-theme="dark"] .dvbanner { background-color: #0f2218; background-blend-mode: multiply; }
+html[data-theme="dark"] #page .dvbanner p, html[data-theme="dark"] #page .dvbanner h1 { color: #e8f1ec; }
+
+html[data-theme="dark"] input[type="search"], html[data-theme="dark"] #prospect-search, html[data-theme="dark"] input[type="text"], html[data-theme="dark"] input[type="email"], html[data-theme="dark"] input[type="password"], html[data-theme="dark"] input[type="number"], html[data-theme="dark"] textarea {
+  background-color: #0d1b14; color: var(--text); border-color: var(--line);
+}
+html[data-theme="dark"] .face { background-color: #1d3a2b; color: #cfe0d6; }
+html[data-theme="dark"] .face img { background: #1d3a2b; }
+html[data-theme="dark"] svg [fill="#0c2317"] { fill: #cfe3d6; }
+html[data-theme="dark"] svg [fill="#4d5446"] { fill: #9db3a7; }
+html[data-theme="dark"] :where(.toggle button) { color: var(--text); }
