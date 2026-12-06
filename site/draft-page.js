@@ -10,6 +10,8 @@
   const STEP = 10; // how many rookies show at first, and each "Show more" adds
   const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>';
   const PERSON_ICON = '<svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.500"/><path d="M3.500 21c.500-5 4-7.500 8.500-7.500s8 2.500 8.500 7.500Z"/></svg>';
+  const LIST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.500h2.500v2.500H3zM3 10.800h2.500v2.500H3zM3 16h2.500v2.500H3z"/><path d="M8.500 6.700h12.500M8.500 12H21M8.500 17.300H21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const CLOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5.500l3.500 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const BARS_ICON = '<svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4.500v8H3zM9.800 8h4.500v13H9.800zM16.500 3H21v18h-4.500z"/></svg>';
 
   // { year, state(), signedIn(), isAdmin(), canManage(team), standingsWorstFirst(), esc, money, avatar, position, tabs(),
@@ -56,6 +58,12 @@
   const options = (list, chosen) => list.map(([value, label]) =>
     `<option value="${esc(value)}"${String(value) === String(chosen) ? " selected" : ""}>${esc(label)}</option>`).join("");
   const label = (s) => `${s.round}.${String(s.inRound).padStart(2, "0")}`;
+  // Where a prospect's overall rank falls in a draft of this size, written as round.pick (rank 8 of 16 teams is 1.08).
+  const adp = (p) => {
+    if (!p.overall) return "–";
+    const size = D.size(world());
+    return `${Math.ceil(p.overall / size)}.${String(((p.overall - 1) % size) + 1).padStart(2, "0")}`;
+  };
   const same = (p) => `${window.AUCTION_ENGINE.plain(p.name)}|${p.pos}`;
   // College players expected in this draft's class, best first, with their overall rank.
   const prospects = () => (window.PROSPECTS?.year === ctx.year ? window.PROSPECTS.players : [])
@@ -296,8 +304,12 @@
 
   /* ---------- the clock ---------- */
 
-  const dot = (id) => `<i class="dot" style="--tone: var(--${id ? esc(team(id).division) : "line"})"></i>`;
+  // A team's helmet, written out here so that it stands where the picture puts it.
+  const helm = (id) => (id && window.HELMETS ? `<img class="helm" src="${window.HELMETS.src(id)}" alt="">` : "");
   const teamName = (id) => (id ? esc(team(id).name) : "TBD");
+  const pickNo = (s) => `Round ${s.round}, Pick ${String(s.inRound).padStart(2, "0")}`;
+  const who = (s, extra = "") => ({ pick: pickNo(s), holder: s.holder, extra });
+  const note = (text) => ({ pick: "", holder: "", extra: `<small>${text}</small>` });
   // The slot of a pick, once there is a saved draft to read the order from. Online, the saved holders count.
   const slotOf = (d, number) => {
     const found = D.slot(world(), d, number);
@@ -309,12 +321,18 @@
     const seconds = ms >= 0 ? Math.ceil(ms / 1000) : Math.floor(-ms / 1000);
     const two = (n) => String(n).padStart(2, "0");
     const time = `${Math.floor(seconds / 3600)}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
-    return { label: ms >= 0 ? "On the clock" : "Time is up", time: ms >= 0 ? time : `+${time}`, over: ms < 0 };
+    return { label: ms >= 0 ? "On the clock" : "Time is up", time: ms >= 0 ? time : `+${time}`, over: ms < 0,
+      share: Math.max(0, Math.min(1, ms / D.deadline({ clockFrom: 0 }))) };
   }
 
-  const panel = (labelText, time, side, running = false, over = false) => `<section class="clockpanel${over ? " over" : ""}" aria-label="The clock">` +
-    `<div><span class="eyebrow" data-clock-label>${labelText}</span><b class="countdown"${running ? " data-clock" : ""}>${time}</b></div>` +
-    `<div class="clockpick">${side}</div></section>`;
+  let clockFor = null; // the draft the clock card is being drawn for, so that its "Up next" bar can read it
+  // The green card: the pick and the time left on the left, the team on the clock on the right, the next picks along the bottom.
+  const panel = (labelText, time, side, running = false, over = false, share = 1) =>
+    `<section class="clockpanel${over ? " over" : ""}" style="--p: ${share.toFixed(4)}" aria-label="The clock"><i class="light l"></i><i class="light r"></i>` +
+    `<div class="clockleft"><span class="pickno">${side.pick}</span><span class="ring"><b class="countdown"${running ? " data-clock" : ""}>${time}</b></span></div>` +
+    `<div class="clockright"><span class="status" data-clock-label>${labelText}</span>` +
+    (side.pick ? `<strong class="clockteam">${helm(side.holder)}<span class="nohelm">${teamName(side.holder)}</span></strong>` : "") +
+    `<div class="clockextra">${side.extra}</div></div>${upNext(clockFor)}</section>`;
   const HOUR = 3600 * 1000;
   // Time left as 9:05:00, or in days and hours when it is more than a day.
   function remaining(ms) {
@@ -323,21 +341,18 @@
     if (seconds >= 86400) return `${Math.floor(seconds / 86400)}d ${Math.floor(seconds / 3600) % 24}h`;
     return `${Math.floor(seconds / 3600)}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
   }
+  const shareOf = (ms) => Math.max(0, Math.min(1, ms / (D.HOURS_PER_PICK * HOUR)));
   // What the online clock is counting down to: the start, or the end of these 12 hours.
   const clockEnd = () => (turn.opened ? turn.clockFrom + D.HOURS_PER_PICK * HOUR : net.starts);
 
   function liveClock(d) {
-    const pickLine = (n) => {
-      const s = slotOf(d, n);
-      return `<span>Pick <b>${label(s)}</b></span><strong>${dot(s.holder)}${teamName(s.holder)}</strong>`;
-    };
     const full = `${D.HOURS_PER_PICK}:00:00`;
     if (!turn.opened) {
-      if (!net.order) return panel("Not started", full, "<small>The draft order is not saved yet.</small>");
-      if (!net.starts) return panel("Not started", full, `${pickLine(1)}<small>No start time is set yet.</small>`);
-      return panel("Opens in", remaining(net.starts - serverNow()), pickLine(1), true);
+      if (!net.order) return panel("Not started", full, note("The draft order is not saved yet."));
+      if (!net.starts) return panel("Not started", full, who(slotOf(d, 1), "<small>No start time is set yet.</small>"));
+      return panel("Opens in", remaining(net.starts - serverNow()), who(slotOf(d, 1)), true);
     }
-    if (turn.done) return panel("Draft", "Done", "<small>Every pick is in.</small>");
+    if (turn.done) return panel("Draft", "Done", note("Every pick is in."));
     // The newest open pick leads; any pick still waiting from before is listed under it.
     const newest = turn.open[turn.open.length - 1];
     const late = turn.open.slice(0, -1);
@@ -346,52 +361,52 @@
     // The commissioner can stop the clock, and picking, at any time.
     const stop = !ctx.isAdmin() ? "" : turn.pausedAt ? button("resume", "Resume draft", busy ? "disabled" : "")
       : button("pause", "Pause draft", busy ? "disabled" : "");
-    const side = pickLine(newest) + (late.length ? `<small>Can also pick: ${named}${more}</small>` : "") + stop;
-    if (turn.pausedAt) return panel("Paused", remaining(clockEnd() - turn.pausedAt), side);
-    if (turn.opened === D.total(world()) && serverNow() >= clockEnd()) return panel("Time is up", "0:00:00", side, false, true);
-    return panel("On the clock", remaining(clockEnd() - serverNow()), side, true);
+    const side = who(slotOf(d, newest), (late.length ? `<small>Can also pick: ${named}${more}</small>` : "") + stop);
+    if (turn.pausedAt) return panel("Paused", remaining(clockEnd() - turn.pausedAt), side, false, false, shareOf(clockEnd() - turn.pausedAt));
+    if (turn.opened === D.total(world()) && serverNow() >= clockEnd()) return panel("Time is up", "0:00:00", side, false, true, 0);
+    return panel("On the clock", remaining(clockEnd() - serverNow()), side, true, false, shareOf(clockEnd() - serverNow()));
   }
 
   function clockPanel(d) {
-    if (!d) return panel("The clock", "–", `<small>${loadProblem ? "Not available" : "Loading…"}</small>`);
+    clockFor = d;
+    if (!d) return panel("The clock", "–", note(loadProblem ? "Not available" : "Loading…"));
     if (live()) return liveClock(d);
     const number = d.started ? D.current(world(), d) : 1;
     if (!number) {
-      return panel("Draft", "Done", `<small>${d.skipped.length ? "Skipped picks are still open." : "Every pick is in."}</small>`);
+      return panel("Draft", "Done", note(d.skipped.length ? "Skipped picks are still open." : "Every pick is in."));
     }
     const s = slotOf(d, number);
-    const via = s.holder && s.holder !== s.from ? `<small>from ${teamName(s.from)}</small>` : "";
-    const who = `<span>Pick <b>${label(s)}</b></span><strong>${dot(s.holder)}${teamName(s.holder)}</strong>${via}`;
+    const side = who(s, s.holder && s.holder !== s.from ? `<small>from ${teamName(s.from)}</small>` : "");
     // The length of each pick comes from the rules, so the waiting clock always matches them.
-    if (!d.started) return panel("Not started", `${D.deadline({ clockFrom: 0 }) / 3600000}:00:00`, who);
-    if (d.skipped.includes(number)) return panel("Skipped pick", "Open", who);
+    if (!d.started) return panel("Not started", `${D.deadline({ clockFrom: 0 }) / 3600000}:00:00`, side);
+    if (d.skipped.includes(number)) return panel("Skipped pick", "Open", side);
     const c = countdown(d);
-    return panel(c.label, c.time, `${who}${button("skip", "Skip for now")}`, true, c.over);
+    return panel(c.label, c.time, { ...side, extra: side.extra + button("skip", "Skip for now") }, true, c.over, c.share);
   }
 
-  // The two picks after the one being made.
-  function nextPanel(d) {
+  // The three picks after the one being made, along the bottom of the green card.
+  function upNext(d) {
     let items = "";
     if (d) {
       const current = live() ? 0 : d.started ? D.current(world(), d) : 1;
       const first = live() ? Math.max(turn.opened, 1) + 1 : 1; // online, the picks that have not opened yet
       const coming = [];
-      for (let n = first; n <= D.total(world()) && coming.length < 2; n++) {
+      for (let n = first; n <= D.total(world()) && coming.length < 3; n++) {
         if (n !== current && !d.picks[n] && !d.skipped.includes(n)) coming.push(slotOf(d, n));
       }
-      items = coming.map((s) => `<li><b>${label(s)}</b>${dot(s.holder)}<span>${teamName(s.holder)}</span></li>`).join("");
+      items = coming.map((s) => `<li>${helm(s.holder)}<b>${label(s)}</b><span class="nohelm">${teamName(s.holder)}</span></li>`).join("");
     }
-    return `<section class="card nextpanel"><span class="eyebrow">Up next</span><ul>${items || "<li>No more picks</li>"}</ul></section>`;
+    return `<div class="upnext"><span class="eyebrow">Up next</span><i class="chev" aria-hidden="true">›</i><ul>${items || "<li>No more picks</li>"}</ul></div>`;
   }
 
-  function hero(d) {
-    return `<div class="drafthero"><div class="drafttitle"><p class="eyebrow">Rookie draft</p><h1>${ctx.year} Rookie Draft</h1>` +
-      `<p class="facts"><span>Draft only ${ctx.year} NFL rookies.</span><span>${D.ROUNDS} Rounds</span><span>${D.size(world())} Teams</span></p>${ctx.starts()}</div>` +
-      `${clockPanel(d)}${nextPanel(d)}</div>`;
+  function hero() {
+    return `<div class="drafthero"><p class="eyebrow">Rookie draft</p><h1>${ctx.year} Rookie Draft</h1>` +
+      `<p class="facts"><span>Draft only ${ctx.year} NFL rookies</span><span>${D.ROUNDS} Rounds</span><span>${D.size(world())} Teams</span></p>${ctx.starts()}</div>`;
   }
 
   /* ---------- draft order ---------- */
 
+  const CHECK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
   const clearButtons = () => (confirming
     ? `<p>${live() ? "Erase every pick? The order is kept, and the draft runs again from the saved start time, so change that first. This cannot be undone." : "Erase the draft order and every pick? A backup is kept."}</p>` +
       `${button("clear-yes", "Yes, erase it")}${button("clear-no", "Keep it")}`
@@ -403,7 +418,7 @@
     const rows = d.order.map((id, i) => {
       const s = slotOf(d, i + 1);
       const traded = id && s.holder !== id ? `<small>now ${teamName(s.holder)}’s pick</small>` : "";
-      return `<tr><td>${label(s)}</td><td><span class="dwho">${dot(s.holder)}<span><select id="draft-order-${i}" data-dset="order" data-place="${i}" ` +
+      return `<tr><td>${label(s)}</td><td><span class="dwho">${helm(s.holder)}<span><select id="draft-order-${i}" data-dset="order" data-place="${i}" ` +
         `aria-label="Original team for pick ${label(s)}">${options(choices, id)}</select>${traded}</span></span></td></tr>`;
     }).join("");
     return { rows, foot: `<p class="note">Choose each pick’s original team. A traded pick goes to its holder. Round 2 goes in the same order.</p>` +
@@ -418,13 +433,13 @@
       const s = slotOf(d, (round - 1) * D.size(w) + i + 1);
       const p = d.picks[s.number];
       const holder = p ? p.team : s.holder;
-      const detail = p ? `<small class="picked">${esc(p.name)} · ${esc(p.pos)}</small>`
-        : holder !== s.from ? `<small>from ${teamName(s.from)}</small>` : "";
       const skipped = !p && d.skipped.includes(s.number)
         ? button("make", s.number === now ? "Picking" : "Make", `data-number="${s.number}" aria-label="Make skipped pick ${label(s)}"`) : "";
-      return `<tr${s.number === now ? ' class="now"' : ""}><td>${label(s)}</td><td><span class="dwho">${dot(holder)}<span>${teamName(holder)}${detail}</span>${skipped}</span></td></tr>`;
+      const cell = p ? `${CHECK}${esc(p.name)}` : s.number === now ? "On the Clock" : skipped ? "Skipped" : "–";
+      return `<tr${s.number === now ? ' class="now"' : ""}><td>${label(s)}</td><td><span class="dwho" title="${holder !== s.from ? `from ${esc(team(s.from).name)}` : ""}">${helm(holder)}<span class="nohelm">${teamName(holder)}</span>${skipped}</span></td>` +
+        `<td class="pk${p ? " made" : ""}">${cell}</td></tr>`;
     }).join("");
-    return { rows, foot: (d.history.length ? button("undo", "Undo last") : "") + clearButtons() };
+    return { third: true, rows, foot: (d.history.length ? button("undo", "Undo last") : "") + clearButtons() };
   }
 
   // Online: who holds each place, as far as it is known.
@@ -432,7 +447,7 @@
     const size = D.size(world());
     const rows = Array.from({ length: size }, (_, i) => {
       const s = slotOf(d, (round - 1) * size + i + 1);
-      return `<tr><td>${label(s)}</td><td><span class="dwho">${dot(s.holder)}<span>${teamName(s.holder)}</span></span></td></tr>`;
+      return `<tr><td>${label(s)}</td><td><span class="dwho">${helm(s.holder)}<span class="nohelm">${teamName(s.holder)}</span></span></td></tr>`;
     }).join("");
     const note = live() && net.order ? "This is the saved order. The draft opens at the start time."
       : "The order is set after the playoffs and consolation bracket. Picks & Prices shows who holds each round’s picks.";
@@ -461,16 +476,15 @@
       const p = d.picks[s.number];
       const holder = p ? p.team : s.holder;
       const open = turn.open.includes(s.number);
-      const detail = p ? `<small class="picked">${esc(p.name)} · ${esc(p.pos)}</small>`
-        : open ? `<small class="picked">${s.number === turn.opened ? "On the clock" : "Can still pick"}</small>`
-          : holder !== s.from ? `<small>from ${teamName(s.from)}</small>` : "";
+      const cell = p ? `${CHECK}${esc(p.name)}` : open ? (s.number === turn.opened ? "On the Clock" : "Can still pick") : "–";
       const choose = mine.length > 1 && mine.includes(s.number)
         ? button("make", s.number === chosenPick(d) ? "Picking" : "Make", `data-number="${s.number}" aria-label="Make pick ${label(s)}"`) : "";
-      return `<tr${open ? ' class="now"' : ""}><td>${label(s)}</td><td><span class="dwho">${dot(holder)}<span>${teamName(holder)}${detail}</span>${choose}</span></td></tr>`;
+      return `<tr${open ? ' class="now"' : ""}><td>${label(s)}</td><td><span class="dwho" title="${holder !== s.from ? `from ${esc(team(s.from).name)}` : ""}">${helm(holder)}<span class="nohelm">${teamName(holder)}</span>${choose}</span></td>` +
+        `<td class="pk${p ? " made" : ""}">${cell}</td></tr>`;
     }).join("");
-    if (!ctx.isAdmin()) return { rows, foot: "" };
+    if (!ctx.isAdmin()) return { third: true, rows, foot: "" };
     const off = busy ? " disabled" : "";
-    return { rows, foot: (turn.opened < D.total(world()) && !turn.pausedAt ? button("skip", "Open next pick now", off) : "") +
+    return { third: true, rows, foot: (turn.opened < D.total(world()) && !turn.pausedAt ? button("skip", "Open next pick now", off) : "") +
       (net.events.some((e) => e.kind === "pick" || e.kind === "skip") ? button("undo", "Undo last", off) : "") +
       (holdersStale() ? button("owners", "Update traded picks", off) : "") + clearButtons() };
   }
@@ -480,15 +494,15 @@
     const editing = ctx.isAdmin() && !turn.opened;
     const newest = turn.open[turn.open.length - 1];
     const round = editing ? 1 : roundShown || (newest ? Math.ceil(newest / size) : turn.done ? D.ROUNDS : turn.opened ? Math.ceil(turn.opened / size) : 1);
-    const { rows, foot } = editing ? editOrder(d) : turn.opened ? runningOrder(d, round) : lookOrder(d, round);
-    return orderSection(rows, foot, editing ? 0 : round);
+    const { rows, foot, third } = editing ? editOrder(d) : turn.opened ? runningOrder(d, round) : lookOrder(d, round);
+    return orderSection(rows, foot, editing ? 0 : round, third);
   }
 
   // The card around the draft order, with a button for each round unless "round" is 0.
-  function orderSection(rows, foot, round) {
+  function orderSection(rows, foot, round, third = false) {
     const rounds = round ? `<div class="rounds">${Array.from({ length: D.ROUNDS }, (_, i) =>
       button("round", `Round ${i + 1}`, `data-round="${i + 1}" aria-pressed="${round === i + 1}"`)).join("")}</div>` : "";
-    return `<section class="card ordercard"><h2>Draft Order</h2>${rounds}<table><thead><tr><th>PK</th><th>Team</th></tr></thead><tbody>${rows}</tbody></table>` +
+    return `<section class="card ordercard"><h2>${LIST_ICON}Draft Order</h2>${rounds}<table${third ? ' class="three"' : ""}><thead><tr><th>PK</th><th>Team</th>${third ? "<th>Pick</th>" : ""}</tr></thead><tbody>${rows}</tbody></table>` +
       `<div class="orderfoot">${foot}</div></section>`;
   }
 
@@ -496,8 +510,8 @@
     if (live()) return liveOrderCard(d);
     const current = d.started ? D.current(world(), d) : 0;
     const round = d.started ? roundShown || (current ? slotOf(d, current).round : D.ROUNDS) : viewOnly() ? roundShown || 1 : 1;
-    const { rows, foot } = viewOnly() ? lookOrder(d, round) : d.started ? liveOrder(d, round) : setupOrder(d);
-    return orderSection(rows, foot + (!d.started && confirming ? clearButtons() : ""), d.started || viewOnly() ? round : 0);
+    const { rows, foot, third } = viewOnly() ? lookOrder(d, round) : d.started ? liveOrder(d, round) : setupOrder(d);
+    return orderSection(rows, foot + (!d.started && confirming ? clearButtons() : ""), d.started || viewOnly() ? round : 0, third);
   }
 
   /* ---------- rookies to pick from ---------- */
@@ -521,12 +535,12 @@
     const q = searchable(query.trim());
     const matches = rookies().filter((p) => !isTaken(p) && (filter === "ALL" || p.pos === filter) && searchable(p.name).includes(q));
     const rows = matches.slice(0, shown).map((p) =>
-      `<tr><td><span class="rankpill">${p.overall || "–"}</span></td>` +
+      `<tr><td class="rk">${p.overall || "–"}</td>` +
       `<td>${opener(p, "dwho", `${face(p)}<span><b class="pname">${esc(p.name)}</b><small>${esc(p.school || p.nfl || "")} · holdover&nbsp;${ctx.money(ctx.price(p.pos, priced))}</small></span>`)}</td>` +
-      `<td class="mid">${ctx.position(p.pos)}</td><td class="mid wide">${school(p)}</td><td class="mid wide">${ctx.money(ctx.price(p.pos, priced))}</td>` +
+      `<td class="mid">${ctx.position(p.pos)}</td><td class="mid wide">${school(p)}</td><td class="mid wide adp">${adp(p)}</td>` +
       `<td class="end">${confirm && keyOf(confirm.player) === keyOf(p) ? confirmButtons()
-        : button("pick", "Draft", `class="primary" data-key="${esc(keyOf(p))}" aria-label="Draft ${esc(p.name)}"${allowed ? "" : " disabled"}`)}</td></tr>`).join("");
-    const table = rows ? '<table><thead><tr><th>Rank</th><th>Player</th><th class="mid">Pos</th><th class="mid wide">School</th><th class="mid wide">Holdover</th><th></th></tr></thead>' +
+        : button("pick", "Draft", `class="primary" data-key="${esc(keyOf(p))}" title="Holdover if kept: ${ctx.money(ctx.price(p.pos, priced))}" aria-label="Draft ${esc(p.name)}"${allowed ? "" : " disabled"}`)}</td></tr>`).join("");
+    const table = rows ? '<table><thead><tr><th>Rank</th><th>Player</th><th class="mid">Pos</th><th class="mid wide">School</th><th class="mid wide">ADP</th><th></th></tr></thead>' +
       `<tbody>${rows}</tbody></table>` : `<p class="sub">${filter === "ALL" ? "No rookie" : `No ${filter} rookie`} matches.</p>`;
     const more = matches.length > shown ? button("more", `Show more (${matches.length - shown} left)`) : "";
     // Someone missing from the list can be added by name.
@@ -559,13 +573,13 @@
 
   function mainColumn(d) {
     const extra = rookies().some((p) => p.pos === "K") ? ["K"] : [];
-    const pills = [["ALL", "All Rookies"], ...[...NEEDS, ...extra].map((pos) => [pos, pos])]
+    const pills = [["ALL", "All"], ...[...NEEDS, ...extra].map((pos) => [pos, pos])]
       .map(([value, text]) => button("filter", text, `data-pos="${value}" aria-pressed="${filter === value}"`)).join("");
     const college = !listed().length && rookies().length
       ? `<p class="note">These are ${ctx.year} college prospects; not all will enter the NFL draft. Refresh the player list after it.</p>` : "";
-    return `<div class="draftmain"><div class="rookiebar"><div class="pills">${pills}</div><label class="rookiesearch">${SEARCH_ICON}` +
-      `<input type="search" id="draft-search" value="${esc(query)}" placeholder="Search rookies..." aria-label="Search rookies" autocomplete="off"></label></div>` +
-      `<section class="card rookiecard"><h2>Top Rookie Prospects</h2><div id="draft-results">${rookieTable(d)}</div>${college}</section></div>`;
+    return `<div class="draftmain">${clockPanel(d)}<section class="card rookiecard"><div class="rookiehead"><h2>${BARS_ICON}Top Rookie Prospects</h2>` +
+      `<label class="rookiesearch">${SEARCH_ICON}<input type="search" id="draft-search" value="${esc(query)}" placeholder="Search prospects..." aria-label="Search rookies" autocomplete="off"></label></div>` +
+      `<div class="pills">${pills}</div><div id="draft-results">${rookieTable(d)}</div>${college}</section></div>`;
   }
 
   /* ---------- your side ---------- */
@@ -598,7 +612,7 @@
       const p = d.picks[s.number];
       if (!p) return { name: label(s), player: "—" };
       drafted = true;
-      return { name: label(s), player: opener(p, "dwho", `${face(p)}<span class="pname">${esc(p.name)}</span>`) + keepChoice(me, p, s.number) };
+      return { name: label(s), player: `<div class="mdp">${opener(p, "dwho", `${face(p)}<span class="pname">${esc(p.name)}</span>`)}${ctx.position(p.pos)}</div>` + keepChoice(me, p, s.number) };
     }) : held;
     const rows = list.map((row) => `<tr><td>${row.name}</td><td>${row.player}</td></tr>`).join("");
     const teams = !chooses ? "" : `<select class="keepchoice" id="draft-watch" data-watch aria-label="Whose picks to show">` +
@@ -610,7 +624,7 @@
       : '<p class="note">Keep a rookie or send them to the auction. You can change this until the auction starts. ' +
         "A kept rookie can be given a 3-year contract after the auction.</p>";
     return `<section class="card mydraft"><h2>${PERSON_ICON}${me === own ? "My Draft" : `${teamName(me)}’s Draft`}</h2>${teams}${problem}` + (rows
-      ? `<table><thead><tr><th>Pick</th><th>Player</th></tr></thead><tbody>${rows}</tbody></table>${note}`
+      ? `<table><tbody>${rows}</tbody></table>${note}`
       : `<p class="sub">${teamName(me)} has no picks this year.</p>`) + "</section>";
   }
 
@@ -630,12 +644,20 @@
     const mine = signed(me, d);
     const rows = NEEDS.map((pos) => {
       const most = Math.max(...all.map((counts) => counts[pos]));
-      const need = most ? 1 - mine[pos] / most : 1;
-      return `<li>${ctx.position(pos)}<span class="bar" role="img" aria-label="${pos} need ${Math.round(need * 100)} percent">` +
-        `<i style="width: ${Math.round(need * 100)}%; opacity: ${(0.45 + need * 0.55).toFixed(2)}"></i></span><b>${mine[pos]}</b></li>`;
+      const filled = most ? mine[pos] / most : 0; // how far along the team with the most it is
+      return `<li>${ctx.position(pos)}<span class="bar" role="img" aria-label="${pos}: ${mine[pos]} signed, ${Math.round(filled * 100)} percent of the most">` +
+        `<i class="${filled < 0.4 ? "low" : ""}" style="width: ${Math.max(Math.round(filled * 100), mine[pos] ? 6 : 0)}%"></i></span><b>${mine[pos]}</b></li>`;
     }).join("");
     return `<section class="card needs"><h2>${BARS_ICON}Roster Needs</h2><ul>${rows}</ul>` +
-      `<p class="note">The number is ${teamName(me)}’s players signed for ${ctx.year}. A longer bar means further behind the team with the most.</p></section>`;
+      `<p class="note">The number is ${teamName(me)}’s players signed for ${ctx.year}. A short red bar means further behind the team with the most.</p></section>`;
+  }
+
+  // The last few picks made, newest first.
+  function recent(d) {
+    const made = Object.entries(d.picks).map(([n, p]) => ({ s: slotOf(d, Number(n)), p })).sort((a, b) => b.s.number - a.s.number).slice(0, 5);
+    const items = made.map(({ s, p }) => `<li><b>${label(s)}</b>${opener(p, "dwho", `<span class="pname">${esc(p.name)}</span>`)}` +
+      `<span class="by">${helm(p.team)}<span class="nohelm">${teamName(p.team)}</span></span></li>`).join("");
+    return `<section class="card recentcard"><h2>${CLOCK_ICON}Recent Picks</h2>` + (items ? `<ul>${items}</ul>` : '<p class="sub">No picks yet.</p>') + "</section>";
   }
 
   function roomView() {
@@ -645,11 +667,12 @@
       (saveProblem ? `<p class="notice bad" role="alert">${esc(saveProblem)} ${button("retry", "Save again")}</p>` : "") +
       (message ? `<p class="notice bad" role="status">${esc(message)}</p>` : "");
     // A visitor online has no team, so there are no picks or needs of their own to show.
-    const side = !d ? "" : ctx.signedIn() ? myDraft(d) + needs(d)
-      : `<section class="card mydraft"><h2>${PERSON_ICON}My Draft</h2><p class="sub">Sign in to see your picks and roster needs.</p></section>`;
+    const side = !d ? "" : (ctx.signedIn() ? myDraft(d) + needs(d)
+      : `<section class="card mydraft"><h2>${PERSON_ICON}My Draft</h2><p class="sub">Sign in to see your picks and roster needs.</p></section>`) + recent(d);
+    clockFor = d;
     const body = d ? `<div class="draftcolumns">${orderCard(d)}${mainColumn(d)}<div class="draftside">${side}</div></div>`
-      : `<section class="card"><p>${loadProblem ? esc(loadProblem) : "Loading the draft…"}</p></section>`;
-    return `${hero(d)}${ctx.tabs()}${notes}${body}`;
+      : `<div class="draftmain">${clockPanel(d)}</div><section class="card"><p>${loadProblem ? esc(loadProblem) : "Loading the draft…"}</p></section>`;
+    return `${hero()}${ctx.tabs()}${notes}${body}`;
   }
 
   /* ---------- prospects ---------- */
@@ -793,6 +816,7 @@
       clock.textContent = now.time;
       host.querySelector("[data-clock-label]").textContent = now.label;
       clock.closest(".clockpanel").classList.toggle("over", now.over);
+      clock.closest(".clockpanel").style.setProperty("--p", now.share.toFixed(4));
     }, 1000);
   }
 
@@ -804,7 +828,10 @@
     if (!clock) return;
     const left = clockEnd() - serverNow();
     if (left <= 0 && turn.opened === D.total(world())) draw();
-    else clock.textContent = remaining(left);
+    else {
+      clock.textContent = remaining(left);
+      clock.closest(".clockpanel").style.setProperty("--p", shareOf(left).toFixed(4));
+    }
   }
 
   // Show the Draft Room or the Prospects list inside the given element, with the latest saved draft.

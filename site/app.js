@@ -1332,8 +1332,15 @@
     return text ? `<p class="starts">${esc(text)}</p>` : "";
   };
 
-  const draftTabs = (tab) => `<div class="tabs">${DRAFT_TABS.map(([key, label]) =>
-    `<a href="#draft${key === "room" ? "" : "/" + key}"${key === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</div>`;
+  // Each tab has a small drawing in front of its name.
+  const DRAFT_ICONS = {
+    room: '<path d="m12 3 9 4.500-9 4.500-9-4.500Z"/><path d="m3 12 9 4.500 9-4.500M3 16.500 12 21l9-4.500"/>',
+    picks: '<path d="M3.500 12.500V4.500a1 1 0 0 1 1-1h8l8 8-8.500 8.500Z"/><circle cx="8" cy="8" r="1.300"/>',
+    prospects: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.500-4 3-6 6.500-6s6 2 6.500 6Z"/><circle cx="17" cy="9" r="2.800"/><path d="M17 14c2.600 0 4.200 1.700 4.500 5"/>',
+  };
+  const draftTabs = (tab) => `<div class="drtabs">${DRAFT_TABS.map(([key, label]) =>
+    `<a href="#draft${key === "room" ? "" : "/" + key}"${key === tab ? ' aria-current="page"' : ""}>` +
+    `<svg viewBox="0 0 24 24" aria-hidden="true">${DRAFT_ICONS[key]}</svg><span>${label}</span></a>`).join("")}</div>`;
 
   function draftPicks() {
     const A = window.AUCTION_ENGINE;
