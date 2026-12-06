@@ -92,3 +92,5 @@ body:has(dialog.pp[open]) { overflow: hidden; }
 .flagbutton:hover { background: rgba(35, 84, 58, .1); }
 .flagbutton[aria-pressed="true"] { background: #23543a; color: #fbf8f1; }
 .flagbutton[aria-pressed="true"] svg { fill: currentColor; }
+.pp-flag { flex-wrap: wrap; }
+.tradebutton[aria-pressed="true"] svg { fill: none; }

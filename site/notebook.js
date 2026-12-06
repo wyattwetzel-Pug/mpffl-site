@@ -1,5 +1,5 @@
-/* The notebook: players flagged from a player's profile, on a page laid out like the pools. Two tabs, Auction Pool
-   and Prospect Pool, each with the player's note and the reader's own ranking; the three dots hold Rank and the
+/* The notebook: players flagged from a player's profile, on a page laid out like the pools. Three tabs, Auction Pool,
+   Prospect Pool and Trades, each with the player's note and the reader's own ranking; the three dots hold Rank and the
    sorting. Signed in online, it all belongs to the account and follows it to every device (database/notebook.sql);
    otherwise it stays in this browser. */
 (function () {
@@ -11,12 +11,12 @@
 
   /* { esc, position(pos), find(name), online, user(), signedIn(), redraw(), profile() } */
   let ctx;
-  let items = []; // [{ key, kind: "rookie" | "auction", name, pos, nfl, school, sleeper, rank, note, at }]
+  let items = []; // [{ key, kind: "rookie" | "auction" | "trade", name, pos, nfl, school, sleeper, rank, note, at }]
   let owner = "";
   let missing = false; // the database step has not been run
   let message = ""; // what went wrong with the last change
   let checked = 0;
-  let tab = ""; // "auction" or "prospect"
+  let tab = ""; // "auction", "prospect" or "trade"
   let query = "";
   const SORT_KEY = "mpffl.notebook.sort";
   // "rank": the reader's ranking, or "position". Sort by position stays on, even after leaving the page, until it is pressed again.
@@ -32,12 +32,14 @@
   const synced = () => Boolean(ctx.online && ctx.signedIn() && ctx.user() && !missing);
   const whose = () => (ctx.online && ctx.signedIn() && ctx.user() ? ctx.user() : "device");
   const storeKey = () => `mpffl.notebook.${owner}`;
-  const kindOf = (item) => (item.kind === "rookie" ? "prospect" : "auction");
+  const kindOf = (item) => (item.kind === "rookie" ? "prospect" : item.kind === "trade" ? "trade" : "auction");
+  // A player on the Trades list is kept under their own key, so the same player can also be flagged for the auction.
+  const tradeKey = (spec) => `t|${keyOf(spec)}`.slice(0, 80);
 
   // Each group is numbered 1, 2, 3 … by rank, and players with no rank yet follow in the order they were flagged.
   function normalize(list) {
     const out = [];
-    for (const group of ["auction", "prospect"]) {
+    for (const group of ["auction", "prospect", "trade"]) {
       const mine = list.filter((i) => kindOf(i) === group)
         .sort((a, b) => (Number.isFinite(a.rank) ? a.rank : Infinity) - (Number.isFinite(b.rank) ? b.rank : Infinity) || (a.at || 0) - (b.at || 0));
       out.push(...mine.map((item, n) => ({ ...item, rank: n + 1 })));
@@ -57,6 +59,7 @@
   }
 
   const has = (spec) => items.some((i) => i.key === keyOf(spec));
+  const hasTrade = (spec) => items.some((i) => i.key === tradeKey(spec));
   const count = () => items.length;
   const typing = () => Boolean(document.querySelector("#page :is(input, textarea):focus"));
 
@@ -126,6 +129,17 @@
     return change((list) => normalize([...list, added]), () => saveOne(items.find((i) => i.key === key)));
   }
 
+  // Adds a player to the Trades list (the players the reader wants to trade for), or takes them off.
+  function toggleTrade(spec) {
+    const key = tradeKey(spec);
+    if (hasTrade(spec)) return removeKey(key);
+    const added = { key, kind: "trade", name: spec.name, pos: spec.pos || "", nfl: spec.nfl || "", school: "", sleeper: spec.sleeper || "",
+      rank: 1e6, note: "", at: Date.now() };
+    return change((list) => normalize([...list, added]), () => saveOne(items.find((i) => i.key === key)));
+  }
+
+  const removeKey = (key) => change((list) => normalize(list.filter((i) => i.key !== key)), () => window.ACCOUNT.rpc("notebook_remove", { p_key: key }));
+
   // Moves a player to a place (1 is the top) within their group, and everyone between shifts by one.
   function place(key, to) {
     const item = items.find((i) => i.key === key);
@@ -145,9 +159,16 @@
   function flagRow(spec) {
     if (!ctx) return "";
     const on = has(spec);
+    const trade = spec.college ? "" : (() => {
+      const t = hasTrade(spec);
+      return `<button type="button" class="flagbutton tradebutton" data-trade="${esc(JSON.stringify(spec))}" aria-pressed="${t}">` +
+        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>${t ? "On Trades" : "Trade"}</button>`;
+    })();
+    const text = message ? message : on && !spec.college && hasTrade(spec) ? "In your notebook and on your Trades list"
+      : on ? "In your notebook" : !spec.college && hasTrade(spec) ? "On your Trades list" : "Add to your notebook";
     return `<div class="pp-flag"><button type="button" class="flagbutton" data-flag="${esc(JSON.stringify(spec))}" aria-pressed="${on}">` +
       `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/></svg>${on ? "Flagged" : "Flag"}</button>` +
-      `<span>${message ? esc(message) : on ? "In your notebook" : "Add to your notebook"}</span></div>`;
+      `${trade}<span>${esc(text)}</span></div>`;
   }
 
   /* ---------- the notebook page ---------- */
@@ -199,13 +220,17 @@
     return `<li class="nbcard">${control}<button type="button" class="nbface" ${open} aria-label="${esc(item.name)}">${face(item)}</button>` +
       `<div class="nbbody"><button type="button" class="nbname" ${open}><span class="pname">${esc(item.name)}</span></button>` +
       `<small>${ctx.position(item.pos)} ${esc(status(item))}</small>${noteBox(item)}</div>` +
-      `<button type="button" class="nbremove" data-unflag="${esc(item.key)}" aria-label="Remove ${esc(item.name)} from the notebook" title="Remove">×</button></li>`;
+      `<button type="button" class="nbremove" data-unflag="${esc(item.key)}" aria-label="Remove ${esc(item.name)} from the ${item.kind === "trade" ? "Trades list" : "notebook"}" title="Remove">×</button></li>`;
   }
 
   function list() {
     const group = inGroup(tab);
     const q = plain(query.trim());
     const shown = group.filter((i) => plain(i.name).includes(q));
+    if (!group.length && tab === "trade") {
+      return '<p class="sub">Nobody is on your Trades list yet. Open a player in the <a href="#auction">Auction Pool</a> ' +
+        "(or any player's profile) and press <b>Trade</b> to add the players you want to trade for.</p>";
+    }
     if (!group.length) {
       return `<p class="sub">Nothing is flagged here yet. Open a ${tab === "prospect" ? 'player in the <a href="#draft/prospects">Prospects</a>' : 'player in the <a href="#auction">Auction Pool</a>'} ` +
         "and press <b>Flag</b> on their profile.</p>";
@@ -233,11 +258,13 @@
   function render() {
     const auction = inGroup("auction");
     const prospects = inGroup("prospect");
-    if (!tab || !["auction", "prospect"].includes(tab)) tab = auction.length || !prospects.length ? "auction" : "prospect";
+    const trades = inGroup("trade");
+    if (!tab || !["auction", "prospect", "trade"].includes(tab)) tab = auction.length || !prospects.length ? "auction" : "prospect";
     const where = synced() ? "Your notebook is saved to your account, so it is the same on every device you sign in on."
       : ctx.online ? "Your notebook is saved on this device only. Sign in to keep it with your account." : "Your notebook is saved in this browser only.";
-    const titles = { auction: ["Auction Pool", "Players you flagged for the auction."], prospect: ["Prospect Pool", "Rookie prospects you flagged for the draft."] };
-    const tabs = [["auction", "Auction Pool", auction.length], ["prospect", "Prospect Pool", prospects.length]].map(([key, label, n]) =>
+    const titles = { auction: ["Auction Pool", "Players you flagged for the auction."], prospect: ["Prospect Pool", "Rookie prospects you flagged for the draft."],
+      trade: ["Trades", "Players you want to trade for."] };
+    const tabs = [["auction", "Auction Pool", auction.length], ["prospect", "Prospect Pool", prospects.length], ["trade", "Trades", trades.length]].map(([key, label, n]) =>
       `<button type="button" data-nb-tab="${key}" aria-pressed="${key === tab}">${label} <small>${n}</small></button>`).join("");
     const hint = ranking ? '<p class="nbrankhint" role="status">Ranking: use the arrows, or pick a number, to put players in your order. <button type="button" class="nbedit" data-nb-action="rank">Done</button></p>' : "";
     return `<div class="freeagents notebookpage"><div class="livehead poolhead"><div><p class="eyebrow">My Team</p><h1>Notebook</h1>` +
@@ -258,6 +285,13 @@
     const refocus = (selector) => document.querySelector(selector)?.focus({ preventScroll: true });
     document.addEventListener("click", (event) => {
       const t = event.target;
+      const trade = t.closest("button[data-trade]");
+      if (trade) {
+        let spec = null;
+        try { spec = JSON.parse(trade.dataset.trade); } catch { spec = null; }
+        if (spec?.name) toggleTrade(spec);
+        return;
+      }
       const flag = t.closest("button[data-flag]");
       if (flag) {
         let spec = null;
@@ -271,7 +305,8 @@
       const remove = t.closest("button[data-unflag]");
       if (remove) {
         const item = items.find((i) => i.key === remove.dataset.unflag);
-        if (item) toggle({ name: item.name, sleeper: item.sleeper, pos: item.pos, nfl: item.nfl, school: item.school, college: item.kind === "rookie" });
+        if (item && item.kind === "trade") removeKey(item.key);
+        else if (item) toggle({ name: item.name, sleeper: item.sleeper, pos: item.pos, nfl: item.nfl, school: item.school, college: item.kind === "rookie" });
         return;
       }
       const tabButton = t.closest("button[data-nb-tab]");
