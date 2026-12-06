@@ -896,11 +896,11 @@
       `</div>${scheduleCard(team, year)}</div>`;
   }
 
-  // The line under a team's name: what the team is called on ESPN, or its division until ESPN has been read.
+  // The line under a team's name: what the team is called on ESPN (without a leading "Team"), or its division until ESPN has been read.
   function subtitle(team) {
     const name = espn?.teams[team.id]?.name;
     if (!name) return `${team.division} Division`;
-    return /^team\b/i.test(name) ? name : `Team ${name}`;
+    return name.replace(/^team\s+/i, "").trim() || name; // "Team Pug" shows as "Pug"
   }
 
   // "mine" is the My Team page: the same layout, with a menu for choosing which team is yours.
