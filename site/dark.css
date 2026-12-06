@@ -115,7 +115,6 @@ html[data-theme="dark"] .gpreview td, html[data-theme="dark"] .gpreview th { bor
 html[data-theme="dark"] .gtrend p .line1 i { background: #0c1812; }
 html[data-theme="dark"] .gextra { background: #0f1f17; }
 html[data-theme="dark"] .sidebar .brand { border-bottom: 1px solid rgba(13, 22, 18, 0.14); }
-html[data-theme="dark"] .sidebar nav a:hover, html[data-theme="dark"] .sidebar nav button:hover { background: rgba(12, 24, 18, 0.08); }
 html[data-theme="dark"] .me { border-bottom: 1px solid rgba(13, 22, 18, 0.14); }
 html[data-theme="dark"] .sidebar nav #account-link svg { background: #0f1f17; fill: #aae4c6; }
 html[data-theme="dark"] .sidebar nav #account-link img { border: 2px solid #4a3e26; background: #0f1f17; }

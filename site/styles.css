@@ -2144,7 +2144,7 @@ body[data-page="playoffs"] main { max-width: 1672px; }
 .sidebar .brand { justify-content: center; gap: calc(14 * var(--m)); margin: 0 calc(-12 * var(--m)); min-height: calc(100 * var(--m)); padding: calc(8 * var(--m)) calc(6 * var(--m)); border-bottom: 1px solid rgba(255, 255, 255, .14); font-size: calc(37 * var(--m)); }
 .sidebar .brand img { width: calc(50 * var(--m)); height: calc(45 * var(--m)); }
 .sidebar nav a, .sidebar nav button { display: flex; align-items: center; gap: calc(27 * var(--m)); width: 100%; min-height: calc(55 * var(--m)); margin-bottom: calc(2 * var(--m)); border: 0; border-radius: calc(13 * var(--m)); padding: 0 calc(10 * var(--m)) 0 calc(21 * var(--m)); background: none; color: inherit; font: 600 calc(21.5 * var(--m))/1.2 var(--serif); text-align: left; white-space: nowrap; cursor: pointer; }
-.sidebar nav a:hover, .sidebar nav button:hover { text-decoration: none; background: rgba(255, 255, 255, .08); }
+.sidebar nav a:hover, .sidebar nav button:hover { text-decoration: none; cursor: pointer; }
 .sidebar nav a[aria-current="page"] { background: #35603f; }
 .sidebar nav svg { flex: none; width: calc(29 * var(--m)); height: calc(29 * var(--m)); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sidebar nav .chev { width: calc(19 * var(--m)); margin-left: auto; transition: transform .15s; }
