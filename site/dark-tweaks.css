@@ -68,3 +68,6 @@ html[data-theme="dark"] .face img { background: #1d3a2b; }
 html[data-theme="dark"] svg [fill="#0c2317"] { fill: #cfe3d6; }
 html[data-theme="dark"] svg [fill="#4d5446"] { fill: #9db3a7; }
 html[data-theme="dark"] :where(.toggle button) { color: var(--text); }
+
+/* Contract salaries keep their color range (set per player in --pay) in dark mode too. */
+html[data-theme="dark"] .withcontracts .contracts td:nth-child(5) .value .usd { background: var(--pay); color: #14150f; }

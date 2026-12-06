@@ -17,6 +17,7 @@ SOURCES = ["styles.css", "profile.css"]
 PREFIX = 'html[data-theme="dark"] '
 GREEN_HUE = 150 / 360
 
+THEME_VARS = {"bg", "card", "tint", "tone", "edge", "text", "muted", "line", "green", "green-soft", "beige", "accent", "on-green", "bad", "bad-bg", "shadow", "u", "m", "v", "k", "side", "serif", "sans"}
 NAMED = {"white": "#ffffff", "black": "#000000"}
 COLOR = re.compile(r"#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)|\b(?:white|black)\b")
 BG_PROPS = ("background", "background-color", "background-image")
@@ -128,6 +129,9 @@ def split_top(text, sep):
 def convert(prop, value, siblings):
     """The dark value for one declaration, or None when it needs none."""
     if "var(--" in value and not COLOR.search(value):
+        # A color from a per-item variable (such as a salary color) must keep winning over the dark rules above it.
+        if (prop in BG_PROPS or prop in FG_PROPS) and "url(" not in value and any(n not in THEME_VARS for n in re.findall(r"var\(--([\w-]+)", value)):
+            return value
         return None
     if prop.startswith("--"):
         if re.search(r"text|ink|muted|fg|color|on-", prop):
@@ -162,6 +166,10 @@ def convert(prop, value, siblings):
         # Dark text sitting on a vivid color (a gold button) keeps its color.
         for other, v in siblings:
             if other in BG_PROPS:
+                # A background taken from a variable the page sets per item (a salary color) keeps its dark text.
+                for name in re.findall(r"var\(--([\w-]+)", v):
+                    if name not in THEME_VARS:
+                        return None
                 for t in COLOR.findall(v):
                     c = parse_color(t)
                     if c and dark_background(c) is None and hsl_of(*c[:3])[2] >= 0.55:

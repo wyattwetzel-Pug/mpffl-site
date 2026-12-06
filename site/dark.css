@@ -188,6 +188,7 @@ html[data-theme="dark"] .dvsum b svg { stroke: #e2c78d; }
 html[data-theme="dark"] .dvtabs { background: #0f1e16; }
 html[data-theme="dark"] .dvtabs button { color: #b6d8c2; }
 html[data-theme="dark"] .dvcard { background: #0f1e16; }
+html[data-theme="dark"] #page .dvcard h2 { background: linear-gradient(90deg, var(--tone) 34%, transparent 62%), var(--ridge) right center / 66% 100% no-repeat, var(--tone); }
 html[data-theme="dark"] .dvcard th, html[data-theme="dark"] .dvcard td { border-bottom: 1px solid #1e3429; }
 html[data-theme="dark"] .dvcard thead th { color: #b4dac4; }
 html[data-theme="dark"] .dvteam a { color: #b4dac4; }
@@ -215,7 +216,7 @@ html[data-theme="dark"] .withcontracts .contracts td:nth-child(5) .usd { backgro
 html[data-theme="dark"] .withcontracts .pos-QB { background: #172532; color: #a5c3e9; }
 html[data-theme="dark"] .withcontracts .pos-RB { background: #28331f; color: #b0deb7; }
 html[data-theme="dark"] .withcontracts .pos-WR { background: #271b2f; color: #c5b0de; }
-html[data-theme="dark"] .withcontracts .contracts td:nth-child(5) .value .usd { color: #e2e9e6; }
+html[data-theme="dark"] .withcontracts .contracts td:nth-child(5) .value .usd { background: var(--pay); }
 html[data-theme="dark"] .mu-page .card { background: #0e1c15; }
 html[data-theme="dark"] .mu-score { background: #112219; }
 html[data-theme="dark"] .mu-vs { background: #112219; color: #e6d09c; }
