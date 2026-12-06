@@ -3508,3 +3508,25 @@ body:has(.poolhead) { background: #faf2e9; --card: #faf5ec; --line: #eadfca; }
   #auction-page .poolview .poolcardhead h2 { font-size: 26px; }
   #auction-page .poolview .poolcardhead .note { grid-column: 1 / -1; font-size: 12px; }
 }
+
+
+/* The same cream tab bar on every Auction page (Pool, Live Auction, Results, and an earlier year's). */
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs { --k: calc(1.143 * var(--u)); box-sizing: border-box; padding: 3px; gap: 0; border-radius: 99px; background: #fbf5e9; box-shadow: 0 calc(4 * var(--k)) calc(12 * var(--k)) rgba(70, 52, 24, .2); }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button[data-act] { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; gap: calc(14 * var(--k)); min-width: 0; padding: 0; border: 0; border-radius: 99px; background: none; color: #14251a; font: 700 calc(23 * var(--k))/1 var(--serif); }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button svg { display: block; flex: none; width: calc(30 * var(--k)); height: calc(30 * var(--k)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button:hover { background: #f0e6d0; }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button + button:not([aria-pressed="true"])::before { content: ""; position: absolute; top: 24%; bottom: 24%; left: 0; width: 1px; background: #d8cbac; }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button[aria-pressed="true"] { background: linear-gradient(#1f5233, #123320); color: #fbf4e2; }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button[aria-pressed="true"] + button::before { display: none; }
+/* away from the Pool, the bar is a row of its own under the title */
+:is(#auction-page, #page) :is(.livehead:not(.poolhead), .rhead, .pasthead) { flex-wrap: wrap; }
+:is(#auction-page, #page) :is(.livehead:not(.poolhead), .rhead, .pasthead) .subtabs { position: static; flex: 0 0 auto; display: flex; width: calc(932 * var(--k)); max-width: 100%; height: calc(58 * var(--k)); margin: calc(14 * var(--k)) 0 calc(6 * var(--k)) calc(192 * var(--k)); }
+:is(#auction-page, #page) .rhead .leaguefacts.rfacts { position: static; }
+@media (max-width: 1099px) {
+  :is(#auction-page, #page) :is(.livehead:not(.poolhead), .rhead, .pasthead) .subtabs { margin-left: 0; width: 100%; }
+}
+@media (max-width: 640px) {
+  :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs { height: 46px; }
+  :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button[data-act] { gap: 6px; padding: 0; font-size: 13px; }
+  :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button svg { width: 17px; height: 17px; }
+}

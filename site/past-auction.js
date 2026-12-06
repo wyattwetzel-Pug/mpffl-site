@@ -60,7 +60,7 @@
   const dearest = (x, y) => y.bid - x.bid || x.pick - y.pick;
   const button = (act, label, extra = "") => `<button type="button" data-act="${act}" ${extra}>${label}</button>`;
   const subtabs = () => `<div class="toggle subtabs">${VIEWS.map(([key, label]) =>
-    button("past-view", label, `id="past-${key}" data-view="${key}" aria-pressed="${view === key}"`)).join("")}</div>`;
+    button("past-view", `${window.AUCTION.art.TAB_ICONS[key] || ""}<span>${label}</span>`, `id="past-${key}" data-view="${key}" aria-pressed="${view === key}"`)).join("")}</div>`;
   const playerButton = (p, extra = "") => `<button type="button" class="rplayer" data-player="${ctx.esc(p.name)}" data-sleeper="${ctx.esc(p.sleeper)}">` +
     `${face(p)}<span><b>${ctx.esc(p.name)}</b>${extra}</span></button>`;
   const dot = (t) => `<i class="rdot" style="--tone: var(--${ctx.esc(t.division)})" aria-hidden="true"></i>`;

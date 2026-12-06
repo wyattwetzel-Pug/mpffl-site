@@ -1104,5 +1104,5 @@
     },
   };
 
-  window.AUCTION = { attach, open, load, art: { fact, GAVEL, COINS, PEOPLE, PAPER, FIND, SAVE }, ...team };
+  window.AUCTION = { attach, open, load, art: { fact, GAVEL, COINS, PEOPLE, PAPER, FIND, SAVE, TAB_ICONS }, ...team };
 })();
