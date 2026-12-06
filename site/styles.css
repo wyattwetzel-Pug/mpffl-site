@@ -3068,7 +3068,9 @@ body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: cl
 
 .spendring { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(18 * var(--u)); }
 .ring { display: grid; flex: none; place-items: center; width: calc(172 * var(--u)); height: calc(172 * var(--u)); border-radius: 50%; }
-.ring p { display: grid; place-content: center; width: 70%; height: 70%; margin: 0; border-radius: 50%; background: #fbf7f0; font-size: calc(16 * var(--u)); text-align: center; }
+.spendring .ring { margin-top: 0; gap: 0; }
+.spendring .ring::after { content: none; display: none; }
+.ring p { display: grid; place-content: center; width: calc(120 * var(--u)); height: calc(120 * var(--u)); margin: 0; border-radius: 50%; background: #fbf7f0; font-size: calc(16 * var(--u)); text-align: center; }
 .ring p b { font-size: calc(28 * var(--u)); line-height: 1.15; }
 .spendring ul { flex: 1 1 calc(180 * var(--u)); margin: 0; padding: 0; list-style: none; }
 .spendring li { display: grid; grid-template-columns: calc(16 * var(--u)) minmax(0, 1fr) auto calc(46 * var(--u)); align-items: center; gap: calc(10 * var(--u)); padding: calc(7 * var(--u)) 0; border-bottom: 1px solid var(--line); font-size: calc(18 * var(--u)); font-weight: 700; }
@@ -3095,7 +3097,7 @@ body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: cl
   .finpair { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .finances .finpair h2 { font-size: 20px; }
   .ring { width: 150px; height: 150px; }
-  .ring p { font-size: 13px; }
+  .ring p { width: 105px; height: 105px; font-size: 13px; }
   .ring p b { font-size: 23px; }
   .spendring li { font-size: 14px; }
   .spendring li small { font-size: 12px; }
