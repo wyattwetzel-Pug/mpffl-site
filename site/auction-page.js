@@ -18,6 +18,14 @@
   const PEOPLE = svg('<circle cx="16" cy="13" r="7"/><path d="M4 34c0-8 5-12 12-12s12 4 12 12"/><path d="M26 7a6 6 0 0 1 0 12M30 23c4 1.500 6 5 6 11"/>', ' class="lines"');
   const FOOTBALL = svg('<g transform="rotate(-38 20 20)"><path d="M3 20c4-8 10-11.500 17-11.500S33 12 37 20c-4 8-10 11.500-17 11.500S7 28 3 20Z"/>' +
     '<path class="laces" d="M13 20h14M16 17.500v5M20 17.500v5M24 17.500v5"/></g>');
+  const PEOPLE2 = svg('<circle cx="15" cy="13" r="6"/><path d="M4 33c0-7 4.500-11 11-11s11 4 11 11Z"/><circle cx="27" cy="14" r="4.500" opacity=".75"/><path d="M26 23c6 0 10 3.500 10 10h-7" opacity=".75"/>');
+  // A small drawing in front of each tab's name.
+  const tabIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const TAB_ICONS = {
+    pool: tabIcon('<path d="m13.500 3.500 7 7-3 3-7-7Z"/><path d="m10.500 6.500-5 5 3 3 5-5ZM12 14l-8.500 8.500M14.500 20.500H21"/>'),
+    live: tabIcon('<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.200 8.200a5.400 5.400 0 0 0 0 7.600M15.800 8.200a5.400 5.400 0 0 1 0 7.600M5.300 5.300a9.500 9.500 0 0 0 0 13.400M18.700 5.300a9.500 9.500 0 0 1 0 13.400"/>'),
+    results: tabIcon('<path d="M4 20V11h4v9zM10 20V4h4v16zM16 20v-6h4v6z" fill="currentColor"/>'),
+  };
   const FIND = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>';
   const PAPER = svg('<path d="M9 5h22v30H9ZM15 13h10M15 20h10M15 27h7"/>', ' class="lines"');
   const SAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
@@ -610,10 +618,10 @@
     const list = ordered.filter(({ p }) => searchable(p.name).includes(q));
     const items = list.slice(0, poolShown).map(({ p, found, rank }) => {
       const [total, average] = rankings[p.sleeper] || [];
-      const scored = total ? ` · ${total.toFixed(1)} pts · ${average.toFixed(1)} avg` : "";
+      const scored = total ? `<span class="pts"><b>${total.toFixed(1)}</b> Pts<i>|</i><b>${average.toFixed(1)}</b> Avg</span>` : "";
       return `<li><button type="button" class="playerlink" data-player="${esc(p.name)}" data-sleeper="${esc(p.sleeper || "")}">` +
         `<b class="rank">${rank || "–"}</b>${face(p)}` +
-        `<span><span class="pname">${esc(p.name)}</span><small>${esc(p.nfl || "FA")}${scored}</small>` +
+        `<span><span class="pname">${esc(p.name)}</span><small>${esc(p.nfl || "FA")} • ${esc(p.pos)}</small>${scored}` +
         `${found.text ? `<em>${esc(found.text)}</em>` : ""}</span></button></li>`;
     }).join("");
     if (!items) return `<p class="sub">No free ${position} matches.</p>`;
@@ -623,7 +631,7 @@
 
   function poolView() {
     const free = available();
-    const tabs = POSITIONS.map((pos) => button("pos", `${pos} <small>${free.filter(({ p }) => p.pos === pos).length}</small>`,
+    const tabs = POSITIONS.map((pos) => button("pos", `<b>${pos}</b><small>${free.filter(({ p }) => p.pos === pos).length} Players</small>`,
       `data-pos="${pos}" aria-pressed="${pos === position}"`)).join("");
     return `<div class="poolview"><div class="toggle positions">${tabs}</div><section class="card"><div class="poolcardhead">` +
       `<span class="poolball">${FOOTBALL}</span><div><h2>Free ${position}s</h2>` +
@@ -636,10 +644,10 @@
 
   // The heading over the Auction Pool; the subtabs sit where the Auction subtab has them.
   function heading(tabs) {
-    const facts = `<ul class="leaguefacts">${fact(GAVEL, teams().length, "Teams")}` +
+    const facts = `<ul class="leaguefacts">${fact(PEOPLE2, teams().length, "Teams")}` +
       `${fact(COINS, money(ctx.state().cap), "Budget")}${fact(PEOPLE, "PPR", "Scoring")}</ul>`;
     return `<div class="livehead poolhead"><div><p class="eyebrow">League</p><h1>Auction</h1>` +
-      `<p class="sub">${ctx.season} season${online() ? "" : ", run from this screen"}.</p></div>${facts}${tabs}</div>`;
+      `<p class="sub">${ctx.season} Season<span>${teams().length} Teams</span><span>${money(ctx.state().cap)} Budget</span><span>PPR</span></p></div>${facts}${tabs}</div>`;
   }
 
   // A drafted rookie is held over at the price for the pick, or goes to the auction (a blank choice).
@@ -805,7 +813,7 @@
     let tabs = "";
     let notices = "";
     if (ready) {
-      tabs = `<div class="toggle subtabs">${TABS.map(([key, label]) => button("go", label, `data-to="${key}" aria-pressed="${tab === key}"`)).join("")}</div>`;
+      tabs = `<div class="toggle subtabs">${TABS.map(([key, label]) => button("go", `${TAB_ICONS[key]}<span>${label}</span>`, `data-to="${key}" aria-pressed="${tab === key}"`)).join("")}</div>`;
       const looking = !viewOnly() ? "" : `${ctx.starts()}<p class="notice">View only for now. Bidding opens here when the live auction is ready. ` +
         "Make holdover and BUK Token choices on your team’s Finances tab.</p>" +
         (loadProblem && window.ACCOUNT.member() ? `<p class="notice bad" role="alert">${esc(loadProblem)}</p>` : "");
