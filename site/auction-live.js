@@ -6,6 +6,14 @@
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
   const STEP = 8; // how many players show at first, and each "Show more" adds
   const PANELS = [["pool", "Player Pool"], ["queue", "Nomination Queue"], ["board", "Draft Board"], ["bids", "My Bids"]];
+  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const PANEL_ICONS = {
+    pool: icon('<circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c.500-5 3.500-7.500 8-7.500s7.500 2.500 8 7.500Z" fill="currentColor"/>'),
+    queue: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5.500l3.500 2"/>'),
+    board: icon('<rect x="3.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="3.500" y="13.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="13.500" width="7" height="7" rx="1.500"/>'),
+    bids: icon('<path d="M3.500 12.500V4.500a1 1 0 0 1 1-1h8l8 8-8.500 8.500Z"/><circle cx="8" cy="8" r="1.300"/>'),
+  };
+  const GAVEL_ICON = icon('<path d="m13.500 3.500 7 7-3 3-7-7Z"/><path d="m10.500 6.500-5 5 3 3 5-5ZM12 14l-8.500 8.500M14.500 20.500H21"/>');
   const SHOWING = [["all", "All Players"], ["topper", "With a topper"], ["opened", "Opened contracts"], ["rookie", "Rookies"]];
   // Starting spots, if ESPN's lineup settings are not available, and who may fill each.
   const SLOTS = [["QB", 1], ["RB", 2], ["WR", 2], ["TE", 1], ["FLEX", 2], ["SFLEX", 1], ["K", 1]];
@@ -217,9 +225,8 @@
     function lot() {
       const block = a().block;
       const [total, average] = block ? points(block) : [];
-      const box = (labelText, value) => `<div><span>${labelText}</span><b>${value}</b></div>`;
-      const stats = `<div class="statboxes">${box(`${lastSeason()} PPG`, average ? average.toFixed(1) : "—")}` +
-        `${box(`${lastSeason()} Total`, total ? total.toFixed(1) : "—")}${box("Rank", (block && positionRanks().get(block.sleeper)) || "—")}</div>`;
+      const statline = `<p class="statline">${lastSeason()}: ${average ? average.toFixed(1) : "—"} PPG<i>|</i>${total ? total.toFixed(1) : "—"} Total<i>|</i>` +
+        `${(block && positionRanks().get(block.sleeper)) || "—"}</p>`;
       const tags = block ? [block.opened && `Opened by ${page.name(block.opened.team)} at ${money(block.opened.salary)}`,
         block.topper && `${page.name(block.topper)} has the topper`].filter(Boolean).map((t) => `<span class="tag">${esc(t)}</span>`).join(" ") : "";
       const net = page.online();
@@ -228,21 +235,28 @@
       const heading = page.viewOnly() ? "Bidding is closed" : closed ? "Waiting to start"
         : net && turn === net.team ? "Your turn to nominate" : "Nominate a player";
       const under = page.viewOnly() ? "View only for now" : closed ? "Bidding is not open yet" : `${esc(page.name(turn))} is up`;
+      const nominated = `<p class="nomline">${PERSON_ICON}Nominated by ${closed ? "—" : esc(page.name(A.nominator(a())))}</p>`;
       const who = block
         ? `${photo(block, true)}<div class="lotinfo"><div class="lotname"><div><h2${block.name.length > 13 ? ' class="long"' : ""}>${esc(block.name)}</h2>` +
-          `<p><span>${esc(block.pos)}</span><span>${esc(block.nfl || "FA")}</span></p></div>${ctx().badge(block.nfl)}</div>${tags ? `<p class="lottags">${tags}</p>` : ""}${stats}</div>`
+          `<p><span>${esc(block.pos)}</span><span>${esc(block.nfl || "FA")}</span></p></div>${ctx().badge(block.nfl)}</div>${tags ? `<p class="lottags">${tags}</p>` : ""}${statline}${nominated}</div>`
         : `<span class="lotphoto empty" aria-hidden="true">${PERSON_ICON}</span><div class="lotinfo"><div class="lotname"><div><h2>${heading}</h2>` +
-          `<p><span>${under}</span></p></div></div>${stats}</div>`;
-      const current = `<div class="current" role="status"><span>Current Bid</span><b>${block?.bid ? money(block.bid) : "—"}</b>` +
-        `<small>${!block ? "" : block.bid ? `${esc(page.name(block.team))} leads` : `Opens at ${money(A.floor(block))}`}</small></div>`;
+          `<p><span>${under}</span></p></div></div>${statline}${nominated}</div>`;
+      const high = block?.bid ? esc(page.name(block.team)) : "—";
+      const budgetOf = A.summary(page.world(), a(), bidding()).left;
+      const top = `<div class="bidtop"><div class="current" role="status"><span>Current Bid</span><b>${block?.bid ? money(block.bid) : "—"}</b>` +
+        `<small>${!block ? "" : block.bid ? "" : `Opens at ${money(A.floor(block))}`}</small></div>` +
+        `<div class="high"><span>High Bidder</span><b class="pill nohelm">${high}</b></div>` +
+        `<div class="budgetbox"><span>Budget</span><b>${money(budgetOf)}</b></div></div>`;
       // Online the clock also counts down a team's 30 seconds to answer.
       const timed = block && (net || !block.pending) && block.until;
       const left = timed ? block.until - Date.now() : 0;
-      const stopped = block?.frozen ? `${clockText(block.frozen)}` : "—";
-      const clock = `<div class="nomby"><span>Nominated By</span><b>${closed ? "—" : esc(page.name(A.nominator(a())))}</b>` +
-        `<span>${net && block?.pending ? "Time to Answer" : "Time Remaining"}</span>` +
-        `<em class="${timed && left <= 0 ? "done" : ""}"${timed ? ` data-until="${block.until}"` : ""}>${timed ? clockText(left) : stopped}</em></div>`;
-      return `<section class="card lot">${who}<div class="lotbid">${current}${clock}` +
+      const stopped = block?.frozen ? `${clockText(block.frozen)}` : "0:00";
+      const total_ms = (a().settings.clock || 30) * 1000;
+      const share = timed ? Math.max(0, Math.min(1, left / total_ms)) : block?.frozen ? Math.min(1, block.frozen / total_ms) : 0;
+      const status = block ? (block.pending ? "Deciding" : "On the block") : closed ? "Not open" : "Nominate";
+      const clock = `<div class="lotclock"><span class="status">${status}</span><span class="clockring" style="--p: ${share.toFixed(3)}" data-total="${total_ms}">` +
+        `<em class="${timed && left <= 0 ? "done" : ""}"${timed ? ` data-until="${block.until}"` : ""}>${timed ? clockText(left) : stopped}</em></span></div>`;
+      return `<section class="card lot"><i class="light l"></i><i class="light r"></i>${clock}<div class="lotmain">${who}</div><div class="lotbid">${top}` +
         `${block?.pending ? decision() : bidControls()}</div>${lotActions()}</section>`;
     }
 
@@ -393,13 +407,26 @@
 
     /* ---------- page ---------- */
 
+    // The last three bids, newest first, along the bottom of the pool.
+    function recentBids() {
+      const lots = [...(a().block ? [a().block] : []), ...[...a().sales].reverse()];
+      const short = (n) => n.replace(/^(\S)\S*\s+/, "$1. ");
+      const items = [];
+      for (const lotRow of lots) {
+        for (const b of [...(lotRow.bids || [])].reverse()) {
+          if (items.length < 3) items.push(`<li><b>${usd(b.amount)}</b><span class="nohelm">${esc(page.name(b.team))}</span> <small>(${esc(short(lotRow.name))})</small></li>`);
+        }
+      }
+      return `<div class="recentbids"><span class="rbtitle">${GAVEL_ICON}Recent Bids</span><ul>${items.join("") || "<li>No bids yet</li>"}</ul></div>`;
+    }
+
     function view(subtabs, notices, cap) {
       const body = panel === "queue" ? queuePanel() : panel === "board" ? boardPanel() : panel === "bids" ? bidsPanel() : poolPanel();
-      const tabs = PANELS.map(([key, text]) => button("panel", text, `id="panel-${key}" data-panel="${key}" aria-pressed="${panel === key}"`)).join("");
+      const tabs = PANELS.map(([key, text]) => button("panel", `${PANEL_ICONS[key]}<span>${text}</span>`, `id="panel-${key}" data-panel="${key}" aria-pressed="${panel === key}"`)).join("");
       return `<div class="live"><div class="livehead"><div><p class="eyebrow">Auction draft</p><h1>League Auction</h1>` +
         `<p class="facts"><span>${page.teams().length} Teams</span><span>${money(cap)} Budget</span><span>PPR</span></p></div>${subtabs}</div>${notices}` +
-        `<div class="livecolumns">${budgets()}<div class="livemain">${lot()}<div class="livetabs">${tabs}</div>` +
-        `<section class="card livepanel">${body}</section></div><div class="liveside">${squad()}</div></div></div>`;
+        `${lot()}<div class="livecolumns">${budgets()}<div class="livemain"><div class="livetabs">${tabs}</div>` +
+        `<section class="card livepanel">${body}</section>${recentBids()}</div><div class="liveside">${squad()}</div></div></div>`;
     }
 
     const actions = {
@@ -448,6 +475,8 @@
         const left = Number(el.dataset.until) - Date.now();
         el.textContent = clockText(left);
         el.classList.toggle("done", left <= 0);
+        const ring = el.closest(".clockring");
+        if (ring) ring.style.setProperty("--p", Math.max(0, Math.min(1, left / Number(ring.dataset.total || 30000))).toFixed(3));
       }
     }
 

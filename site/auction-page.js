@@ -644,10 +644,8 @@
 
   // The heading over the Auction Pool; the subtabs sit where the Auction subtab has them.
   function heading(tabs) {
-    const facts = `<ul class="leaguefacts">${fact(PEOPLE2, teams().length, "Teams")}` +
-      `${fact(COINS, money(ctx.state().cap), "Budget")}${fact(PEOPLE, "PPR", "Scoring")}</ul>`;
     return `<div class="livehead poolhead"><div><p class="eyebrow">League</p><h1>Auction</h1>` +
-      `<p class="sub">${ctx.season} Season<span>${teams().length} Teams</span><span>${money(ctx.state().cap)} Budget</span><span>PPR</span></p></div>${facts}${tabs}</div>`;
+      `<p class="sub">${ctx.season} Season<span>${teams().length} Teams</span><span>${money(ctx.state().cap)} Budget</span><span>PPR</span></p></div>${tabs}</div>`;
   }
 
   // A drafted rookie is held over at the price for the pick, or goes to the auction (a blank choice).

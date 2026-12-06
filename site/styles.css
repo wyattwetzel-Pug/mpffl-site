@@ -3530,3 +3530,136 @@ body:has(.poolhead) { background: #faf2e9; --card: #faf5ec; --line: #eadfca; }
   :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button[data-act] { gap: 6px; padding: 0; font-size: 13px; }
   :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button svg { width: 17px; height: 17px; }
 }
+
+
+/* The Auction pages share one banner: the woods, the title, and the tab bar at the top right. Sizes are the picture's pixels (k). */
+#auction-page, #page .pasthead { --k: calc(1.05 * var(--u)); }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) { position: relative; display: block; min-height: calc(128 * var(--k)); margin: 0 0 calc(10 * var(--k)); padding: calc(10 * var(--k)) 0 0 calc(30 * var(--k)); }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead)::before { content: ""; position: absolute; z-index: 0; top: 0; right: calc(-2 * var(--k)); width: calc(955 * var(--k)); height: calc(131 * var(--k)); pointer-events: none;
+  background: url("art/auction-banner.jpg") 0 0 / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%), linear-gradient(180deg, #000 76%, transparent); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 24%), linear-gradient(180deg, #000 76%, transparent); mask-composite: intersect; }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) > * { position: relative; z-index: 1; }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .eyebrow { font: 700 calc(15 * var(--k))/1.4 var(--serif); letter-spacing: .38em; }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) :is(h1, .rtitle h1) { margin: 0; font: italic 800 calc(50 * var(--k))/1.1 var(--serif); letter-spacing: -.01em; }
+:is(#auction-page, #page) .livehead .facts { margin: calc(8 * var(--k)) 0 0; color: var(--text); font: 700 calc(14.500 * var(--k))/1.3 var(--serif); letter-spacing: .2em; text-transform: uppercase; }
+:is(#auction-page, #page) .livehead .facts span + span::before { margin: 0 calc(16 * var(--k)); }
+#auction-page .poolhead h1 { font-size: calc(58 * var(--k)); }
+#auction-page .poolhead { min-height: calc(128 * var(--k)); }
+#auction-page .poolhead .sub, :is(#auction-page, #page) .rtitle .sub { margin: calc(6 * var(--k)) 0 0; font: 600 calc(17 * var(--k))/1.3 var(--serif); }
+:is(#auction-page, #page) :is(.livehead:not(.poolhead), .rhead, .pasthead) .subtabs, #auction-page .poolhead .subtabs { position: absolute; top: calc(60 * var(--k)); right: calc(31 * var(--k)); left: auto; width: calc(644 * var(--k)); max-width: 60%; height: calc(49 * var(--k)); margin: 0; }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button[data-act] { font-size: calc(19 * var(--k)); gap: calc(12 * var(--k)); }
+:is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button svg { width: calc(26 * var(--k)); height: calc(26 * var(--k)); }
+/* Results: the numbers sit under the bar */
+:is(#auction-page, #page) .rhead { min-height: calc(190 * var(--k)); }
+:is(#auction-page, #page) .rhead .leaguefacts.rfacts { position: absolute; top: calc(122 * var(--k)); right: calc(31 * var(--k)); left: auto; width: calc(644 * var(--k)); max-width: 60%; height: calc(56 * var(--k)); margin: 0; border: 0; border-radius: calc(18 * var(--k)); background: #fbf6ec; }
+:is(#auction-page, #page) .rhead .leaguefacts.rfacts li { margin: calc(8 * var(--k)) 0; }
+:is(#auction-page, #page) .rhead .leaguefacts.rfacts svg { width: calc(24 * var(--k)); height: calc(24 * var(--k)); }
+:is(#auction-page, #page) .rhead .leaguefacts.rfacts b { font-size: calc(18 * var(--k)); }
+:is(#auction-page, #page) .rhead .leaguefacts.rfacts span { font-size: calc(13 * var(--k)); }
+:is(#auction-page, #page) .rhead .leaguefacts.rfacts li > div { line-height: 1.1; }
+
+/* the Live Auction page */
+.livecolumns { grid-template-columns: minmax(0, 276fr) minmax(0, 805fr) minmax(0, 321fr); gap: calc(14 * var(--k)); }
+#auction-page .live .card { border-color: #efe5d1; border-radius: calc(16 * var(--k)); background: #faf5ec; }
+#auction-page .live .lot { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 340fr) minmax(0, 529fr) minmax(0, 561fr); column-gap: 0; margin-bottom: calc(14 * var(--k)); padding: calc(18 * var(--k)) 0 calc(14 * var(--k)); border: 0; border-radius: calc(22 * var(--k)); color: #fbf4e2; box-shadow: 0 calc(4 * var(--k)) calc(12 * var(--k)) rgba(20, 50, 30, .3);
+  background: radial-gradient(circle at 3% 6%, rgba(140, 190, 150, .34), transparent 20%), radial-gradient(circle at 97% 6%, rgba(140, 190, 150, .34), transparent 20%), linear-gradient(180deg, #0b2815 0%, #10361d 55%, #1a4a24 100%); }
+#auction-page .live .lot .light { position: absolute; top: 0; width: calc(66 * var(--k)); height: calc(56 * var(--k)); background-size: 100% 100%; mix-blend-mode: screen; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse at 45% 40%, #000 38%, transparent 74%); mask-image: radial-gradient(ellipse at 45% 40%, #000 38%, transparent 74%); }
+#auction-page .live .lot .light.l { left: 0; background-image: url("art/draft-light-l.jpg"); }
+#auction-page .live .lot .light.r { right: 0; background-image: url("art/draft-light-r.jpg"); }
+.lotclock { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 0 0 calc(94 * var(--k)); }
+.lotclock .status { padding: calc(5 * var(--k)) calc(22 * var(--k)); border-radius: 99px; background: #f4e1a4; color: #20230f; font: 800 calc(19 * var(--k))/1.2 var(--serif); letter-spacing: .03em; text-transform: uppercase; }
+.clockring { display: flex; align-items: center; gap: calc(12 * var(--k)); margin-top: calc(6 * var(--k)); }
+.clockring em { font: italic 800 calc(68 * var(--k))/1.05 var(--serif); font-variant-numeric: tabular-nums lining-nums; }
+.clockring em.done { color: #f1b3a8; }
+.clockring::after { content: ""; flex: none; width: calc(72 * var(--k)); height: calc(72 * var(--k)); border-radius: 50%; background: conic-gradient(#58b560 calc(var(--p) * 360deg), #f4e1a4 0 calc(var(--p) * 360deg + 40deg), rgba(251, 248, 241, .2) 0);
+  -webkit-mask: radial-gradient(circle, transparent calc(28 * var(--k)), #000 calc(29 * var(--k))); mask: radial-gradient(circle, transparent calc(28 * var(--k)), #000 calc(29 * var(--k))); }
+.lotmain { display: flex; align-items: center; min-width: 0; padding: 0 calc(24 * var(--k)); border-left: 1px solid rgba(251, 248, 241, .25); }
+.lotmain .lotphoto { flex: none; width: calc(128 * var(--k)); height: calc(132 * var(--k)); margin-right: calc(24 * var(--k)); border-radius: calc(14 * var(--k)); }
+.lotmain .lotphoto.empty { background: rgba(251, 248, 241, .14); }
+.lotmain .lotphoto.empty svg { fill: rgba(251, 248, 241, .5); }
+.lotmain .lotinfo { flex: 1; justify-content: center; gap: calc(8 * var(--k)); }
+#auction-page .live .lotname h2 { color: #fbf4e2; font: italic 800 calc(38 * var(--k))/1.1 var(--serif); }
+#auction-page .live .lotname h2.long { font-size: calc(30 * var(--k)); }
+.lotname p { margin-top: calc(6 * var(--k)); font: 600 calc(17 * var(--k))/1.2 var(--serif); letter-spacing: .26em; }
+.lotname p span + span::before { color: #fbf4e2; margin: 0 calc(14 * var(--k)); }
+.lotname .nfl { width: calc(70 * var(--k)); height: calc(70 * var(--k)); }
+.statline { margin: 0; padding-top: calc(8 * var(--k)); border-top: 1px solid rgba(251, 248, 241, .3); color: #e4ead9; font: 500 calc(14 * var(--k))/1.3 var(--serif); }
+.statline i { margin: 0 calc(8 * var(--k)); font-style: normal; opacity: .6; }
+.nomline { display: flex; align-items: center; gap: calc(10 * var(--k)); margin: 0; font: 600 calc(19 * var(--k))/1.3 var(--serif); }
+.nomline svg { width: calc(22 * var(--k)); height: calc(22 * var(--k)); fill: none; stroke: #fbf4e2; stroke-width: 1.8; }
+.lottags .tag { background: rgba(251, 248, 241, .18); color: #fbf4e2; }
+#auction-page .live .lot .lotbid { display: block; padding: 0 calc(30 * var(--k)); border-left: 1px solid rgba(251, 248, 241, .25); }
+.bidtop { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; text-align: center; }
+.bidtop > div + div { border-left: 1px solid rgba(251, 248, 241, .25); }
+.bidtop span { display: block; font: 600 calc(17 * var(--k))/1.3 var(--serif); }
+.bidtop .current b { display: block; color: #fbf4e2; font: 800 calc(52 * var(--k))/1.05 var(--serif); }
+.bidtop .current small { display: block; min-height: 1.2em; color: #cfdac8; font-size: calc(13 * var(--k)); }
+.bidtop .pill { display: inline-block; max-width: 100%; margin-top: calc(4 * var(--k)); padding: calc(5 * var(--k)) calc(22 * var(--k)); overflow: hidden; border-radius: 99px; background: #f4ecd9; color: #20230f; font: 700 calc(19 * var(--k))/1.2 var(--serif); text-overflow: ellipsis; white-space: nowrap; }
+.bidtop .budgetbox b { display: block; margin-top: calc(2 * var(--k)); font: 800 calc(36 * var(--k))/1.1 var(--serif); }
+#auction-page .live .lot .bidbuttons { align-items: center; gap: calc(14 * var(--k)); margin-top: calc(10 * var(--k)); }
+#auction-page .live .lot .bidbuttons button.place { flex: 0 0 calc(190 * var(--k)); height: calc(48 * var(--k)); border-radius: 99px; background: linear-gradient(#f6d77c, #e2b34a); color: #201a08; font: 800 calc(21 * var(--k))/1 var(--serif); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+#auction-page .live .lot .bidbuttons button.place:disabled { opacity: .55; }
+#auction-page .live .lot .bidbuttons button.step { flex: 0 0 calc(80 * var(--k)); height: calc(48 * var(--k)); border: 1px solid rgba(251, 248, 241, .6); border-radius: 99px; background: none; color: #fbf4e2; font: 700 calc(20 * var(--k))/1 var(--serif); }
+#auction-page .live .lot .bidbuttons button.step:hover:enabled { background: rgba(251, 248, 241, .15); }
+#auction-page .live .lot .bidline { margin-top: calc(6 * var(--k)); color: #e4ead9; }
+#auction-page .live .lot .bidline small { color: #f1b3a8; }
+#auction-page .live .lot .decision { color: #fbf4e2; }
+#auction-page .live .lot .decision h3 { color: #fbf4e2; }
+#auction-page .live .lot .lotactions { grid-column: 1 / -1; margin: calc(8 * var(--k)) calc(24 * var(--k)) 0; border-top-color: rgba(251, 248, 241, .25); color: #e4ead9; }
+#auction-page .live .lot button[data-act]:not(.place):not(.step) { border: 0; background: rgba(251, 248, 241, .16); color: #fbf4e2; }
+#auction-page .live .lot button.primary[data-act] { background: linear-gradient(#f6d77c, #e2b34a); color: #201a08; }
+#auction-page .live .lot .tag { background: rgba(251, 248, 241, .18); color: #fbf4e2; }
+#auction-page .live .lot select, #auction-page .live .lot input { color: var(--text); }
+.livetabs { box-sizing: border-box; height: calc(46 * var(--k)); margin: 0 0 calc(12 * var(--k)); padding: 2px; border-radius: 99px; background: #fbf5e9; box-shadow: 0 calc(3 * var(--k)) calc(10 * var(--k)) rgba(70, 52, 24, .18); }
+#auction-page .live .livetabs button[data-act] { display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: calc(10 * var(--k)); height: 100%; margin: 0; padding: 0; border: 0; border-radius: 99px; background: none; color: #14251a; font: 700 calc(16.500 * var(--k))/1 var(--serif); }
+#auction-page .live .livetabs button[data-act]:first-child { flex-basis: 0; }
+#auction-page .live .livetabs button svg { flex: none; width: calc(22 * var(--k)); height: calc(22 * var(--k)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#auction-page .live .livetabs button[data-act]:hover { background: #f0e6d0; }
+#auction-page .live .livetabs button[data-act][aria-pressed="true"] { background: linear-gradient(#1f5233, #123320); color: #fbf4e2; }
+#auction-page .live .livepanel { margin-top: 0; }
+.recentbids { display: flex; align-items: center; gap: calc(16 * var(--k)); height: calc(51 * var(--k)); margin-top: calc(16 * var(--k)); padding: 0 calc(22 * var(--k)); border-radius: calc(18 * var(--k)); background: linear-gradient(90deg, #0f3220, #164a2c 60%, #0f3220); color: #fbf4e2; box-shadow: 0 calc(3 * var(--k)) calc(10 * var(--k)) rgba(20, 50, 30, .25); }
+.rbtitle { display: flex; flex: none; align-items: center; gap: calc(10 * var(--k)); font: 800 calc(21 * var(--k))/1 var(--serif); }
+.rbtitle svg { width: calc(30 * var(--k)); height: calc(30 * var(--k)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.recentbids ul { display: flex; flex: 1; justify-content: space-around; margin: 0; padding: 0; list-style: none; }
+.recentbids li { display: flex; align-items: center; gap: calc(8 * var(--k)); min-width: 0; font: 600 calc(16.500 * var(--k))/1 var(--serif); white-space: nowrap; }
+.recentbids li + li { padding-left: calc(14 * var(--k)); border-left: 1px solid rgba(251, 248, 241, .3); }
+.recentbids li b { padding: calc(5 * var(--k)) calc(14 * var(--k)); border-radius: 99px; background: rgba(251, 248, 241, .18); font-weight: 800; }
+.recentbids li small { font-size: inherit; opacity: .85; }
+
+@media (max-width: 1099px) {
+  :is(#auction-page, #page) :is(.livehead:not(.poolhead), .rhead, .pasthead) .subtabs, #auction-page .poolhead .subtabs { max-width: 70%; margin-left: 0; }
+  #auction-page .live .lot { grid-template-columns: minmax(0, 1fr); row-gap: 12px; padding: 14px 16px; }
+  .lotclock { align-items: flex-start; padding: 0 0 0 30px; }
+  .lotmain, #auction-page .live .lot .lotbid { padding: 12px 0 0; border-left: 0; border-top: 1px solid rgba(251, 248, 241, .25); }
+}
+@media (max-width: 840px) {
+  :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead)::before { display: none; }
+  :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) { min-height: 0; padding: 4px 0 0 4px; }
+  :is(#auction-page, #page) :is(.livehead:not(.poolhead), .rhead, .pasthead) .subtabs, #auction-page .poolhead .subtabs { position: static; width: 100%; max-width: 100%; height: 46px; margin: 12px 0 14px; }
+  :is(#auction-page, #page) .rhead .leaguefacts.rfacts { position: static; width: 100%; max-width: 100%; height: auto; }
+  :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) :is(h1, .rtitle h1), #auction-page .poolhead h1 { font-size: 38px; }
+  .livecolumns { grid-template-columns: minmax(0, 1fr); }
+  .recentbids { flex-wrap: wrap; height: auto; padding: 10px 14px; }
+  .recentbids ul { flex-direction: column; gap: 6px; }
+  .recentbids li + li { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 640px) {
+  .clockring em { font-size: 48px; }
+  .clockring::after { width: 52px; height: 52px; -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px); mask: radial-gradient(circle, transparent 19px, #000 20px); }
+  .lotclock .status { font-size: 14px; }
+  .lotmain .lotphoto { width: 84px; height: 88px; margin-right: 14px; }
+  #auction-page .live .lotname h2 { font-size: 26px; }
+  .lotname .nfl { width: 44px; height: 44px; }
+  .nomline { font-size: 15px; }
+  .bidtop .current b { font-size: 34px; }
+  .bidtop span { font-size: 13px; }
+  .bidtop .pill { padding: 4px 10px; font-size: 14px; }
+  .bidtop .budgetbox b { font-size: 24px; }
+  #auction-page .live .lot .bidbuttons { flex-wrap: wrap; }
+  #auction-page .live .lot .bidbuttons button.place { flex: 1 1 100%; height: 44px; }
+  #auction-page .live .lot .bidbuttons button.step { flex: 1; height: 40px; }
+  #auction-page .live .livetabs { height: auto; flex-wrap: wrap; border-radius: 22px; }
+  #auction-page .live .livetabs button[data-act] { flex: 1 1 45%; height: 38px; font-size: 14px; }
+  #auction-page .live .livetabs button svg { width: 16px; height: 16px; }
+}
