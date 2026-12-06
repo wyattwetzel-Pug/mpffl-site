@@ -599,7 +599,7 @@
     `<button type="button" class="playerlink" data-player="${esc(name)}">${face(name)}<span><span class="pname">${esc(name)}</span>${extra}</span></button>`;
   // In the order shown. A team page opens on the first one.
   const TEAM_TABS = [["lineup", "Lineup"], ["matchup", "Matchup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
-    ["stats", "Stats"]];
+    ["stats", "Stats"], ["history", "History"]];
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
   const sorted = (players) => [...players].sort((a, b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || b.salary - a.salary);
   const position = (pos) => `<span class="pos pos-${esc(pos)}">${esc(pos)}</span>`;
@@ -871,6 +871,7 @@
     }
     if (tab === "finances") return window.FINANCES.render(team);
     if (tab === "stats") return window.STATS.render(team);
+    if (tab === "history") return window.HISTORY.render(team);
     if (tab === "accolades") return accolades(team);
     const year = chosen.year;
     const current = year === L.season;
@@ -1756,6 +1757,8 @@
     },
     picks: (id, season) => window.GOTW.record(id, season), // Game of the Week picks made on this site
   });
+
+  window.HISTORY.attach({ league: L, esc });
 
   window.FINANCES.attach({
     league: L, esc, money, amount, table, position, playerName, capFor, holdovers, pickCard, bukTokens, oneYearPlayers, canManage, onBooks,

@@ -313,6 +313,7 @@ html[data-theme="dark"] .recentbids li b { background: rgba(14, 28, 21, 0.18); }
 @media (max-width: 1099px) {
   html[data-theme="dark"] .lotmain, html[data-theme="dark"] #auction-page .live .lot .lotbid { border-top: 1px solid rgba(17, 29, 23, 0.25); }
 }
+html[data-theme="dark"] .histend.final { background: #14281e; }
 /* from profile.css */
 html[data-theme="dark"] dialog.pp { border: 1px solid #1d3228; background: #0f1e17; color: #d7e1dc; }
 html[data-theme="dark"] .pp a { color: #afc2b8; }

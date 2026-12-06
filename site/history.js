@@ -1,0 +1,124 @@
+/* A team's History tab: how long the team has been in the league, who has owned it, and how every season went.
+   Seasons come from the weekly scores in data.js. Who owned a team is not in the league sheet, so it is kept in OWNERS
+   below: edit it by hand when a team changes hands (see the README, "History tab").
+
+   OWNERS[team id] = { joined: first season in the league, owners: [{ name, from, to }, ...] }
+   "from" is the first season that owner had the team; "to" is the last (leave it out for the current owner).
+   A team that is not listed here began in LEAGUE_STARTED with an owner named like the team. */
+(function () {
+  "use strict";
+
+  const LEAGUE_STARTED = 2025;
+  const OWNERS = {
+    // wyatt: { joined: 2025, owners: [{ name: "Wyatt", from: 2025 }] },
+    // Example of a team that changed hands after the 2026 season:
+    // marco: { joined: 2025, owners: [{ name: "Marco", from: 2025, to: 2026 }, { name: "New Owner", from: 2027 }] },
+  };
+
+  let h; // helpers handed over by app.js: { league, esc, teams }
+
+  const place = (n) => `${n}${[, "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th"}`;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const points = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function ownersOf(team) {
+    const given = OWNERS[team.id];
+    const seasons = Object.keys(team.seasons).map(Number).sort();
+    const joined = given?.joined || LEAGUE_STARTED || seasons[0];
+    return { joined, owners: given?.owners?.length ? given.owners : [{ name: team.name, from: joined }] };
+  }
+  const ownerIn = (info, year) => [...info.owners].sort((a, b) => b.from - a.from).find((o) => o.from <= year && (!o.to || year <= o.to));
+
+  // Regular season results for one season.
+  function regular(team, year) {
+    const r = { w: 0, l: 0, t: 0, pf: 0, pa: 0, played: 0 };
+    for (const g of team.seasons[year] || []) {
+      if (g.pf === null || g.round || g.week > h.league.regularWeeks) continue;
+      if (g.pf > g.pa) r.w++;
+      else if (g.pf < g.pa) r.l++;
+      else r.t++;
+      r.pf += g.pf;
+      r.pa += g.pa;
+      r.played++;
+    }
+    r.pct = r.played ? (r.w + r.t / 2) / r.played : 0;
+    return r;
+  }
+
+  // Where the team finished in the regular season, among every team that played that year.
+  function finish(team, year) {
+    const rows = h.league.teams.map((t) => ({ id: t.id, ...regular(t, year) })).filter((r) => r.played)
+      .sort((a, b) => b.pct - a.pct || b.pf - a.pf);
+    const at = rows.findIndex((r) => r.id === team.id);
+    return at < 0 ? null : at + 1;
+  }
+
+  // How the season ended: the champion, the round that ended it, or no playoffs.
+  function ending(team, year) {
+    const games = (team.seasons[year] || []).filter((g) => g.round);
+    const done = year < h.league.season;
+    if (!games.length) return { text: done ? "Missed the playoffs" : "Season in progress", kind: done ? "missed" : "live" };
+    const played = games.filter((g) => g.pf !== null);
+    const lost = (g) => g.pf < g.pa;
+    const title = games.find((g) => g.round === "Title");
+    if (title && title.pf !== null) return title.pf > title.pa ? { text: "Champion", kind: "champ" } : { text: "Runner-up", kind: "final" };
+    const second = games.find((g) => g.round === "Round 2");
+    const first = games.find((g) => g.round === "Round 1");
+    if (second && second.pf !== null && lost(second)) return { text: "Lost the conference championship", kind: "playoff" };
+    if (first && first.pf !== null && lost(first)) return { text: "Lost in the wild card round", kind: "playoff" };
+    return { text: played.length ? "In the playoffs" : "Made the playoffs", kind: "live" };
+  }
+
+  const tile = (label, value, note = "") =>
+    `<div class="histtile"><span>${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ""}</div>`;
+
+  function render(team) {
+    const esc = h.esc;
+    const info = ownersOf(team);
+    const now = h.league.season;
+    const years = Object.keys(team.seasons).map(Number).filter((y) => y >= info.joined).sort((a, b) => b - a);
+    const current = ownerIn(info, now) || info.owners[info.owners.length - 1];
+    const since = Math.min(...info.owners.filter((o) => o.name === current.name).map((o) => o.from));
+    // Added up from the seasons listed below, so the tile always matches the table.
+    const total = years.reduce((n, y) => {
+      const r = regular(team, y);
+      const kind = ending(team, y).kind;
+      return { w: n.w + r.w, l: n.l + r.l, t: n.t + r.t, titles: n.titles + (kind === "champ" ? 1 : 0), trips: n.trips + (["champ", "final", "playoff"].includes(kind) || (team.seasons[y] || []).some((g) => g.round) ? 1 : 0) };
+    }, { w: 0, l: 0, t: 0, titles: 0, trips: 0 });
+    const spent = now - info.joined + 1;
+
+    const tiles = tile("In the league since", info.joined, plural(spent, "season")) +
+      tile("Current owner", esc(current.name), `since ${since}`) +
+      tile("Owners", info.owners.length, info.owners.length === 1 ? "has never changed hands" : "over the years") +
+      tile("Regular season record", `${total.w}-${total.l}${total.t ? `-${total.t}` : ""}`, `${plural(total.titles, "title")}, ${plural(total.trips, "playoff trip")}`);
+
+    const owners = [...info.owners].sort((a, b) => b.from - a.from).map((o) => {
+      const last = o.to || now;
+      const span = o.to ? `${o.from} – ${o.to}` : `${o.from} – Present`;
+      return `<li${o.to ? "" : ' class="now"'}><span class="histdot" aria-hidden="true"></span><div><b>${esc(o.name)}</b>` +
+        `<small>${span} · ${plural(last - o.from + 1, "season")}${o.to ? "" : " · Current owner"}</small></div></li>`;
+    }).join("");
+
+    const rows = years.map((y) => {
+      const r = regular(team, y);
+      const end = ending(team, y);
+      const rank = finish(team, y);
+      const owner = ownerIn(info, y);
+      const rec = `${r.w}-${r.l}${r.t ? `-${r.t}` : ""}`;
+      const label = y === now ? `${y} <small>so far</small>` : y;
+      return `<tr><td class="year">${label}</td><td>${owner ? esc(owner.name) : "–"}</td><td class="num">${r.played ? rec : "–"}</td>` +
+        `<td class="num">${r.played ? points(r.pf) : "–"}</td><td class="num">${r.played ? points(r.pa) : "–"}</td>` +
+        `<td class="num">${rank ? place(rank) : "–"}</td><td><span class="histend ${end.kind}">${end.text}</span></td></tr>`;
+    }).join("");
+
+    return `<div class="histpage"><section class="card histcard"><h2>${esc(team.name)} History</h2>` +
+      `<div class="histtiles">${tiles}</div></section>` +
+      `<div class="histcols"><section class="card histcard"><h2>Ownership</h2><ol class="histowners">${owners}</ol></section>` +
+      `<section class="card histcard histseasons"><h2>Season by Season</h2><div class="scroll"><table><thead><tr>` +
+      `<th>Season</th><th>Owner</th><th class="num">Record</th><th class="num">Points For</th><th class="num">Points Against</th><th class="num">Finish</th><th>Result</th>` +
+      `</tr></thead><tbody>${rows || '<tr><td colspan="7">No seasons yet.</td></tr>'}</tbody></table></div>` +
+      `<p class="note">Finish is the regular season place among all ${h.league.teams.length} teams, by record and then points scored.</p></section></div></div>`;
+  }
+
+  window.HISTORY = { attach: (helpers) => { h = helpers; }, render };
+})();
