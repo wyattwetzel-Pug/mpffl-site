@@ -306,7 +306,8 @@
     const seen = status() === "done" || (status() === "open" && ctx.isAdmin());
     const count = seen ? remote?.counts?.[award]?.[n.key] || 0 : undefined;
     const open = status() === "open" && ctx.online && !missing;
-    const canVote = open && window.ACCOUNT.team() && !mine;
+    const own = !!n.team && n.team === window.ACCOUNT.team(); // a team's own club or player
+    const canVote = open && window.ACCOUNT.team() && !mine && !own;
     const picked = mine === n.key;
     const asking = canVote && ask?.award === award && ask.key === n.key;
     let action = "";
@@ -315,7 +316,7 @@
       action = `<p class="avsure">Vote for <b>${esc(n.name)}</b>? It can’t be changed.</p><div class="avbuttons">` +
         `<button type="button" class="primary" data-av="yes"${busy ? " disabled" : ""}>Yes, vote</button><button type="button" data-av="no">Cancel</button></div>`;
     } else if (status() !== "done") {
-      const why = canVote ? "" : !open ? "Voting is not open yet" : mine ? "Your team already voted for this award" : "Only accounts with a team can vote";
+      const why = canVote ? "" : !open ? "Voting is not open yet" : own ? "A team cannot vote for itself or its own players" : mine ? "Your team already voted for this award" : "Only accounts with a team can vote";
       action = `<button type="button" class="avvote" data-av="ask" data-award="${esc(award)}" data-key="${esc(n.key)}"${canVote ? "" : ` disabled title="${why}"`}><span aria-hidden="true">✓</span> Vote</button>`;
     }
     const bar = known(count) ? `<div class="avtotal"><b>${count}</b> ${count === 1 ? "vote" : "votes"}<span><i style="width:${total ? Math.round((count / total) * 100) : 0}%"></i></span></div>` : "";

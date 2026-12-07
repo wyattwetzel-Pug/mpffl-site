@@ -56,7 +56,7 @@ begin
       order by v.award, v.team_id) from public.award_votes v where v.season = p_season), '[]'::jsonb) else '[]'::jsonb end);
 end $$;
 
--- A vote, always for the asker's own team: there is no way to name another one.
+-- A vote, always for the asker's own team: there is no way to name another one. Never for that team or its players.
 create or replace function public.award_vote(p_season int, p_award text, p_nominee text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -69,6 +69,10 @@ begin
   if not found or setting.status <> 'open' then raise exception 'Voting is not open.'; end if;
   if not exists (select 1 from jsonb_array_elements(coalesce(setting.nominees -> p_award, '[]'::jsonb)) n where n ->> 'key' = p_nominee) then
     raise exception 'That is not one of the nominees.';
+  end if;
+  -- A team cannot vote for itself or for one of its own players.
+  if exists (select 1 from jsonb_array_elements(setting.nominees -> p_award) n where n ->> 'key' = p_nominee and n ->> 'team' = mine) then
+    raise exception 'A team cannot vote for itself or its own players.';
   end if;
   perform pg_advisory_xact_lock(hashtext('mpffl.awards'), hashtext(mine));
   if exists (select 1 from public.award_votes v where v.season = p_season and v.award = p_award and v.team_id = mine) then
@@ -120,7 +124,7 @@ declare
   tester uuid;
   tried text[] := '{}';
   outcome text[] := '{}';
-  list constant jsonb := '{"MVP": [{"key": "s1", "name": "One"}, {"key": "s2", "name": "Two"}, {"key": "s3", "name": "Three"}]}';
+  list constant jsonb := '{"MVP": [{"key": "s1", "name": "One"}, {"key": "s2", "name": "Two"}, {"key": "s3", "name": "Three", "team": "trey"}]}';
   seen jsonb;
 begin
   select p.id into tester from public.profiles p order by p.created_at limit 1;
@@ -191,6 +195,13 @@ begin
     tried := tried || 'The same team votes again'::text;
     begin
       perform public.award_vote(1900, 'MVP', 's2');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    tried := tried || 'An owner votes for their own team''s player'::text;
+    begin
+      perform public.award_vote(1900, 'MVP', 's3');
       outcome := outcome || 'PROBLEM - allowed'::text;
     exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
     end;
