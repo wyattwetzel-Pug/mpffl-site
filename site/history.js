@@ -10,9 +10,8 @@
 
   const LEAGUE_STARTED = 2025;
   const OWNERS = {
-    // wyatt: { joined: 2025, owners: [{ name: "Wyatt", from: 2025 }] },
-    // Example of a team that changed hands after the 2026 season:
-    // marco: { joined: 2025, owners: [{ name: "Marco", from: 2025, to: 2026 }, { name: "New Owner", from: 2027 }] },
+    // Every other team has had one owner since 2025, named like the team. To add a change of hands, copy this one:
+    marco: { joined: 2025, owners: [{ name: "Zach Sokol", from: 2025, to: 2025 }, { name: "Marco", from: 2026 }] },
   };
 
   let h; // helpers handed over by app.js: { league, esc, teams }
@@ -94,7 +93,7 @@
 
     const owners = [...info.owners].sort((a, b) => b.from - a.from).map((o) => {
       const last = o.to || now;
-      const span = o.to ? `${o.from} – ${o.to}` : `${o.from} – Present`;
+      const span = o.to ? (o.to === o.from ? `${o.from}` : `${o.from} – ${o.to}`) : `${o.from} – Present`;
       return `<li${o.to ? "" : ' class="now"'}><span class="histdot" aria-hidden="true"></span><div><b>${esc(o.name)}</b>` +
         `<small>${span} · ${plural(last - o.from + 1, "season")}${o.to ? "" : " · Current owner"}</small></div></li>`;
     }).join("");
