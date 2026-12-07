@@ -15,7 +15,7 @@
     diego: "yellow",
     dalton: "red",
     ludda: "bulls",
-    adrian: "brown",
+    adrian: "dnd",
     dylan: "pink",
     qasim: "black",
     "rob-t": "blue",
@@ -26,7 +26,7 @@
 
   // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
   // same helmet whichever it picks.
-  const EXTRA = { xoski: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"], bulls: ["away"] };
+  const EXTRA = { xoski: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"], bulls: ["away"], dnd: ["away", "alt"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
@@ -35,7 +35,7 @@
   // The picture for one named helmet: "home", "away" or "alt".
   // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
   // the words are mirrored in it, so they read correctly once the page flips the helmet.
-  const WORDS = new Set(["xoski", "xoski-away", "xoski-alt", "bukkak", "bukkak-away", "bukkak-alt", "swift", "swift-away"]);
+  const WORDS = new Set(["xoski", "xoski-away", "xoski-alt", "bukkak", "bukkak-away", "bukkak-alt", "swift", "swift-away", "dnd", "dnd-away", "dnd-alt"]);
   const file = (id, kind = "home", flip = false) => {
     const color = has(id) ? COLORS[id] : "blank";
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
@@ -56,7 +56,7 @@
   const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco"];
   const logo = (id) => (LOGOS.includes(id) ? `art/logos/${id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
   // A team's own color, for the background behind its logo: the color of its helmet.
-  const SHADES = { xoski: "#062720", bukkak: "#1b1b1b", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d",
+  const SHADES = { xoski: "#062720", bukkak: "#1b1b1b", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d", dnd: "#12192b",
     lime: "#6f9f1a", yellow: "#c9a40f", red: "#a8232b", brown: "#5c3a21", pink: "#b8508a", black: "#1a1a1a", blue: "#1e4fb0",
     maroon: "#6d1a2a", silver: "#7e858a", orange: "#cf6d17" };
   const shade = (id) => (has(id) ? SHADES[COLORS[id]] || "" : "");
