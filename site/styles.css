@@ -3755,3 +3755,8 @@ body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, t
 /* A player nominee's name opens that player's profile. */
 .avplate h3 .avprofile { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; cursor: pointer; }
 .avplate h3 .avprofile:hover { text-decoration: underline; }
+
+/* The team's uniform, faded behind its box score. */
+.boxteam { position: relative; }
+.boxteam > * { position: relative; z-index: 1; }
+.boxteam > .boxkit { position: absolute; z-index: 0; left: 50%; top: calc(60 * var(--u)); width: min(70%, calc(420 * var(--u))); height: auto; transform: translateX(-50%); opacity: .13; pointer-events: none; }

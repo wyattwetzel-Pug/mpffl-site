@@ -475,14 +475,28 @@
     return `<div class="scroll"><table class="box">${head}<tbody>${rows.join("")}</tbody>${foot}</table></div>`;
   }
 
-  function boxScore(data, side) {
+  // A faded uniform (helmet, jersey, pants and cleats) in the team's color, drawn behind the lineup.
+  function kit(id, right) {
+    const H = window.HELMETS;
+    const color = (H && H.shade(id)) || "#4b5d52";
+    const helmet = H && H.has(id) ? `<image href="${h.esc(H.src(id, right, right))}" x="30" y="0" width="240" height="192"/>` : "";
+    return '<svg class="boxkit" viewBox="0 0 300 760" aria-hidden="true" preserveAspectRatio="xMidYMin meet">' + helmet +
+      `<path d="M92 196 L62 214 L8 290 L40 330 L76 300 L84 470 L216 470 L224 300 L260 330 L292 290 L238 214 L208 196 Q150 240 92 196Z" fill="${color}"/>` +
+      '<path d="M92 196 Q150 240 208 196" fill="none" stroke="#fff" stroke-width="5" opacity=".55"/>' +
+      `<path d="M8 290 L40 330 L52 318 L22 276Z M292 290 L260 330 L248 318 L278 276Z" fill="#fff" opacity=".45"/>` +
+      `<path d="M84 476 L216 476 L222 690 L162 690 L150 540 L138 690 L78 690Z" fill="${color}"/>` +
+      '<path d="M90 480 L84 690 M210 480 L216 690" stroke="#fff" stroke-width="5" opacity=".45"/>' +
+      '<path d="M76 694 L138 694 L138 724 Q96 736 62 726 Q58 704 76 694Z M162 694 L224 694 Q242 704 238 726 Q204 736 162 724Z" fill="#111"/></svg>';
+  }
+
+  function boxScore(data, side, index) {
     const club = h.team(side.team);
     const roster = data.teams[side.team];
     const first = starters(data, roster);
     const chosen = first.map((s) => s.p).filter(Boolean);
     const totals = [sum(chosen, "proj").toFixed(1), chosen.some(played) ? score(sum(chosen.filter(played), "points")) : "--"];
     const rest = ["Bench", "IR"].flatMap((slot) => roster.players.filter((p) => p.slot === slot).map((p) => playerRow(slot, p)));
-    return `<div class="boxteam"><h2>${h.avatar(club)}${h.esc(club.name)} Box Score</h2>` +
+    return `<div class="boxteam">${kit(side.team, index === 1)}<h2>${h.avatar(club)}${h.esc(club.name)} Box Score</h2>` +
       boxTable(data, "Starters", first.map((s) => playerRow(s.slot, s.p)), totals) + boxTable(data, "Bench", rest) + "</div>";
   }
 
@@ -517,7 +531,7 @@
     return `${back}<section class="card boxscore"><div class="boxhead">${header[0]}` +
       `<div class="boxscores">${left}<em class="${live ? "live" : ""}">${state}</em>${right}</div>${header[1]}</div>` +
       `<div class="boxprogress"><div>${progress(data, sides[0])}</div><div>${progress(data, sides[1])}</div></div></section>` +
-      `<section class="card boxscore"><div class="boxes">${sides.map((s) => boxScore(data, s)).join("")}</div>` +
+      `<section class="card boxscore"><div class="boxes">${sides.map((s, i) => boxScore(data, s, i)).join("")}</div>` +
       `<p class="note"><span data-stamp>${h.esc(updatedText())}</span>${unsent ? " Your moves that are not on ESPN yet are not shown here." : ""}</p></section>`;
   }
 
