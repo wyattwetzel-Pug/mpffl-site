@@ -1854,6 +1854,12 @@
     },
     redraw: () => { if (location.hash.startsWith("#account")) render(); },
   });
+  // Helmets teams chose to wear (Account > Helmet): the pages that show helmets are drawn again when one changes.
+  window.HELMETS.attach({
+    esc, teams: allTeams, team: (id) => teams[id],
+    changed: () => { if (!page.hidden && !typingTime() && !page.querySelector(":is(input, select, textarea):focus")) render(); },
+    redraw: () => { if (location.hash.startsWith("#account")) render(); },
+  });
   // A date-and-time box loses a half-typed value if the page is redrawn under it.
   const typingTime = () => document.activeElement?.type === "datetime-local";
   window.ACCOUNT.attach({
@@ -1893,6 +1899,7 @@
   window.TEAM_MOVES.load(); // moves entered online
   window.GOTW.load(); // Game of the Week votes
   window.PICTURE.load(); // photos owners have put up
+  window.HELMETS.load(); // helmets owners have picked
   window.NOTEBOOK.switchOwner(); // flagged players
   window.AWARD_VOTING.load(); // the awards voting
   if (!ONLINE && location.protocol.startsWith("http")) {

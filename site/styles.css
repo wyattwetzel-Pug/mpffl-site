@@ -2198,6 +2198,22 @@ body[data-page="playoffs"] main { max-width: 1672px; }
 .account .zoom { display: flex; align-items: center; gap: 12px; max-width: 240px; margin: 14px 0; font-size: 15px; }
 .account .zoom input { flex: 1; min-height: 32px; padding: 0; border: 0; background: none; accent-color: var(--green); }
 .picturebuttons { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+/* Helmet picker on the Account page, like choosing a kit: a big helmet with arrows, and a small tile for each choice. */
+.helmetpick .field { max-width: 260px; margin-bottom: 14px; }
+#page .helmetpick select.yearpick { width: 100%; height: 40px; margin: 0; padding: 0 30px 0 14px; font-size: 16px; text-transform: none; letter-spacing: 0; background-position: right 12px center, 0 0; }
+.helmetstage { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 14px; padding: 18px 8px; border-radius: 14px; background: var(--tint); border: 1px solid var(--line); }
+.helmetbig { display: grid; justify-items: center; gap: 4px; width: min(300px, 58vw); text-align: center; }
+.helmetbig img { width: 100%; height: 170px; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .28)); }
+.helmetbig b { font-family: var(--serif); font-size: 22px; }
+.helmetbig small { color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+#page .helmetpick .helmetarrow { width: 44px; min-height: 0; height: 44px; padding: 0; flex: none; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--text); font-size: 28px; line-height: 1; cursor: pointer; }
+.helmetarrow:hover:not(:disabled) { border-color: #c9a96a; }
+.helmettiles { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+#page .helmetpick .helmettile { display: grid; justify-items: center; gap: 4px; width: 104px; min-height: 0; height: auto; padding: 10px 6px 8px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+.helmettile img { width: 84px; height: 56px; object-fit: contain; }
+.helmettile span { font-size: 13px; font-weight: 600; }
+#page .helmetpick .helmettile.looking { border-color: #c9a96a; box-shadow: 0 0 0 2px rgba(201, 169, 106, .35); }
+.helmettile.wearing span::after { content: " ✓"; color: var(--green); }
 
 /* The Home page, following the owner's picture. Wide, sizes scale from its 1349px-wide page area (--g); each card
    then scales from its own width (--c). */

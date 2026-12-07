@@ -24,22 +24,37 @@
     "griff-x-lucca": "orange",
   };
 
-  // A team that has made an away helmet (art/helmets/<color>-away.png). Everyone else wears the same helmet at home and away.
-  const AWAY = new Set(["xoski", "bukkak"]);
+  // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
+  // same helmet whichever it picks.
+  const EXTRA = { xoski: ["away", "alt"], bukkak: ["away", "alt"] };
+  const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
-  // Pass away = true for the helmet worn when the team is the visiting side of a matchup. Home is the default everywhere else.
-  const src = (id, away = false) => {
+  // The choices a team can make, besides Auto.
+  const options = (id) => (has(id) && EXTRA[COLORS[id]] ? ["home", ...EXTRA[COLORS[id]]] : []);
+  // The picture for one named helmet: "home", "away" or "alt".
+  const file = (id, kind = "home") => {
     const color = has(id) ? COLORS[id] : "blank";
-    return `art/helmets/${color}${away && AWAY.has(color) ? "-away" : ""}.png`;
+    return `art/helmets/${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}.png`;
   };
 
-  // The teams visiting this week (the second side of each matchup). Their name-side helmets show the away one.
+  /* What each team has chosen to wear (database/helmets.sql): home, away or alt. A team that has not chosen is on Auto:
+     the away helmet when it is visiting this week, the home one otherwise. Pass away = true for the visiting side of a
+     matchup; a helmet a team picked itself wins over that. */
+  const CACHE = "mpffl.helmets";
+  let picked = {};
+  try { picked = JSON.parse(localStorage.getItem(CACHE)) || {}; } catch { picked = {}; }
+  const chosen = (id) => (options(id).includes(picked[id]) ? picked[id] : "");
+  const src = (id, away = false) => file(id, chosen(id) || (away ? "away" : "home"));
+
+  // The teams visiting this week (the second side of each matchup).
   let visiting = new Set();
-  const now = (id) => src(id, visiting.has(id));
+  const kind = (id) => chosen(id) || (visiting.has(id) ? "away" : "home");
+  const now = (id) => file(id, kind(id));
+  const refresh = () => document.querySelectorAll("img[data-helm]").forEach((img) => { img.src = now(img.dataset.helm); });
   function setAway(ids) {
     visiting = new Set(ids);
-    document.querySelectorAll("img[data-helm]").forEach((img) => { img.src = now(img.dataset.helm); });
+    refresh();
   }
 
   // Not where the big helmets already are, and not inside menus, fields or drawings.
@@ -79,5 +94,128 @@
       .observe(document.body, { childList: true, characterData: true, subtree: true });
   }
 
-  window.HELMETS = { has, src, now, setAway, watch };
+  
+  /* ---------- picking a helmet on the Account page, like picking a kit ---------- */
+
+  let ctx; // { esc, teams(), team(id), changed() }
+  let missing = false; // the database step has not been run
+  let team = ""; // the team being changed (the commissioner may pick any)
+  let slot = null; // the choice being looked at: "auto", "home", "away" or "alt"
+  let said = null;
+  let busy = false;
+  const online = () => Boolean(window.ACCOUNT?.on);
+  const target = () => (window.ACCOUNT.isAdmin() && team) || window.ACCOUNT.team();
+
+  async function load() {
+    if (!ctx || !online()) return;
+    let found;
+    try {
+      found = (await window.ACCOUNT.rpc("helmet_view")).teams || {};
+      missing = false;
+    } catch (error) {
+      const now = /could not find the function|does not exist/i.test(error.message);
+      if (now !== missing) { missing = now; ctx.redraw(); }
+      return; // the helmets already here stay
+    }
+    if (JSON.stringify(found) === JSON.stringify(picked)) return;
+    picked = found;
+    try { localStorage.setItem(CACHE, JSON.stringify(picked)); } catch { /* read again next time */ }
+    refresh();
+    ctx.changed();
+  }
+
+  const slots = (id) => ["auto", ...options(id)];
+  const preview = (id, which) => file(id, which === "auto" ? (visiting.has(id) ? "away" : "home") : which);
+  const label = (id, which) => (which === "auto" ? `Auto · ${NAMES[visiting.has(id) ? "away" : "home"]} this week` : NAMES[which]);
+
+  function card() {
+    if (!ctx || !online() || !window.ACCOUNT.signedIn()) return "";
+    const wrap = (inside) => `<section class="card account helmetpick"><h2>Helmet</h2>${inside}</section>`;
+    if (missing) {
+      return wrap(`<p class="note">Helmet choices are not set up yet.${window.ACCOUNT.isAdmin() ? " Run the helmet database step (database/helmets.sql)." : ""}</p>`);
+    }
+    const id = target();
+    const esc = ctx.esc;
+    const menu = window.ACCOUNT.isAdmin()
+      ? `<label class="field">Team<select class="yearpick" id="helmet-team"><option value="" disabled${id ? "" : " selected"}>Pick a team</option>` +
+        `${ctx.teams().sort((a, b) => a.name.localeCompare(b.name)).map((t) => `<option value="${t.id}"${t.id === id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>` : "";
+    const message = said ? `<p class="notice${said.bad ? " bad" : ""}" role="status">${esc(said.text)}</p>` : "";
+    if (!id) return wrap(`${message}${menu}${menu ? "" : '<p class="note">Once the commissioner gives your account a team, you can pick its helmet here.</p>'}`);
+    const all = slots(id);
+    if (all.length < 2) {
+      return wrap(`${message}${menu}<p class="note">${esc(ctx.team(id).name)} does not have home and away helmets yet. Once the team has made them, you can pick which one it wears here.</p>`);
+    }
+    const wearing = chosen(id) || "auto";
+    const looking = all.includes(slot) ? slot : wearing;
+    const at = all.indexOf(looking);
+    const arrow = (dir, text) => `<button type="button" class="helmetarrow" data-helmet="${dir}" aria-label="${dir === "prev" ? "Previous" : "Next"} helmet"${busy ? " disabled" : ""}>${text}</button>`;
+    const tiles = all.map((w) => `<button type="button" class="helmettile${w === looking ? " looking" : ""}${w === wearing ? " wearing" : ""}" data-helmet="look" data-which="${w}" aria-label="${esc(label(id, w))}">` +
+      `<img src="${preview(id, w)}" alt=""><span>${w === "auto" ? "Auto" : NAMES[w]}</span></button>`).join("");
+    const on = looking === wearing;
+    return wrap(`${message}${menu}<div class="helmetstage">${arrow("prev", "‹")}` +
+      `<div class="helmetbig"><img src="${preview(id, looking)}" alt="${esc(label(id, looking))} helmet"><b>${esc(label(id, looking))}</b>` +
+      `<small>${at + 1} of ${all.length}</small></div>${arrow("next", "›")}</div>` +
+      `<div class="helmettiles">${tiles}</div>` +
+      `<div class="picturebuttons"><button type="button" class="primary" data-helmet="wear"${busy || on ? " disabled" : ""}>${on ? "Wearing this helmet" : busy ? "Saving…" : "Wear this helmet"}</button></div>` +
+      `<p class="note"><b>Auto</b> wears the away helmet when ${esc(ctx.team(id).name)} is the visiting team that week and the home helmet otherwise. Pick one of the others to wear it all the time. Everyone who opens the website sees ${esc(ctx.team(id).name)}’s helmet. Any owner of the team can change it.</p>`);
+  }
+
+  async function wear() {
+    const id = target();
+    const which = slot || chosen(id) || "auto";
+    if (busy || !id || !slots(id).includes(which)) return;
+    busy = true;
+    said = null;
+    ctx.redraw();
+    try {
+      await window.ACCOUNT.rpc("helmet_save", { p_team: id, p_choice: which });
+      said = { text: which === "auto" ? "Saved. The helmet follows each week's game." : `Saved. ${ctx.team(id).name} now wears the ${NAMES[which].toLowerCase()} helmet.` };
+      await load();
+    } catch (error) {
+      said = { text: `Not saved. ${error.message}`, bad: true };
+    }
+    busy = false;
+    ctx.redraw();
+  }
+
+  function attach(helpers) {
+    ctx = helpers;
+    if (!online()) return;
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-helmet]");
+      if (!button) return;
+      const id = target();
+      const all = id ? slots(id) : [];
+      const here = all.indexOf(slot && all.includes(slot) ? slot : chosen(id) || "auto");
+      const act = button.dataset.helmet;
+      if (act === "wear") return wear();
+      if (act === "look") slot = button.dataset.which;
+      else if (all.length) slot = all[(here + (act === "next" ? 1 : -1) + all.length) % all.length];
+      said = null;
+      ctx.redraw();
+    });
+    document.addEventListener("change", (event) => {
+      if (event.target.id !== "helmet-team") return;
+      team = event.target.value;
+      slot = null;
+      said = null;
+      ctx.redraw();
+      document.getElementById("helmet-team")?.focus({ preventScroll: true });
+    });
+    window.addEventListener("hashchange", () => {
+      slot = null;
+      said = null;
+      if (location.hash.startsWith("#account")) load();
+    });
+    setInterval(() => { if (document.visibilityState === "visible") load(); }, 5 * 60 * 1000);
+  }
+
+  // Signing out puts away anything half done.
+  function leave() {
+    slot = null;
+    said = null;
+    team = "";
+  }
+
+  window.HELMETS = { has, src, now, setAway, watch, card, attach, load, leave, options };
 })();
