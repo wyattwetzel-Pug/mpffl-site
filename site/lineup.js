@@ -479,7 +479,7 @@
   function kit(id, right) {
     const H = window.HELMETS;
     const color = (H && H.shade(id)) || "#4b5d52";
-    const helmet = H && H.has(id) ? `<image href="${h.esc(H.src(id, right, right))}" x="30" y="0" width="240" height="192"/>` : "";
+    const helmet = H && H.has(id) ? `<image href="${h.esc(H.src(id, right, right))}" x="30" y="0" width="240" height="192"${right ? ' transform="translate(300 0) scale(-1 1)"' : ""}/>` : "";
     return '<svg class="boxkit" viewBox="0 0 300 760" aria-hidden="true" preserveAspectRatio="xMidYMin meet">' + helmet +
       `<path d="M92 196 L62 214 L8 290 L40 330 L76 300 L84 470 L216 470 L224 300 L260 330 L292 290 L238 214 L208 196 Q150 240 92 196Z" fill="${color}"/>` +
       '<path d="M92 196 Q150 240 208 196" fill="none" stroke="#fff" stroke-width="5" opacity=".55"/>' +
