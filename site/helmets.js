@@ -52,18 +52,17 @@
   const src = (id, away = false, flip = false) => file(id, chosen(id) || (away ? "away" : "home"), flip);
 
   /* Real uniforms a team has sent, drawn behind its box score on the Matchup page (art/uniforms/). Keyed by helmet color, then by
-     home, away or alt: the jersey picture, the pants picture (or pants: a color to draw plain ones in). A look that is missing
+     home, away or alt: the jersey picture. A look that is missing
      uses the home one; a team with none gets a plain uniform in its helmet color. */
   const UNIFORMS = {
-    xoski: { home: { jersey: "xoski-home-jersey", pants: "xoski-cream-pants" }, away: { jersey: "xoski-away-jersey", pants: "xoski-green-pants" } },
-    dnd: { home: { jersey: "dnd-home-jersey", pants: "#12192b" }, away: { jersey: "dnd-away-jersey", pants: "#d8cbb0" }, alt: { jersey: "dnd-alt-jersey", pants: "#b4531f" } },
+    xoski: { home: { jersey: "xoski-home-jersey" }, away: { jersey: "xoski-away-jersey" } },
+    dnd: { home: { jersey: "dnd-home-jersey" }, away: { jersey: "dnd-away-jersey" }, alt: { jersey: "dnd-alt-jersey" } },
   };
   const uniform = (id, away = false) => {
     const set = has(id) && UNIFORMS[COLORS[id]];
     if (!set) return null;
     const look = set[chosen(id) || (away ? "away" : "home")] || set.home;
-    const picture = (name) => (/^#/.test(name) ? "" : `art/uniforms/${name}.png`);
-    return { jersey: picture(look.jersey), pants: picture(look.pants), pantsColor: /^#/.test(look.pants) ? look.pants : "" };
+    return { jersey: `art/uniforms/${look.jersey}.png` };
   };
 
   // A team's logo (art/logos/<team id>.png), for the places that show logos instead of helmets: the playoff bracket and the
