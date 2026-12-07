@@ -3826,3 +3826,6 @@ body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, t
 .goatclose { position: fixed; z-index: 4; top: 18px; right: 22px; width: 44px; height: 44px; border: 1px solid rgba(160, 205, 230, .5); border-radius: 50%; background: rgba(10, 16, 20, .8); color: #eef4f7; font-size: 28px; line-height: 1; cursor: pointer; }
 .goatclose:hover { background: rgba(160, 205, 230, .2); }
 @media (prefers-reduced-motion: reduce) { .goatflying, .goatstage { transition: none; } }
+
+.goatwall:has(.goatbay:only-child) .goatbay { max-width: calc(250 * var(--u)); }
+.goatphoto { object-fit: contain; object-position: 50% 100%; width: 100%; }

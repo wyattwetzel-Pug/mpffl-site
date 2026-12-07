@@ -10,7 +10,9 @@
   "use strict";
 
   const BAYS = 7;
-  const GOATS = {};
+  const GOATS = {
+    wyatt: [{ name: "Jaxon Smith-Njigba", number: 11, photo: "art/goats/wyatt/jaxon-smith-njigba.png" }],
+  };
 
   let h; // helpers handed over by app.js: { esc, clubName }
 
@@ -35,9 +37,15 @@
     return `<svg class="goatsuit" viewBox="0 0 200 270" aria-hidden="true">${helmet}${jersey(team, p.number)}</svg>`;
   }
 
+  const rosterPlayer = (team, name) => {
+    const p = (team.players || []).find((x) => x.name === name);
+    return p ? { pos: p.pos, nfl: p.nfl, salary: p.salary, through: p.through, age: p.age, sleeper: p.sleeper } : {};
+  };
+
   function figures(team) {
     const given = GOATS[team.id];
-    if (given?.length) return { preview: false, list: given.slice(0, BAYS) };
+    // A goat on the team's roster now brings his position, NFL team, salary, contract and age with him.
+    if (given?.length) return { preview: false, list: given.slice(0, BAYS).map((g) => ({ ...rosterPlayer(team, g.name), ...g })) };
     const list = [...(team.players || [])].sort((a, b) => (b.salary || 0) - (a.salary || 0)).slice(0, BAYS)
       .map((p) => ({ name: p.name, pos: p.pos, nfl: p.nfl, salary: p.salary, through: p.through, age: p.age, sleeper: p.sleeper }));
     return { preview: true, list };
