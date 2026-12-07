@@ -14,7 +14,7 @@
     "will-t": "lime",
     diego: "yellow",
     dalton: "red",
-    ludda: "purple",
+    ludda: "bulls",
     adrian: "brown",
     dylan: "pink",
     qasim: "black",
@@ -26,7 +26,7 @@
 
   // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
   // same helmet whichever it picks.
-  const EXTRA = { xoski: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"] };
+  const EXTRA = { xoski: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"], bulls: ["away"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
