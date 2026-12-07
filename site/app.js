@@ -599,7 +599,7 @@
     `<button type="button" class="playerlink" data-player="${esc(name)}">${face(name)}<span><span class="pname">${esc(name)}</span>${extra}</span></button>`;
   // In the order shown. A team page opens on the first one.
   const TEAM_TABS = [["lineup", "Lineup"], ["matchup", "Matchup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
-    ["stats", "Stats"], ["history", "History"], ["goats", "Goats"]];
+    ["stats", "Stats"], ["history", "History"], ["goats", "Hall Of Fame"]];
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
   const sorted = (players) => [...players].sort((a, b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || b.salary - a.salary);
   const position = (pos) => `<span class="pos pos-${esc(pos)}">${esc(pos)}</span>`;

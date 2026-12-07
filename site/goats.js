@@ -1,18 +1,18 @@
-/* A team's Goats tab: a row of glass capsules, a player standing inside each one. Click a capsule and it flies to the middle
+/* A team's Hall Of Fame tab (called Goats in the code): a row of glass capsules, a player standing inside each one. Click a capsule and it flies to the middle
    of the screen, grows, its glass doors slide open and the player's stats appear beside it; click the backdrop to close it.
 
    Who stands in the capsules: GOATS[team id] = [{ name, number, pos, nfl, years, note, photo, ... }, ...] (up to 7), chosen by
    hand. A player's picture goes in art/goats/<team id>/<name>.png (a cut-out of him in the team's jersey, transparent around
    him) and is named in GOATS as photo. Until he has one, the capsule shows the team's helmet over its jersey.
-   A team with no list yet shows a preview: its highest paid players now, marked "Preview" on the page.
+   A team with no list shows "No one has been inducted yet."
    The plain jersey is the team's own picture when it has sent one (art/uniforms/), otherwise one in its helmet color. */
 (function () {
   "use strict";
 
   const BAYS = 7;
-  const GOATS = {
-    wyatt: [{ name: "Jaxon Smith-Njigba", number: 11, photo: "art/goats/wyatt/jaxon-smith-njigba.png" }],
-  };
+  // No team has goats right now. To add one, put him here, for example:
+  //   wyatt: [{ name: "Jaxon Smith-Njigba", number: 11, photo: "art/goats/wyatt/jaxon-smith-njigba.png" }],
+  const GOATS = {};
 
   let h; // helpers handed over by app.js: { esc, clubName }
 
@@ -43,12 +43,9 @@
   };
 
   function figures(team) {
-    const given = GOATS[team.id];
+    const given = GOATS[team.id] || [];
     // A goat on the team's roster now brings his position, NFL team, salary, contract and age with him.
-    if (given?.length) return { preview: false, list: given.slice(0, BAYS).map((g) => ({ ...rosterPlayer(team, g.name), ...g })) };
-    const list = [...(team.players || [])].sort((a, b) => (b.salary || 0) - (a.salary || 0)).slice(0, BAYS)
-      .map((p) => ({ name: p.name, pos: p.pos, nfl: p.nfl, salary: p.salary, through: p.through, age: p.age, sleeper: p.sleeper }));
-    return { preview: true, list };
+    return given.slice(0, BAYS).map((g) => ({ ...rosterPlayer(team, g.name), ...g }));
   }
 
   const stat = (label, value) => (value === undefined || value === null || value === "" ? "" : `<div><dt>${h.esc(label)}</dt><dd>${h.esc(String(value))}</dd></div>`);
@@ -69,12 +66,11 @@
   }
 
   function render(team) {
-    const { preview, list } = figures(team);
+    const list = figures(team);
     const bays = list.map((p, i) => capsule(team, p, i, list.length)).join("");
-    return `<div class="goatspage nohelm"><section class="card goatscard"><h2>${h.esc(team.name)} Goats</h2>` +
-      `<p class="note">${preview ? "Preview: this team’s goats have not been chosen yet, so its highest paid players stand here. " : ""}` +
-      `Click a capsule to bring it to the middle of the screen.</p><div class="goathall"><ol class="goatwall">${bays || "<li class=\"goatnone\">No players yet.</li>"}</ol>` +
-      '</div></section></div>';
+    return `<div class="goatspage nohelm"><section class="card goatscard"><h2>${h.esc(team.name)} Hall Of Fame</h2>` +
+      (list.length ? '<p class="note">Click a capsule to bring it to the middle of the screen.</p>' : "") +
+      `<div class="goathall"><ol class="goatwall">${bays || '<li class="goatnone">No one has been inducted yet.</li>'}</ol></div></section></div>`;
   }
 
   /* A clicked capsule flies to the middle of the screen over a dimmed backdrop, grows, and opens its doors; the stats come up
