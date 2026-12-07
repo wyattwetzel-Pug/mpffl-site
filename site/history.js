@@ -14,6 +14,14 @@
     marco: { joined: 2025, owners: [{ name: "Zach Sokol", from: 2025, to: 2025 }, { name: "Marco", from: 2026 }] },
   };
 
+  /* IDENTITY[team id] = a list of looks the team has had: { from, to, name, city, logo, helmet }. "from" is the first season of
+     the look and "to" the last (leave "to" out for the current one). name and city are words; logo and helmet are picture paths
+     (for example "art/logos/wyatt.png"). Anything left out is the team's current one: its name, helmet and logo (if it has one),
+     and a dash for the city. Copy this example into the object, once for each change the team went through:
+       wyatt: [{ from: 2025, to: 2025, name: "Old Name", city: "Madison", logo: "art/logos/wyatt-2025.png" }, { from: 2026, city: "Madison" }] */
+  const IDENTITY = {
+  };
+
   let h; // helpers handed over by app.js: { league, esc, teams }
 
   const place = (n) => `${n}${[, "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th"}`;
@@ -71,6 +79,29 @@
   const tile = (label, value, note = "") =>
     `<div class="histtile"><span>${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ""}</div>`;
 
+  // What the team was called, where it played from, and what its logo and helmet looked like, season by season.
+  function lookOf(team, year) {
+    const set = IDENTITY[team.id] || [];
+    const look = set.find((l) => l.from <= year && (!l.to || year <= l.to)) || {};
+    const logo = look.logo || (window.HELMETS?.hasLogo(team.id) ? window.HELMETS.logo(team.id) : "");
+    const helmet = look.helmet || (window.HELMETS?.has(team.id) ? window.HELMETS.src(team.id) : "");
+    return { name: look.name || team.name, city: look.city || "", logo, helmet };
+  }
+
+  function identity(team, years, info) {
+    const esc = h.esc;
+    const picture = (src, kind) => (src ? `<img class="histpic ${kind}" src="${esc(src)}" alt="" onerror="this.remove()">` : "–");
+    const rows = years.map((y) => {
+      const l = lookOf(team, y);
+      const owner = ownerIn(info, y);
+      return `<tr><td class="year">${y === h.league.season ? `${y} <small>now</small>` : y}</td><td><b class="nohelm">${esc(l.name)}</b></td>` +
+        `<td>${l.city ? esc(l.city) : "–"}</td><td>${owner ? esc(owner.name) : "–"}</td><td class="pic">${picture(l.logo, "logo")}</td><td class="pic">${picture(l.helmet, "helmet")}</td></tr>`;
+    }).join("");
+    return `<section class="card histcard histseasons histidentity"><h2>Team Identity by Season</h2><div class="scroll"><table><thead><tr>` +
+      `<th>Season</th><th>Team Name</th><th>City</th><th>Owner</th><th class="pic">Logo</th><th class="pic">Helmet</th></tr></thead>` +
+      `<tbody>${rows || '<tr><td colspan="6">No seasons yet.</td></tr>'}</tbody></table></div></section>`;
+  }
+
   function render(team) {
     const esc = h.esc;
     const info = ownersOf(team);
@@ -111,7 +142,7 @@
     }).join("");
 
     return `<div class="histpage"><section class="card histcard"><h2>${esc(team.name)} History</h2>` +
-      `<div class="histtiles">${tiles}</div></section>` +
+      `<div class="histtiles">${tiles}</div></section>` + identity(team, years, info) +
       `<div class="histcols"><section class="card histcard"><h2>Ownership</h2><ol class="histowners">${owners}</ol></section>` +
       `<section class="card histcard histseasons"><h2>Season by Season</h2><div class="scroll"><table><thead><tr>` +
       `<th>Season</th><th>Owner</th><th class="num">Record</th><th class="num">Points For</th><th class="num">Points Against</th><th class="num">Finish</th><th>Result</th>` +

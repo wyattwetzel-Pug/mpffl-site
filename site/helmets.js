@@ -231,5 +231,5 @@
     team = "";
   }
 
-  window.HELMETS = { has, src, now, logo, shade, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { has, src, now, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
 })();

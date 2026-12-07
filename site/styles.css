@@ -3731,3 +3731,11 @@ body:has(.poolhead) { background: #faf2e9; --card: #faf5ec; --line: #eadfca; }
   .avteam .avowner { height: auto; }
   .avgame .avowner { height: auto; }
 }
+
+/* Team Identity by Season, on a team's History tab. */
+.histidentity { margin-top: calc(18 * var(--u)); }
+.histidentity .pic { text-align: center; }
+.histpic { display: block; margin: 0 auto; object-fit: contain; }
+.histpic.logo { width: calc(64 * var(--u)); height: calc(52 * var(--u)); }
+.histpic.helmet { width: calc(64 * var(--u)); height: calc(52 * var(--u)); }
+@media (max-width: 760px) { .histpic.logo, .histpic.helmet { width: 44px; height: 36px; } }
