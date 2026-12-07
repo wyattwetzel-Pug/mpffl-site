@@ -10,9 +10,11 @@
   "use strict";
 
   const BAYS = 7;
-  // No team has goats right now. To add one, put him here, for example:
-  //   wyatt: [{ name: "Jaxon Smith-Njigba", number: 11, photo: "art/goats/wyatt/jaxon-smith-njigba.png" }],
-  const GOATS = {};
+  // Who is in each team's Hall Of Fame. To add another, add a line (or add to a team's list), for example:
+  //   wyatt: [{ name: "Jaxon Smith-Njigba", number: 11, photo: "art/goats/wyatt/jaxon-smith-njigba.png" }, { name: "...", ... }],
+  const GOATS = {
+    wyatt: [{ name: "Jaxon Smith-Njigba", number: 11, photo: "art/goats/wyatt/jaxon-smith-njigba.png" }],
+  };
 
   let h; // helpers handed over by app.js: { esc, clubName }
 
