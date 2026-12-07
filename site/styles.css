@@ -3719,3 +3719,15 @@ body:has(.poolhead) { background: #faf2e9; --card: #faf5ec; --line: #eadfca; }
   .histend { font-size: 12px; white-space: normal; }
   .histtile b { font-size: 24px; }
 }
+
+/* On the team and game cards of Awards Voting, the team's logo sits in the top right corner and the photos sit to its left,
+   so the two never overlap. */
+.avart.avteam, .avart.avgame { padding-right: 24%; box-sizing: border-box; }
+.avart.avteam img.avlogo, .avart.avgame img.avlogo { top: calc(14 * var(--v)); right: calc(14 * var(--v)); width: 21%; height: min(46%, calc(96 * var(--v))); }
+.avteam .avowner { width: min(52%, calc(176 * var(--v))); height: auto; aspect-ratio: 1; }
+.avgame .avowner { width: min(30%, calc(128 * var(--v))); height: auto; aspect-ratio: 1; }
+@media (min-width: 1000px) {
+  .avart.avteam img.avlogo, .avart.avgame img.avlogo { width: 21%; height: min(46%, calc(96 * var(--v))); }
+  .avteam .avowner { height: auto; }
+  .avgame .avowner { height: auto; }
+}
