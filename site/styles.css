@@ -3751,3 +3751,7 @@ body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, t
 .standings th.sortable { cursor: pointer; user-select: none; }
 .standings th.sortable:hover { color: var(--green); }
 .standings th.sortable::after { content: attr(data-arrow); margin-left: .3em; font-size: .8em; }
+
+/* A player nominee's name opens that player's profile. */
+.avplate h3 .avprofile { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: inherit; cursor: pointer; }
+.avplate h3 .avprofile:hover { text-decoration: underline; }

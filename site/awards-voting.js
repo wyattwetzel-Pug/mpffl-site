@@ -319,7 +319,7 @@
       action = `<button type="button" class="avvote" data-av="ask" data-award="${esc(award)}" data-key="${esc(n.key)}"${canVote ? "" : ` disabled title="${why}"`}><span aria-hidden="true">✓</span> Vote</button>`;
     }
     const bar = known(count) ? `<div class="avtotal"><b>${count}</b> ${count === 1 ? "vote" : "votes"}<span><i style="width:${total ? Math.round((count / total) * 100) : 0}%"></i></span></div>` : "";
-    return `<article class="avcard${picked ? " picked" : ""}">${art(n)}<div class="avplate"><h3${n.name.length > 16 ? ' class="long"' : ""}>${esc(n.name)}</h3>` +
+    return `<article class="avcard${picked ? " picked" : ""}">${art(n)}<div class="avplate"><h3${n.name.length > 16 ? ' class="long"' : ""}>${n.kind === "player" ? `<button type="button" class="avprofile" data-player="${esc(n.name)}" data-sleeper="${esc(n.sleeper || "")}" title="See ${esc(n.name)}’s profile">${esc(n.name)}</button>` : esc(n.name)}</h3>` +
       `<p>${(n.info || []).map((x) => `<span>${esc(x)}</span>`).join("")}</p></div><div class="avbody">` +
       `<dl class="avstats">${(n.stats || []).map(([figure, label]) => `<div><dt>${esc(label)}</dt><dd>${esc(figure)}</dd></div>`).join("")}</dl>${bar}${action}</div></article>`;
   }
