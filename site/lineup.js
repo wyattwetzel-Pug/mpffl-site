@@ -231,9 +231,9 @@
     const chance = (value, cls) => `<div class="mu-chance ${cls}"><b>${value}%</b><span>Win Probability</span></div>`;
     return `<section class="card mu-board"><header>${laurel("left")}<h2>Week ${data.week} Matchup</h2>${laurel("right")}` +
       '<a class="mu-all" href="#league">All matchups</a></header>' +
-      '<div class="mu-teams"><img class="mu-helmet left" src="' + window.HELMETS.src(mine.team) + '" alt="">' +
+      '<div class="mu-teams"><img class="mu-helmet left" src="' + window.HELMETS.src(mine.team, match.sides.indexOf(mine) === 1) + '" alt="">' +
       `${name(mine)}${box(mine, other)}<span class="mu-vs">VS</span>${box(other, mine)}${name(other)}` +
-      '<img class="mu-helmet right" src="' + window.HELMETS.src(other.team) + '" alt=""></div>' +
+      '<img class="mu-helmet right" src="' + window.HELMETS.src(other.team, match.sides.indexOf(other) === 1) + '" alt=""></div>' +
       (odds ? `<div class="mu-odds">${chance(odds[0], "left")}<div class="mu-bar" aria-hidden="true"><i style="width:${odds[0]}%"></i></div>${chance(odds[1], "right")}</div>` : "") +
       "</section>";
   }
@@ -355,7 +355,7 @@
         const leader = Math.max(...m.sides.map((s) => s.score));
         return {
           live: true,
-          sides: m.sides.map((s) => ({ team: s.team, score: s.score, record: live.teams[s.team].record,
+          sides: m.sides.map((s, i) => ({ away: i === 1, team: s.team, score: s.score, record: live.teams[s.team].record,
             proj: m.decided ? null : s.proj, win: m.decided ? null : s.win, note: m.decided ? (s.score === leader ? "Winner" : "Final") : "" })),
         };
       });
@@ -384,7 +384,7 @@
       const odds = [number(s.proj) ? `Proj ${s.proj.toFixed(1)}` : "",
         number(s.win) ? `${Math.round(s.win * 100)}%${size === "feature" ? " to win" : ""}` : ""].filter(Boolean);
       const pill = s.note ? h.esc(s.note) : odds.join(" <i>•</i> ");
-      return `<span class="mp-side ${where}">${h.avatar(club)}<img class="mp-helm" src="${window.HELMETS.src(s.team)}" alt="">` +
+      return `<span class="mp-side ${where}">${h.avatar(club)}<img class="mp-helm" src="${window.HELMETS.src(s.team, s.away)}" alt="">` +
         `<span class="mp-who nohelm"><b>${h.esc(club.name)}</b><small>${recordText(s.record)}</small></span>` +
         `<b class="mp-score">${number(s.score) ? s.score.toFixed(2) : dash}</b>${pill ? `<span class="mp-pill">${pill}</span>` : ""}</span>`;
     };

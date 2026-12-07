@@ -5,7 +5,7 @@
   "use strict";
 
   const COLORS = {
-    wyatt: "green",
+    wyatt: "xoski",
     robby: "white",
     // The rest were handed out at random until their owners pick.
     "will-t": "lime",
@@ -24,8 +24,15 @@
     "griff-x-lucca": "orange",
   };
 
+  // A team that has made an away helmet (art/helmets/<color>-away.png). Everyone else wears the same helmet at home and away.
+  const AWAY = new Set(["xoski"]);
+
   const has = (id) => Object.hasOwn(COLORS, id);
-  const src = (id) => `art/helmets/${has(id) ? COLORS[id] : "blank"}.png`;
+  // Pass away = true for the helmet worn when the team is the visiting side of a matchup. Home is the default everywhere else.
+  const src = (id, away = false) => {
+    const color = has(id) ? COLORS[id] : "blank";
+    return `art/helmets/${color}${away && AWAY.has(color) ? "-away" : ""}.png`;
+  };
 
   // Not where the big helmets already are, and not inside menus, fields or drawings.
   const SKIP = "option, select, textarea, script, style, svg, h1, .mu-name, .gsc-name, .nohelm";

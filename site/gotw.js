@@ -354,7 +354,7 @@
       const proj = !final && known(sides[i]?.proj) ? `<small>Proj. ${sides[i].proj.toFixed(1)}</small>` : "";
       const now = players[i].filter((p) => p.game.state === "in").length;
       const left = players[i].filter((p) => p.game.state === "pre").length;
-      return `<div class="gsc-side"><img src="${window.HELMETS.src(id)}" alt=""><a class="gsc-name" href="#teams/${id}">${esc(name(id))}</a>` +
+      return `<div class="gsc-side"><img src="${window.HELMETS.src(id, match?.sides.indexOf(sides[i]) === 1)}" alt=""><a class="gsc-name" href="#teams/${id}">${esc(name(id))}</a>` +
         `<b>${scores ? scores[i].toFixed(2) : "—"}</b>${proj}` +
         (players[i].length ? `<small>${now ? `<em>${now} playing</em> · ` : ""}${left} yet to play</small>` : "") + "</div>";
     };
