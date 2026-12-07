@@ -34,6 +34,14 @@
     return `art/helmets/${color}${away && AWAY.has(color) ? "-away" : ""}.png`;
   };
 
+  // The teams visiting this week (the second side of each matchup). Their name-side helmets show the away one.
+  let visiting = new Set();
+  const now = (id) => src(id, visiting.has(id));
+  function setAway(ids) {
+    visiting = new Set(ids);
+    document.querySelectorAll("img[data-helm]").forEach((img) => { img.src = now(img.dataset.helm); });
+  }
+
   // Not where the big helmets already are, and not inside menus, fields or drawings.
   const SKIP = "option, select, textarea, script, style, svg, h1, .mu-name, .gsc-name, .nohelm";
   let names = []; // [name, id, pattern] for the teams that have a color
@@ -46,7 +54,8 @@
     if (!found || !parent || parent.closest(SKIP) || node.previousSibling?.classList?.contains("helm")) return;
     const img = document.createElement("img");
     img.className = "helm";
-    img.src = src(found[1]);
+    img.src = now(found[1]);
+    img.dataset.helm = found[1];
     img.alt = "";
     parent.insertBefore(img, node);
   }
@@ -70,5 +79,5 @@
       .observe(document.body, { childList: true, characterData: true, subtree: true });
   }
 
-  window.HELMETS = { has, src, watch };
+  window.HELMETS = { has, src, now, setAway, watch };
 })();

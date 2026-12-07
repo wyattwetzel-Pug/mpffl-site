@@ -927,7 +927,7 @@
         : team.photo ? `<div class="crest portrait"><img src="${esc(team.photo)}" alt="${esc(team.name)}"></div>`
         : '<div class="crest"><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 14l13 12 11-19 11 19 13-12-6 27H14ZM14 45h36v5H14Z"/>' +
           '<circle cx="8" cy="11" r="4"/><circle cx="32" cy="5" r="4"/><circle cx="56" cy="11" r="4"/></svg></div>') +
-      `<div class="who${mine ? " hasbook" : ""}"><h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}${mine ? notebookButton() : ""}</h1><p>${window.HELMETS.has(team.id) ? `<img class="helm big" src="${window.HELMETS.src(team.id)}" alt="${esc(team.name)} helmet">` : ""}${esc(subtitle(team))}</p></div>` +
+      `<div class="who${mine ? " hasbook" : ""}"><h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}${mine ? notebookButton() : ""}</h1><p>${window.HELMETS.has(team.id) ? `<img class="helm big" data-helm="${team.id}" src="${window.HELMETS.now(team.id)}" alt="${esc(team.name)} helmet">` : ""}${esc(subtitle(team))}</p></div>` +
       '<div class="teamstats">' +
       stat("trophy", recordText(record(team, now)), `${now} Record`) +
       stat("coins", money(committed(team, now)), `Committed, ${now}`) +
@@ -1633,6 +1633,12 @@
   // the saved copy first, then live while the local server runs.
   let espn = window.ESPN || null;
   let espnLive = false;
+  // Which teams are the visitors this week: the helmet beside a team's name follows it.
+  function showVisitors(data) {
+    const away = data && data.season === L.season ? data.matchups.filter((m) => m.sides.length === 2).map((m) => m.sides[1].team) : [];
+    window.HELMETS.setAway(away);
+  }
+  showVisitors(espn);
   // Lets photos and player popups work for players who are not under contract.
   function learnPlayers() {
     for (const team of Object.values(espn ? espn.teams : {})) {
@@ -1663,6 +1669,7 @@
       const lineups = live !== espnLive || content(data) !== content(espn);
       espn = data;
       espnLive = live;
+      showVisitors(data);
       learnPlayers();
       if (scores) useSchedules();
       const stale = (scores && showsSchedules()) || (lineups && lineupShown());
