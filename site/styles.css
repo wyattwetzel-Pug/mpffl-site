@@ -1887,8 +1887,8 @@ body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
 .trophyhero .actions { position: absolute; left: 44%; right: calc(30 * var(--u)); bottom: 0; display: flex; justify-content: space-around; align-items: flex-end; gap: calc(14 * var(--u)); height: calc(100% + 60 * var(--u)); pointer-events: none; }
 .trophyhero .actions .cutout.action { position: static; flex: 0 1 auto; min-width: 0; width: auto; height: 100%; object-fit: contain; object-position: bottom; }
 .trophyhero:has(.actions) .trophytext { padding-right: 56%; }
-/* The third photo stands right up against the second. */
-.trophyhero .actions .cutout.action:nth-child(3) { margin-left: calc(-130 * var(--u)); }
+/* The photos are spread with the same space before, between and after them. */
+.trophyhero .actions { justify-content: space-evenly; gap: 0; }
 @media (min-width: 641px) and (max-width: 1099px) {
   .trophyhero .actions { right: 8px; gap: 6px; height: calc(100% + 42px); }
   .trophyhero .actions .cutout.action { height: 100%; }
