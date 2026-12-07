@@ -213,11 +213,7 @@
   /* The picture at the top. Its names, records, seeds and week are drawn over the places they hold in the art,
      whose own size is 1498 by 234. Phones show the title and each team's plate as separate pieces. */
   function banner(week, list, ids, current, other = false) {
-    // The helmets in the art are painted out (the -clean pictures); each team's own helmet is drawn there instead.
-    const art = `<image href="art/${other ? "gotw-banner-other" : "gotw-banner"}-clean.jpg" width="1498" height="234"/>`;
-    const helmet = (id, i) => (id && window.HELMETS.has(id)
-      ? `<image href="${esc(window.HELMETS.src(id, i === 1, i === 1))}" x="${i ? 1100 : 60}" y="6" width="250" height="200"/>`
-      : `<image href="art/laurel.svg" x="${i ? 1170 : 110}" y="40" width="130" height="130"/>`);
+    const art = `<image href="art/${other ? "gotw-banner-other" : "gotw-banner"}.jpg" width="1498" height="234"/>`;
     // The Other Big Game's title is drawn over the art, where the Game of the Week's own is.
     const title = other ? '<text class="gother" x="706" y="99" textLength="568" lengthAdjust="spacingAndGlyphs">OTHER BIG GAME</text>' : "";
     // Long names are set smaller so that they stay inside their half of the plate.
@@ -242,9 +238,8 @@
     const options = [...list].reverse().map((w) => `<option value="${w}"${w === week ? " selected" : ""}>WEEK ${w}</option>`).join("");
     const heading = other ? "Other Big Game" : "Game of the Week";
     const label = ids ? `${heading}, Week ${week}: ${ids.map(name).join(" against ")}` : `${heading}, Week ${week}`;
-    const helmets = ids ? helmet(ids[0], 0) + helmet(ids[1], 1) : "";
     const piece = (box, inside, cls) => `<svg class="${cls}" viewBox="${box}" aria-hidden="true">${art}${inside}</svg>`;
-    return `<div class="gbanner"><h1 class="sr-only">${esc(label)}</h1>${piece("0 0 1498 234", helmets + title + left + right, "gwide")}` +
+    return `<div class="gbanner"><h1 class="sr-only">${esc(label)}</h1>${piece("0 0 1498 234", title + left + right, "gwide")}` +
       `<div class="gtitle">${piece("396 0 620 142", title, "gphone")}<select id="gotw-week" aria-label="Week">${options}</select></div>` +
       `${piece("246 140 420 90", left, "gphone")}${piece("756 140 420 90", right, "gphone")}</div>`;
   }
