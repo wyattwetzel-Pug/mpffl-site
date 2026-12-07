@@ -3759,4 +3759,4 @@ body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, t
 /* The team's uniform, faded behind its box score. */
 .boxteam { position: relative; }
 .boxteam > * { position: relative; z-index: 1; }
-.boxteam > .boxkit { position: absolute; z-index: 0; left: 50%; top: calc(60 * var(--u)); width: min(70%, calc(420 * var(--u))); height: auto; transform: translateX(-50%); opacity: .13; pointer-events: none; }
+.boxteam > .boxkit { position: absolute; z-index: 0; left: 50%; top: calc(60 * var(--u)); width: min(70%, calc(420 * var(--u))); height: auto; transform: translateX(-50%); opacity: .3; pointer-events: none; }

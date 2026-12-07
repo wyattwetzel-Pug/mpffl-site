@@ -51,6 +51,21 @@
   const chosen = (id) => (options(id).includes(picked[id]) ? picked[id] : "");
   const src = (id, away = false, flip = false) => file(id, chosen(id) || (away ? "away" : "home"), flip);
 
+  /* Real uniforms a team has sent, drawn behind its box score on the Matchup page (art/uniforms/). Keyed by helmet color, then by
+     home, away or alt: the jersey picture, the pants picture (or pants: a color to draw plain ones in). A look that is missing
+     uses the home one; a team with none gets a plain uniform in its helmet color. */
+  const UNIFORMS = {
+    xoski: { home: { jersey: "xoski-home-jersey", pants: "xoski-cream-pants" }, away: { jersey: "xoski-away-jersey", pants: "xoski-green-pants" } },
+    dnd: { home: { jersey: "dnd-home-jersey", pants: "#12192b" }, away: { jersey: "dnd-away-jersey", pants: "#d8cbb0" }, alt: { jersey: "dnd-alt-jersey", pants: "#b4531f" } },
+  };
+  const uniform = (id, away = false) => {
+    const set = has(id) && UNIFORMS[COLORS[id]];
+    if (!set) return null;
+    const look = set[chosen(id) || (away ? "away" : "home")] || set.home;
+    const picture = (name) => (/^#/.test(name) ? "" : `art/uniforms/${name}.png`);
+    return { jersey: picture(look.jersey), pants: picture(look.pants), pantsColor: /^#/.test(look.pants) ? look.pants : "" };
+  };
+
   // A team's logo (art/logos/<team id>.png), for the places that show logos instead of helmets: the playoff bracket and the
   // awards voting cards. List a team here once its logo is added; until then it shows its helmet.
   const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco"];
@@ -231,5 +246,5 @@
     team = "";
   }
 
-  window.HELMETS = { has, src, now, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { has, src, now, uniform, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
 })();

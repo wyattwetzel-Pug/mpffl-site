@@ -480,12 +480,15 @@
     const H = window.HELMETS;
     const color = (H && H.shade(id)) || "#4b5d52";
     const helmet = H && H.has(id) ? `<image href="${h.esc(H.src(id, right, right))}" x="30" y="0" width="240" height="192"${right ? ' transform="translate(300 0) scale(-1 1)"' : ""}/>` : "";
-    return '<svg class="boxkit" viewBox="0 0 300 760" aria-hidden="true" preserveAspectRatio="xMidYMin meet">' + helmet +
-      `<path d="M92 196 L62 214 L8 290 L40 330 L76 300 L84 470 L216 470 L224 300 L260 330 L292 290 L238 214 L208 196 Q150 240 92 196Z" fill="${color}"/>` +
-      '<path d="M92 196 Q150 240 208 196" fill="none" stroke="#fff" stroke-width="5" opacity=".55"/>' +
-      `<path d="M8 290 L40 330 L52 318 L22 276Z M292 290 L260 330 L248 318 L278 276Z" fill="#fff" opacity=".45"/>` +
-      `<path d="M84 476 L216 476 L222 690 L162 690 L150 540 L138 690 L78 690Z" fill="${color}"/>` +
-      '<path d="M90 480 L84 690 M210 480 L216 690" stroke="#fff" stroke-width="5" opacity=".45"/>' +
+    const u = H && H.uniform(id, right);
+    const trim = '<path d="M90 480 L84 690 M210 480 L216 690" stroke="#fff" stroke-width="5" opacity=".45"/>';
+    const jersey = u?.jersey ? `<image href="${h.esc(u.jersey)}" x="35" y="186" width="230" height="230" preserveAspectRatio="xMidYMin meet"/>`
+      : `<path d="M92 196 L62 214 L8 290 L40 330 L76 300 L84 470 L216 470 L224 300 L260 330 L292 290 L238 214 L208 196 Q150 240 92 196Z" fill="${color}"/>` +
+        '<path d="M92 196 Q150 240 208 196" fill="none" stroke="#fff" stroke-width="5" opacity=".55"/>' +
+        '<path d="M8 290 L40 330 L52 318 L22 276Z M292 290 L260 330 L248 318 L278 276Z" fill="#fff" opacity=".45"/>';
+    const pants = u?.pants ? `<image href="${h.esc(u.pants)}" x="70" y="418" width="160" height="250" preserveAspectRatio="xMidYMin meet"/>`
+      : `<path d="M84 476 L216 476 L222 690 L162 690 L150 540 L138 690 L78 690Z" fill="${u?.pantsColor || color}"/>` + trim;
+    return '<svg class="boxkit" viewBox="0 0 300 760" aria-hidden="true" preserveAspectRatio="xMidYMin meet">' + helmet + jersey + pants +
       '<path d="M76 694 L138 694 L138 724 Q96 736 62 726 Q58 704 76 694Z M162 694 L224 694 Q242 704 238 726 Q204 736 162 724Z" fill="#111"/></svg>';
   }
 
