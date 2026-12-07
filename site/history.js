@@ -144,7 +144,7 @@
         `<td class="num">${rank ? place(rank) : "–"}</td><td><span class="histend ${end.kind}">${end.text}</span></td></tr>`;
     }).join("");
 
-    return `<div class="histpage"><section class="card histcard"><h2>${esc(team.name)} History</h2>` +
+    return `<div class="histpage nohelm"><section class="card histcard"><h2>${esc(team.name)} History</h2>` +
       `<div class="histtiles">${tiles}</div></section>` + identity(team, years, info) +
       `<div class="histcols"><section class="card histcard"><h2>Ownership</h2><ol class="histowners">${owners}</ol></section>` +
       `<section class="card histcard histseasons"><h2>Season by Season</h2><div class="scroll"><table><thead><tr>` +
