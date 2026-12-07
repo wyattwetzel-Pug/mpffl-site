@@ -1888,7 +1888,7 @@ body[data-page="awards"] main { max-width: none; margin-right: 0; padding: 0; }
 .trophyhero .actions .cutout.action { position: static; flex: 0 1 auto; min-width: 0; width: auto; height: 100%; object-fit: contain; object-position: bottom; }
 .trophyhero:has(.actions) .trophytext { padding-right: 56%; }
 /* The third photo stands right up against the second. */
-.trophyhero .actions .cutout.action:nth-child(3) { margin-left: calc(-70 * var(--u)); }
+.trophyhero .actions .cutout.action:nth-child(3) { margin-left: calc(-130 * var(--u)); }
 @media (min-width: 641px) and (max-width: 1099px) {
   .trophyhero .actions { right: 8px; gap: 6px; height: calc(100% + 42px); }
   .trophyhero .actions .cutout.action { height: 100%; }
