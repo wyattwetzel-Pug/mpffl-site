@@ -1459,6 +1459,10 @@
   const comingSoon = (title) => `<h1>${title}</h1><p class="sub">Coming soon.</p>`;
 
   function render() {
+    drawPage();
+    applySorts?.();
+  }
+  function drawPage() {
     const [name, id, tab] = location.hash.slice(1).split("/");
     // "cap" and "picks" were separate pages once; old links to them still work.
     const old = name === "cap" || name === "picks";
@@ -1574,6 +1578,45 @@
     full.season = "all";
     render();
     page.querySelector("button[data-full]")?.focus({ preventScroll: true });
+  });
+  /* Standings tables: click a column heading to sort by it, again to flip the order. The choice stays while the page redraws. */
+  const sorts = {}; // table number on the page -> { col, dir }
+  const cellValue = (cell, col) => {
+    const text = cell.textContent.replace(/\s+/g, " ").trim();
+    if (col === "text") return text.toLowerCase();
+    const rec = text.match(/^(\d+)-(\d+)(?:-(\d+))?$/);
+    if (rec) { const [w, l, t] = [+rec[1], +rec[2], +(rec[3] || 0)]; return w + l + t ? (w + t / 2) / (w + l + t) : -1; }
+    const n = parseFloat(text.replace(/[^\d.-]/g, ""));
+    return Number.isNaN(n) ? -1 : n;
+  };
+  function applySorts() {
+    page.querySelectorAll("table.standings").forEach((table, n) => {
+      const heads = [...table.tHead.rows[0].cells];
+      heads.forEach((th, i) => {
+        const on = sorts[n]?.col === i;
+        th.classList.toggle("sortable", true);
+        th.setAttribute("aria-sort", on ? (sorts[n].dir > 0 ? "ascending" : "descending") : "none");
+        th.dataset.arrow = on ? (sorts[n].dir > 0 ? "▲" : "▼") : "";
+      });
+      const sort = sorts[n];
+      if (!sort) return;
+      const kind = heads[sort.col].textContent.trim() === "Team" || heads[sort.col].textContent.trim() === "Division" ? "text" : "number";
+      const body = table.tBodies[0];
+      const rows = [...body.rows].map((row, i) => ({ row, i, v: cellValue(row.cells[sort.col], kind) }));
+      rows.sort((a, b) => (a.v < b.v ? -1 : a.v > b.v ? 1 : 0) * sort.dir || a.i - b.i);
+      rows.forEach(({ row }) => body.appendChild(row));
+    });
+  }
+  page.addEventListener("click", (event) => {
+    const th = event.target.closest("table.standings thead th");
+    if (!th) return;
+    const table = th.closest("table");
+    const n = [...page.querySelectorAll("table.standings")].indexOf(table);
+    const col = th.cellIndex;
+    const label = th.textContent.trim();
+    const first = label === "Team" || label === "Division" ? 1 : label === "#" ? 1 : -1; // numbers start with the biggest
+    sorts[n] = sorts[n]?.col === col ? { col, dir: -sorts[n].dir } : { col, dir: first };
+    applySorts();
   });
   // Clicking anywhere on a team's row in the standings opens that team.
   page.addEventListener("click", (event) => {

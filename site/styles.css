@@ -3746,3 +3746,8 @@ body[data-page="team"] .who p { color: #d8d1bb; }
 body[data-page="team"] .who { border-right-color: rgba(233, 201, 128, .7); }
 body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, transparent); mask-image: linear-gradient(#000 90%, transparent); height: clamp(200px, calc((100vw - var(--side, 0px)) * .2), 320px); background-size: 100% 100%; }
 @media (max-width: 760px) { body[data-page="team"]::before { background-size: auto 100%; background-position: 62% top; } }
+
+/* Standings tables sort when a heading is clicked. */
+.standings th.sortable { cursor: pointer; user-select: none; }
+.standings th.sortable:hover { color: var(--green); }
+.standings th.sortable::after { content: attr(data-arrow); margin-left: .3em; font-size: .8em; }
