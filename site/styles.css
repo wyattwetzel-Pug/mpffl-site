@@ -3761,12 +3761,40 @@ body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, t
 .boxteam > * { position: relative; z-index: 1; }
 .boxteam > .boxkit { position: absolute; z-index: 0; left: 50%; top: calc(60 * var(--u)); width: min(70%, calc(420 * var(--u))); height: auto; transform: translateX(-50%); opacity: .3; pointer-events: none; }
 
-/* Goats tab: the franchise's best players, standing in a line in the team's jersey. */
+/* Goats tab: a hall of armor. A curved wall of lit bays with a suit in each; a clicked suit steps out onto the floor. */
 .goatscard h2 { margin-bottom: calc(4 * var(--u)); }
-.goatline { display: flex; align-items: flex-end; justify-content: center; gap: calc(14 * var(--u)); margin: calc(24 * var(--u)) 0 0; padding: 0; list-style: none; overflow-x: auto; }
-.goat { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; min-width: calc(120 * var(--u)); max-width: calc(240 * var(--u)); text-align: center; }
-.goat .goatjersey { width: 100%; height: auto; }
-.goat b { margin-top: calc(8 * var(--u)); font-size: calc(18 * var(--u)); }
-.goat small, .goat em { color: var(--muted); font-size: calc(13 * var(--u)); font-style: normal; }
-.goat.empty .goatjersey { opacity: .35; }
-.goat.empty b { color: var(--muted); font-weight: 600; }
+.goathall { position: relative; margin-top: calc(18 * var(--u)); overflow: hidden; border-radius: calc(16 * var(--u)); background: linear-gradient(180deg, #4a4e50 0, #5d6264 34%, #2c2f30 34.4%, #3b3f40 38%, #8a8e8f 38.4%, #a3a7a8 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.goatwall { display: flex; align-items: flex-end; justify-content: center; gap: calc(6 * var(--u)); margin: 0; padding: calc(26 * var(--u)) calc(14 * var(--u)) 0; list-style: none; position: relative; z-index: 2; background: repeating-linear-gradient(90deg, transparent 0 calc(118 * var(--u)), rgba(0, 0, 0, .16) calc(118 * var(--u)) calc(119 * var(--u))); }
+.goatbay { position: relative; flex: 1 1 0; min-width: calc(112 * var(--u)); max-width: calc(190 * var(--u)); }
+.goatbay:nth-child(1), .goatbay:nth-child(7) { margin-bottom: calc(-16 * var(--u)); }
+.goatbay:nth-child(2), .goatbay:nth-child(6) { margin-bottom: calc(-8 * var(--u)); }
+.goatbtn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: #e9efe9; font: inherit; cursor: pointer; }
+.goatalcove { position: relative; display: block; margin: 0 calc(16 * var(--u)); padding: calc(10 * var(--u)) calc(6 * var(--u)) 0; border-radius: calc(4 * var(--u)) calc(4 * var(--u)) 0 0; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .05) 0 calc(5 * var(--u)), transparent calc(5 * var(--u)) calc(16 * var(--u))), linear-gradient(180deg, #262a2b, #151819); box-shadow: inset 0 0 calc(24 * var(--u)) rgba(0, 0, 0, .7); }
+.goatlights { position: absolute; inset: 0; pointer-events: none; }
+.goatlights i { position: absolute; top: calc(6 * var(--u)); bottom: calc(26 * var(--u)); width: calc(5 * var(--u)); border-radius: 3px; background: #fff; box-shadow: 0 0 calc(10 * var(--u)) calc(3 * var(--u)) rgba(255, 255, 255, .85), 0 0 calc(34 * var(--u)) calc(8 * var(--u)) rgba(190, 225, 255, .35); transition: opacity .35s, box-shadow .35s; }
+.goatlights i:first-child { left: calc(2 * var(--u)); }
+.goatlights i:last-child { right: calc(2 * var(--u)); }
+.goatsuit { display: block; width: 100%; height: auto; transition: transform .6s cubic-bezier(.2, .8, .2, 1), filter .4s; filter: drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, .6)); }
+.goatbtn:hover .goatsuit, .goatbtn:focus-visible .goatsuit { transform: scale(1.04); }
+.goatbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.goatplate { display: block; margin: 0 calc(16 * var(--u)); padding: calc(5 * var(--u)) calc(4 * var(--u)); background: #101314; border-top: 2px solid #3a4042; font-size: calc(12 * var(--u)); font-weight: 700; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
+.goatnone { color: #e9efe9; padding: calc(40 * var(--u)); }
+.goatfloor { position: relative; min-height: calc(330 * var(--u)); padding: calc(20 * var(--u)); }
+.goatdisc { position: absolute; left: 50%; top: calc(14 * var(--u)); width: min(44%, calc(420 * var(--u))); aspect-ratio: 4 / 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse at 50% 50%, #cfe9ff 0 6%, #1c2224 7% 30%, #0d1011 31% 100%); box-shadow: 0 calc(6 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, .35), 0 0 calc(26 * var(--u)) rgba(190, 225, 255, .35) inset; }
+.goatinfo { position: absolute; right: calc(24 * var(--u)); top: calc(24 * var(--u)); width: min(30%, calc(340 * var(--u))); padding: calc(16 * var(--u)) calc(20 * var(--u)); border-radius: calc(12 * var(--u)); background: rgba(14, 18, 19, .86); color: #eef3ee; opacity: 0; transform: translateY(12px); transition: opacity .35s .25s, transform .35s .25s; }
+.goathall.showing .goatinfo { opacity: 1; transform: none; }
+.goatinfo b { display: block; margin-bottom: calc(8 * var(--u)); font-size: calc(24 * var(--u)); }
+.goatinfo dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(120 * var(--u)), 1fr)); gap: calc(8 * var(--u)) calc(14 * var(--u)); margin: 0; }
+.goatinfo dt { color: #9fb0a6; font-size: calc(11 * var(--u)); letter-spacing: .08em; text-transform: uppercase; }
+.goatinfo dd { margin: 0; font-size: calc(20 * var(--u)); font-weight: 700; }
+.goatinfo p { margin: calc(10 * var(--u)) 0 0; color: #cdd8d0; }
+.goatfull { margin-top: calc(12 * var(--u)); padding: calc(8 * var(--u)) calc(14 * var(--u)); border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.goatfull:hover { background: rgba(255, 255, 255, .12); }
+/* The chosen suit steps out of its bay and down onto the floor; the others dim. */
+.goatbay.out { z-index: 3; }
+.goatbay.out .goatsuit { transform: translate(var(--dx, 0), calc(210 * var(--u))) scale(1.5); filter: drop-shadow(0 calc(14 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, .55)); }
+.goatbay.out .goatalcove { background: linear-gradient(180deg, #1d2122, #101314); }
+.goatbay.out .goatlights i { opacity: .35; box-shadow: none; }
+.goathall.showing .goatbay:not(.out) .goatsuit { filter: brightness(.55) drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, .6)); }
+@media (prefers-reduced-motion: reduce) { .goatsuit, .goatinfo, .goatlights i { transition: none; } }
+@media (max-width: 760px) { .goatwall { justify-content: flex-start; overflow-x: auto; padding-bottom: calc(230 * var(--u)); margin-bottom: calc(-230 * var(--u)); } .goatbay { flex: 0 0 calc(140 * var(--u)); } .goatbay.out .goatsuit { transform: translate(var(--dx, 0), calc(170 * var(--u))) scale(1.3); } .goatinfo { position: relative; right: auto; top: auto; width: auto; margin: calc(130 * var(--u)) 0 0; } .goatdisc { width: 70%; } }
