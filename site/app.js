@@ -1765,7 +1765,12 @@
     picks: (id, season) => window.GOTW.record(id, season), // Game of the Week picks made on this site
   });
 
-  window.HISTORY.attach({ league: L, esc });
+  // The name a team goes by on ESPN ("Team Pug" is "Pug"), or its short name until ESPN has been read.
+  const clubName = (team) => {
+    const named = espn?.teams[team.id]?.name;
+    return (named && (named.replace(/^team\s+/i, "").trim() || named)) || team.name;
+  };
+  window.HISTORY.attach({ league: L, esc, clubName });
 
   window.FINANCES.attach({
     league: L, esc, money, amount, table, position, playerName, capFor, holdovers, pickCard, bukTokens, oneYearPlayers, canManage, onBooks,

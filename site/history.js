@@ -22,7 +22,7 @@
   const IDENTITY = {
   };
 
-  let h; // helpers handed over by app.js: { league, esc, teams }
+  let h; // helpers handed over by app.js: { league, esc, teams, clubName }
 
   const place = (n) => `${n}${[, "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th"}`;
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -85,7 +85,7 @@
     const look = set.find((l) => l.from <= year && (!l.to || year <= l.to)) || {};
     const logo = look.logo || (window.HELMETS?.hasLogo(team.id) ? window.HELMETS.logo(team.id) : "");
     const helmet = look.helmet || (window.HELMETS?.has(team.id) ? window.HELMETS.src(team.id) : "");
-    return { name: look.name || team.name, city: look.city || "", logo, helmet };
+    return { name: look.name || h.clubName(team), city: look.city || "", logo, helmet };
   }
 
   function identity(team, years, info) {
