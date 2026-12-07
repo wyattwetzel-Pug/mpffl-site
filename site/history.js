@@ -9,6 +9,7 @@
   "use strict";
 
   const LEAGUE_STARTED = 2025;
+  const REBRANDS_FROM = 2027; // teams start choosing logos and helmets this season; earlier seasons read N/A
   const OWNERS = {
     // Every other team has had one owner since 2025, named like the team. To add a change of hands, copy this one:
     marco: { joined: 2025, owners: [{ name: "Zach Sokol", from: 2025, to: 2025 }, { name: "Marco", from: 2026 }] },
@@ -16,8 +17,7 @@
 
   /* IDENTITY[team id] = a list of looks the team has had: { from, to, name, city, logo, helmet }. "from" is the first season of
      the look and "to" the last (leave "to" out for the current one). name and city are words; logo and helmet are picture paths
-     (for example "art/logos/wyatt.png"). Anything left out is the team's current one: its name, helmet and logo (if it has one),
-     and a dash for the city. Copy this example into the object, once for each change the team went through:
+     (for example "art/logos/wyatt.png"). Anything left out is the team's current name and a dash for the city; a season before REBRANDS_FROM (2027) shows N/A for the logo and helmet unless given, and later seasons show the team's current helmet and logo (if it has one). Copy this example into the object, once for each change the team went through:
        wyatt: [{ from: 2025, to: 2025, name: "Old Name", city: "Madison", logo: "art/logos/wyatt-2025.png" }, { from: 2026, city: "Madison" }] */
   const IDENTITY = {
   };
@@ -83,19 +83,21 @@
   function lookOf(team, year) {
     const set = IDENTITY[team.id] || [];
     const look = set.find((l) => l.from <= year && (!l.to || year <= l.to)) || {};
-    const logo = look.logo || (window.HELMETS?.hasLogo(team.id) ? window.HELMETS.logo(team.id) : "");
-    const helmet = look.helmet || (window.HELMETS?.has(team.id) ? window.HELMETS.src(team.id) : "");
-    return { name: look.name || h.clubName(team), city: look.city || "", logo, helmet };
+    // Seasons before the rebrands have no logo or helmet picture unless IDENTITY gives one: they show N/A.
+    const past = year < REBRANDS_FROM;
+    const logo = look.logo || (!past && window.HELMETS?.hasLogo(team.id) ? window.HELMETS.logo(team.id) : "");
+    const helmet = look.helmet || (!past && window.HELMETS?.has(team.id) ? window.HELMETS.src(team.id) : "");
+    return {past,  name: look.name || h.clubName(team), city: look.city || "", logo, helmet };
   }
 
   function identity(team, years, info) {
     const esc = h.esc;
-    const picture = (src, kind) => (src ? `<img class="histpic ${kind}" src="${esc(src)}" alt="" onerror="this.remove()">` : "–");
+    const picture = (src, kind, past) => (src ? `<img class="histpic ${kind}" src="${esc(src)}" alt="" onerror="this.remove()">` : past ? "N/A" : "–");
     const rows = years.map((y) => {
       const l = lookOf(team, y);
       const owner = ownerIn(info, y);
       return `<tr><td class="year">${y === h.league.season ? `${y} <small>now</small>` : y}</td><td><b class="nohelm">${esc(l.name)}</b></td>` +
-        `<td>${l.city ? esc(l.city) : "–"}</td><td>${owner ? esc(owner.name) : "–"}</td><td class="pic">${picture(l.logo, "logo")}</td><td class="pic">${picture(l.helmet, "helmet")}</td></tr>`;
+        `<td>${l.city ? esc(l.city) : "–"}</td><td>${owner ? esc(owner.name) : "–"}</td><td class="pic">${picture(l.logo, "logo", l.past)}</td><td class="pic">${picture(l.helmet, "helmet", l.past)}</td></tr>`;
     }).join("");
     return `<section class="card histcard histseasons histidentity"><h2>Team Identity by Season</h2><div class="scroll"><table><thead><tr>` +
       `<th>Season</th><th>Team Name</th><th>City</th><th>Owner</th><th class="pic">Logo</th><th class="pic">Helmet</th></tr></thead>` +
