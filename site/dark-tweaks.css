@@ -71,3 +71,6 @@ html[data-theme="dark"] :where(.toggle button) { color: var(--text); }
 
 /* Contract salaries keep their color range (set per player in --pay) in dark mode too. */
 html[data-theme="dark"] .withcontracts .contracts td:nth-child(5) .value .usd { background: var(--pay); color: #14150f; }
+
+/* Bracket: the seed number, bye and plate words sit on cream and gold tiles that stay light, so their text stays dark. */
+html[data-theme="dark"] .bk-art .bk-seed, html[data-theme="dark"] .bk-art .bk-bye, html[data-theme="dark"] .bk-art .bk-plate { fill: #1a1d10; }
