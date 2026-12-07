@@ -10,7 +10,10 @@
   const TABS = [["bracket", "Playoff Bracket"], ["standings", "Playoff Standings"], ["odds", "Probabilities"]];
   const record = (t) => `${t.w} - ${t.l}${t.t ? ` - ${t.t}` : ""}`;
   const name = (t) => `<a href="#teams/${h.esc(t.id)}">${h.esc(t.name)}</a>`;
-  const helmet = (id) => (window.HELMETS.has(id) ? window.HELMETS.src(id) : "art/laurel.svg");
+  // Each team's logo is a picture in art/logos/ named for the team's id (for example art/logos/wyatt.png). List a team
+  // here once its logo is added. A team not listed shows its helmet until then.
+  const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco"];
+  const helmet = (id) => (LOGOS.includes(id) ? `art/logos/${id}.png` : window.HELMETS.has(id) ? window.HELMETS.src(id) : "art/laurel.svg");
 
   /* ---------- the bracket, drawn in the picture's own measurements (972 wide by 526 tall) ---------- */
 
