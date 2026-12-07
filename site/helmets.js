@@ -6,7 +6,7 @@
 
   const COLORS = {
     wyatt: "xoski",
-    robby: "white",
+    robby: "bukkak",
     // The rest were handed out at random until their owners pick.
     "will-t": "lime",
     xavier: "navy",
@@ -25,7 +25,7 @@
   };
 
   // A team that has made an away helmet (art/helmets/<color>-away.png). Everyone else wears the same helmet at home and away.
-  const AWAY = new Set(["xoski"]);
+  const AWAY = new Set(["xoski", "bukkak"]);
 
   const has = (id) => Object.hasOwn(COLORS, id);
   // Pass away = true for the helmet worn when the team is the visiting side of a matchup. Home is the default everywhere else.
