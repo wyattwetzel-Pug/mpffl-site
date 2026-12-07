@@ -13,7 +13,7 @@
   const SLOTS = 7;
   // The first goat goes in the capsule just left of the middle, then right of it, and so on outward (the middle one is
   // hidden behind the platform when a player is standing on it).
-  const FILL = [2, 4, 1, 5, 0, 6, 3];
+  const FILL = [2, 4, 1, 5, 0, 6];
   // Who is in each team's Hall Of Fame. To add another, add a line (or add to a team's list), for example:
   //   wyatt: [{ name: "Jaxon Smith-Njigba", number: 11, photo: "art/goats/wyatt/jaxon-smith-njigba.png" }, { name: "...", ... }],
   const GOATS = {
@@ -46,23 +46,37 @@
     const p = (team.players || []).find((x) => x.name === name);
     return p ? { pos: p.pos, nfl: p.nfl, salary: p.salary, through: p.through, age: p.age, sleeper: p.sleeper } : {};
   };
-  const goatsOf = (team) => (GOATS[team.id] || []).slice(0, SLOTS).map((g) => ({ ...rosterPlayer(team, g.name), ...g }));
+  const goatsOf = (team) => (GOATS[team.id] || []).slice(0, SLOTS - 1).map((g) => ({ ...rosterPlayer(team, g.name), ...g }));
 
-  const stat = (label, value) => (value === undefined || value === null || value === "" ? "" : `<div><dt>${h.esc(label)}</dt><dd>${h.esc(String(value))}</dd></div>`);
+  const stat = (label, value) => (value === undefined || value === null || value === "" ? "" : `<div><dd>${h.esc(String(value))}</dd><dt>${h.esc(label)}</dt></div>`);
+  // A gold laurel branch for either side of the title.
+  const laurel = (flip) => {
+    let leaves = "";
+    for (let k = 0; k < 9; k++) {
+      const t = k / 8, x = 14 + 12 * Math.sin(t * 1.6), y = 92 - k * 9.5, tilt = -50 + k * 4;
+      leaves += `<ellipse cx="${x - 7}" cy="${y}" rx="11" ry="4.2" transform="rotate(${tilt - 28} ${x - 7} ${y})"/><ellipse cx="${x + 6}" cy="${y - 4}" rx="11" ry="4.2" transform="rotate(${tilt + 28 + 62} ${x + 6} ${y - 4})"/>`;
+    }
+    return `<svg class="goatlaurel${flip ? " flip" : ""}" viewBox="0 0 48 100" aria-hidden="true"><path d="M14 98 Q30 50 22 4" fill="none" stroke="#f1c96b" stroke-width="2"/><g fill="#f1c96b">${leaves}</g></svg>`;
+  };
 
   function capsule(team, p, slot) {
     const style = `style="--i:${slot - (SLOTS - 1) / 2}"`;
     const frame = '<span class="capcap" aria-hidden="true"><i></i></span>';
     const base = '<span class="capbase" aria-hidden="true"><i></i></span>';
-    const glass = (inside) => `<span class="capglass"><span class="capback" aria-hidden="true"></span>${inside}` +
-      '<span class="capmist" aria-hidden="true"></span><span class="capdoor l" aria-hidden="true"></span><span class="capdoor r" aria-hidden="true"></span><span class="capshine" aria-hidden="true"></span></span>';
-    if (!p) return `<li class="goatbay empty" ${style} aria-hidden="true"><span class="goatbtn">${frame}${glass("")}${base}<span class="goatplate"></span></span></li>`;
-    const stats = stat("Position", p.pos) + stat("NFL team", p.nfl) + stat("Salary", p.salary != null ? `$${p.salary}` : "") +
-      stat("Contract through", p.through) + stat("Age", p.age) + stat("Years with the team", p.years);
+    const glass = (inside, plate) => `<span class="capglass"><span class="capback" aria-hidden="true"></span>${inside}` +
+      '<span class="capmist" aria-hidden="true"></span><span class="capdoor l" aria-hidden="true"></span><span class="capdoor r" aria-hidden="true"></span><span class="capshine" aria-hidden="true"></span>' +
+      `${plate || ""}</span>`;
+    if (!p) return `<li class="goatbay empty" ${style} aria-hidden="true"><span class="goatbtn">${frame}${glass("")}${base}</span></li>`;
+    const plate = `<span class="goatplate"><b>${h.esc(p.name)}</b><small>${h.esc(p.years || (p.number ? "#" + p.number : ""))}</small></span>`;
+    const stats = (p.stats || []).map((s) => stat(s[0], s[1])).join("") + stat("Salary", p.salary != null ? `$${p.salary}` : "") +
+      stat("Contract", p.through ? `Thru ${p.through}` : "") + stat("Age", p.age) + stat("NFL team", p.nfl);
+    const logo = window.HELMETS ? `<img class="goatlogo" src="${h.esc(window.HELMETS.logo(team.id))}" alt="">` : "";
+    const accolades = (p.accolades || []).length ? `<div class="goataccolades"><h4>Franchise accolades</h4><ul>${p.accolades.map((x) => `<li>${h.esc(x)}</li>`).join("")}</ul></div>` : "";
     return `<li class="goatbay" ${style}><button type="button" class="goatbtn" aria-expanded="false" aria-label="${h.esc(p.name)}">${frame}` +
-      glass(`<span class="capfigure">${figure(team, p)}</span>`) + `${base}<span class="goatplate">${h.esc(p.name)}</span></button>` +
-      `<template class="goatdata"><span class="goatfig">${figure(team, p)}</span><div class="goatstats"><b>${h.esc(p.name)}</b>${p.number ? `<em>#${h.esc(String(p.number))}</em>` : ""}` +
-      `<dl>${stats}</dl>${p.note ? `<p>${h.esc(p.note)}</p>` : ""}` +
+      glass(`<span class="capfigure">${figure(team, p)}</span>`, plate) + `${base}</button>` +
+      `<template class="goatdata"><span class="goatfig">${figure(team, p)}</span><div class="goatstats"><span class="goatportrait">${figure(team, p)}</span>` +
+      `<div class="goatmain"><div class="goatname">${logo}<div><b>${h.esc(p.name)}</b><span>${h.esc([p.pos, p.years || (p.number ? "#" + p.number : "")].filter(Boolean).join("  |  "))}</span></div></div>` +
+      `<dl>${stats}</dl></div>${accolades}` +
       `<button type="button" class="goatfull" data-player="${h.esc(p.name)}" data-sleeper="${h.esc(p.sleeper || "")}">Full player profile</button></div></template></li>`;
   }
 
@@ -70,12 +84,21 @@
     const list = goatsOf(team);
     const slots = Array.from({ length: SLOTS }, () => null);
     list.forEach((p, i) => { slots[FILL[i]] = p; });
-    const bays = slots.map((p, slot) => capsule(team, p, slot)).join("");
-    return `<div class="goatspage nohelm"><section class="card goatscard"><h2>${h.esc(team.name)} Hall Of Fame</h2>` +
-      `<p class="note">${list.length ? "Click a capsule to bring the player to the middle." : "No one has been inducted yet."}</p>` +
-      `<div class="goathall"><div class="goatroom" aria-hidden="true"></div><ol class="goatwall">${bays}</ol>` +
-      '<div class="goatfloor" aria-hidden="true"><div class="goatdisc"><i></i><i></i></div></div>' +
-      '<div class="goatstand"></div><div class="goatinfo" aria-live="polite"></div></div></section></div>';
+    const bays = slots.map((p, slot) => (slot === (SLOTS - 1) / 2 ? "" : capsule(team, p, slot))).join("");
+    const arrows = list.length > 1 ? '<button type="button" class="goatarrow prev" aria-label="Previous player">&#8249;</button><button type="button" class="goatarrow next" aria-label="Next player">&#8250;</button>' : "";
+    // The first player steps out on his own once the page is showing (the page may redraw a few times while it loads).
+    let tries = 0;
+    const timer = setInterval(() => {
+      const hall = document.querySelector(".goathall");
+      const bay = hall && hall.querySelector(".goatbay:not(.empty)");
+      if (++tries > 14 || (active && document.contains(active.hall))) return clearInterval(timer);
+      if (bay && !hall.classList.contains("lit")) { clearInterval(timer); raise(bay); }
+    }, 350);
+    return `<div class="goatspage nohelm"><div class="goathall"><div class="goatroom" aria-hidden="true"></div>` +
+      `<div class="goattitle">${laurel(false)}<div><h2>HALL <small>OF</small> FAME</h2><p>${h.esc(team.name)} Franchise Legends</p></div>${laurel(true)}</div>` +
+      `<ol class="goatwall">${bays}</ol>${arrows}` +
+      '<div class="goatfloor" aria-hidden="true"><div class="goatbeam"></div><div class="goatdisc"><i></i><i></i></div></div>' +
+      `<div class="goatstand"></div>${list.length ? "" : '<p class="goatempty">No one has been inducted yet.</p>'}<div class="goatinfo" aria-live="polite"></div></div></div>`;
   }
 
   /* The player steps out of his capsule and glides to the middle of the platform. */
@@ -96,6 +119,7 @@
   }
 
   async function raise(bay) {
+    if (active && !document.contains(active.hall)) active = null;
     if (active) { await lower(); if (active) return; }
     const hall = bay.closest(".goathall");
     active = { hall, bay, busy: true };
@@ -112,7 +136,6 @@
     const from = fig.getBoundingClientRect();
     const target = stand.querySelector(".goatfig > *").getBoundingClientRect();
     await wait(650); // the doors slide open first
-    fig.style.visibility = "hidden";
     await glide(fig, from, target, 1100);
     stand.style.visibility = "visible";
     hall.classList.add("showing");
@@ -143,6 +166,14 @@
   }
 
   document.addEventListener("click", (event) => {
+    if (active && !document.contains(active.hall)) active = null;
+    const arrow = event.target.closest("button.goatarrow");
+    if (arrow) {
+      const bays = [...arrow.closest(".goathall").querySelectorAll(".goatbay:not(.empty)")].sort((a, b) => a.style.getPropertyValue("--i") - b.style.getPropertyValue("--i"));
+      const at = active ? bays.indexOf(active.bay) : -1;
+      raise(bays[at < 0 ? 0 : (at + (arrow.classList.contains("next") ? 1 : bays.length - 1)) % bays.length]);
+      return;
+    }
     const button = event.target.closest("button.goatbtn");
     if (button) {
       const bay = button.closest(".goatbay");

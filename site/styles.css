@@ -3761,89 +3761,132 @@ body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, t
 .boxteam > * { position: relative; z-index: 1; }
 .boxteam > .boxkit { position: absolute; z-index: 0; left: 50%; top: calc(60 * var(--u)); width: min(70%, calc(420 * var(--u))); height: auto; transform: translateX(-50%); opacity: .3; pointer-events: none; }
 
-/* Hall Of Fame tab: a curved wall of glass capsules in 3D around a glowing platform. A clicked capsule's player steps out and stands on the platform. */
-.goatscard h2 { margin-bottom: calc(4 * var(--u)); }
-.goathall { position: relative; height: calc(660 * var(--u)); margin-top: calc(18 * var(--u)); overflow: hidden; border-radius: calc(16 * var(--u)); background: #070b0e; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
-/* the room: a back wall with vertical panel seams, lit from the capsules, and a floor that falls away toward the viewer */
+/* Hall Of Fame tab: a curved wall of glass capsules in 3D around a glowing gold platform. The chosen player stands on the platform with his stats in a panel underneath. */
+.goathall { position: relative; height: calc(720 * var(--u)); margin-top: calc(8 * var(--u)); overflow: hidden; border-radius: calc(16 * var(--u)); background: #040c09; color: #f4ecd8; box-shadow: inset 0 0 0 1px rgba(241, 201, 107, .25); }
+/* the room: a dark green hall with glowing ceiling rings and a polished floor */
 .goatroom { position: absolute; inset: 0; background:
-  linear-gradient(180deg, rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, 0) 22%),
-  radial-gradient(ellipse at 50% 38%, rgba(70, 120, 150, .5) 0, rgba(25, 45, 60, .35) 38%, rgba(5, 9, 12, 0) 72%),
-  repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 calc(2 * var(--u)), transparent calc(2 * var(--u)) calc(110 * var(--u))),
-  linear-gradient(180deg, #1a242b 0, #10181d 58%, #0b1115 58.2%, #202c33 64%, #0a0f12 100%); }
-.goatwall { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; perspective: calc(1500 * var(--u)); perspective-origin: 50% 42%; }
-.goatbay { position: absolute; left: 50%; top: calc(66 * var(--u)); width: calc(150 * var(--u));
-  transform: translateX(-50%) translateX(calc(var(--i) * 176 * var(--u))) translateZ(calc(var(--i) * var(--i) * 20 * var(--u))) rotateY(calc(var(--i) * -9deg)); }
-.goatbtn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: #e6eef2; font: inherit; cursor: pointer; }
+  radial-gradient(ellipse at 50% 34%, rgba(60, 120, 80, .55) 0, rgba(20, 60, 40, .35) 40%, rgba(2, 8, 5, 0) 75%),
+  repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 calc(2 * var(--u)), transparent calc(2 * var(--u)) calc(120 * var(--u))),
+  linear-gradient(180deg, #06140e 0, #0b2218 52%, #040a07 60%, #0e1f17 66%, #030706 100%); }
+.goatroom::before, .goatroom::after { content: ""; position: absolute; left: 50%; border-radius: 50%; transform: translateX(-50%); pointer-events: none; }
+.goatroom::before { top: calc(-300 * var(--u)); width: 112%; height: calc(520 * var(--u)); border: calc(5 * var(--u)) solid rgba(255, 240, 200, .75); box-shadow: 0 0 calc(30 * var(--u)) rgba(241, 201, 107, .7), inset 0 0 calc(40 * var(--u)) rgba(241, 201, 107, .35); }
+.goatroom::after { top: calc(-250 * var(--u)); width: 86%; height: calc(430 * var(--u)); border: calc(3 * var(--u)) solid rgba(241, 201, 107, .6); box-shadow: 0 0 calc(24 * var(--u)) rgba(241, 201, 107, .5); }
+.goattitle { position: absolute; z-index: 7; left: 0; right: 0; top: calc(14 * var(--u)); display: flex; align-items: center; justify-content: center; gap: calc(22 * var(--u)); text-align: center; pointer-events: none; }
+.goattitle h2 { margin: 0; color: #f8efd6; font-size: calc(58 * var(--u)); font-style: italic; font-weight: 600; line-height: 1; letter-spacing: .01em; text-shadow: 0 calc(3 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, .8); }
+.goattitle h2 small { font-size: .62em; }
+.goattitle p { margin: calc(8 * var(--u)) 0 0; color: #f1c96b; font-size: calc(17 * var(--u)); letter-spacing: .5em; text-transform: uppercase; }
+.goatlaurel { width: calc(46 * var(--u)); height: calc(96 * var(--u)); filter: drop-shadow(0 0 calc(6 * var(--u)) rgba(241, 201, 107, .6)); }
+.goatlaurel.flip { transform: scaleX(-1); }
+.goatwall { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; perspective: calc(1500 * var(--u)); perspective-origin: 50% 40%; }
+.goatbay { position: absolute; left: 50%; top: calc(150 * var(--u)); width: calc(150 * var(--u));
+  transform: translateX(-50%) translateX(calc(var(--i) * 196 * var(--u))) translateZ(calc(var(--i) * var(--i) * 16 * var(--u))) rotateY(calc(var(--i) * -9deg)); }
+.goatbtn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 span.goatbtn { cursor: default; }
-.goatbtn:focus-visible { outline: 2px solid #9fd8ff; outline-offset: 4px; border-radius: 12px; }
+.goatbtn:focus-visible { outline: 2px solid #f1c96b; outline-offset: 4px; border-radius: 12px; }
 /* the metal cap on top and the base underneath */
-.capcap, .capbase { position: relative; z-index: 3; display: block; margin: 0 calc(-3 * var(--u)); height: calc(16 * var(--u)); border-radius: calc(8 * var(--u)) calc(8 * var(--u)) calc(3 * var(--u)) calc(3 * var(--u)); background: linear-gradient(180deg, #8b9aa4 0, #48545c 38%, #1d2429 100%); box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, .6); }
-.capbase { height: calc(26 * var(--u)); border-radius: calc(3 * var(--u)) calc(3 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u)); }
-.capcap i, .capbase i { position: absolute; left: 16%; right: 16%; bottom: calc(4 * var(--u)); height: calc(3 * var(--u)); border-radius: 2px; background: #bfe6ff; box-shadow: 0 0 calc(10 * var(--u)) calc(2 * var(--u)) rgba(150, 215, 255, .8); transition: box-shadow .5s, background .5s; }
-.capcap i { bottom: auto; top: calc(5 * var(--u)); }
+.capcap, .capbase { position: relative; z-index: 3; display: block; margin: 0 calc(-8 * var(--u)); height: calc(20 * var(--u)); border-radius: calc(10 * var(--u)) calc(10 * var(--u)) calc(3 * var(--u)) calc(3 * var(--u)); background: linear-gradient(180deg, #6b7a6f 0, #2f3b34 40%, #0f1713 100%); box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, .7); transition: box-shadow .5s; }
+.capbase { height: calc(26 * var(--u)); border-radius: calc(3 * var(--u)) calc(3 * var(--u)) calc(12 * var(--u)) calc(12 * var(--u)); }
+.capcap i, .capbase i { position: absolute; left: 14%; right: 14%; bottom: calc(5 * var(--u)); height: calc(3 * var(--u)); border-radius: 2px; background: #dff7e6; box-shadow: 0 0 calc(10 * var(--u)) calc(2 * var(--u)) rgba(170, 240, 190, .7); transition: box-shadow .5s, background .5s; }
+.capcap i { bottom: auto; top: calc(6 * var(--u)); }
 /* the glass tube */
-.capglass { position: relative; display: block; height: calc(300 * var(--u)); overflow: hidden; border-left: calc(4 * var(--u)) solid #2c363c; border-right: calc(4 * var(--u)) solid #2c363c; background: linear-gradient(90deg, rgba(160, 205, 230, .22), rgba(160, 205, 230, .04) 22%, rgba(160, 205, 230, .04) 78%, rgba(160, 205, 230, .24)); transition: filter .6s; }
-.capback { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(120, 190, 235, .38) 0, rgba(40, 90, 130, .18) 48%, rgba(5, 12, 18, .55) 100%); animation: capglow 5s ease-in-out infinite; transition: background .5s; }
-.capfigure { position: absolute; left: 6%; right: 6%; bottom: 0; top: calc(10 * var(--u)); display: flex; align-items: flex-end; justify-content: center; filter: drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, .6)); }
+.capglass { position: relative; display: block; height: calc(280 * var(--u)); overflow: hidden; border: calc(3 * var(--u)) solid #263a2e; border-top: 0; border-bottom: 0; background: linear-gradient(90deg, rgba(150, 230, 180, .26), rgba(150, 230, 180, .05) 24%, rgba(150, 230, 180, .05) 76%, rgba(150, 230, 180, .28)); transition: filter .6s, box-shadow .5s; }
+.capback { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 38%, rgba(90, 200, 130, .4) 0, rgba(20, 90, 55, .25) 50%, rgba(2, 12, 8, .6) 100%); animation: capglow 5s ease-in-out infinite; }
+.capfigure { position: absolute; left: 4%; right: 4%; bottom: calc(40 * var(--u)); top: calc(14 * var(--u)); display: flex; align-items: flex-end; justify-content: center; filter: brightness(.5) saturate(.55) drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, .6)); transition: filter .6s; }
 .goatphoto, .goatsuit { display: block; max-width: 100%; max-height: 100%; height: auto; }
 .goatphoto { object-fit: contain; object-position: 50% 100%; width: 100%; }
 .goatsuit { width: 100%; }
-.capmist { position: absolute; left: -10%; right: -10%; bottom: -8%; height: 42%; opacity: .55; background: radial-gradient(ellipse at 30% 80%, rgba(210, 232, 248, .55), transparent 62%), radial-gradient(ellipse at 72% 90%, rgba(210, 232, 248, .5), transparent 60%); filter: blur(6px); animation: capmist 7s ease-in-out infinite; transition: opacity .8s, transform 1s; pointer-events: none; }
-/* two glass doors that close the tube; they slide apart when it opens */
-.capdoor { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, rgba(190, 225, 245, .28), rgba(120, 180, 215, .1)); border: 1px solid rgba(200, 235, 255, .35); transition: transform .9s cubic-bezier(.65, 0, .25, 1); }
+.capmist { position: absolute; left: -10%; right: -10%; bottom: -8%; height: 34%; opacity: .5; background: radial-gradient(ellipse at 30% 80%, rgba(200, 245, 215, .5), transparent 62%), radial-gradient(ellipse at 72% 90%, rgba(200, 245, 215, .45), transparent 60%); filter: blur(6px); animation: capmist 7s ease-in-out infinite; transition: opacity .8s, transform 1s; pointer-events: none; }
+.capdoor { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(90deg, rgba(190, 245, 210, .2), rgba(120, 210, 160, .06)); border: 1px solid rgba(200, 255, 225, .28); transition: transform .9s cubic-bezier(.65, 0, .25, 1); }
 .capdoor.l { left: 0; border-right-width: 2px; }
-.capdoor.r { right: 0; border-left-width: 2px; background: linear-gradient(270deg, rgba(190, 225, 245, .28), rgba(120, 180, 215, .1)); }
-.capshine { position: absolute; top: 0; bottom: 0; left: 16%; width: 10%; background: linear-gradient(90deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0)); transform: skewX(-6deg); pointer-events: none; }
-.goatplate { display: flex; align-items: center; justify-content: center; min-height: calc(36 * var(--u)); margin-top: calc(8 * var(--u)); padding: calc(5 * var(--u)) calc(4 * var(--u)); background: linear-gradient(180deg, #1b2226, #0d1114); border: 1px solid #2d383e; border-radius: calc(4 * var(--u)); font-size: calc(12 * var(--u)); font-weight: 700; letter-spacing: .06em; text-align: center; text-transform: uppercase; }
-.goatbtn:hover .capback { background: radial-gradient(ellipse at 50% 40%, rgba(150, 210, 250, .5) 0, rgba(50, 105, 150, .22) 48%, rgba(5, 12, 18, .5) 100%); }
+.capdoor.r { right: 0; border-left-width: 2px; background: linear-gradient(270deg, rgba(190, 245, 210, .2), rgba(120, 210, 160, .06)); }
+.capshine { position: absolute; top: 0; bottom: 0; left: 16%; width: 10%; background: linear-gradient(90deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0)); transform: skewX(-6deg); pointer-events: none; }
+/* the name plate at the bottom of the glass */
+.goatplate { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: block; padding: calc(8 * var(--u)) calc(4 * var(--u)) calc(7 * var(--u)); background: linear-gradient(180deg, rgba(2, 10, 6, 0), rgba(2, 10, 6, .85) 38%); text-align: center; text-transform: uppercase; }
+.goatplate b { display: block; font-size: calc(14 * var(--u)); line-height: 1.1; letter-spacing: .03em; }
+.goatplate small { display: block; margin-top: calc(4 * var(--u)); padding-top: calc(4 * var(--u)); border-top: 1px solid rgba(241, 201, 107, .45); color: #f1c96b; font-size: calc(11 * var(--u)); letter-spacing: .06em; }
+.goatbtn:hover .capback { background: radial-gradient(ellipse at 50% 38%, rgba(120, 225, 160, .55) 0, rgba(30, 110, 70, .28) 50%, rgba(2, 12, 8, .5) 100%); }
 /* a capsule with nobody in it stays dark */
 .goatbay.empty { pointer-events: none; }
-.goatbay.empty .capback { background: linear-gradient(180deg, rgba(10, 18, 24, .85), rgba(4, 8, 11, .95)); animation: none; }
+.goatbay.empty .capback { background: linear-gradient(180deg, rgba(4, 14, 9, .9), rgba(2, 7, 5, .96)); animation: none; }
 .goatbay.empty .capmist, .goatbay.empty .capshine { display: none; }
-.goatbay.empty .capcap i, .goatbay.empty .capbase i { background: #28343b; box-shadow: none; }
-.goatbay.empty .goatplate { color: transparent; }
-/* the floor and the glowing platform */
-.goatfloor { position: absolute; left: 0; right: 0; bottom: 0; height: calc(190 * var(--u)); pointer-events: none; }
-.goatdisc { position: absolute; left: 50%; bottom: calc(18 * var(--u)); width: calc(520 * var(--u)); height: calc(150 * var(--u)); transform: translateX(-50%); border-radius: 50%; background:
-  radial-gradient(ellipse at 50% 50%, rgba(210, 240, 255, .95) 0, rgba(120, 200, 245, .55) 9%, rgba(20, 30, 36, .95) 10% 52%, rgba(120, 200, 245, .5) 54%, rgba(10, 14, 17, 1) 57% 100%);
-  box-shadow: 0 calc(10 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, .6), 0 0 calc(40 * var(--u)) rgba(120, 200, 245, .3); }
-.goatdisc i { position: absolute; inset: 20%; border-radius: 50%; border: 2px solid rgba(160, 220, 250, .55); box-shadow: 0 0 calc(14 * var(--u)) rgba(130, 205, 245, .6); animation: capglow 4s ease-in-out infinite; }
+.goatbay.empty .capcap i, .goatbay.empty .capbase i { background: #1d2b23; box-shadow: none; }
+/* the floor, the light beam and the glowing platform */
+.goatfloor { position: absolute; left: 0; right: 0; bottom: 0; height: calc(330 * var(--u)); pointer-events: none; }
+.goatbeam { position: absolute; left: 50%; bottom: calc(170 * var(--u)); width: calc(380 * var(--u)); height: calc(470 * var(--u)); transform: translateX(-50%); background: radial-gradient(ellipse at 50% 100%, rgba(255, 215, 130, .7) 0, rgba(255, 200, 100, .22) 40%, transparent 70%); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); opacity: 0; transition: opacity .8s; }
+.goathall.lit .goatbeam { opacity: 1; }
+.goatdisc { position: absolute; left: 50%; bottom: calc(150 * var(--u)); width: calc(500 * var(--u)); height: calc(120 * var(--u)); transform: translateX(-50%); border-radius: 50%; background:
+  radial-gradient(ellipse at 50% 50%, rgba(255, 238, 190, 1) 0, rgba(255, 200, 100, .75) 12%, #16241c 14% 56%, rgba(241, 201, 107, .9) 58%, #0b120e 61% 100%);
+  box-shadow: 0 calc(12 * var(--u)) calc(26 * var(--u)) rgba(0, 0, 0, .7), 0 0 calc(50 * var(--u)) rgba(241, 201, 107, .4); }
+.goatdisc i { position: absolute; inset: 18%; border-radius: 50%; border: 2px solid rgba(255, 220, 140, .65); box-shadow: 0 0 calc(14 * var(--u)) rgba(255, 210, 120, .7); animation: capglow 4s ease-in-out infinite; }
 .goatdisc i + i { inset: 34%; animation-delay: -2s; }
 /* the player standing on the platform */
-.goatstand { position: absolute; z-index: 5; left: 50%; bottom: calc(80 * var(--u)); height: calc(420 * var(--u)); width: calc(310 * var(--u)); transform: translateX(-50%); display: none; cursor: pointer; }
+.goatstand { position: absolute; z-index: 5; left: 50%; bottom: calc(196 * var(--u)); height: calc(370 * var(--u)); width: calc(280 * var(--u)); transform: translateX(-50%); display: none; cursor: pointer; }
 .goatstand.on { display: flex; align-items: flex-end; justify-content: center; }
 .goatstand .goatfig { display: block; height: 100%; }
-.goatstand .goatfig > * { display: block; height: 100%; width: auto; max-width: none; max-height: none; filter: drop-shadow(0 calc(10 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, .55)); }
+.goatstand .goatfig > * { display: block; height: 100%; width: auto; max-width: none; max-height: none; filter: drop-shadow(0 calc(10 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, .6)); }
 .goatghost { position: fixed; z-index: 950; margin: 0; pointer-events: none; transform-origin: 0 0; }
 .goatghost.goatphoto, .goatghost.goatsuit { max-width: none; max-height: none; }
-/* the stats, like a hologram beside him */
-.goatinfo { position: absolute; z-index: 6; right: calc(34 * var(--u)); top: calc(110 * var(--u)); width: calc(300 * var(--u)); padding: calc(16 * var(--u)) calc(20 * var(--u)); border: 1px solid rgba(160, 205, 230, .35); border-radius: calc(12 * var(--u)); background: rgba(8, 16, 22, .82); color: #eef4f7; box-shadow: 0 0 calc(24 * var(--u)) rgba(120, 190, 235, .25); opacity: 0; transform: translateX(16px); pointer-events: none; transition: opacity .5s, transform .5s; }
-.goathall.showing .goatinfo { opacity: 1; transform: none; pointer-events: auto; }
-.goatinfo b { display: inline-block; margin-bottom: calc(8 * var(--u)); font-size: calc(24 * var(--u)); }
-.goatinfo em { margin-left: calc(8 * var(--u)); color: #8fb0c2; font-style: normal; font-weight: 700; }
-.goatinfo dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: calc(8 * var(--u)) calc(14 * var(--u)); margin: 0; }
-.goatinfo dt { color: #8fb0c2; font-size: calc(11 * var(--u)); letter-spacing: .08em; text-transform: uppercase; }
-.goatinfo dd { margin: 0; font-size: calc(19 * var(--u)); font-weight: 700; }
-.goatinfo p { margin: calc(10 * var(--u)) 0 0; color: #c9d8e0; }
-.goatfull { margin-top: calc(12 * var(--u)); padding: calc(8 * var(--u)) calc(14 * var(--u)); border: 1px solid rgba(160, 205, 230, .5); border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
-.goatfull:hover { background: rgba(160, 205, 230, .16); }
-/* the chosen capsule is left open and empty; the others dim */
+.goatempty { position: absolute; left: 0; right: 0; top: 40%; margin: 0; text-align: center; color: #cdbf95; font-size: calc(22 * var(--u)); }
+/* the arrows that step to the next player */
+.goatarrow { position: absolute; z-index: 8; top: calc(300 * var(--u)); width: calc(48 * var(--u)); height: calc(48 * var(--u)); border: 2px solid #c79a3b; border-radius: 50%; background: rgba(4, 14, 9, .85); color: #f1c96b; font-size: calc(34 * var(--u)); line-height: 1; cursor: pointer; padding: 0 0 calc(4 * var(--u)); box-shadow: 0 0 calc(14 * var(--u)) rgba(241, 201, 107, .35); }
+.goatarrow:hover { background: rgba(241, 201, 107, .22); }
+.goatarrow.prev { left: calc(14 * var(--u)); }
+.goatarrow.next { right: calc(14 * var(--u)); }
+/* the stats panel under the platform */
+.goatinfo { position: absolute; z-index: 6; left: 50%; bottom: calc(22 * var(--u)); width: 88%; transform: translate(-50%, 18px); opacity: 0; pointer-events: none; transition: opacity .5s, transform .5s; }
+.goathall.showing .goatinfo { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+.goatstats { position: relative; display: flex; align-items: stretch; gap: calc(20 * var(--u)); padding: calc(12 * var(--u)) calc(22 * var(--u)) calc(12 * var(--u)) calc(14 * var(--u)); border: calc(2 * var(--u)) solid #d9a94a; border-radius: calc(18 * var(--u)); background: linear-gradient(180deg, rgba(10, 30, 20, .94), rgba(3, 12, 8, .96)); box-shadow: 0 0 calc(26 * var(--u)) rgba(241, 201, 107, .45), inset 0 0 calc(24 * var(--u)) rgba(241, 201, 107, .12); }
+.goatportrait { flex: 0 0 calc(128 * var(--u)); height: calc(128 * var(--u)); overflow: hidden; border: calc(2 * var(--u)) solid #d9a94a; border-radius: calc(14 * var(--u)); background: radial-gradient(circle at 50% 30%, #4a3a1c, #120d05); }
+.goatportrait > * { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: 50% 6%; }
+.goatmain { flex: 1 1 auto; min-width: 0; align-self: center; }
+.goatname { display: flex; align-items: center; gap: calc(14 * var(--u)); padding-bottom: calc(10 * var(--u)); border-bottom: 1px solid rgba(241, 201, 107, .5); }
+.goatlogo { width: calc(54 * var(--u)); height: calc(54 * var(--u)); object-fit: contain; }
+.goatname b { display: block; font-size: calc(34 * var(--u)); font-style: italic; font-weight: 600; line-height: 1.05; text-transform: uppercase; }
+.goatname span { display: block; margin-top: calc(4 * var(--u)); color: #f1c96b; font-size: calc(17 * var(--u)); letter-spacing: .18em; }
+.goatstats dl { display: flex; flex-wrap: wrap; margin: calc(10 * var(--u)) 0 0; }
+.goatstats dl > div { padding: 0 calc(18 * var(--u)); border-left: 1px solid rgba(241, 201, 107, .3); text-align: center; }
+.goatstats dl > div:first-child { padding-left: 0; border-left: 0; }
+.goatstats dd { margin: 0; font-size: calc(28 * var(--u)); font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.goatstats dt { margin-top: calc(2 * var(--u)); color: #cdbf95; font-size: calc(13 * var(--u)); }
+.goataccolades { flex: 0 0 calc(250 * var(--u)); align-self: center; padding: calc(10 * var(--u)) calc(14 * var(--u)); border: 1px solid rgba(241, 201, 107, .35); border-radius: calc(12 * var(--u)); background: rgba(241, 201, 107, .06); }
+.goataccolades h4 { margin: 0 0 calc(8 * var(--u)); color: #f1c96b; font-size: calc(15 * var(--u)); letter-spacing: .06em; text-transform: uppercase; }
+.goataccolades ul { margin: 0; padding: 0; list-style: none; }
+.goataccolades li { padding: calc(3 * var(--u)) 0; font-size: calc(15 * var(--u)); }
+.goataccolades li::before { content: "\2605"; margin-right: calc(10 * var(--u)); color: #f1c96b; }
+.goatfull { position: absolute; right: calc(16 * var(--u)); top: calc(-16 * var(--u)); padding: calc(6 * var(--u)) calc(14 * var(--u)); border: 1px solid #d9a94a; border-radius: 999px; background: #0b1a12; color: #f1c96b; font: inherit; font-size: calc(13 * var(--u)); font-weight: 700; cursor: pointer; }
+.goatfull:hover { background: #17301f; }
+/* the chosen capsule glows gold; the others dim */
+.goatbay.out .capglass { box-shadow: 0 0 0 calc(3 * var(--u)) #f1c96b, 0 0 calc(30 * var(--u)) rgba(241, 201, 107, .75); }
+.goatbay.out .capcap, .goatbay.out .capbase { background: linear-gradient(180deg, #e8c97a 0, #9a7424 40%, #3a2a0a 100%); box-shadow: 0 0 calc(18 * var(--u)) rgba(241, 201, 107, .8); }
+.goatbay.out .capcap i, .goatbay.out .capbase i { background: #fff3c9; box-shadow: 0 0 calc(16 * var(--u)) calc(4 * var(--u)) rgba(255, 215, 120, .95); }
 .goatbay.out .capdoor.l { transform: translateX(-104%); }
 .goatbay.out .capdoor.r { transform: translateX(104%); }
 .goatbay.out .capmist { opacity: 0; transform: translateY(30%) scale(1.5); }
-.goatbay.out .capback { background: radial-gradient(ellipse at 50% 40%, rgba(190, 235, 255, .7) 0, rgba(70, 140, 190, .3) 52%, rgba(5, 12, 18, .4) 100%); }
-.goatbay.out .capcap i, .goatbay.out .capbase i { background: #fff; box-shadow: 0 0 calc(16 * var(--u)) calc(4 * var(--u)) rgba(190, 235, 255, .95); }
-.goathall.lit .goatbay:not(.out) .capglass { filter: brightness(.6); }
+.goatbay.out .capfigure { filter: brightness(.7) saturate(.7) drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, .6)); }
+.goathall.lit .goatbay:not(.out) .capglass { filter: brightness(.75); }
 @keyframes capglow { 50% { opacity: .78; } }
 @keyframes capmist { 50% { transform: translateX(5%) translateY(-4%); opacity: .4; } }
-@media (prefers-reduced-motion: reduce) { .capback, .capmist, .goatdisc i { animation: none; } .capdoor, .goatinfo { transition: none; } }
-@media (max-width: 760px) {
-  .goathall { height: calc(820 * var(--u)); }
-  .goatbay { top: calc(40 * var(--u)); width: calc(120 * var(--u)); transform: translateX(-50%) translateX(calc(var(--i) * 128 * var(--u))) translateZ(calc(var(--i) * var(--i) * 16 * var(--u))) rotateY(calc(var(--i) * -9deg)); }
-  .capglass { height: calc(240 * var(--u)); }
-  .goatinfo { right: auto; left: 50%; top: auto; bottom: calc(20 * var(--u)); width: min(92%, calc(420 * var(--u))); transform: translate(-50%, 16px); }
-  .goathall.showing .goatinfo { transform: translate(-50%, 0); }
-  .goatstand { bottom: calc(190 * var(--u)); height: calc(340 * var(--u)); }
-  .goatdisc { bottom: calc(150 * var(--u)); width: calc(420 * var(--u)); }
-  .goatfloor { height: calc(300 * var(--u)); }
+@media (prefers-reduced-motion: reduce) { .capback, .capmist, .goatdisc i { animation: none; } .capdoor, .goatinfo, .goatbeam { transition: none; } }
+@media (max-width: 900px) {
+  .goathall { height: calc(880 * var(--u)); }
+  .goattitle h2 { font-size: calc(40 * var(--u)); }
+  .goattitle p { font-size: calc(12 * var(--u)); letter-spacing: .3em; }
+  .goatlaurel { display: none; }
+  .goatbay { top: calc(110 * var(--u)); width: calc(104 * var(--u)); transform: translateX(-50%) translateX(calc(var(--i) * 122 * var(--u))) translateZ(calc(var(--i) * var(--i) * 10 * var(--u))) rotateY(calc(var(--i) * -9deg)); }
+  .capglass { height: calc(200 * var(--u)); }
+  .goatplate b { font-size: calc(10 * var(--u)); }
+  .goatplate small { font-size: calc(9 * var(--u)); }
+  .goatarrow { top: calc(190 * var(--u)); width: calc(34 * var(--u)); height: calc(34 * var(--u)); font-size: calc(24 * var(--u)); }
+  .goatfloor { height: calc(540 * var(--u)); }
+  .goatbeam { bottom: calc(370 * var(--u)); width: calc(280 * var(--u)); height: calc(330 * var(--u)); }
+  .goatdisc { bottom: calc(350 * var(--u)); width: calc(380 * var(--u)); height: calc(90 * var(--u)); }
+  .goatstand { bottom: calc(372 * var(--u)); height: calc(280 * var(--u)); width: calc(210 * var(--u)); }
+  .goatinfo { width: 94%; }
+  .goatstats { flex-wrap: wrap; }
+  .goatportrait { flex-basis: calc(96 * var(--u)); height: calc(96 * var(--u)); }
+  .goatmain { flex: 1 1 calc(200 * var(--u)); }
+  .goatname b { font-size: calc(22 * var(--u)); }
+  .goatstats dd { font-size: calc(20 * var(--u)); }
+  .goatstats dl > div { padding: 0 calc(10 * var(--u)); }
+  .goataccolades { flex-basis: 100%; }
 }
