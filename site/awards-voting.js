@@ -286,13 +286,16 @@
   // (a game is split between its two teams).
   function art(n) {
     const division = (id) => `var(--${esc(ctx.team(id)?.division || "")}, #17402a)`;
-    if (n.kind === "game") return `<div class="avart avgame" style="--team:${division(n.teams[0])};--other:${division(n.teams[1])}">${photoOf(ctx.team(n.teams[0]))}<i>VS</i>${photoOf(ctx.team(n.teams[1]))}</div>`;
-    if (n.kind === "team") return `<div class="avart avteam" style="--team:${division(n.team)}">${ctx.team(n.team) ? photoOf(ctx.team(n.team)) : ""}</div>`;
+    const teamLogo = (id) => (ctx.team(id) ? `<img class="avlogo" src="${esc(window.HELMETS.logo(id))}" alt="">` : "");
+    if (n.kind === "game") return `<div class="avart avgame" style="--team:${division(n.teams[0])};--other:${division(n.teams[1])}">${teamLogo(n.teams[0])}${photoOf(ctx.team(n.teams[0]))}<i>VS</i>${photoOf(ctx.team(n.teams[1]))}</div>`;
+    if (n.kind === "team") return `<div class="avart avteam" style="--team:${division(n.team)}">${teamLogo(n.team)}${ctx.team(n.team) ? photoOf(ctx.team(n.team)) : ""}</div>`;
     const colors = ctx.nflColors[n.nfl];
-    const color = CARD_COLOR[n.nfl] || (colors ? colors.split(" ")[0] : "#3c4a40");
+    // A player on a team of the league sits on that team's color with its logo; one on no team keeps his NFL team's.
+    const club = n.team && ctx.team(n.team) ? n.team : "";
+    const color = (club && window.HELMETS.shade(club)) || CARD_COLOR[n.nfl] || (colors ? colors.split(" ")[0] : "#3c4a40");
     const id = n.sleeper || ctx.photoId(n.name);
     const initials = n.name.split(" ").slice(0, 2).map((word) => word[0]).join("");
-    const logo = colors ? `<img class="avlogo" src="https://sleepercdn.com/images/team_logos/nfl/${n.nfl.toLowerCase()}.png" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+    const logo = club ? teamLogo(club) : colors ? `<img class="avlogo" src="https://sleepercdn.com/images/team_logos/nfl/${n.nfl.toLowerCase()}.png" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
     const photo = /^\d+$/.test(id || "") ? `<img class="avplayer" src="https://sleepercdn.com/content/nfl/players/${id}.jpg" alt="" referrerpolicy="no-referrer" onload="this.previousElementSibling.hidden = true" onerror="this.remove()">` : "";
     return `<div class="avart" style="--team:${color}">${logo}<span class="avinitials">${esc(initials)}</span>${photo}</div>`;
   }

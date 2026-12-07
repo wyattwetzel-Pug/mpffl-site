@@ -51,6 +51,16 @@
   const chosen = (id) => (options(id).includes(picked[id]) ? picked[id] : "");
   const src = (id, away = false, flip = false) => file(id, chosen(id) || (away ? "away" : "home"), flip);
 
+  // A team's logo (art/logos/<team id>.png), for the places that show logos instead of helmets: the playoff bracket and the
+  // awards voting cards. List a team here once its logo is added; until then it shows its helmet.
+  const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco"];
+  const logo = (id) => (LOGOS.includes(id) ? `art/logos/${id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
+  // A team's own color, for the background behind its logo: the color of its helmet.
+  const SHADES = { xoski: "#1f4d36", bukkak: "#1b1b1b", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d",
+    lime: "#6f9f1a", yellow: "#c9a40f", red: "#a8232b", brown: "#5c3a21", pink: "#b8508a", black: "#1a1a1a", blue: "#1e4fb0",
+    maroon: "#6d1a2a", silver: "#7e858a", orange: "#cf6d17" };
+  const shade = (id) => (has(id) ? SHADES[COLORS[id]] || "" : "");
+
   // The teams visiting this week (the second side of each matchup).
   let visiting = new Set();
   const kind = (id) => chosen(id) || (visiting.has(id) ? "away" : "home");
@@ -221,5 +231,5 @@
     team = "";
   }
 
-  window.HELMETS = { has, src, now, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { has, src, now, logo, shade, setAway, watch, card, attach, load, leave, options };
 })();
