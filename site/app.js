@@ -755,8 +755,8 @@
       "photos/awards/jaxon-smith-njigba-home.png"],
     "Jonathan Taylor": ["photos/awards/jonathan-taylor-2.png", "photos/awards/jonathan-taylor-3.png",
       "photos/awards/jonathan-taylor.png"],
-    "Derrick Henry": ["photos/awards/derrick-henry-smile.png", "photos/awards/derrick-henry-home.png",
-      "photos/awards/derrick-henry-helmet.png"],
+    "Derrick Henry": ["photos/awards/derrick-henry-buuls-white.png", "photos/awards/derrick-henry-buuls-navy.png",
+      "photos/awards/derrick-henry-buuls-black.png"],
   };
   // One cut-out of an owner, for the banners of awards the owner won. Keyed by team id.
   const OWNER_CUTOUTS = { "will-t": "photos/awards/will-t.png" };
