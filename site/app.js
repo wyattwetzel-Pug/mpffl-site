@@ -751,7 +751,7 @@
   // Keyed by the sheet's spelling.
   const ACTION_PHOTOS = {
     "Travis Eitienne": ["photos/awards/travis-etienne.png"],
-    "Jaxon Smith-Njigba": ["photos/awards/jaxon-smith-njigba-2.png", "photos/awards/jaxon-smith-njigba-3.png",
+    "Jaxon Smith-Njigba": ["photos/awards/jaxon-smith-njigba-1.png", "photos/awards/jaxon-smith-njigba-3.png",
       "photos/awards/jaxon-smith-njigba.png"],
     "Jonathan Taylor": ["photos/awards/jonathan-taylor-2.png", "photos/awards/jonathan-taylor-3.png",
       "photos/awards/jonathan-taylor.png"],
