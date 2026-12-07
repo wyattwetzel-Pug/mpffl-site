@@ -55,7 +55,7 @@
      home, away or alt: the jersey picture. A look that is missing
      uses the home one; a team with none gets a plain uniform in its helmet color. */
   const UNIFORMS = {
-    xoski: { home: { jersey: "xoski-home-jersey" }, away: { jersey: "xoski-away-jersey" } },
+    xoski: { home: { jersey: "xoski-home-jersey" }, away: { jersey: "xoski-away-jersey" }, alt: { jersey: "xoski-alt-jersey" } },
     dnd: { home: { jersey: "dnd-home-jersey" }, away: { jersey: "dnd-away-jersey" }, alt: { jersey: "dnd-alt-jersey" } },
   };
   const uniform = (id, away = false) => {
