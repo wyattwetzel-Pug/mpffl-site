@@ -3811,3 +3811,18 @@ body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, t
 @keyframes capmist { 50% { transform: translateX(5%) translateY(-4%); opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .capback, .capmist { animation: none; } .capfigure, .capdoor, .goatinfo, .capmist { transition: none; } }
 @media (max-width: 760px) { .goatwall { justify-content: flex-start; overflow-x: auto; } .goatbay { flex: 0 0 calc(130 * var(--u)); } }
+
+/* A clicked capsule flies to the middle of the screen. */
+.goatbay.away { visibility: hidden; }
+.goatstage { position: fixed; inset: 0; z-index: 900; background: rgba(2, 6, 9, 0); transition: background .6s; overflow: hidden; }
+.goatstage.on { background: rgba(2, 6, 9, .82); }
+.goatstagelist { margin: 0; padding: 0; list-style: none; }
+.goatflying { position: fixed; z-index: 2; transition: transform .75s cubic-bezier(.3, .8, .25, 1); transform-origin: 50% 50%; }
+.goatflying .goatbtn { cursor: default; }
+.goatstage .goatinfo { position: fixed; z-index: 3; left: 50%; bottom: calc(24 * var(--u)); width: min(92%, calc(520 * var(--u))); max-width: none; margin: 0; transform: translate(-50%, 16px); }
+.goatstage .goatinfo.side { left: 66%; top: 50%; bottom: auto; width: min(30vw, calc(420 * var(--u))); transform: translate(0, calc(-50% + 16px)); }
+.goatstage.showing .goatinfo { opacity: 1; transform: translate(-50%, 0); }
+.goatstage.showing .goatinfo.side { transform: translate(0, -50%); }
+.goatclose { position: fixed; z-index: 4; top: 18px; right: 22px; width: 44px; height: 44px; border: 1px solid rgba(160, 205, 230, .5); border-radius: 50%; background: rgba(10, 16, 20, .8); color: #eef4f7; font-size: 28px; line-height: 1; cursor: pointer; }
+.goatclose:hover { background: rgba(160, 205, 230, .2); }
+@media (prefers-reduced-motion: reduce) { .goatflying, .goatstage { transition: none; } }

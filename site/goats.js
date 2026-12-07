@@ -1,5 +1,5 @@
-/* A team's Goats tab: a row of glass capsules, a player standing inside each one. Click a capsule and its glass doors slide
-   open, mist rolls out, the light comes up and the player's stats appear; click it again (or another capsule) to close it.
+/* A team's Goats tab: a row of glass capsules, a player standing inside each one. Click a capsule and it flies to the middle
+   of the screen, grows, its glass doors slide open and the player's stats appear beside it; click the backdrop to close it.
 
    Who stands in the capsules: GOATS[team id] = [{ name, number, pos, nfl, years, note, photo, ... }, ...] (up to 7), chosen by
    hand. A player's picture goes in art/goats/<team id>/<name>.png (a cut-out of him in the team's jersey, transparent around
@@ -65,31 +65,89 @@
     const bays = list.map((p, i) => capsule(team, p, i, list.length)).join("");
     return `<div class="goatspage nohelm"><section class="card goatscard"><h2>${h.esc(team.name)} Goats</h2>` +
       `<p class="note">${preview ? "Preview: this team’s goats have not been chosen yet, so its highest paid players stand here. " : ""}` +
-      `Click a capsule to open it.</p><div class="goathall"><ol class="goatwall">${bays || "<li class=\"goatnone\">No players yet.</li>"}</ol>` +
-      '<div class="goatfloor"><div class="goatinfo" aria-live="polite"></div></div></div></section></div>';
+      `Click a capsule to bring it to the middle of the screen.</p><div class="goathall"><ol class="goatwall">${bays || "<li class=\"goatnone\">No players yet.</li>"}</ol>` +
+      '</div></section></div>';
   }
 
-  // One capsule open at a time; the stats come up on the floor in front.
+  /* A clicked capsule flies to the middle of the screen over a dimmed backdrop, grows, and opens its doors; the stats come up
+     beside it. Click the backdrop, the close button or press Escape to close the doors and fly it back. */
+  let stage = null;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function openCapsule(bay) {
+    if (stage) return;
+    const rect = bay.querySelector(".goatbtn").getBoundingClientRect();
+    const u = getComputedStyle(bay).getPropertyValue("--u").trim() || "1px";
+    const clone = bay.cloneNode(true);
+    clone.querySelector(".goatdata")?.remove();
+    clone.classList.add("goatflying");
+    Object.assign(clone.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, maxWidth: "none", minWidth: "0", margin: "0" });
+    clone.style.setProperty("--u", u);
+    const wide = window.innerWidth > 900;
+    const info = document.createElement("div");
+    info.className = `goatinfo${wide ? " side" : ""}`;
+    info.style.setProperty("--u", u);
+    info.append(bay.querySelector(".goatdata").content.cloneNode(true));
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "goatclose";
+    close.setAttribute("aria-label", "Close");
+    close.textContent = "×";
+    const overlay = document.createElement("div");
+    overlay.className = "goatstage";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", bay.querySelector(".goatbtn").getAttribute("aria-label") || "Player");
+    const holder = document.createElement("ul");
+    holder.className = "goatstagelist";
+    holder.append(clone);
+    overlay.append(holder, info, close);
+    document.body.append(overlay);
+    stage = { overlay, bay, clone, info, rect };
+    bay.classList.add("away");
+    // To the middle of the screen, as big as fits (the stats sit to the right of it, or below on a phone).
+    const scale = Math.min(2.1, (window.innerHeight * (wide ? .74 : .52)) / rect.height, (window.innerWidth * .8) / rect.width);
+    const cx = wide ? window.innerWidth * .4 : window.innerWidth / 2;
+    const cy = wide ? window.innerHeight / 2 : window.innerHeight * .4;
+    stage.target = `translate(${cx - (rect.left + rect.width / 2)}px, ${cy - (rect.top + rect.height / 2)}px) scale(${scale})`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      overlay.classList.add("on");
+      clone.style.transform = stage.target;
+    }));
+    await wait(750);
+    if (!stage) return;
+    clone.classList.add("out");
+    clone.querySelector(".goatbtn").setAttribute("aria-expanded", "true");
+    await wait(500);
+    overlay.classList.add("showing");
+    close.focus({ preventScroll: true });
+  }
+
+  async function closeCapsule() {
+    if (!stage) return;
+    const { overlay, bay, clone } = stage;
+    stage = { ...stage, closing: true };
+    overlay.classList.remove("showing");
+    clone.classList.remove("out");
+    await wait(650);
+    overlay.classList.remove("on");
+    clone.style.transform = "none";
+    await wait(750);
+    overlay.remove();
+    bay.classList.remove("away");
+    bay.querySelector(".goatbtn").focus({ preventScroll: true });
+    stage = null;
+  }
+
   document.addEventListener("click", (event) => {
     const button = event.target.closest(".goatbtn");
-    if (!button) return;
-    const hall = button.closest(".goathall");
-    const bay = button.closest(".goatbay");
-    const open = !bay.classList.contains("out");
-    hall.querySelectorAll(".goatbay.out").forEach((other) => {
-      other.classList.remove("out");
-      other.querySelector(".goatbtn").setAttribute("aria-expanded", "false");
-    });
-    const info = hall.querySelector(".goatinfo");
-    hall.classList.toggle("showing", open);
-    if (open) {
-      bay.classList.add("out");
-      button.setAttribute("aria-expanded", "true");
-      info.replaceChildren(bay.querySelector(".goatdata").content.cloneNode(true));
-    } else {
-      info.replaceChildren();
+    if (button && !button.closest(".goatflying")) {
+      openCapsule(button.closest(".goatbay"));
+      return;
     }
+    if (stage && !stage.closing && (event.target.closest(".goatclose") || event.target === stage.overlay || event.target.closest(".goatstagelist") === stage.overlay.firstChild && event.target.closest(".goatbtn"))) closeCapsule();
   });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && stage && !stage.closing) closeCapsule(); });
+  window.addEventListener("hashchange", () => { if (stage) { stage.overlay.remove(); stage = null; } });
 
   window.GOATS = { attach: (helpers) => { h = helpers; }, render };
 })();
