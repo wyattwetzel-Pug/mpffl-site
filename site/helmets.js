@@ -9,9 +9,9 @@
     robby: "bukkak",
     marco: "swift",
     trey: "bb",
+    xavier: "xmen",
     // The rest were handed out at random until their owners pick.
     "will-t": "lime",
-    xavier: "navy",
     diego: "yellow",
     dalton: "red",
     ludda: "purple",
@@ -26,7 +26,7 @@
 
   // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
   // same helmet whichever it picks.
-  const EXTRA = { xoski: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away"], bb: ["alt"] };
+  const EXTRA = { xoski: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
