@@ -33,9 +33,13 @@
   // The choices a team can make, besides Auto.
   const options = (id) => (has(id) && EXTRA[COLORS[id]] ? ["home", ...EXTRA[COLORS[id]]] : []);
   // The picture for one named helmet: "home", "away" or "alt".
-  const file = (id, kind = "home") => {
+  // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
+  // the words are mirrored in it, so they read correctly once the page flips the helmet.
+  const WORDS = new Set(["xoski", "xoski-away", "xoski-alt", "bukkak", "bukkak-away", "bukkak-alt", "swift", "swift-away"]);
+  const file = (id, kind = "home", flip = false) => {
     const color = has(id) ? COLORS[id] : "blank";
-    return `art/helmets/${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}.png`;
+    const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
+    return `art/helmets/${name}${flip && WORDS.has(name) ? "-r" : ""}.png`;
   };
 
   /* What each team has chosen to wear (database/helmets.sql): home, away or alt. A team that has not chosen is on Auto:
@@ -45,7 +49,7 @@
   let picked = {};
   try { picked = JSON.parse(localStorage.getItem(CACHE)) || {}; } catch { picked = {}; }
   const chosen = (id) => (options(id).includes(picked[id]) ? picked[id] : "");
-  const src = (id, away = false) => file(id, chosen(id) || (away ? "away" : "home"));
+  const src = (id, away = false, flip = false) => file(id, chosen(id) || (away ? "away" : "home"), flip);
 
   // The teams visiting this week (the second side of each matchup).
   let visiting = new Set();

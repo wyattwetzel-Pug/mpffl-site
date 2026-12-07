@@ -233,7 +233,7 @@
       '<a class="mu-all" href="#league">All matchups</a></header>' +
       '<div class="mu-teams"><img class="mu-helmet left" src="' + window.HELMETS.src(mine.team, match.sides.indexOf(mine) === 1) + '" alt="">' +
       `${name(mine)}${box(mine, other)}<span class="mu-vs">VS</span>${box(other, mine)}${name(other)}` +
-      '<img class="mu-helmet right" src="' + window.HELMETS.src(other.team, match.sides.indexOf(other) === 1) + '" alt=""></div>' +
+      '<img class="mu-helmet right" src="' + window.HELMETS.src(other.team, match.sides.indexOf(other) === 1, true) + '" alt=""></div>' +
       (odds ? `<div class="mu-odds">${chance(odds[0], "left")}<div class="mu-bar" aria-hidden="true"><i style="width:${odds[0]}%"></i></div>${chance(odds[1], "right")}</div>` : "") +
       "</section>";
   }
