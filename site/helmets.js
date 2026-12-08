@@ -78,6 +78,25 @@
   const CLEATS = new Set(["xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls"]);
   const SHARED = { bb: { away: "home" }, swift: { alt: "home" } };
 
+  /* Pieces can be dragged around to see them from other sides. A helmet's other side is its "-r" picture (or the same one)
+     turned around, and a cleat's is its picture turned around. Real pictures of other sides are listed here:
+     BACKS: a jersey or pants back, art/kits/<name>-back.png. ROUND: cleats with art/kits/<color>-<look>-cleats-heels.png and
+     -cleats-other.png. A jersey or pants with no back picture shows its shape and says so. */
+  const BACKS = new Set(["xo-alt-jersey"]);
+  const ROUND = new Set(["xo"]);
+  const sides = (color, look, helmet, front) => {
+    const name = helmet && `${color}${helmet === "home" ? "" : `-${helmet}`}`;
+    const back = (piece) => (BACKS.has(`${color}-${look}-${piece}`) ? { src: `art/kits/${color}-${look}-${piece}-back.png` } : null);
+    const cleat = (view) => ({ src: `art/kits/${color}-${look}-cleats-${view}.png` });
+    return {
+      helmet: name ? [{ src: front.helmet }, { src: `art/helmets/${name}${WORDS.has(name) || color === "bukkak" ? "-r" : ""}.png`, flip: true }] : [],
+      jersey: front.jersey ? [{ src: front.jersey }, back("jersey")] : [],
+      pants: front.pants ? [{ src: front.pants }, back("pants")] : [],
+      cleats: !front.cleats ? [] : ROUND.has(color) ? [{ src: front.cleats }, cleat("heels"), cleat("other"), cleat("heels")]
+        : [{ src: front.cleats }, { src: front.cleats, flip: true }],
+    };
+  };
+
   /* Which kit a team wore each season. Every season up to NO_KITS_THROUGH reads N/A. A team not listed under a season
      wore what it has now; null reads N/A. When a team changes its look, list the old one here under the seasons it had it. */
   const KIT_YEARS = [2027, 2026, 2025];
@@ -97,14 +116,13 @@
     const jerseys = UNIFORMS[color];
     const looks = (jerseys ? ["home", "away", "alt"] : ["home"]).map((look) => {
       const helmet = look === "home" || (EXTRA[color] || []).includes(look) ? look : SHARED[color]?.[look];
-      return {
-        look,
-        name: NAMES[look],
+      const front = {
         helmet: helmet ? `art/helmets/${color}${helmet === "home" ? "" : `-${helmet}`}.png` : "",
         jersey: jerseys ? `art/uniforms/${jerseys[look].jersey}.png` : "",
         pants: PANTS.has(color) ? `art/kits/${color}-${look}-pants.png` : "",
         cleats: CLEATS.has(color) ? `art/kits/${color}-${look}-cleats.png` : "",
       };
+      return { look, name: NAMES[look], ...front, sides: sides(color, look, helmet, front) };
     });
     return { logo: then.logo, looks };
   };

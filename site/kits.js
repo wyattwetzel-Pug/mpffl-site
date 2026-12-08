@@ -1,5 +1,6 @@
 /* A team's Kits tab: every look it had in a season, from the helmet down to the cleats. The pictures, and which season
-   had which, are listed in helmets.js. Anyone can look at any team's kits with the pickers at the top. */
+   had which, are listed in helmets.js. Anyone can look at any team's kits with the pickers at the top.
+   Drag a piece sideways (or click it, or use the arrow keys) to turn it round. */
 (() => {
   "use strict";
 
@@ -20,10 +21,19 @@
     const picker = `<label class="kitpick">Show kits for <select class="yearpick" id="kit-team">${[...teams].sort((a, b) => a.name.localeCompare(b.name))
       .map((t) => `<option value="${esc(t.id)}"${t.id === team.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>`;
     const logo = kit?.logo ? `<img class="kitlogo" src="${esc(kit.logo)}" alt="">` : "";
-    const piece = (look, [key, label]) => `<figure class="kit-${key}">` +
-      (look[key] ? `<img src="${esc(look[key])}" alt="${esc(`${team.name} ${look.name.toLowerCase()} ${label.toLowerCase()}`)}" loading="lazy">`
-        : '<span class="kitnone">No picture yet</span>') +
-      `<figcaption>${label}</figcaption></figure>`;
+    // One side of a piece. A side with no picture is the front's shape, turned around, saying so.
+    const side = (view, at, front, name) => `<span class="kitside"${at ? " hidden" : ""}>` +
+      (view ? `<img src="${esc(view.src)}"${view.flip ? ' class="flip"' : ""} alt="${at ? "" : esc(name)}" draggable="false" loading="${at ? "eager" : "lazy"}">`
+        : `<span class="kitblank"><img class="flip" src="${esc(front)}" alt="" draggable="false"><b>No back picture yet</b></span>`) +
+      "</span>";
+    const piece = (look, [key, label]) => {
+      const name = `${team.name} ${look.name.toLowerCase()} ${label.toLowerCase()}`;
+      return `<figure class="kit-${key}">` +
+        (look[key] ? `<div class="kitturn" tabindex="0" role="button" aria-label="Turn ${esc(name)}">${look.sides[key]
+          .map((view, at) => side(view, at, look[key], name)).join("")}</div>`
+          : '<span class="kitnone">No picture yet</span>') +
+        `<figcaption>${label}</figcaption></figure>`;
+    };
     const racks = !kit
       ? '<p class="kitna">N/A</p>'
       : !sent
@@ -31,7 +41,8 @@
         (looks[0]?.helmet ? `<div class="kitracks one"><section class="kitrack"><h3>Helmet</h3>${piece(looks[0], PIECES[0])}</section></div>` : "")
       : `<div class="kitracks">${looks.map((look) =>
         `<section class="kitrack"><h3>${look.name}</h3>${PIECES.map((p) => piece(look, p)).join("")}</section>`).join("")}</div>`;
-    return `<div class="kits nohelm"><header>${logo}<h2>${esc(team.name)} Kits</h2>${years}${picker}</header>${racks}</div>`;
+    const hint = kit ? '<p class="kithint">Drag any piece sideways to turn it, or click it.</p>' : "";
+    return `<div class="kits nohelm"><header>${logo}<h2>${esc(team.name)} Kits</h2>${years}${picker}</header>${hint}${racks}</div>`;
   }
 
   document.addEventListener("change", (event) => {
@@ -41,6 +52,68 @@
       event.target.closest(".kits").outerHTML = render(...shown);
       document.getElementById("kit-year")?.focus({ preventScroll: true });
     }
+  });
+
+  /* Turning a piece. Its sides are spread evenly round a circle; the nearest one shows, tilted by how far it is from facing
+     you, so it swaps when it is edge on. */
+  const face = (turn, angle) => {
+    const sides = turn.children;
+    const step = 360 / sides.length;
+    const nearest = Math.round(angle / step);
+    const at = ((nearest % sides.length) + sides.length) % sides.length;
+    [...sides].forEach((el, i) => { el.hidden = i !== at; });
+    const lean = angle - nearest * step;
+    turn.style.transform = lean ? `perspective(900px) rotateY(${lean}deg)` : "";
+    turn.dataset.angle = angle;
+  };
+  const stop = (turn) => cancelAnimationFrame(Number(turn.dataset.frame));
+  const glide = (turn, to) => {
+    stop(turn);
+    turn.dataset.to = to;
+    const from = Number(turn.dataset.angle) || 0;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return face(turn, to);
+    const began = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, Math.max(0, (now - began) / 320));
+      face(turn, from + (to - from) * (1 - (1 - t) ** 3));
+      if (t < 1) turn.dataset.frame = requestAnimationFrame(tick);
+    };
+    turn.dataset.frame = requestAnimationFrame(tick);
+  };
+  const spot = (turn, angle) => Math.round(angle / (360 / turn.children.length)) * (360 / turn.children.length);
+  const next = (turn, way) => glide(turn, spot(turn, Number(turn.dataset.to) || 0) + way * (360 / turn.children.length));
+
+  let drag = null;
+  document.addEventListener("pointerdown", (event) => {
+    const turn = event.target.closest?.(".kitturn");
+    if (!turn || event.button) return;
+    stop(turn);
+    drag = { turn, id: event.pointerId, x: event.clientX, y: event.clientY, from: Number(turn.dataset.angle) || 0, moved: false };
+    turn.setPointerCapture(event.pointerId);
+  });
+  document.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const across = event.clientX - drag.x;
+    if (Math.abs(across) > 5) drag.moved = true;
+    if (drag.moved) face(drag.turn, drag.from + across * 1.2);
+  });
+  const letGo = (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { turn, moved } = drag;
+    drag = null;
+    const angle = Number(turn.dataset.angle) || 0;
+    // A plain click turns to the next side; a drag settles on the nearest one. A cancelled touch is the page scrolling.
+    if (!moved && event.type === "pointerup") next(turn, 1);
+    else glide(turn, spot(turn, angle));
+  };
+  document.addEventListener("pointerup", letGo);
+  document.addEventListener("pointercancel", letGo);
+  document.addEventListener("keydown", (event) => {
+    const turn = event.target.closest?.(".kitturn");
+    const way = { ArrowRight: 1, ArrowLeft: -1, Enter: 1, " ": 1 }[event.key];
+    if (!turn || !way) return;
+    event.preventDefault();
+    next(turn, way);
   });
 
   window.KITS = { render };
