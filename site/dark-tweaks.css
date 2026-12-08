@@ -80,3 +80,6 @@ html[data-theme="dark"] .bk-art .bk-seed, html[data-theme="dark"] .bk-art .bk-by
 html[data-theme="dark"] .gbanner .gseed { fill: #12220f; }
 /* The "points against" key matches its white line. */
 html[data-theme="dark"] .hchart p .line1 i, html[data-theme="dark"] .gtrend p .line1 i { background: #fff; }
+
+/* Auction: the picture at the top fades into the dark page. */
+html[data-theme="dark"] .auctop { background-image: linear-gradient(rgba(14, 29, 22, 0) 78%, #0e1d16), linear-gradient(90deg, rgba(6, 22, 13, .3), rgba(6, 22, 13, 0) 40%), url("art/auction-top.jpg"); background-size: 100% 100%, 100% 100%, cover; background-position: center; background-repeat: no-repeat; }

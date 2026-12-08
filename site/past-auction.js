@@ -61,6 +61,16 @@
   const button = (act, label, extra = "") => `<button type="button" data-act="${act}" ${extra}>${label}</button>`;
   const subtabs = () => `<div class="toggle subtabs">${VIEWS.map(([key, label]) =>
     button("past-view", `${window.AUCTION.art.TAB_ICONS[key] || ""}<span>${label}</span>`, `id="past-${key}" data-view="${key}" aria-pressed="${view === key}"`)).join("")}</div>`;
+  // The same picture as the coming auction, with that season's facts.
+  function top() {
+    const { players, everyone } = auction(year);
+    const facts = [`${year} Season`];
+    if (!everyone) {
+      facts.push(`${new Set(players.map((p) => p.team)).size} Teams`, `$${players.reduce((n, p) => n + p.bid, 0).toLocaleString("en-US")} Spent`);
+    }
+    facts.push(`${players.length} Players`);
+    return window.AUCTION.art.banner(facts, listed(year) ? subtabs() : "");
+  }
   const playerButton = (p, extra = "") => `<button type="button" class="rplayer" data-player="${ctx.esc(p.name)}" data-sleeper="${ctx.esc(p.sleeper)}">` +
     `${face(p)}<span><b>${ctx.esc(p.name)}</b>${extra}</span></button>`;
   const dot = (t) => `<i class="rdot" style="--tone: var(--${ctx.esc(t.division)})" aria-hidden="true"></i>`;
@@ -115,11 +125,7 @@
     const { art } = window.AUCTION;
     const by = [["teams", "Teams"], ["all", "All Players"]].map(([key, label]) =>
       button("past-by", label, `id="past-by-${key}" data-by="${key}" aria-pressed="${resultsBy === key}"`)).join("");
-    const facts = art.fact(art.GAVEL, new Set(players.map((p) => p.team)).size, "Teams") + art.fact(art.COINS, dollars(sum(players)), "Spent") +
-      art.fact(art.PEOPLE, players.length, "Players") + art.fact(art.PAPER, year, "Season");
-    return '<div id="past-auction" class="aresults"><div class="rhead"><div class="rtitle"><p class="eyebrow">League</p><h1>Auction Draft Results</h1>' +
-      `<p class="sub">Complete results from the ${year} auction draft.</p></div>` +
-      `<ul class="leaguefacts rfacts">${facts}</ul>${subtabs()}</div>` +
+    return `<div id="past-auction" class="aresults">${top()}` +
       `<div class="rbar">${button("past-download", `${art.SAVE}Download Results (Spreadsheet)`, 'class="rdownload"')}</div>` +
       `<div class="rview"><span>View By:</span><div class="rtoggle">${by}</div><label class="rsearch">${art.FIND}` +
       `<input type="search" id="past-results-search" value="${ctx.esc(resultsQuery)}" placeholder="Search players or teams..." aria-label="Search players or teams" autocomplete="off"></label></div>` +
@@ -188,11 +194,7 @@
       // A season with Results uses the width of the screen, like the coming auction.
       document.body.classList.toggle("auctionwide", listed(year));
       if (listed(year) && view === "results") return resultsView();
-      const { held, statsSeason, players, everyone } = auction(year);
-      const spent = () => players.reduce((sum, p) => sum + p.bid, 0).toLocaleString("en-US");
-      const summary = everyone
-        ? `${year} season. ${players.length} players, ranked by ${statsSeason} fantasy points.`
-        : `${year} season auction${held ? `, held ${held}` : ""}. ${players.length} players for $${spent()}.`;
+      const { statsSeason, players, everyone } = auction(year);
       const note = everyone
         ? `Every ${position} who played in ${statsSeason}, ranked by ${statsSeason} points with this league’s scoring, left to right and then down. ` +
           `${year} rookies come last, A to Z. NFL teams are the ones they played for in ${year}.`
@@ -200,7 +202,7 @@
           "Each shows the winning team and price.";
       const tabs = POSITIONS.map((pos) => `<button type="button" data-past-pos="${pos}" aria-pressed="${pos === position}">` +
         `${pos} <small>${players.filter((p) => p.pos === pos).length}</small></button>`).join("");
-      return `<div id="past-auction"><div class="pasthead"><h1>Auction</h1><p class="sub">${summary}</p>${listed(year) ? subtabs() : ""}</div>` +
+      return `<div id="past-auction">${top()}` +
         `<div class="toggle positions">${tabs}</div><section class="card"><div class="cardhead"><h2>${year} ${position}s</h2>` +
         `<label class="field poolsearch">Search<input type="search" id="past-search" value="${ctx.esc(query)}" placeholder="Type a name" autocomplete="off"></label></div>` +
         `<p class="note">${note}</p><div id="past-pool">${list()}</div></section></div>`;

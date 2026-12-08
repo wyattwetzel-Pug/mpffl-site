@@ -420,11 +420,10 @@
       return `<div class="recentbids"><span class="rbtitle">${GAVEL_ICON}Recent Bids</span><ul>${items.join("") || "<li>No bids yet</li>"}</ul></div>`;
     }
 
-    function view(subtabs, notices, cap) {
+    function view(head, notices) {
       const body = panel === "queue" ? queuePanel() : panel === "board" ? boardPanel() : panel === "bids" ? bidsPanel() : poolPanel();
       const tabs = PANELS.map(([key, text]) => button("panel", `${PANEL_ICONS[key]}<span>${text}</span>`, `id="panel-${key}" data-panel="${key}" aria-pressed="${panel === key}"`)).join("");
-      return `<div class="live"><div class="livehead"><div><p class="eyebrow">Auction draft</p><h1>League Auction</h1>` +
-        `<p class="facts"><span>${page.teams().length} Teams</span><span>${money(cap)} Budget</span><span>PPR</span></p></div>${subtabs}</div>${notices}` +
+      return `<div class="live">${head}${notices}` +
         `${lot()}<div class="livecolumns">${budgets()}<div class="livemain"><div class="livetabs">${tabs}</div>` +
         `<section class="card livepanel">${body}</section>${recentBids()}</div><div class="liveside">${squad()}</div></div></div>`;
     }

@@ -22,7 +22,7 @@
   // A small drawing in front of each tab's name.
   const tabIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const TAB_ICONS = {
-    pool: tabIcon('<path d="m13.500 3.500 7 7-3 3-7-7Z"/><path d="m10.500 6.500-5 5 3 3 5-5ZM12 14l-8.500 8.500M14.500 20.500H21"/>'),
+    pool: tabIcon('<path d="m13 2.500 8.500 8.500-3.500 3.500L9.500 6Z"/><path d="m12.300 8.800-9.600 9.600a1.900 1.900 0 0 0 2.900 2.900l9.600-9.600"/>'),
     live: tabIcon('<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.200 8.200a5.400 5.400 0 0 0 0 7.600M15.800 8.200a5.400 5.400 0 0 1 0 7.600M5.300 5.300a9.500 9.500 0 0 0 0 13.400M18.700 5.300a9.500 9.500 0 0 1 0 13.400"/>'),
     results: tabIcon('<path d="M4 20V11h4v9zM10 20V4h4v16zM16 20v-6h4v6z" fill="currentColor"/>'),
   };
@@ -642,10 +642,11 @@
 
   const fact = (icon, value, label) => `<li>${icon}<div><b>${value}</b><span>${label}</span></div></li>`;
 
-  // The heading over the Auction Pool; the subtabs sit where the Auction subtab has them.
+  // The picture across the top of every Auction tab: the title, a line of facts and the tabs.
+  const banner = (facts, tabs, extra = "") => `<div class="auctop${extra}"><div class="atwords"><p class="atkicker">League</p><h1>Auction</h1>` +
+    `<p class="atfacts">${facts.map((f) => `<span>${f}</span>`).join("")}</p></div>${tabs}</div>`;
   function heading(tabs) {
-    return `<div class="livehead poolhead"><div><p class="eyebrow">League</p><h1>Auction</h1>` +
-      `<p class="sub">${ctx.season} Season<span>${teams().length} Teams</span><span>${money(ctx.state().cap)} Budget</span><span>PPR</span></p></div>${tabs}</div>`;
+    return banner([`${ctx.season} Season`, `${teams().length} Teams`, `${money(ctx.state().cap)} Budget`, "PPR"], tabs, tab === "pool" ? " pool" : "");
   }
 
   // A drafted rookie is held over at the price for the pick, or goes to the auction (a blank choice).
@@ -772,13 +773,9 @@
   }
 
   function resultsView(tabs, notices) {
-    const count = teams().reduce((n, t) => n + rosterRows(t.id).length, 0);
     const by = [["teams", "Teams"], ["all", "All Players"]].map(([key, label]) =>
       button("results-by", label, `id="by-${key}" data-by="${key}" aria-pressed="${resultsBy === key}"`)).join("");
-    return '<div class="aresults"><div class="rhead"><div class="rtitle"><p class="eyebrow">League</p><h1>Auction Draft Results</h1>' +
-      `<p class="sub">Complete results from the ${ctx.season} auction draft.</p></div>` +
-      `<ul class="leaguefacts rfacts">${fact(GAVEL, teams().length, "Teams")}${fact(COINS, money(ctx.state().cap), "Budget")}` +
-      `${fact(PEOPLE, count, "Players")}${fact(PAPER, ctx.season, "Season")}</ul>${tabs}</div>` +
+    return `<div class="aresults">${heading(tabs)}` +
       `<div class="rbar">${button("download", `${SAVE}Download Results (Spreadsheet)`, 'class="rdownload"')}</div>${notices}` +
       `<div class="rview"><span>View By:</span><div class="rtoggle">${by}</div><label class="rsearch">${FIND}` +
       `<input type="search" id="results-search" value="${esc(resultsQuery)}" placeholder="Search players or teams..." aria-label="Search players or teams" autocomplete="off"></label></div>` +
@@ -821,10 +818,10 @@
     }
     // The Auction subtab has its own heading; its setup stays folded at the bottom.
     const top = !ready ? `<h1>Auction</h1><p class="sub">${ctx.season} season${online() ? "" : ", run from this screen"}.</p>`
-      : tab === "results" ? "" : heading(tabs); // Results brings its own heading
+      : tab === "results" ? "" : heading(tabs); // Results draws it inside its own block
     // The setup is only drawn with the live auction, once there is an auction to draw it from.
     const settings = () => (viewOnly() ? "" : served() ? onlineSetup() : setupPanel());
-    ctx.host.innerHTML = showLive ? live.view(tabs, notices, ctx.state().cap) + settings() : top + body;
+    ctx.host.innerHTML = showLive ? live.view(heading(tabs), notices) + settings() : top + body;
     lock();
     timing = timeoutOn();
     for (const el of ctx.host.querySelectorAll("[data-ends]")) el.textContent = clock(Number(el.dataset.ends));
@@ -1102,5 +1099,5 @@
     },
   };
 
-  window.AUCTION = { attach, open, load, art: { fact, GAVEL, COINS, PEOPLE, PAPER, FIND, SAVE, TAB_ICONS }, ...team };
+  window.AUCTION = { attach, open, load, art: { banner, FIND, SAVE, TAB_ICONS }, ...team };
 })();
