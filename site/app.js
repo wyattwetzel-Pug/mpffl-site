@@ -937,10 +937,6 @@
     // Old addresses: the Roster tab became Lineup, and picks moved onto Finances.
     const asked = { roster: "lineup", picks: "finances" }[wanted] || wanted;
     const tab = TEAM_TABS.some(([key]) => key === asked) ? asked : first;
-    const next = committed(team, now + 1);
-    const room = capFor(team, now + 1) - next;
-    const stat = (name, value, label, extra = "", style = "") =>
-      `<div class="stat${style}">${icon(name)}<div><b>${value}</b><span>${label}</span>${extra}</div></div>`;
     const base = mine ? "#my" : `#teams/${team.id}`;
     const tabs = TEAM_TABS.map(([key, label]) =>
       `<a href="${base}${key === first ? "" : "/" + key}"${key === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("");
@@ -954,12 +950,7 @@
         : '<div class="crest"><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 14l13 12 11-19 11 19 13-12-6 27H14ZM14 45h36v5H14Z"/>' +
           '<circle cx="8" cy="11" r="4"/><circle cx="32" cy="5" r="4"/><circle cx="56" cy="11" r="4"/></svg></div>') +
       `<div class="who${mine ? " hasbook" : ""}"><h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}${mine ? notebookButton() : ""}</h1><p>${window.HELMETS.has(team.id) ? `<img class="helm big" data-helm="${team.id}" src="${window.HELMETS.now(team.id)}" alt="${esc(team.name)} helmet">` : ""}${esc(subtitle(team))}</p></div>` +
-      '<div class="teamstats">' +
-      stat("trophy", recordText(record(team, now)), `${now} Record`) +
-      stat("coins", money(committed(team, now)), `Committed, ${now}`) +
-      stat("tag", money(next), `Committed for ${now + 1}`,
-        `<small>${room < 0 ? money(-room) + " over the cap" : money(room) + " of room"}</small>`, room < 0 ? " over" : "") +
-      `</div></div><div class="tabs teamtabs">${tabs}${owner}</div>${teamTab(team, tab)}`;
+      `</div><div class="tabs teamtabs">${tabs}${owner}</div>${teamTab(team, tab)}`;
   }
 
   // The notebook icon beside the name on My Team, with how many players are flagged.

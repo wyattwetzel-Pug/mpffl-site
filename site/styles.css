@@ -264,18 +264,11 @@ body[data-page="team"]::before { height: calc(200 * var(--u)); }
 .teamhero { display: flex; align-items: center; min-height: calc(233 * var(--u)); padding-top: calc(22 * var(--u)); }
 .crest { flex: none; display: grid; place-items: center; width: calc(123 * var(--u)); height: calc(123 * var(--u)); margin-left: calc(18 * var(--u)); border-radius: calc(14 * var(--u)); background: var(--tone); box-shadow: var(--shadow); }
 .crest svg { width: 62%; fill: #f3e9d8; }
-.who { flex: 0 0 calc(264 * var(--u)); align-self: center; min-width: 0; margin-left: calc(32 * var(--u)); padding-right: calc(16 * var(--u)); border-right: 1px solid var(--line); }
+.who { flex: 0 0 calc(264 * var(--u)); align-self: center; min-width: 0; margin-left: calc(32 * var(--u)); padding-right: calc(16 * var(--u)); }
 body[data-page="team"] .who h1 { margin: 0; font-size: calc(68 * var(--u)); line-height: 1.12; overflow-wrap: anywhere; }
 /* Two-owner names are smaller so they stay on one line, in the same height as the others. */
 body[data-page="team"] .who h1.long { font-size: calc(36 * var(--u)); line-height: calc(76 * var(--u)); white-space: nowrap; }
 .who p { margin: calc(4 * var(--u)) 0 calc(4 * var(--u)); color: var(--muted); font-size: calc(23 * var(--u)); }
-.teamstats { flex: 1; display: grid; grid-template-columns: 301fr 320fr 302fr; gap: calc(25 * var(--u)); margin-left: calc(40 * var(--u)); }
-.teamstats .stat { display: flex; align-items: center; gap: calc(22 * var(--u)); min-height: calc(108 * var(--u)); padding: calc(10 * var(--u)) calc(26 * var(--u)); background: rgba(245, 241, 234, .94); }
-.teamstats .stat b { font-size: calc(33 * var(--u)); line-height: 1.15; }
-.teamstats .stat span, .teamstats .stat small { display: block; font-size: calc(19 * var(--u)); line-height: 1.35; }
-.teamstats .stat small { font-style: italic; color: var(--muted); font-size: calc(18 * var(--u)); }
-.teamstats .stat.over { background: var(--bad-bg); }
-.teamstats .stat.over small { color: var(--bad); }
 
 .tabs { display: flex; flex-wrap: wrap; gap: calc(18 * var(--u)); margin: 0 0 calc(34 * var(--u)); padding-bottom: calc(2 * var(--u)); border-bottom: 1px solid #b9b4a8; }
 .tabs a { min-width: calc(120 * var(--u)); padding: calc(11 * var(--u)) calc(34 * var(--u)) calc(12 * var(--u)); border-radius: calc(22 * var(--u)); color: var(--text); font-size: calc(23 * var(--u)); font-weight: 600; line-height: 1.3; text-align: center; }
@@ -361,16 +354,12 @@ body[data-page="draft"] .tabs, body[data-page="analytics"] .tabs { margin: calc(
   .crest { margin-left: 0; width: 96px; height: 96px; }
   .fullslot { width: 100px; margin: 0; }
   .fullphoto { max-height: 170px; }
-  .who { flex: 1; margin-left: 20px; border-right: 0; }
-  .teamstats { flex-basis: 100%; margin: 18px 0 0; gap: 12px; }
-  .teamstats .stat { padding: 12px 16px; gap: 14px; }
+  .who { flex: 1; margin-left: 20px; }
   .teamcolumns { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .teamcolumns .schedule { order: -1; }
 }
 @media (max-width: 640px) {
   .who h1 { font-size: 44px; }
-  .teamstats { grid-template-columns: 1fr; }
-  .teamstats .stat { min-height: 0; }
   .tabs { gap: 2px; }
   .cardhead .yearpick, .tabs .yearpick { width: 128px; height: 34px; padding: 0 28px 0 12px; font-size: 13px; }
   .myteam { width: 100%; justify-content: flex-end; margin: 6px 0; gap: 8px; font-size: 13px; }
@@ -2739,14 +2728,6 @@ img.helm.big { height: 2em; margin-right: .35em; vertical-align: middle; }
 
 /* The team page header: forest behind it, a dark record card and a pale green card for next year. */
 body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: clamp(180px, calc((100vw - var(--side, 0px)) * .174), 290px); background: url("art/team-scenery-dark.jpg") right top / 100% 100% no-repeat; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
-.teamstats .stat { border: 1px solid rgba(255, 255, 255, .85); border-radius: calc(18 * var(--u)); box-shadow: 0 8px 22px rgba(30, 40, 20, .16); }
-.teamstats .stat:nth-child(1) { background: linear-gradient(140deg, #1d412e, #0c2317); color: #f7f0e0; }
-.teamstats .stat:nth-child(1) :is(b, span, small) { color: #f7f0e0; }
-.teamstats .stat:nth-child(1) svg, .teamstats .stat:nth-child(1) svg * { stroke: #e9d9a8; }
-.teamstats .stat.over:nth-child(3) :is(b, span, svg) { color: var(--text); }
-.teamstats .stat:nth-child(2) { background: rgba(243, 238, 228, .96); }
-.teamstats .stat:nth-child(3), .teamstats .stat.over:nth-child(3) { background: linear-gradient(150deg, #eef0d6, #c8dbb5); }
-.teamstats .stat.over:nth-child(3) small { color: var(--text); }
 .teamtabs { padding-bottom: calc(9 * var(--u)); border-bottom-width: 2px; border-bottom-color: #d8d1c3; }
 .teamtabs a { border-radius: calc(15 * var(--u)); }
 .teamtabs a[aria-current="page"] { position: relative; background: linear-gradient(150deg, #1d412e, #0d2418); box-shadow: 0 4px 10px rgba(20, 40, 25, .25); }
@@ -3692,7 +3673,6 @@ body:has(.poolhead) { background: #faf2e9; --card: #faf5ec; --line: #eadfca; }
 /* The team page header sits on the dark mountain scene in both themes, so its words are light. */
 body[data-page="team"] .who h1, body[data-page="team"] .who h1::before { color: #f4ecd8; }
 body[data-page="team"] .who p { color: #d8d1bb; }
-body[data-page="team"] .who { border-right-color: rgba(233, 201, 128, .7); }
 body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, transparent); mask-image: linear-gradient(#000 90%, transparent); height: clamp(200px, calc((100vw - var(--side, 0px)) * .2), 320px); background-size: 100% 100%; }
 @media (max-width: 760px) { body[data-page="team"]::before { background-size: auto 100%; background-position: 62% top; } }
 
@@ -4068,9 +4048,6 @@ html:has(.hofstats) { overflow-x: clip; }
 .hs-side li span { color: #d3d6c8; font-size: 14.5px; line-height: 1.3; }
 
 /* the picture's header is shorter than the other tabs': a square photo, three dark cards and the tabs right under */
-body:has(.hofstats) #page .teamstats .stat { border: 1px solid #33503e; background: linear-gradient(160deg, rgba(24, 52, 35, .94), rgba(9, 28, 18, .94)); color: #f4efe2; }
-body:has(.hofstats) #page .teamstats .stat :is(b, span, small) { color: #f4efe2; }
-body:has(.hofstats) #page .teamstats .stat .icon { color: #e8c46c; stroke: #e8c46c; }
 html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) { border-bottom-color: #33503e; background: #081911; box-shadow: 0 0 0 100vmax #081911; clip-path: inset(0 -100vmax -2px); }
 html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) a:not([aria-current]) { color: #f4efe2; }
 html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) a:not([aria-current]):hover { background: rgba(255, 255, 255, .14); }
@@ -4084,9 +4061,6 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
   body:has(.hofstats) .teamhero .who h1::before { font-size: 14px; }
   body:has(.hofstats) .teamhero .who p { margin: 0; }
   body:has(.hofstats) .teamhero .who .helm.big { height: 30px; }
-  body:has(.hofstats) #page .teamstats .stat { box-sizing: border-box; height: 92px; min-height: 0; padding-top: 4px; padding-bottom: 4px; }
-  body:has(.hofstats) #page .teamstats .stat b { font-size: 29px; line-height: 1.05; }
-  body:has(.hofstats) #page .teamstats .stat :is(span, small) { font-size: 16px; line-height: 1.15; }
   body:has(.hofstats) #page .teamtabs { position: relative; z-index: 3; align-items: center; height: 51px; margin-bottom: calc(34 * var(--u)); padding-top: 0; padding-bottom: 0; }
   body:has(.hofstats) #page .teamtabs label { position: absolute; top: calc(100% + 8px); right: 0; margin: 0; }
   body:has(.hofstats) #page .teamtabs:has(label) + .hofstats .hs-tabs { padding-top: 52px; }
@@ -4193,7 +4167,6 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
 footer { padding-top: calc(18 * var(--u)); text-align: center; }
 
 /* Team header: three boxes that hold their words, and a team picker clear of the tab underline. */
-.teamstats .stat span, .teamstats .stat small { white-space: nowrap; }
 
 /* Standings, home and playoff tables: the helmet and the name sit level with the rest of the row. */
 .standpage .standings td.team a, .bk-side td.team a { display: inline-flex; align-items: center; white-space: nowrap; }
@@ -4231,8 +4204,6 @@ footer { padding-top: calc(18 * var(--u)); text-align: center; }
 
 @media (min-width: 1100px) {
   .teamtabs .myteam { margin-top: calc(16 * var(--u)); }
-  .teamstats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(20 * var(--u)); }
-  .teamstats .stat { gap: calc(16 * var(--u)); padding-right: calc(14 * var(--u)); padding-left: calc(20 * var(--u)); }
 
   /* Finances: both columns end together. */
   .finpage .teamcolumns.finances { align-items: stretch; }
@@ -4274,12 +4245,8 @@ footer { padding-top: calc(18 * var(--u)); text-align: center; }
   #page .mp-game.feature .mp-side .team-face { margin: 0; }
 }
 @media (min-width: 1100px) {
-  body:has(.hofstats) #page .teamstats .stat { gap: 10px; padding-right: 8px; padding-left: 12px; }
-  body:has(.hofstats) #page .teamstats .stat :is(span, small) { font-size: clamp(12px, 1.05vw, 15px); }
 }
 
 /* Narrower laptop windows: tighten the header boxes so the words stay inside. */
 @media (min-width: 1100px) and (max-width: 1330px) {
-  .teamstats { gap: 10px; margin-left: 20px; }
-  .teamstats .stat { gap: 8px; padding-right: 6px; padding-left: 10px; }
 }
