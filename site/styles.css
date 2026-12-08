@@ -2726,8 +2726,10 @@ img.helm.big { height: 2em; margin-right: .35em; vertical-align: middle; }
 #page .schedule td .tag { padding: 0 min(calc(8 * var(--u)), 2cqw); font-size: min(calc(13 * var(--u)), 3.2cqw); }
 #page .schedule th, #page .mu-schedule th { letter-spacing: .03em; }
 
-/* The team page header: forest behind it, a dark record card and a pale green card for next year. */
-body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: clamp(180px, calc((100vw - var(--side, 0px)) * .174), 290px); background: url("art/team-scenery-dark.jpg") right top / 100% 100% no-repeat; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+/* The team page header: mountains and forest behind it. */
+/* The mountains stay whole (never stretched), shade the name on the left, deepen into forest green behind the
+   tabs and melt into the page under them. */
+body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: clamp(250px, calc((100vw - var(--side, 0px)) * .23), 360px); background: linear-gradient(90deg, rgba(6, 25, 15, .9), rgba(6, 25, 15, .62) 24%, rgba(6, 25, 15, 0) 46%), linear-gradient(rgba(6, 25, 15, .1), rgba(6, 25, 15, .2) 45%, rgba(8, 28, 17, .88) 76%, #081c11), url("art/team-mountains.jpg") center top / cover no-repeat; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
 .teamtabs { padding-bottom: calc(9 * var(--u)); border-bottom-width: 2px; border-bottom-color: #d8d1c3; }
 .teamtabs a { border-radius: calc(15 * var(--u)); }
 .teamtabs a[aria-current="page"] { position: relative; background: linear-gradient(150deg, #1d412e, #0d2418); box-shadow: 0 4px 10px rgba(20, 40, 25, .25); }
@@ -3673,8 +3675,6 @@ body:has(.poolhead) { background: #faf2e9; --card: #faf5ec; --line: #eadfca; }
 /* The team page header sits on the dark mountain scene in both themes, so its words are light. */
 body[data-page="team"] .who h1, body[data-page="team"] .who h1::before { color: #f4ecd8; }
 body[data-page="team"] .who p { color: #d8d1bb; }
-body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, transparent); mask-image: linear-gradient(#000 90%, transparent); height: clamp(200px, calc((100vw - var(--side, 0px)) * .2), 320px); background-size: 100% 100%; }
-@media (max-width: 760px) { body[data-page="team"]::before { background-size: auto 100%; background-position: 62% top; } }
 
 /* Standings tables sort when a heading is clicked. */
 .standings th.sortable { cursor: pointer; user-select: none; }
@@ -4250,3 +4250,12 @@ footer { padding-top: calc(18 * var(--u)); text-align: center; }
 /* Narrower laptop windows: tighten the header boxes so the words stay inside. */
 @media (min-width: 1100px) and (max-width: 1330px) {
 }
+
+/* HOF Stats has a shorter header with its own green page right under the tabs, so the mountains finish fading there. */
+@media (min-width: 1100px) {
+  body[data-page="team"]:has(.hofstats)::before { height: 180px; background: linear-gradient(90deg, rgba(6, 25, 15, .9), rgba(6, 25, 15, .62) 24%, rgba(6, 25, 15, 0) 46%), linear-gradient(rgba(8, 25, 17, .1), rgba(8, 25, 17, .45) 55%, rgba(8, 25, 17, .92) 82%, #081911 96%), url("art/team-mountains.jpg") center top / cover no-repeat; -webkit-mask-image: none; mask-image: none; }
+  html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) { background: none; box-shadow: 0 100px 0 100px transparent; clip-path: none; }
+}
+/* In light, the Hall Of Fame tab darkens gradually behind its tabs, with no edge across the mountains. */
+html:not([data-theme="dark"]) .teamtabs:has(+ .goatspage .hof) { background: none; box-shadow: none; clip-path: none; border-image: linear-gradient(rgba(8, 28, 19, 0), #081c13 64px) fill 0 / / 0 100vmax 2px; border-bottom-color: transparent; }
+

@@ -39,8 +39,8 @@ html[data-theme="dark"] select.yearpick, html[data-theme="dark"] .myteam select 
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cfe0d6' stroke-width='1.8'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 12px 8px !important;
 }
-/* The team page header: the mountains from the owner's picture. */
-html[data-theme="dark"] body[data-page="team"]::before { background-image: url("art/team-scenery-dark.jpg"); filter: none; }
+/* The team page header keeps its mountains at full brightness. */
+html[data-theme="dark"] body[data-page="team"]::before { filter: none; }
 
 /* Playoff Picture poster: its cream cards and dark ink are drawn with fixed colors, so they are swapped here. */
 html[data-theme="dark"] svg [fill="#efe9dc"] { fill: #10261b; }
