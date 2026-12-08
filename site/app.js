@@ -873,7 +873,7 @@
     if (tab === "stats") return window.STATS.render(team);
     if (tab === "history") return window.HISTORY.render(team);
     if (tab === "goats") return window.GOATS.render(team);
-    if (tab === "hofstats") return window.HOFSTATS.render(team, espn?.teams[team.id]?.players || []);
+    if (tab === "hofstats") return window.HOFSTATS.render(team, espn?.teams[team.id]?.players || [], face);
     if (tab === "accolades") return accolades(team);
     const year = chosen.year;
     const current = year === L.season;

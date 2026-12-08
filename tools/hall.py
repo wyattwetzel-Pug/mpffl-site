@@ -127,7 +127,10 @@ def build():
         teams[team] = rows
     with open(PAST, encoding="utf-8") as f:
         past = json.load(f)
-    return {"updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    # The champions, which ESPN names once the season is over.
+    final = espn.fetch(espn.LEAGUE_URL + "?view=mTeam")["teams"]
+    champion = next((espn.TEAMS[t["id"]] for t in final if t.get("rankCalculatedFinal") == 1), None)
+    return {"champion": champion, "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "season": espn.SEASON, "through": latest, "weeks": min(latest, REGULAR), "past": {"2025": past}, "now": teams}
 
 
