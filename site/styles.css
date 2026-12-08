@@ -2533,6 +2533,12 @@ body[data-page="voting"] footer { color: #cfc8b4; }
 .avposbar span { font-size: calc(12.5 * var(--v)); font-weight: 600; opacity: .8; }
 .votingpage .avposbar button[aria-pressed="true"] { border-color: #f6dd9c; background: linear-gradient(#f8dc97, #d9ac55); color: #17210f; }
 .votingpage .avgrid.ballot { padding-top: calc(12 * var(--v)); }
+/* the Submit button sits at the end of the position buttons, so it takes no height of its own */
+.avballotbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: calc(8 * var(--v)) calc(22 * var(--v)); }
+.avsubmit { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(10 * var(--v)); min-height: calc(36 * var(--v)); margin: 0; font-size: calc(15 * var(--v)); font-weight: 700; }
+.votingpage .avsubmit button { height: calc(36 * var(--v)); border: 1px solid #a8873f; border-radius: calc(11 * var(--v)); padding: 0 calc(16 * var(--v)); background: #0a2013; color: #f4ecd9; font: 700 calc(15 * var(--v))/1 var(--serif); cursor: pointer; }
+.votingpage .avsubmit button.go { border-color: #f6dd9c; background: linear-gradient(#f8dc97, #d9ac55); box-shadow: 0 0 calc(12 * var(--v)) rgba(246, 214, 140, .5); color: #17210f; }
+.votingpage .avvote.marked { border-color: #f6dd9c; background: linear-gradient(#f8dc97, #d9ac55); color: #17210f; }
 @container voting (min-width: 841px) {
   .votingpage .avgrid.ballot { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: calc(12 * var(--v)); }
   .avgrid.ballot .avplate h3, .avgrid.ballot .avplate h3.long { font-size: calc(18 * var(--v)); line-height: 1.3; }
