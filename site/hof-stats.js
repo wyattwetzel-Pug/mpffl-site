@@ -15,7 +15,7 @@
   const who = (name) => `<button type="button" class="playerlink hs-name" data-player="${esc(name)}">${esc(name)}</button>`;
 
   const bar = (value, goal) => `<div class="hs-progress${value >= goal ? " met" : ""}"><span><b>${num(value)}</b> of ${goal.toLocaleString("en-US")}</span>` +
-    `<i><u style="width:${Math.min(100, (value / goal) * 100)}%"></u></i></div>`;
+    `<i><u style="width:${Math.max(0, Math.min(100, (value / goal) * 100))}%"></u></i></div>`;
   const mark = (label, value, met) => `<span class="hs-mark${met ? " met" : ""}"><small>${label}</small>${value}</span>`;
   const row = (p, middle, marks, tag) => `<li><div class="hs-player"><span class="pos pos-${esc(p.pos)}">${esc(p.pos)}</span>${who(p.name)}${tag || ""}</div>${middle}<div class="hs-marks">${marks}</div></li>`;
   const card = (title, about, rows, none) => `<section class="card hs-card"><h2>${title}</h2>${about ? `<p>${about}</p>` : ""}${rows.length ? `<ol>${rows.join("")}</ol>` : `<p class="hs-none">${none}</p>`}</section>`;
@@ -79,8 +79,8 @@
     now.forEach((p) => add(p, hall.season, false));
     const total = (c) => c.seasons.reduce((sum, s) => sum + s.points, 0);
     const bestTwo = (c) => c.seasons.map((s) => s.points).sort((a, b) => b - a).slice(0, 2).reduce((sum, v) => sum + v, 0);
-    const career = [...careers.values()].filter((c) => CAREER[c.pos] && total(c) > 0)
-      .sort((a, b) => total(b) / CAREER[b.pos] - total(a) / CAREER[a.pos]).slice(0, 15)
+    const career = [...careers.values()].filter((c) => CAREER[c.pos]) // everyone who has ever been on this franchise
+      .sort((a, b) => total(b) / CAREER[b.pos] - total(a) / CAREER[a.pos])
       .map((c) => row(c, bar(total(c), CAREER[c.pos]),
         mark("Full seasons", `${c.full} of 3`, c.full >= 3) +
         mark("Two seasons", `${num(bestTwo(c))} of ${TWO(c.pos)}`, bestTwo(c) >= TWO(c.pos)) +
@@ -90,8 +90,8 @@
       champion: alreadyIn("champion") + card(`${hall.season} progress`,
         `On the roster all season and through the title, 90% of games, 250 regular-season points (QB 350), 65 playoff points and 20 in the title game while starting. ${esc(team.name)} must also win the ${hall.season} title. Playoffs start Week 15.`,
         champion, "No points yet this season."),
-      great: alreadyIn("great") + card("Career with this franchise",
-        "Career points toward the mark for the position, playoffs included. Also needs 3 full seasons and 500 points (QB 700) across two of them.",
+      great: alreadyIn("great") + card("All time with this franchise",
+        "Everyone who has ever been on this team. All-time points toward the mark for the position, playoffs included. Also needs 3 full seasons and 500 points (QB 700) across two of them.",
         career, "No points for this franchise yet.") +
         `<p class="note">${Object.keys(hall.past).join(", ")} counts the players bought at that auction for the whole season, in standard PPR; trades and drops from then are not recorded.</p>`,
       legendary: alreadyIn("legendary") + card(`${hall.season} progress`,
