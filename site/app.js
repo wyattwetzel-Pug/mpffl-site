@@ -1815,7 +1815,6 @@
     return (named && (named.replace(/^team\s+/i, "").trim() || named)) || team.name;
   };
   window.HISTORY.attach({ league: L, esc, clubName });
-  window.GOATS.attach({ esc, clubName });
 
   window.FINANCES.attach({
     league: L, esc, money, amount, table, position, playerName, capFor, holdovers, pickCard, bukTokens, oneYearPlayers, canManage, onBooks,
