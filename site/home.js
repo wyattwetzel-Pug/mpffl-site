@@ -45,7 +45,7 @@
     if (own && own.place > 4) shown[3] = own;
     const body = shown.map(({ team, r, place }) => `<tr${team.id === mine ? ' class="mine"' : ""}><td>${place}</td>` +
       `<th scope="row" class="nohelm"><a href="#teams/${team.id}">${esc(team.name)}</a></th><td>${r.w} - ${r.l}${r.t ? " - " + r.t : ""}</td><td>${points(r.pf)}</td></tr>`).join("");
-    return `<section class="hcard hstandings">${head("cup", "Current Standings", `<a href="#home">View Full ${arrow}</a>`)}` +
+    return `<section class="hcard hstandings">${head("cup", "Current Standings", `<a href="#home/full">View Full ${arrow}</a>`)}` +
       `<table><thead><tr><th>#</th><th>Team</th><th>Record</th><th>PF</th></tr></thead><tbody>${body}</tbody></table></section>`;
   }
 

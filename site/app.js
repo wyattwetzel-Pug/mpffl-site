@@ -455,14 +455,6 @@
     return allTeams().find((t) => t.seasons[season].some((g) => g.round === "Title" && g.pf > g.pa));
   }
 
-  const ICONS = {
-    trophy: '<path d="M12 6h16v9a8 8 0 0 1-16 0Z"/><path d="M12 9H6v2a7 7 0 0 0 7 7M28 9h6v2a7 7 0 0 1-7 7M20 23v7M14 34h12M16 30h8v4h-8Z"/>',
-    target: '<circle cx="19" cy="21" r="14"/><circle cx="19" cy="21" r="8"/><circle cx="19" cy="21" r="2.5"/><path d="M19 21 33 7M29 6v5h5"/>',
-    coins: '<ellipse cx="24" cy="10" rx="10" ry="4"/><path d="M14 10v18c0 2 4 4 10 4s10-2 10-4V10M14 16c0 2 4 4 10 4s10-2 10-4M14 22c0 2 4 4 10 4s10-2 10-4"/><ellipse cx="12" cy="28" rx="7" ry="3"/><path d="M5 28v6c0 2 3 3 7 3s7-1 7-3"/>',
-    tag: '<path d="M22 6h12v12L18 34 6 22Z"/><circle cx="28" cy="12" r="2"/>',
-    bars: '<path d="M8 34v-7M17 34V21M26 34V14M35 34V6" stroke-width="5" stroke-linecap="butt"/>',
-  };
-  const icon = (name) => `<svg class="icon" viewBox="0 0 40 40" aria-hidden="true">${ICONS[name]}</svg>`;
   const CROWN = '<svg class="crown" viewBox="0 0 24 18" role="img" aria-label="League leader">' +
     '<path d="M2 4l5 4 5-7 5 7 5-4-2 10H4ZM4 15h16v2H4Z"/></svg>';
   const points = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -496,22 +488,12 @@
       : (a, b) => b.r.pct - a.r.pct || b.r.w - a.r.w || b.r.pf - a.r.pf);
   }
 
-  const GAMEPAD = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9h14c5 0 7 10 6 14s-5 3-8-2H11c-3 5-7 6-8 2S4 9 9 9ZM10 12v6M7 15h6M21 13h.1M24 17h.1"/></svg>';
-  const LAYERS = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 4 10l12 6 12-6ZM4 16l12 6 12-6M4 22l12 6 12-6"/></svg>';
-
   function home() {
     const champ = champion(shownSeason);
     const league = standings(allTeams(), shownSeason);
     const current = shownSeason === L.season;
     // League leader: whoever tops the full standings, with ties broken as the standings break them.
     const leader = league[0];
-    const byPoints = [...league].sort((a, b) => b.r.pf - a.r.pf);
-    const high = byPoints[0];
-    const low = byPoints[byPoints.length - 1];
-    const stat = (name, label, row, value) =>
-      `<div class="highlight">${icon(name)}<div><span>${label}</span>` +
-      `<a href="#teams/${row.team.id}">${esc(row.team.name)} (${value})</a></div></div>`;
-
     // The winner of the season before the one shown has a gold name.
     const holder = seasons.includes(shownSeason - 1) ? champion(shownSeason - 1) : undefined;
     // This season's teams carry their clinch letters.
@@ -522,10 +504,12 @@
       return `<span class="lead${mark ? "" : " none"}"${mark ? ` title="${LETTERS[mark]}"` : ""}><span class="clinch${mark === "*" ? " star" : ""}">${mark || "Z"}</span>` +
         `<span class="dashes" aria-hidden="true">--</span>${mark ? `<span class="sr-only"> ${LETTERS[mark]} </span>` : ""}</span>`;
     };
+    // A team's logo beside its name (its helmet until it has sent one).
+    const named = (id) => `<a href="#teams/${id}"><img class="stlogo" src="${window.HELMETS.logo(id)}" alt="">${esc(teams[id].name)}</a>`;
     // "crowned" has the crown; "lettered" shows the clinch letter.
     const name = (team, crowned, lettered) => {
       const defending = holder && team.id === holder.id;
-      return `<td class="team"${defending ? ' title="Defending champion"' : ""}><div class="playercell">${lettered ? letter(team.id) : ""}${link(team.id)}` +
+      return `<td class="team nohelm"${defending ? ' title="Defending champion"' : ""}><div class="playercell">${lettered ? letter(team.id) : ""}${named(team.id)}` +
         `${crowned ? CROWN : ""}${defending ? '<span class="sr-only"> (defending champion)</span>' : ""}</div></td>`;
     };
     const style = (team) => {
@@ -533,13 +517,16 @@
       return names ? ` class="${names}"` : "";
     };
 
+    const spaced = (record) => recordText(record).replace(/-/g, " - ");
     const cards = L.divisions.map((division) => {
       const list = allTeams().filter((t) => t.division === division);
-      const rows = standings(list, shownSeason).map(({ team, r }, i) =>
-        `<tr${style(team)}><td>${i + 1}</td>${name(team, team === leader.team, current)}<td>${recordText(r)}</td>` +
-        `<td>${points(r.pf)}</td><td>${points(r.pa)}</td></tr>`);
-      return `<section class="card division" ${tone(division)}><h2><b>${esc(division)}</b> Division</h2>` +
-        `<div class="scroll"><table class="standings"><thead><tr><th>#</th><th>Team</th><th>W-L</th><th>For</th><th>Against</th></tr></thead>` +
+      const rows = standings(list, shownSeason).map(({ team, r }, i) => {
+        const within = combined(team, [shownSeason], "regular", true);
+        return `<tr${style(team)}><td>${i + 1}</td>${name(team, team === leader.team, false)}<td>${spaced(r)}</td>` +
+          `<td>${within.played ? spaced(within) : "—"}</td><td>${points(r.pf)}</td><td>${points(r.pa)}</td></tr>`;
+      });
+      return `<section class="card division" data-division="${esc(division)}"><h2>${esc(division)} Division</h2>` +
+        `<div class="scroll"><table class="standings"><thead><tr><th>#</th><th>Team</th><th>W-L</th><th>Div</th><th>PF</th><th>PA</th></tr></thead>` +
         `<tbody>${rows.join("")}</tbody></table></div></section>`;
     });
 
@@ -574,20 +561,18 @@
         `<span><span class="clinch${mark === "*" ? " star" : ""}">${mark}</span> ${meaning}</span>`).join("")}</p>` : "") + "</section>";
 
     const note = champ
-      ? `${shownSeason} champion: <em>${link(champ.id)}.</em>`
-      : `Regular season through <em>Week ${lastWeek(shownSeason)}</em>.`;
-    return '<div class="standpage"><header class="standhero"><div class="standtitle"><h1>Standings</h1>' +
-      `<p>${note}</p></div><div class="highlights">${stat("trophy", "League leader", leader, recordText(leader.r))}` +
-      `${stat("target", "Highest scoring", high, points(high.r.pf))}` +
-      `${stat("bars", "Lowest scoring", low, points(low.r.pf))}</div>` +
-      '<img class="standhelmet nohelm" src="art/helmets/green.png" alt=""></header>' +
-      '<div class="standbar"><nav class="standtabs" aria-label="Standings views">' +
-      '<button type="button" data-jump="division-standings" aria-current="true">Division Standings</button>' +
-      '<button type="button" data-jump="full-standings">Full Standings</button>' +
-      (current ? '<a href="#playoffs">Playoff Picture</a>' : "") + '</nav><div class="standlinks">' +
-      (current ? `<a href="#gotw" title="Game of the Week">${GAMEPAD}GOTW</a>` : "") +
-      `<a href="#divisions">${LAYERS}Full Division Stats</a></div></div>` +
-      `<div class="divisions" id="division-standings">${cards.join("")}</div>${table}</div>`;
+      ? `${shownSeason} champion <em>${link(champ.id)}</em>`
+      : `Regular season through <em>Week ${lastWeek(shownSeason)}</em>`;
+    // #home shows the four divisions, #home/full the whole league.
+    const wholeLeague = location.hash === "#home/full";
+    const view = (href, label, on) => `<a href="${href}"${on ? ' aria-current="true"' : ""}>${label}</a>`;
+    return '<div class="standpage"><header class="standhero"><div class="standtitle"><h1><small>League</small> Standings</h1>' +
+      `<p class="nohelm">${note}</p></div></header>` +
+      '<nav class="standtabs" aria-label="Standings views">' +
+      view("#home", "Division Standings", !wholeLeague) + view("#home/full", "Full Standings", wholeLeague) +
+      (current ? view("#playoffs", "Playoff Picture", false) : "") + "</nav>" +
+      `<div class="divisions"${wholeLeague ? " hidden" : ""}>${cards.join("")}</div>` +
+      `<div class="wholeleague"${wholeLeague ? "" : " hidden"}>${table}</div></div>`;
   }
 
   // NFL logos load from Sleeper's image server. If one cannot load (no internet), a circle in the team's two colours shows.
@@ -1627,11 +1612,6 @@
   });
   // The Standings page's tabs move down the page; All Time puts every season into the full table.
   page.addEventListener("click", (event) => {
-    const jump = event.target.closest("button[data-jump]");
-    if (jump) {
-      document.getElementById(jump.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
     if (!event.target.closest("button[data-full]")) return;
     full.season = "all";
     render();

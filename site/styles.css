@@ -3053,46 +3053,65 @@ body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: cl
   .spendring li small { font-size: 12px; }
 }
 
-/* The Standings page, like the owner's picture: a forest banner with the three leaders and a helmet, tabs,
-   the four divisions, then the full table. */
+/* The Standings page, following the owner's picture: deep green in light and dark, mountains behind the title,
+   three tabs, then the four divisions (or the whole league). Sizes are the picture's own, scaled to the page area
+   (--g is one pixel of a 1329px-wide page). */
+body[data-page="home"], html[data-theme="dark"] body[data-page="home"] { background: #081c11; }
 body[data-page="home"]::before { display: none; }
-.standhero { position: relative; display: flex; align-items: center; gap: calc(30 * var(--u)); min-height: calc(205 * var(--u)); margin: 0 calc(-41 * var(--u)) 0 calc(-45 * var(--u)); padding: calc(14 * var(--u)) calc(250 * var(--u)) calc(28 * var(--u)) calc(52 * var(--u)); background: url("art/standings-banner.jpg") center bottom / cover no-repeat; color: #f8f0dc; }
-.standhero::after { content: ""; position: absolute; right: 0; bottom: 0; left: 0; height: calc(34 * var(--u)); background: linear-gradient(transparent, var(--bg, #efebe3)); pointer-events: none; }
-.standtitle { flex: 1; min-width: 0; }
-.standtitle h1 { margin: 0; color: #f8f0dc; font-size: calc(70 * var(--u)); font-style: italic; line-height: 1.08; text-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
-.standtitle h1::before { color: #f8f0dc; font-style: normal; }
-.standtitle p { margin: calc(4 * var(--u)) 0 0; font-size: calc(23 * var(--u)); white-space: nowrap; }
-.standtitle p em, .standtitle p em a { color: #e8c562; font-weight: 700; }
-.standhero .highlights { flex: none; display: flex; gap: calc(12 * var(--u)); height: auto; margin: 0; border: 0; background: none; box-shadow: none; }
-.standhero .highlight { gap: calc(18 * var(--u)); margin: 0; padding: calc(13 * var(--u)) calc(20 * var(--u)); border: 1px solid #d9d0bd; border-radius: calc(16 * var(--u)); background: rgba(247, 242, 232, .96); color: var(--text); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
-.standhero .highlight .icon { stroke: #a9852a; }
-.standhero .highlight a { font-size: calc(21 * var(--u)); }
-.standhelmet { position: absolute; right: calc(34 * var(--u)); bottom: calc(12 * var(--u)); z-index: 1; width: calc(200 * var(--u)); height: auto; transform: scaleX(-1); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .55)); }
-.standbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: calc(10 * var(--u)) 0 calc(24 * var(--u)); }
-.standtabs { display: flex; gap: calc(14 * var(--u)); padding: calc(6 * var(--u)); border: 1px solid #dcd4c4; border-radius: calc(16 * var(--u)); background: #fbf7f0; box-shadow: var(--shadow); }
-.standtabs > * { padding: calc(9 * var(--u)) calc(38 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: none; color: var(--text); font: 700 calc(20 * var(--u))/1.3 var(--serif); cursor: pointer; }
-.standtabs > :hover { background: var(--beige); text-decoration: none; }
-.standtabs > [aria-current] { background: linear-gradient(150deg, #1d412e, #0d2418); color: #fbf5e8; }
-.standlinks { display: flex; gap: calc(16 * var(--u)); }
-.standlinks a { display: inline-flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(10 * var(--u)) calc(30 * var(--u)); border-radius: 99px; background: linear-gradient(150deg, #1d412e, #0d2418); color: #fbf5e8; font-size: calc(20 * var(--u)); font-weight: 700; box-shadow: var(--shadow); }
-.standlinks a:hover { text-decoration: none; filter: brightness(1.15); }
-.standlinks svg { width: calc(28 * var(--u)); height: calc(28 * var(--u)); fill: none; stroke: #e8c562; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+body[data-page="home"] main { max-width: none; margin-right: 0; padding: 0; }
+body[data-page="home"] footer, body[data-page="home"] footer a, body[data-page="home"] .legal a { color: #93a595; }
+.standpage { container: standings / inline-size; --bg: #081c11; --card: #0a2114; --tint: #12301f; --text: #f3ecda; --muted: #a9b7a6; --line: rgba(120, 140, 112, .3); --green: #6fbf87; --green-soft: #1d472a; --beige: #17331f; color: var(--text); font-family: var(--serif); }
+.standpage > * { --g: calc(100cqw / 1329); }
+.standpage [hidden] { display: none; }
+.standhero { height: calc(190 * var(--g)); padding: calc(24 * var(--g)) calc(35 * var(--g)) 0; background: linear-gradient(90deg, rgba(6, 25, 15, .94) 18%, rgba(6, 25, 15, .66) 36%, rgba(6, 25, 15, 0) 56%), linear-gradient(rgba(8, 28, 17, 0) 55%, rgba(8, 28, 17, .8) 82%, #081c11), url("art/team-mountains.jpg") center top / cover no-repeat; }
+.standtitle { border-left: calc(3 * var(--g)) solid #7d8a6c; padding-left: calc(41 * var(--g)); height: calc(132 * var(--g)); }
+.standpage .standtitle h1 { margin: 0; color: #f4ecd9; font: italic 600 calc(84 * var(--g))/.98 var(--serif); letter-spacing: -.01em; }
+.standpage .standtitle h1::before { content: none; }
+.standtitle h1 small { display: block; margin-bottom: calc(-2 * var(--g)); font-size: calc(19 * var(--g)); font-style: normal; font-weight: 600; letter-spacing: .38em; line-height: 1.2; text-transform: uppercase; }
+.standtitle p { margin: calc(10 * var(--g)) 0 0; color: #f4ecd9; font-size: calc(18 * var(--g)); font-weight: 600; letter-spacing: .2em; line-height: 1.3; text-transform: uppercase; }
+.standtitle p em, .standtitle p em a { color: #eac15f; font-style: normal; }
+.standtabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: calc(786 * var(--g)); height: calc(48 * var(--g)); margin: 0 0 calc(37 * var(--g)) calc(35 * var(--g)); overflow: hidden; border: 1px solid rgba(120, 140, 112, .75); border-radius: calc(11 * var(--g)); background: rgba(8, 30, 18, .88); }
+.standtabs a { display: grid; place-items: center; border-radius: calc(10 * var(--g)); color: #f3ecda; font-size: calc(22 * var(--g)); font-weight: 600; white-space: nowrap; }
+.standtabs a:hover { background: #17331f; text-decoration: none; }
+.standtabs a[aria-current] { background: linear-gradient(#35603f, #2a5236); }
 
-.standpage .divisions { gap: calc(22 * var(--u)); margin-bottom: calc(26 * var(--u)); scroll-margin-top: calc(14 * var(--u)); }
-.standpage .card { border-color: #dcd4c4; border-radius: calc(16 * var(--u)); background: #fbf7f0; }
-.standpage .division h2 { position: relative; margin-bottom: 0; padding: calc(10 * var(--u)) calc(34 * var(--u)); font-size: calc(23 * var(--u)); font-weight: 500; --tint: 16%; }
-.standpage .division h2 b { font-weight: 800; }
+.standpage .divisions { display: grid; grid-template-columns: minmax(0, 619fr) minmax(0, 633fr); gap: calc(27 * var(--g)) calc(24 * var(--g)); margin: 0; padding: 0 calc(26 * var(--g)) calc(40 * var(--g)) calc(28 * var(--g)); }
+.standpage .division { --band: #3f1b1e; --ridge: #7c3038; min-width: 0; margin: 0; overflow: hidden; border: 1px solid rgba(130, 138, 115, .7); border-radius: calc(13 * var(--g)); padding: 0 0 calc(13 * var(--g)); background: #0a2114; box-shadow: none; }
+.standpage .division[data-division="Ivory"] { --band: #1e3434; --ridge: #5d7c7c; }
+.standpage .division[data-division="Nova"] { --band: #2c1d3b; --ridge: #5b3d78; }
+.standpage .division[data-division="Opal"] { --band: #263d33; --ridge: #5f8474; }
+.standpage .division h2 { position: relative; display: flex; align-items: center; height: calc(51 * var(--g)); margin: 0; padding: 0 calc(28 * var(--g)); background: var(--band); color: #f3ecda; font-size: calc(22 * var(--g)); font-weight: 600; letter-spacing: .36em; text-transform: uppercase; white-space: nowrap; }
+.standpage .division h2::before { content: none; }
 /* A faint ridge of hills in the division's color. */
-.standpage .division h2::after { content: ""; position: absolute; right: 0; bottom: 0; width: 42%; height: 85%; background: var(--tone); opacity: .17; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40 28 26l12 5 30-17 14 9 22-15 20 17 18-9 22 12 18-23 16 21v14Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40 28 26l12 5 30-17 14 9 22-15 20 17 18-9 22 12 18-23 16 21v14Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; }
-.standpage .standings th { color: var(--text); font-weight: 700; }
-.standpage .standings th:nth-child(2) { width: 38%; }
-.standpage .standings img.helm { height: 1.55em; margin-right: .45em; }
-.standpage .standings .team a { white-space: nowrap; }
-.standpage .standings tr.mine td { background: #dde8d0; font-weight: 700; }
-.standpage .standings tr.mine td:first-child { border-radius: calc(9 * var(--u)) 0 0 calc(9 * var(--u)); }
-.standpage .standings tr.mine td:last-child { border-radius: 0 calc(9 * var(--u)) calc(9 * var(--u)) 0; }
-.standpage .crown { fill: #b8922a; }
+.standpage .division h2::after { content: ""; position: absolute; right: 0; bottom: 0; width: 40%; height: 80%; background: var(--ridge); opacity: .45; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40 28 26l12 5 30-17 14 9 22-15 20 17 18-9 22 12 18-23 16 21v14Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40 28 26l12 5 30-17 14 9 22-15 20 17 18-9 22 12 18-23 16 21v14Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; }
+.standpage .division .scroll { margin: 0; padding: 0 calc(14 * var(--g)); overflow: visible; }
+.standpage .division table.standings { width: 100%; min-width: 0; margin: 0; border-collapse: collapse; table-layout: fixed; }
+.standpage .division .standings th, .standpage .division .standings td { height: calc(45 * var(--g)); border: 0; border-bottom: 1px solid rgba(120, 140, 112, .3); padding: 0; background: none; color: #f3ecda; font: 500 calc(20 * var(--g))/1.2 var(--serif); letter-spacing: 0; text-align: center; text-transform: none; white-space: nowrap; }
+.standpage .division .standings thead th { height: calc(46 * var(--g)); font-size: calc(16 * var(--g)); text-transform: uppercase; }
+.standpage .division .standings tbody tr:last-child td { border-bottom: 0; }
+.standpage .division .standings th:nth-child(1) { width: 7%; }
+.standpage .division .standings th:nth-child(2) { width: 39%; padding-left: calc(50 * var(--g)); text-align: left; }
+.standpage .division .standings th:nth-child(3) { width: 13.5%; }
+.standpage .division .standings th:nth-child(4) { width: 12.5%; }
+.standpage .division .standings th:nth-child(5), .standpage .division .standings th:nth-child(6) { width: 14%; }
+.standpage .division .standings td.team { overflow: hidden; padding-left: calc(12 * var(--g)); text-align: left; }
+.standpage .division .standings td.team .playercell { display: flex; align-items: center; gap: calc(8 * var(--g)); min-width: 0; }
+.standpage .standings td.team a { display: inline-flex; align-items: center; gap: calc(14 * var(--g)); min-width: 0; color: #f3ecda; font-weight: 700; white-space: nowrap; }
+.standpage .standings tr.champion td.team a { color: #eac15f; }
+.standpage .stlogo { flex: none; width: calc(48 * var(--g)); height: calc(37 * var(--g)); object-fit: contain; }
+.standpage .crown { flex: none; width: calc(22 * var(--g)); height: auto; fill: #e3b448; }
+.standpage .division .standings tr.mine td { background: #2b2d17; }
+.standpage .division .standings tr.mine td:first-child { border-radius: calc(8 * var(--g)) 0 0 calc(8 * var(--g)); }
+.standpage .division .standings tr.mine td:last-child { border-radius: 0 calc(8 * var(--g)) calc(8 * var(--g)) 0; }
 
+.standpage .wholeleague { padding: 0 calc(26 * var(--g)) calc(30 * var(--g)) calc(28 * var(--g)); }
+.standpage .wholeleague .card { margin: 0; border: 1px solid rgba(130, 138, 115, .7); border-radius: calc(13 * var(--g)); background: #0a2114; box-shadow: none; }
+.standpage .wholeleague .standings th, .standpage .wholeleague .standings td { background: none; color: #f3ecda; }
+.standpage .wholeleague .standings tr.mine td { background: #2b2d17; font-weight: 700; }
+.standpage .wholeleague .stlogo { width: calc(40 * var(--u)); height: calc(30 * var(--u)); }
+.standpage .wholeleague .note { color: #a9b7a6; }
+.standpage .filters button, .standpage .filters .yearpick { border-color: rgba(120, 140, 112, .6); background-color: #12301f; color: #f3ecda; }
+.standpage .filters button[aria-pressed="true"] { border-color: #6c8f6f; background: #2f5a3d; }
 #page .standpage .fulltable { scroll-margin-top: calc(14 * var(--u)); }
 .fulltable .cardhead { flex-wrap: wrap; }
 .fulltable .cardhead h2 { font-size: calc(36 * var(--u)); }
@@ -3101,44 +3120,28 @@ body[data-page="home"]::before { display: none; }
 .filters button[aria-pressed="true"] { border-color: #10301e; background: linear-gradient(150deg, #1d412e, #0d2418); color: #fbf5e8; }
 .filters .yearpick { width: auto; min-width: calc(180 * var(--u)); height: calc(44 * var(--u)); margin: 0; padding: 0 34px 0 calc(20 * var(--u)); border-radius: 99px; background-color: #fbf9f4; font-size: calc(18 * var(--u)); font-weight: 700; }
 
-@media (max-width: 1320px) {
-  .standtitle h1 { font-size: calc(58 * var(--u)); }
-  .standtitle p { white-space: normal; }
-  .standhero { padding-right: calc(220 * var(--u)); gap: calc(16 * var(--u)); }
-  .standhelmet { width: calc(175 * var(--u)); right: calc(24 * var(--u)); }
-  .standhero .highlight { gap: calc(10 * var(--u)); padding: calc(11 * var(--u)) calc(13 * var(--u)); }
-  .standtabs > * { padding-right: calc(24 * var(--u)); padding-left: calc(24 * var(--u)); }
-}
+
 @media (max-width: 1099px) {
-  .standhero { flex-direction: column; align-items: stretch; margin: 0 -14px; padding: 16px 16px 30px; }
-  .standtitle p { font-size: 16px; }
-  .standtitle h1 { font-size: 44px; }
-  .standhero .highlights { flex-direction: column; margin-top: 6px; }
-  .standhero .highlight { gap: 12px; padding: 8px 14px; }
-  .standhero .highlight a { font-size: 17px; }
-  .standhelmet { top: 14px; right: 14px; bottom: auto; width: 110px; }
-  .standbar { margin: 8px 0 16px; }
-  .standtabs { width: 100%; gap: 4px; }
-  .standtabs > * { flex: 1; padding: 8px 4px; font-size: 14px; text-align: center; }
-  .standlinks { width: 100%; gap: 8px; }
-  .standlinks a { flex: 1; justify-content: center; gap: 8px; padding: 8px 10px; font-size: 15px; }
-  .standlinks svg { width: 20px; height: 20px; }
-  .standpage .division h2 { padding: 8px 16px; font-size: 15px; }
-  .standpage .standings img.helm { height: 1.2em; margin-right: .2em; }
   .fulltable .cardhead h2 { font-size: 22px; }
   .filters { gap: 6px; }
   .filters button { min-width: 0; height: 34px; padding: 0 12px; font-size: 13px; }
   .filters .yearpick { min-width: 0; height: 34px; padding: 0 30px 0 12px; font-size: 13px; }
+  .standpage .wholeleague .stlogo { width: 28px; height: 22px; }
 }
 @media (max-width: 600px) {
-  .standpage .standings th { font-size: 9px; letter-spacing: .02em; }
-  .standpage .standings td { font-size: 13px; }
-  .standpage .standings .team a { white-space: normal; }
-  .standpage .division .scroll { padding-right: 8px; padding-left: 8px; }
-  .standpage .division .standings th:nth-child(1) { width: 7%; }
-  .standpage .division .standings th:nth-child(2) { width: 45%; }
-  .standpage .division .standings th:nth-child(3) { width: 12%; }
-  .standpage .division .standings th:nth-child(4), .standpage .division .standings th:nth-child(5) { width: 18%; }
+  .standpage .wholeleague .standings th { font-size: 9px; letter-spacing: .02em; }
+  .standpage .wholeleague .standings td { font-size: 13px; }
+  .standpage .wholeleague .standings .team a { gap: 5px; white-space: normal; }
+}
+/* Narrow page areas: the divisions one under another. */
+@container standings (max-width: 819px) {
+  .standpage > * { --g: clamp(.56px, calc(100cqw / 640), 1px); }
+  .standhero { height: auto; padding: 16px 14px 20px; }
+  .standtabs { width: auto; height: 40px; margin: 0 12px 14px; }
+  .standtabs a { font-size: clamp(11.5px, 3.3cqw, 18px); }
+  .standpage .divisions { grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 664px; margin: 0 auto; padding: 0 12px 14px; }
+  .standpage .division .scroll { padding: 0 calc(8 * var(--g)); }
+  .standpage .wholeleague { padding: 0 12px 14px; }
 }
 
 /* The Matchups page, like the owner's picture: misty woods behind the title, your game and the Game of the Week
@@ -4169,7 +4172,7 @@ footer { padding-top: calc(18 * var(--u)); text-align: center; }
 /* Team header: three boxes that hold their words, and a team picker clear of the tab underline. */
 
 /* Standings, home and playoff tables: the helmet and the name sit level with the rest of the row. */
-.standpage .standings td.team a, .bk-side td.team a { display: inline-flex; align-items: center; white-space: nowrap; }
+.bk-side td.team a { display: inline-flex; align-items: center; white-space: nowrap; }
 
 /* "$52 over" stays on one line. */
 .money td.short small, td.num.over small { display: inline; margin-left: .35em; color: inherit; }
