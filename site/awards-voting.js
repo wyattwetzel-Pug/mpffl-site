@@ -338,6 +338,11 @@
   }
 
   // slots: the picks this card can fill (more than one for the All Pro running backs and receivers).
+  // A player's first name and the rest, so the All Pro cards can put every name on two lines and line up.
+  const nameParts = (full) => {
+    const [first, ...rest] = String(full).split(" ");
+    return rest.length ? `<span>${esc(first)}</span> <span>${esc(rest.join(" "))}</span>` : esc(full);
+  };
   // All Pro passes its own button and whether the card is marked; tally is what to show in place of the votes.
   function nomineeCard(award, n, total, slots = [award], { tally, button, chosen: marked } = {}) {
     const picks = slots.map((slot) => remote?.mine?.[slot]).filter(Boolean);
@@ -362,7 +367,7 @@
     }
     const bar = tally !== undefined ? tally : known(count) ? `<div class="avtotal"><b>${count}</b> ${count === 1 ? "vote" : "votes"}<span><i style="width:${total ? Math.round((count / total) * 100) : 0}%"></i></span></div>` : "";
     if (button !== undefined) action = button;
-    return `<article class="avcard${marked ?? picked ? " picked" : ""}">${art(n)}<div class="avplate"><h3${n.name.length > 16 ? ' class="long"' : ""}>${n.kind === "player" ? `<button type="button" class="avprofile" data-player="${esc(n.name)}" data-sleeper="${esc(n.sleeper || "")}" title="See ${esc(n.name)}’s profile">${esc(n.name)}</button>` : esc(n.name)}</h3>` +
+    return `<article class="avcard${marked ?? picked ? " picked" : ""}">${art(n)}<div class="avplate"><h3${n.name.length > 16 ? ' class="long"' : ""}>${n.kind === "player" ? `<button type="button" class="avprofile nohelm" data-player="${esc(n.name)}" data-sleeper="${esc(n.sleeper || "")}" title="See ${esc(n.name)}’s profile">${nameParts(n.name)}</button>` : esc(n.name)}</h3>` +
       `<p>${(n.info || []).map((x) => `<span>${esc(x)}</span>`).join("")}</p></div><div class="avbody">` +
       `<dl class="avstats">${(n.stats || []).map(([figure, label]) => `<div><dt>${esc(label)}</dt><dd>${esc(figure)}</dd></div>`).join("")}</dl>${bar}${action}</div></article>`;
   }

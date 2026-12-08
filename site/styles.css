@@ -4207,3 +4207,13 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
   .hs-reqs { padding-left: 0; }
   .hs-side li { gap: 14px; }
 }
+
+/* All Pro cards are all built the same height, so photos, names and figures line up across the row:
+   the name is always two lines, and the fantasy team always has its own line under position and NFL team. */
+.avgrid.ballot .avprofile span, .avgrid.allpro .avprofile span { display: block; white-space: nowrap; }
+.avgrid.ballot .avplate p span:nth-child(3), .avgrid.allpro .avplate p span:nth-child(3) { flex: 0 0 100%; margin-left: 0; border-left: 0; padding-left: 0; white-space: nowrap; }
+.votingpage .avgrid.allpro .avplate h3, .votingpage .avgrid.allpro .avplate h3.long { font-size: calc(21 * var(--v)); line-height: 1.3; }
+@container voting (max-width: 840px) {
+  .votingpage .avgrid.ballot .avplate h3, .votingpage .avgrid.ballot .avplate h3.long,
+  .votingpage .avgrid.allpro .avplate h3, .votingpage .avgrid.allpro .avplate h3.long { font-size: 22px; line-height: 1.3; }
+}
