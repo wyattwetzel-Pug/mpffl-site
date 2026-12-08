@@ -57,6 +57,10 @@
   const UNIFORMS = {
     xo: { home: { jersey: "xoski-home-jersey" }, away: { jersey: "xoski-away-jersey" }, alt: { jersey: "xoski-alt-jersey" } },
     doggers: { home: { jersey: "doggers-home-jersey" }, away: { jersey: "doggers-away-jersey" }, alt: { jersey: "doggers-alt-jersey" } },
+    swift: { home: { jersey: "swift-home-jersey" }, away: { jersey: "swift-away-jersey" }, alt: { jersey: "swift-alt-jersey" } },
+    bb: { home: { jersey: "bb-home-jersey" }, away: { jersey: "bb-away-jersey" }, alt: { jersey: "bb-alt-jersey" } },
+    xmen: { home: { jersey: "xmen-home-jersey" }, away: { jersey: "xmen-away-jersey" }, alt: { jersey: "xmen-alt-jersey" } },
+    bulls: { home: { jersey: "bulls-home-jersey" }, away: { jersey: "bulls-away-jersey" }, alt: { jersey: "bulls-alt-jersey" } },
     dnd: { home: { jersey: "dnd-home-jersey" }, away: { jersey: "dnd-away-jersey" }, alt: { jersey: "dnd-alt-jersey" } },
   };
   const uniform = (id, away = false) => {
@@ -64,6 +68,29 @@
     if (!set) return null;
     const look = set[chosen(id) || (away ? "away" : "home")] || set.home;
     return { jersey: `art/uniforms/${look.jersey}.png` };
+  };
+
+  /* The Kits tab: helmet, jersey, pants and cleats for each look. Pants and cleats are art/kits/<color>-<look>-pants.png
+     and -cleats.png: list a color here once its pictures are added. A look wears another look's helmet only where the
+     team's sheet shows that; otherwise a missing helmet is left empty. */
+  const PANTS = new Set(["xo", "doggers", "swift", "bb", "xmen", "bulls"]);
+  const CLEATS = new Set(["doggers", "swift", "bb", "xmen", "bulls"]);
+  const SHARED = { bb: { away: "home" }, swift: { alt: "home" } };
+  const kit = (id) => {
+    if (!has(id)) return [];
+    const color = COLORS[id];
+    const jerseys = UNIFORMS[color];
+    return (jerseys ? ["home", "away", "alt"] : ["home"]).map((look) => {
+      const helmet = look === "home" || (EXTRA[color] || []).includes(look) ? look : SHARED[color]?.[look];
+      return {
+        look,
+        name: NAMES[look],
+        helmet: helmet ? file(id, helmet) : "",
+        jersey: jerseys ? `art/uniforms/${jerseys[look].jersey}.png` : "",
+        pants: PANTS.has(color) ? `art/kits/${color}-${look}-pants.png` : "",
+        cleats: CLEATS.has(color) ? `art/kits/${color}-${look}-cleats.png` : "",
+      };
+    });
   };
 
   // A team's logo (art/logos/<team id>.png), for the places that show logos instead of helmets: the playoff bracket and the
@@ -246,5 +273,5 @@
     team = "";
   }
 
-  window.HELMETS = { has, src, now, uniform, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { has, src, now, uniform, kit, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
 })();

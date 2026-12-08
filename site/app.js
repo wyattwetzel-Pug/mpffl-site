@@ -599,7 +599,7 @@
     `<button type="button" class="playerlink" data-player="${esc(name)}">${face(name)}<span><span class="pname">${esc(name)}</span>${extra}</span></button>`;
   // In the order shown. A team page opens on the first one.
   const TEAM_TABS = [["lineup", "Lineup"], ["matchup", "Matchup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
-    ["stats", "Stats"], ["history", "History"], ["goats", "Hall Of Fame"], ["hofstats", "HOF Stats"]];
+    ["stats", "Stats"], ["history", "History"], ["goats", "Hall Of Fame"], ["hofstats", "HOF Stats"], ["kits", "Kits"]];
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
   const sorted = (players) => [...players].sort((a, b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || b.salary - a.salary);
   const position = (pos) => `<span class="pos pos-${esc(pos)}">${esc(pos)}</span>`;
@@ -875,6 +875,7 @@
     if (tab === "goats") return window.GOATS.render(team);
     if (tab === "hofstats") return window.HOFSTATS.render(team, espn?.teams[team.id]?.players || [], face, allProPicks());
     if (tab === "accolades") return accolades(team);
+    if (tab === "kits") return window.KITS.render(team, allTeams(), esc);
     const year = chosen.year;
     const current = year === L.season;
     const players = playersIn(team, year);
