@@ -20,7 +20,7 @@
     ["All Pro 1st Team", "One ballot picks both All Pro teams: 1 QB, 2 RBs, 2 WRs, 1 TE and 1 K. The most votes at each position make the 1st Team."],
     ["All Pro 2nd Team", "The next most votes at each position on the All Pro ballot."],
   ];
-  // The All Pro ballot: [position, picks a team makes, nominees, heading].
+  // The All Pro ballot: [position, picks a team makes, nominees, full name].
   const SPOTS = [["QB", 1, 4, "Quarterback"], ["RB", 2, 6, "Running backs"], ["WR", 2, 6, "Wide receivers"], ["TE", 1, 4, "Tight end"], ["K", 1, 4, "Kicker"]];
   const ALL_PRO = { "All Pro 1st Team": 0, "All Pro 2nd Team": 1 };
   // The names the picks at a position are voted under.
@@ -36,6 +36,7 @@
   let missing = false; // the database step has not been run
   let tab = AWARDS[0][0];
   let ask = null; // { award, key }: a vote waiting to be confirmed
+  let spot = "QB"; // the position open on the All Pro ballot
   let sure = ""; // the change of status waiting to be confirmed
   let said = null; // the result of the last action: { text, bad }
   let busy = false;
@@ -406,15 +407,19 @@
       return '<p class="avnone">The 2nd Team comes from the same ballot as the 1st Team. It appears here when voting is over.<br>' +
         '<button type="button" class="avvote" data-av-tab="All Pro 1st Team">Go to the ballot</button></p>';
     }
-    const made = SLOTS.filter((slot) => remote?.mine?.[slot]).length;
-    const mine = status() === "open" && ctx.online && window.ACCOUNT?.team?.() ? `<p class="avpicks">Your team has made ${made} of ${SLOTS.length} picks.</p>` : "";
-    return mine + SPOTS.map(([pos, picks, , heading]) => {
-      const slots = slotsOf(pos, picks);
-      const pool = nomineesOf(slots[0]);
-      const total = pool.reduce((sum, n) => sum + votesFor(slots, n.key), 0);
-      return `<h3 class="avpos">${heading} <span>pick ${picks}</span></h3>` +
-        (pool.length ? `<div class="avgrid allpro">${pool.map((n) => nomineeCard(slots[0], n, total, slots)).join("")}</div>` : none);
+    // One position at a time, picked with the small buttons. Each says how many to pick, or how many are picked.
+    const voting = status() === "open" && ctx.online && window.ACCOUNT?.team?.();
+    const buttons = SPOTS.map(([pos, picks, , full]) => {
+      const made = slotsOf(pos, picks).filter((slot) => remote?.mine?.[slot]).length;
+      const note = voting ? `${made === picks ? "✓ " : ""}${made} of ${picks}` : `pick ${picks}`;
+      return `<button type="button" data-av-pos="${pos}" aria-pressed="${pos === spot}" aria-label="${full}, ${note}"><b>${pos}</b><span>${note}</span></button>`;
     }).join("");
+    const [pos, picks] = SPOTS.find(([p]) => p === spot);
+    const slots = slotsOf(pos, picks);
+    const pool = nomineesOf(slots[0]);
+    const total = pool.reduce((sum, n) => sum + votesFor(slots, n.key), 0);
+    return `<nav class="avposbar" aria-label="Position">${buttons}</nav>` +
+      (pool.length ? `<div class="avgrid ballot" style="--n:${pool.length}">${pool.map((n) => nomineeCard(slots[0], n, total, slots)).join("")}</div>` : none);
   }
 
   function render() {
@@ -424,7 +429,7 @@
     const tabs = AWARDS.map(([award]) => `<button type="button" data-av-tab="${esc(award)}" aria-pressed="${award === tab}">${icon(TABS[award][1])}<span>${esc(TABS[award][0])}</span></button>`).join("");
     const cards = list.length ? list.map((n) => nomineeCard(tab, n, total)).join("")
       : `<p class="avnone">${tab === "Super Bowl MVP" ? "The nominees appear once the two teams in the Super Bowl are set." : "There are no nominees yet. They appear as the season goes on."}</p>`;
-    slide = Math.min(slide, Math.max(0, list.length - 1));
+    slide = Math.min(slide, Math.max(0, (tab in ALL_PRO ? SPOTS.find(([p]) => p === spot)[2] : list.length) - 1));
     const message = said ? `<p class="notice${said.bad ? " bad" : ""}" role="status">${esc(said.text)}</p>` : "";
     const me = window.ACCOUNT?.signedIn?.() ? window.ACCOUNT.team() : "";
     const helper = status() === "open" && ctx.online && !missing
@@ -458,6 +463,16 @@
         said = null;
         ctx.redraw();
         document.querySelector(`button[data-av-tab="${CSS.escape(tab)}"]`)?.focus({ preventScroll: true });
+        return;
+      }
+      const posButton = t.closest("button[data-av-pos]");
+      if (posButton) {
+        spot = posButton.dataset.avPos;
+        slide = 0;
+        ask = null;
+        said = null;
+        ctx.redraw();
+        document.querySelector(`button[data-av-pos="${spot}"]`)?.focus({ preventScroll: true });
         return;
       }
       const act = t.closest("button[data-av]");
