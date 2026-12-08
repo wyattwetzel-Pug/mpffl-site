@@ -81,6 +81,9 @@
      team's sheet shows that; otherwise a missing helmet is left empty. */
   const PANTS = new Set(["xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls", "pug"]);
   const CLEATS = new Set(["xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls"]);
+  // Colors whose Kits tab has its own jersey pictures (art/kits/<color>-<look>-jersey.png), turned like the pants.
+  // The Matchup page keeps the front-on ones in art/uniforms/.
+  const TURNED = new Set(["xo"]);
   const SHARED = { bb: { away: "home" }, swift: { alt: "home" } };
 
   /* Clicking a piece flips it to its other side. A helmet's is its "-r" picture (or the same one) turned around, and a
@@ -122,7 +125,7 @@
       const helmet = look === "home" || (EXTRA[color] || []).includes(look) ? look : SHARED[color]?.[look];
       const front = {
         helmet: helmet ? `art/helmets/${color}${helmet === "home" ? "" : `-${helmet}`}.png` : "",
-        jersey: jerseys ? `art/uniforms/${jerseys[look].jersey}.png` : "",
+        jersey: TURNED.has(color) ? `art/kits/${color}-${look}-jersey.png` : jerseys ? `art/uniforms/${jerseys[look].jersey}.png` : "",
         pants: PANTS.has(color) ? `art/kits/${color}-${look}-pants.png` : "",
         cleats: CLEATS.has(color) ? `art/kits/${color}-${look}-cleats.png` : "",
       };
