@@ -4092,10 +4092,7 @@ html:has(.hofstats) { overflow-x: clip; }
 .hofstats [hidden] { display: none; }
 .hs-icon { width: 1.3em; height: 1.3em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
-.hs-banner { margin: 0; line-height: 0; }
-.hs-banner img { width: 100%; aspect-ratio: 1342 / 185; object-fit: cover; }
-
-.hs-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.55cqw; padding: 2px 1.7cqw 0 2.1cqw; }
+.hs-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.55cqw; padding: 16px 1.7cqw 0 2.1cqw; }
 .hs-tabs button { display: flex; justify-content: center; align-items: center; gap: 2.2cqw; min-height: 98px; padding: 10px 14px; border: 1px solid #33503e; border-radius: 12px; background: linear-gradient(160deg, #15301f, #0b1f15 75%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07); color: #f4efe2; font-family: var(--serif); text-align: left; cursor: pointer; }
 .hs-tabs .hs-icon { width: 52px; height: 52px; color: #c9bd97; stroke-width: 1.5; }
 .hs-tabs b { display: block; font-size: 21px; line-height: 1.25; }
@@ -4182,14 +4179,14 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
   body:has(.hofstats) #page .teamstats .stat :is(span, small) { font-size: 16px; line-height: 1.15; }
   body:has(.hofstats) #page .teamtabs { position: relative; z-index: 3; align-items: center; height: 51px; margin-bottom: calc(34 * var(--u)); padding-top: 0; padding-bottom: 0; }
   body:has(.hofstats) #page .teamtabs label { position: absolute; top: calc(100% + 8px); right: 0; margin: 0; }
+  body:has(.hofstats) #page .teamtabs:has(label) + .hofstats .hs-tabs { padding-top: 52px; }
 }
 
 @container (max-width: 1060px) {
   .hs-panel { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 700px) {
-  .hs-banner img { aspect-ratio: auto; height: 24.5cqw; }
-  .hs-tabs { gap: 6px; padding: 6px 10px 0; }
+  .hs-tabs { gap: 6px; padding: 10px 10px 0; }
   .hs-tabs button { flex-direction: column; gap: 4px; min-height: 0; padding: 9px 3px; text-align: center; }
   .hs-tabs .hs-icon { width: 24px; height: 24px; }
   .hs-tabs b { font-size: 13px; }

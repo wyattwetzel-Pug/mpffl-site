@@ -179,7 +179,7 @@
     };
 
     return '<div class="hofstats">' +
-      '<h2 class="hs-banner"><img src="art/goats/progress-banner.webp" alt="Hall of Fame Progress: tracking players on their path to MPFFL immortality"></h2>' +
+      '<h2 class="sr-only">Hall of Fame Progress</h2>' +
       `<div class="hs-tabs">${PATHS.map(([key, label, mark, about]) => `<button type="button" data-hs="${key}" aria-pressed="${key === open}">${icon(mark)}<span><b>${label}</b><small>${about}</small></span></button>`).join("")}</div>` +
       PATHS.map(([key]) => `<div class="hs-panel" data-panel="${key}"${key === open ? "" : " hidden"}>${panels[key]}</div>`).join("") + "</div>";
   }
