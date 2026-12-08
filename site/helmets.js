@@ -26,7 +26,7 @@
 
   // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
   // same helmet whichever it picks.
-  const EXTRA = { xo: ["away", "alt"], doggers: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"], bulls: ["away"], dnd: ["away", "alt"] };
+  const EXTRA = { xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"], bulls: ["away"], dnd: ["away", "alt"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
@@ -57,6 +57,7 @@
   const UNIFORMS = {
     xo: { home: { jersey: "xoski-home-jersey" }, away: { jersey: "xoski-away-jersey" }, alt: { jersey: "xoski-alt-jersey" } },
     doggers: { home: { jersey: "doggers-home-jersey" }, away: { jersey: "doggers-away-jersey" }, alt: { jersey: "doggers-alt-jersey" } },
+    bukkak: { home: { jersey: "bukkak-home-jersey" }, away: { jersey: "bukkak-away-jersey" }, alt: { jersey: "bukkak-alt-jersey" } },
     swift: { home: { jersey: "swift-home-jersey" }, away: { jersey: "swift-away-jersey" }, alt: { jersey: "swift-alt-jersey" } },
     bb: { home: { jersey: "bb-home-jersey" }, away: { jersey: "bb-away-jersey" }, alt: { jersey: "bb-alt-jersey" } },
     xmen: { home: { jersey: "xmen-home-jersey" }, away: { jersey: "xmen-away-jersey" }, alt: { jersey: "xmen-alt-jersey" } },
@@ -73,24 +74,39 @@
   /* The Kits tab: helmet, jersey, pants and cleats for each look. Pants and cleats are art/kits/<color>-<look>-pants.png
      and -cleats.png: list a color here once its pictures are added. A look wears another look's helmet only where the
      team's sheet shows that; otherwise a missing helmet is left empty. */
-  const PANTS = new Set(["xo", "doggers", "swift", "bb", "xmen", "bulls"]);
-  const CLEATS = new Set(["doggers", "swift", "bb", "xmen", "bulls"]);
+  const PANTS = new Set(["xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls"]);
+  const CLEATS = new Set(["doggers", "bukkak", "swift", "bb", "xmen", "bulls"]);
   const SHARED = { bb: { away: "home" }, swift: { alt: "home" } };
-  const kit = (id) => {
-    if (!has(id)) return [];
-    const color = COLORS[id];
+
+  /* Which kit a team wore each season. Every season up to NO_KITS_THROUGH reads N/A. A team not listed under a season
+     wore what it has now; null reads N/A. When a team changes its look, list the old one here under the seasons it had it. */
+  const KIT_YEARS = [2027, 2026, 2025];
+  const NO_KITS_THROUGH = 2025;
+  const WORE = { 2026: { wyatt: null, robby: { color: "bukkak", logo: "art/logos/robby-2026.png" } } };
+  const wore = (id, year) => {
+    if (year <= NO_KITS_THROUGH) return null;
+    if (WORE[year] && Object.hasOwn(WORE[year], id)) return WORE[year][id];
+    return has(id) ? { color: COLORS[id], logo: LOGOS.includes(id) ? logo(id) : "" } : null;
+  };
+
+  // { logo, looks } for one season, or null when there is no kit to show.
+  const kit = (id, year) => {
+    const then = wore(id, year);
+    if (!then) return null;
+    const { color } = then;
     const jerseys = UNIFORMS[color];
-    return (jerseys ? ["home", "away", "alt"] : ["home"]).map((look) => {
+    const looks = (jerseys ? ["home", "away", "alt"] : ["home"]).map((look) => {
       const helmet = look === "home" || (EXTRA[color] || []).includes(look) ? look : SHARED[color]?.[look];
       return {
         look,
         name: NAMES[look],
-        helmet: helmet ? file(id, helmet) : "",
+        helmet: helmet ? `art/helmets/${color}${helmet === "home" ? "" : `-${helmet}`}.png` : "",
         jersey: jerseys ? `art/uniforms/${jerseys[look].jersey}.png` : "",
         pants: PANTS.has(color) ? `art/kits/${color}-${look}-pants.png` : "",
         cleats: CLEATS.has(color) ? `art/kits/${color}-${look}-cleats.png` : "",
       };
     });
+    return { logo: then.logo, looks };
   };
 
   // A team's logo (art/logos/<team id>.png), for the places that show logos instead of helmets: the playoff bracket and the
@@ -273,5 +289,5 @@
     team = "";
   }
 
-  window.HELMETS = { has, src, now, uniform, kit, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { has, src, now, uniform, kit, kitYears: KIT_YEARS, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
 })();

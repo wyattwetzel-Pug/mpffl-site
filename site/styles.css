@@ -4254,7 +4254,12 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
 .kit-pants .kitnone { height: 210px; }
 .kit-cleats .kitnone { height: 120px; }
 .kitempty { margin: 0 0 16px; font-size: 18px; }
+.kitna { margin: 0; padding: 70px 16px; border: 1px solid #5d6b45; border-radius: 16px; background: linear-gradient(165deg, #1b3a29, #0c2016 75%); color: #f0cd74; font: 700 44px var(--serif); letter-spacing: .12em; text-align: center; }
 @container (max-width: 720px) {
+  .kits h2 { flex-basis: 100%; }
+  .kits .kitlogo + h2 { flex-basis: calc(100% - 80px); }
+  .kitpick { flex: 1; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
+  .kitpick select { width: 100%; margin: 0; }
   .kitracks, .kitracks.one { grid-template-columns: minmax(0, 1fr); }
   .kitrack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kitrack h3 { grid-column: 1 / -1; }
