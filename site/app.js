@@ -1106,16 +1106,29 @@
     return `${championBanner(awardYear)}<div class="awardgrid">${[...cards, ...open].join("")}</div>${allProSections(awardYear)}`;
   }
 
+  // Seasons with no All Pro vote: the teams are the best at each position by that season's points, from past.js.
+  const ALL_PRO_BY_RANK = [2025];
+  function rankedAllPro(year) {
+    const pool = ALL_PRO_BY_RANK.includes(year) && window.PAST?.seasons?.[year];
+    if (!pool) return null;
+    const plain = (name) => name.replace(/ (Sr\.|Jr\.|II|III|IV)$/, "");
+    const owners = new Map(Object.entries(window.HALL?.past?.[year] || {}).flatMap(([team, players]) => players.map((p) => [plain(p.name), team])));
+    return [0, 1].map((which) => [["QB", 1], ["RB", 2], ["WR", 2], ["TE", 1], ["K", 1]].flatMap(([pos, picks]) =>
+      pool.filter((p) => p.pos === pos).sort((a, b) => b.points - a.points).slice(which * picks, (which + 1) * picks)
+        .map((p, i) => [pos, { name: p.name, team: owners.get(plain(p.name)), rank: `${pos}${which * picks + i + 1}`,
+          sleeper: sleeperIds[p.name] || window.PLAYERS?.find((x) => x[1] === pos && plain(x[0]) === plain(p.name))?.[3] || "" }])));
+  }
+
   // The All Pro 1st Team under the awards, and the 2nd under that. They fill in when Awards Voting is over.
   function allProSections(year) {
-    return window.AWARD_VOTING.allProTeams(year).map((team, which) => {
+    return (rankedAllPro(year) || window.AWARD_VOTING.allProTeams(year)).map((team, which) => {
       const spots = team.map(([pos, p]) => {
         if (!p) return `<li><i>${pos}</i>${NOBODY}<b>Not yet awarded</b></li>`;
         const photo = /^\d+$/.test(p.sleeper) ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${p.sleeper}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
         const owner = allTeams().find((t) => t.id === p.team);
         return `<li><i>${pos}</i><span class="awardface"><span class="face" aria-hidden="true">${esc(p.name.split(" ").slice(0, 2).map((word) => word[0]).join(""))}${photo}</span></span>` +
           `<b><button type="button" class="playerlink nohelm" data-player="${esc(p.name)}" data-sleeper="${esc(p.sleeper)}">${esc(p.name)}</button></b>` +
-          `${owner ? `<em>${link(owner.id)}</em>` : ""}<small>${esc(p.stats[0][0])} points</small></li>`;
+          `${owner ? `<em>${link(owner.id)}</em>` : ""}<small>${p.rank || `${esc(p.stats[0][0])} points`}</small></li>`;
       }).join("");
       return awardTile(`All Pro ${which ? "2nd" : "1st"} Team`, `<ol class="allprolist">${spots}</ol>`, which ? "shield" : "Super Bowl MVP")
         .replace('class="awardcard"', 'class="awardcard allproteam"');
