@@ -1686,7 +1686,61 @@
     }
     return {};
   }
+  // Everything a player has won in this league, for the Accolades tab of their profile, newest season first.
+  // Each is { year, icon, title, team, facts: [[what, value]] }.
+  function playerAccolades(name, sleeper) {
+    const plain = (n) => String(SPELLING[n] || n).replace(/ (Sr\.|Jr\.|II|III|IV)$/, "").toLowerCase();
+    const same = (n) => plain(n) === plain(name) || (/^\d+$/.test(sleeper || "") && sleeperIds[n] === sleeper);
+    const won = [];
+
+    // The Hall of Fame (goats.js).
+    for (const [team, list] of Object.entries(window.GOATS.inductees)) {
+      for (const p of list.filter((x) => same(x.name))) {
+        won.push({ year: Number(/\d{4}/.exec(p.about)?.[0]) || L.season, icon: "🏛️", title: "Hall of Fame", team,
+          facts: [["Way in", p.path === "champion" ? "Champion Path" : "Legendary Season"], ...p.stats] });
+      }
+    }
+
+    // The league's player awards, from the sheet.
+    for (const { title, row } of awardRows().filter((a) => a.row.Player && same(a.row.Player))) {
+      const facts = [];
+      if (row["Points Scored"]) facts.push(["Season points", row["Points Scored"]]);
+      if (row["Fantasy Points"]) facts.push(["Points in the Super Bowl", row["Fantasy Points"]]);
+      if (row.Preseason) facts.push(["Rank before the season", row.Preseason], ["Rank at the end", row["End of season"]]);
+      const team = [row.Owner, row.Team].map((value) => value && allTeams().find((t) => namesTeam(value, t))).find(Boolean)?.id;
+      won.push({ year: Number(row.Year), icon: "🏆", title, team, facts });
+    }
+
+    // On the champion's roster, with playoff points to show for it.
+    for (const { row } of awardRows().filter((a) => a.title === "Champion")) {
+      const year = Number(row.Year);
+      const team = allTeams().find((t) => namesTeam(row.Team, t))?.id;
+      const roster = window.HALL?.past?.[year]?.[team] || (window.HALL?.season === year ? window.HALL.now?.[team] : null);
+      const p = roster?.find((x) => same(x.name));
+      if (p && p.post > 0) {
+        won.push({ year, icon: "💍", title: "League Champion", team,
+          facts: [["Regular season points", Number(p.reg).toFixed(1)], ["Playoff points", Number(p.post).toFixed(1)], ["Champion’s record", row.Record]] });
+      }
+    }
+
+    // All Pro, by position rank or by the league's vote.
+    for (const year of seasons) {
+      const ranked = rankedAllPro(year);
+      (ranked || window.AWARD_VOTING.allProTeams(year)).forEach((squad, which) => {
+        for (const [pos, p] of squad) {
+          if (!p || !same(p.name)) continue;
+          won.push({ year, icon: "⭐", title: `All Pro ${which ? "2nd" : "1st"} Team`, team: p.team,
+            facts: [["Position", pos], ...(p.rank ? [["Position rank", p.rank], ["Picked by", "Season points"]]
+              : [["Season points", p.stats[0][0]], ["Picked by", "League vote"]])] });
+        }
+      });
+    }
+
+    return won.sort((a, b) => b.year - a.year).map((a) => ({ ...a, team: allTeams().find((t) => t.id === a.team) }));
+  }
+
   window.PLAYER_PROFILE.attach({
+    accolades: playerAccolades,
     season: L.season,
     face,
     find: findPlayer,

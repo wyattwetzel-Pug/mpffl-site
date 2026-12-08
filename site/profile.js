@@ -5,7 +5,7 @@
   "use strict";
 
   const API = "https://api.sleeper.com";
-  const TABS = [["overview", "Overview"], ["log", "Game Log"], ["matchup", "Matchup"], ["adp", "ADP"], ["career", "Career"]];
+  const TABS = [["overview", "Overview"], ["log", "Game Log"], ["matchup", "Matchup"], ["adp", "ADP"], ["career", "Career"], ["accolades", "Accolades"]];
   const SCORING = { ppr: "PPR", half: "Half PPR" };
   const ALLOWED = { QB: "fan_pts_allow_qb", RB: "fan_pts_allow_rb", WR: "fan_pts_allow_wr", TE: "fan_pts_allow_te", K: "fan_pts_allow_k" };
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) =>
@@ -206,9 +206,20 @@
     return panel("In MPFFL", body + (awards.length ? `<ul>${awards.map((t) => `<li>🏆 ${esc(t)}</li>`).join("")}</ul>` : ""));
   }
 
+  // What the player has won in this league, one card each.
+  function accoladesPanel() {
+    const won = ctx.accolades(state.name, state.id);
+    if (!won.length) return panel("MPFFL accolades", muted("No MPFFL accolades yet."));
+    const cards = won.map((a) => `<li><span class="pp-medal" aria-hidden="true">${a.icon}</span><div>` +
+      `<h4>${esc(a.title)}</h4><p>${a.year} season${a.team ? ` · <a href="#teams/${esc(a.team.id)}" data-close>${esc(a.team.name)}</a>` : ""}</p>` +
+      `<dl>${a.facts.map(([what, value]) => `<div><dt>${esc(what)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></div></li>`).join("");
+    return panel(`MPFFL accolades <small>${won.length} in all</small>`, `<ul class="pp-accolades">${cards}</ul>`);
+  }
+
   function tabBody(f) {
     const pos = state.pos;
     const label = SCORING[state.scoring];
+    if (state.tab === "accolades") return accoladesPanel();
     if (state.tab === "log") {
       const best = Math.max(...f.log.map(points), -Infinity);
       const rows = f.log.map((r) => {
