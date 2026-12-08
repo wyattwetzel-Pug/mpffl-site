@@ -99,7 +99,7 @@
     // The Champion: the most requirements met first, then nearest the points mark.
     const champion = season.map((p) => ({
       p,
-      met: [p.possible > 0 && p.starts / p.possible >= 0.9, p.reg >= SEASON_MARK(p.pos), everyRound(p), HERO_MARK(p) !== null && p.title >= HERO_MARK(p), p.pro > 0],
+      met: [p.possible > 0 && p.starts >= p.possible, p.reg >= SEASON_MARK(p.pos), everyRound(p), HERO_MARK(p) !== null && p.title >= HERO_MARK(p), p.pro > 0],
     }))
       .sort((a, b) => b.met.filter(Boolean).length - a.met.filter(Boolean).length || b.p.reg / SEASON_MARK(b.p.pos) - a.p.reg / SEASON_MARK(a.p.pos))
       .map(({ p, met }) => row(p, face, points(p.reg, SEASON_MARK(p.pos)),
@@ -156,7 +156,7 @@
         "Progress (5/5 + title)", champion, "",
         requirements("The Champion Requirements", "trophy", [
           ["trophy", "Win a Championship", "Be on the championship roster."],
-          ["people", "Franchise Starter", "Start ≥ 90% of regular-season games."],
+          ["people", "Franchise Starter", "Start 100% of regular-season games (bye week not counted)."],
           ["bars", "Elite Producer", "≥ 250 PPR points (≥ 350 for QB)."],
           ["bracket", "Playoff Performer", "Every playoff game 25% above his season average."],
           ["star", "Championship Hero", "Title game 30% above his season average, while starting."],
