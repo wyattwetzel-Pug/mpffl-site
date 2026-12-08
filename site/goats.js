@@ -1,7 +1,9 @@
 /* A team's Hall Of Fame tab (called Goats in the code): every team has the same hall of glass capsules, made from the owner's
    picture, with the league's entry rules under it. The picture is in layers, all measured on a 1806 x 1173 stage: the room,
    six capsules and the bar. The capsules rest evenly spaced along the wall and light up gold under the pointer; click one
-   (or an arrow) and it comes forward to the platform and the bar slides up. Click it again (or press Escape) to send it back.
+   (or an arrow) and its glass slides down into the base, the player walks out to stand in the middle of the platform and the
+   bar slides up. Click them or the capsule again (or press Escape) to send them back and close the glass. An empty capsule
+   only opens and closes.
 
    Who is in the capsules: INDUCTEES[team id], added by hand. Each has the capsule number (1-6, left to right), a full-length
    cut-out picture with nothing behind it, and only what they did for that franchise. On phones the bar's words would be too
@@ -22,14 +24,15 @@
     ],
   };
   const STAGE = { w: 1806, h: 1173 };
-  const FRONT = { centre: 945, bottom: 793, tall: 664 }; // where a chosen capsule stands
+  const STAND = { centre: 945, feet: 800, tall: 520 }; // where a player who has come out stands
+  const MAN = { feet: 0.885, tall: 0.705 }; // a player inside a capsule, as parts of its height (matches styles.css)
   const BAR = [92, 831, 1647, 329];
   // Left to right: [name, picture, [left, top, width, height], mirrored]. The right half mirrors the left, with equal gaps.
   const SPOTS = [
     ["1", "c1", [112, 254, 236, 482]], ["2", "c2", [415, 282, 214, 438]], ["3", "c3", [696, 301, 194, 409]],
     ["4", "c3", [958, 301, 194, 409], true], ["5", "c2", [1219, 282, 214, 438], true], ["6", "c1", [1500, 254, 236, 482], true],
   ];
-  let chosen = null; // the capsule standing at the front, kept through page redraws
+  let chosen = null; // the open capsule, kept through page redraws
 
   const place = ([x, y, w, hh]) => `left:${(x / STAGE.w) * 100}%;top:${(y / STAGE.h) * 100}%;width:${(w / STAGE.w) * 100}%;height:${(hh / STAGE.h) * 100}%`;
 
@@ -38,40 +41,44 @@
     `<div class="hofwho"><b>${p.name}</b><span>${p.about}</span></div><dl>${p.stats.map(([label, value]) => `<div><dd>${value}</dd><dt>${label}</dt></div>`).join("")}</dl>` +
     `<ul>${p.accolades.map((a) => `<li>${a}</li>`).join("")}</ul></div>`;
 
-  // A player behind glass, back to front: their shadow on the floor, them, the capsule's own lights and mist shining over
-  // them (and the gold ones on hover), then the curve of the glass with its reflections.
-  const inside = (art, player) => `<i class="hofshadow"></i><img class="hofman" src="${player.photo}" alt="">` +
-    `<img class="hofshine" src="${ART}${art}.webp" alt=""><img class="hofshine hofgold" src="${ART}${art}-gold.webp" alt=""><i class="hofglass"></i>`;
+  // A capsule, back to front: the picture (and its gold copy), the dark hollow seen once it is open, the player with their
+  // shadow, then the front glass in two sheets that slide down together: its lights and mist, and the curve of the glass.
+  const sheet = (kind, content) => `<span class="hofdoor ${kind}"><span class="hofpane"><span class="hofframe">${content}</span></span></span>`;
+  const inside = (art, player) => `<i class="hofhollow"></i>` +
+    (player ? `<span class="hofrider"><i class="hofshadow"></i><img class="hofman" src="${player.photo}" alt=""></span>` : "") +
+    sheet("light", `<img class="hofshine" src="${ART}${art}.webp" alt=""><img class="hofshine hofgold" src="${ART}${art}-gold.webp" alt="">`) +
+    sheet("curve", '<i class="hofglass"></i>');
 
   function pictureHall(players) {
     const arrow = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
     const capsules = SPOTS.map(([name, art, box, mirrored]) => {
       const [x, y, w, tall] = box;
-      const move = `--tx:${((FRONT.centre - (x + w / 2)) / w) * 100}%;--ty:${((FRONT.bottom - (y + tall)) / tall) * 100}%;--grow:${FRONT.tall / tall}`;
+      const move = `--tx:${((STAND.centre - (x + w / 2)) / w) * 100}%;--ty:${((STAND.feet - (y + MAN.feet * tall)) / tall) * 100}%;--grow:${STAND.tall / (MAN.tall * tall)}`;
       const open = chosen === name ? " open" : "";
       const player = players.find((p) => p.cap === name);
-      return `<button type="button" class="hofcap${mirrored ? " mirrored" : ""}${open}" data-cap="${name}" aria-pressed="${!!open}" aria-label="${player ? player.name : `Capsule ${name} of ${SPOTS.length}, empty`}" style="${place(box)};${move}">` +
-        `<img src="${ART}${art}.webp" alt=""><img class="hofgold" src="${ART}${art}-gold.webp" alt="">${player ? inside(art, player) : ""}</button>`;
+      return `<button type="button" class="hofcap${mirrored ? " mirrored" : ""}${player ? " holds" : ""}${open}" data-cap="${name}" aria-pressed="${!!open}" aria-label="${player ? player.name : `Capsule ${name} of ${SPOTS.length}, empty`}" style="${place(box)};${move}">` +
+        `<img src="${ART}${art}.webp" alt=""><img class="hofgold" src="${ART}${art}-gold.webp" alt="">${inside(art, player)}</button>`;
     }).join("");
     const info = players.map(details).join("");
-    return `<div class="hof${players.length ? " filled" : ""}${chosen ? " showing" : ""}"><img class="goatpicture" src="${ART}wall.jpg" width="${STAGE.w}" height="${STAGE.h}" alt="Hall of Fame, MPFFL Franchise Legends: a hall of glass capsules.">` +
+    return `<div class="hof${players.length ? " filled" : ""}${players.some((p) => p.cap === chosen) ? " showing" : ""}"><img class="goatpicture" src="${ART}wall.jpg" width="${STAGE.w}" height="${STAGE.h}" alt="Hall of Fame, MPFFL Franchise Legends: a hall of glass capsules.">` +
       `${capsules}<div class="hofbar" style="${place(BAR)}"><img src="${ART}bar.webp" alt="">${info}</div>` +
       `<button type="button" class="hofarrow" data-step="-1" style="${place([30, 450, 65, 65])}" aria-label="Previous capsule">${arrow("M19 12H5M12 5l-7 7 7 7")}</button>` +
       `<button type="button" class="hofarrow" data-step="1" style="${place([1741, 450, 65, 65])}" aria-label="Next capsule">${arrow("M5 12h14M12 5l7 7-7 7")}</button></div>` +
       (info ? `<div class="hofsheet" aria-live="polite">${info}</div>` : "");
   }
 
-  // Brings one capsule to the front (or none), the one before it going back at the same time.
+  // Opens one capsule (or none); the one open before closes at the same time.
   function show(hall, name) {
     chosen = name;
-    hall.classList.toggle("showing", !!name);
+    const held = !!hall.querySelector(`.hofcap.holds[data-cap="${name}"]`);
+    hall.classList.toggle("showing", held);
     hall.querySelectorAll(".hofcap").forEach((cap) => {
       const on = cap.dataset.cap === name;
       cap.classList.toggle("open", on);
       cap.setAttribute("aria-pressed", String(on));
     });
-    // When the capsule goes back, its details stay on the bar while the bar slides away.
-    if (name) hall.parentElement.querySelectorAll(".hofinfo").forEach((info) => info.classList.toggle("on", info.dataset.for === name));
+    // When the player goes back, their details stay on the bar while the bar slides away.
+    if (held) hall.parentElement.querySelectorAll(".hofinfo").forEach((info) => info.classList.toggle("on", info.dataset.for === name));
   }
 
   document.addEventListener("click", (event) => {
@@ -80,7 +87,9 @@
     const cap = event.target.closest(".hofcap");
     const arrow = event.target.closest(".hofarrow");
     if (arrow) {
-      const names = SPOTS.map(([name]) => name);
+      // The arrows go from player to player, or through every capsule in a hall with nobody in it yet.
+      const filled = [...hall.querySelectorAll(".hofcap.holds")].map((c) => c.dataset.cap);
+      const names = filled.length ? filled : SPOTS.map(([name]) => name);
       const step = Number(arrow.dataset.step);
       const at = names.indexOf(chosen);
       show(hall, names[at < 0 ? (step > 0 ? 0 : names.length - 1) : (at + step + names.length) % names.length]);
