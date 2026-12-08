@@ -29,8 +29,8 @@
     const piece = (look, [key, label]) => {
       const name = `${team.name} ${look.name.toLowerCase()} ${label.toLowerCase()}`;
       return `<figure class="kit-${key}">` +
-        (look[key] ? `<div class="kitturn" tabindex="0" role="button" aria-label="Turn ${esc(name)}">${look.sides[key]
-          .map((view, at) => side(view, at, look[key], name)).join("")}</div>`
+        (look[key] ? `<div class="kitturn"${look.spins[key] ? " data-spin" : ""} tabindex="0" role="button" aria-label="Turn ${esc(name)}">${
+          (look.spins[key] || look.sides[key]).map((view, at) => side(view, at, look[key], name)).join("")}</div>`
           : '<span class="kitnone">No picture yet</span>') +
         `<figcaption>${label}</figcaption></figure>`;
     };
@@ -54,14 +54,20 @@
     }
   });
 
-  /* Turning a piece. Its sides are spread evenly round a circle. While it is between two of them it is drawn in 3D
-     (kit3d.js); where that can't be done, the nearest picture is tilted instead and swaps when it is edge on. */
+  /* Turning a piece. Its pictures are spread evenly round a circle. A piece with pictures from all round (data-spin) simply
+     shows the nearest. One with only two or four sides is drawn in 3D between them (kit3d.js); where that can't be done,
+     the nearest picture is tilted instead and swaps when it is edge on. */
   const face = (turn, angle) => {
     const sides = turn.querySelectorAll(":scope > .kitside");
     const step = 360 / sides.length;
     const nearest = Math.round(angle / step);
     const lean = angle - nearest * step;
     turn.dataset.angle = angle;
+    if ("spin" in turn.dataset) { // dragging right brings the next view round from the left
+      const shows = ((-nearest % sides.length) + sides.length) % sides.length;
+      sides.forEach((el, i) => { el.hidden = i !== shows; });
+      return;
+    }
     if (Math.abs(lean) > .05 && window.KIT3D?.draw(turn, angle)) {
       turn.style.transform = "";
       return;
@@ -90,6 +96,9 @@
   const spot = (turn, angle) => Math.round(angle / gap(turn)) * gap(turn);
   const next = (turn, way) => glide(turn, spot(turn, Number(turn.dataset.to) || 0) + way * gap(turn));
 
+  // A click goes round to the other side.
+  const around = (turn) => ("spin" in turn.dataset ? Math.round(180 / gap(turn)) : 1);
+
   let drag = null;
   document.addEventListener("pointerdown", (event) => {
     const turn = event.target.closest?.(".kitturn");
@@ -109,15 +118,15 @@
     const { turn, moved } = drag;
     drag = null;
     const angle = Number(turn.dataset.angle) || 0;
-    // A plain click turns to the next side; a drag settles on the nearest one. A cancelled touch is the page scrolling.
-    if (!moved && event.type === "pointerup") next(turn, 1);
+    // A plain click turns it round; a drag settles on the nearest one. A cancelled touch is the page scrolling.
+    if (!moved && event.type === "pointerup") next(turn, around(turn));
     else glide(turn, spot(turn, angle));
   };
   document.addEventListener("pointerup", letGo);
   document.addEventListener("pointercancel", letGo);
   document.addEventListener("keydown", (event) => {
     const turn = event.target.closest?.(".kitturn");
-    const way = { ArrowRight: 1, ArrowLeft: -1, Enter: 1, " ": 1 }[event.key];
+    const way = turn && { ArrowRight: 1, ArrowLeft: -1, Enter: around(turn), " ": around(turn) }[event.key];
     if (!turn || !way) return;
     event.preventDefault();
     next(turn, way);

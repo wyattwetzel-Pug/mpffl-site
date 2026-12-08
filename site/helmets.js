@@ -84,6 +84,19 @@
      -cleats-other.png. A jersey or pants with no back picture shows its shape and says so. */
   const BACKS = new Set(["xo-alt-jersey"]);
   const ROUND = new Set(["xo"]);
+  /* SPIN: pieces with pictures from all round, art/kits/spin/<name>-1.webp and on, in turning order after the piece's own
+     picture (the number is how many). Dragging steps through them. A listed back picture stands in for the straight-back
+     view, so SPIN_BACK says which number that is. */
+  const SPIN = { "xo-home-helmet": 6, "xo-away-helmet": 6, "xo-home-jersey": 7, "xo-away-jersey": 7, "xo-alt-jersey": 7,
+    "xo-home-pants": 7, "xo-away-pants": 7, "xo-alt-pants": 7 };
+  const SPIN_BACK = { jersey: 4 };
+  const spin = (color, look, piece, front) => {
+    const name = `${color}-${look}-${piece}`;
+    if (!SPIN[name] || !front) return null;
+    return [{ src: front }, ...Array.from({ length: SPIN[name] }, (_, i) => ({
+      src: BACKS.has(name) && i + 1 === SPIN_BACK[piece] ? `art/kits/${name}-back.png` : `art/kits/spin/${name}-${i + 1}.webp`,
+    }))];
+  };
   const sides = (color, look, helmet, front) => {
     const name = helmet && `${color}${helmet === "home" ? "" : `-${helmet}`}`;
     const back = (piece) => (BACKS.has(`${color}-${look}-${piece}`) ? { src: `art/kits/${color}-${look}-${piece}-back.png` } : null);
@@ -122,7 +135,8 @@
         pants: PANTS.has(color) ? `art/kits/${color}-${look}-pants.png` : "",
         cleats: CLEATS.has(color) ? `art/kits/${color}-${look}-cleats.png` : "",
       };
-      return { look, name: NAMES[look], ...front, sides: sides(color, look, helmet, front) };
+      return { look, name: NAMES[look], ...front, sides: sides(color, look, helmet, front),
+        spins: Object.fromEntries(Object.keys(front).map((piece) => [piece, spin(color, look, piece, front[piece])])) };
     });
     return { logo: then.logo, looks };
   };
