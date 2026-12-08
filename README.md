@@ -258,6 +258,8 @@ On **My Team**, the notebook icon beside the team name (with a count of flagged 
 
 ## Hall Of Fame tab (`goats.js`)
 
+**Wyatt's tab is currently the mockup picture itself** (`site/art/goats/wyatt/hall.jpg`, listed in `PICTURES` in `goats.js`): nothing on it is clickable and its players and numbers are part of the image. Remove that line to go back to the drawn hall described below.
+
 Each team page has a **Hall Of Fame** tab to the right of History (`site/goats.js`), drawn to match the mockup picture: gold-and-green hall, "Hall of Fame / MPFFL Franchise Legends" title with laurels, six capsules (the first goat goes in the far-left one, the second far-right, then inward), a gold platform and a stats panel along the bottom. All sizes are in mockup pixels scaled to the page width (the `--g` unit in the Hall Of Fame block of `styles.css`), so it keeps the same shape at any width. The first player steps out onto the platform by himself; click another capsule or an arrow to swap, click him or press Escape to send him back. A goat can have `years`, `stats: [["Games", 32], ...]`, `accolades: ["1x Champion", ...]` and `full: true` (his photo is full length, not cut off at the waist) in `GOATS`; "Hall of Fame Inductee" always shows in the accolades box. The goats are listed by hand in `GOATS` at the top of the file (up to 7 per team: name, number, pos, nfl, years, note, photo). A player's picture is a cut-out of him in the team's jersey, saved as `site/art/goats/<team id>/<name>.png` and named as `photo`; until he has one the capsule shows the team's helmet over its jersey. Right now only Wyatt has one (Jaxon Smith-Njigba); every other team's Hall Of Fame tab reads "No one has been inducted yet."
 
 ## History tab

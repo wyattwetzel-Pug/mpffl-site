@@ -3763,6 +3763,7 @@ body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, t
 
 /* Hall Of Fame tab: drawn on a 1456 x 941 picture (every size below is in picture pixels times --g, so it scales with the page). */
 .goatspage { container-type: inline-size; }
+.goatpicture { display: block; width: 100%; height: auto; margin-top: 8px; border-radius: 12px; background: #030a07; }
 .goathall { --g: calc(100cqw / 1456); --capTop: 195; position: relative; aspect-ratio: 1456 / 941; margin-top: calc(8 * var(--g)); overflow: hidden; border-radius: calc(18 * var(--g)); background: #030a07; color: #f4ecd8; box-shadow: inset 0 0 0 1px rgba(241, 201, 107, .25); }
 /* the room: a dark green hall, a ring of lights overhead, a glossy floor */
 .goatroom { position: absolute; inset: 0; background:

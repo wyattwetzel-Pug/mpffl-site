@@ -19,6 +19,15 @@
     wyatt: [{ name: "Jaxon Smith-Njigba", number: 11, photo: "art/goats/wyatt/jaxon-smith-njigba.png" }],
   };
 
+  // A team listed here shows this finished picture as its whole Hall Of Fame, in place of the hall drawn below.
+  // Take the team's line out to go back to the drawn hall with its GOATS.
+  const PICTURES = {
+    wyatt: {
+      src: "art/goats/wyatt/hall.jpg", width: 1806, height: 1173,
+      alt: "Hall of Fame, MPFFL Franchise Legends. Justin Jefferson, 2025 to 2026, in the gold capsule: 32 games, 3,903 receiving yards, 301 receptions, 25 touchdowns, 24.6 points per game. Also inducted: Christian McCaffrey, Josh Allen, Ja'Marr Chase, Travis Kelce and Lamar Jackson.",
+    },
+  };
+
   let h; // helpers handed over by app.js: { esc, clubName }
 
   const jersey = (team, number) => {
@@ -92,6 +101,8 @@
   }
 
   function render(team) {
+    const art = PICTURES[team.id];
+    if (art) return `<div class="goatspage nohelm"><img class="goatpicture" src="${art.src}" width="${art.width}" height="${art.height}" alt="${h.esc(art.alt)}"></div>`;
     const list = goatsOf(team);
     const slots = Array.from({ length: SLOTS }, () => null);
     list.forEach((p, i) => { slots[FILL[i]] = p; });
