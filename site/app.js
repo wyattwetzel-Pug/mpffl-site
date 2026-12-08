@@ -911,11 +911,9 @@
       `</div>${scheduleCard(team, year)}</div>`;
   }
 
-  // The line under a team's name: what the team is called on ESPN (without a leading "Team"), or its division until ESPN has been read.
+  // The line under a team's name: its team name if one has been given, or else its division.
   function subtitle(team) {
-    const name = espn?.teams[team.id]?.name;
-    if (!name) return `${team.division} Division`;
-    return name.replace(/^team\s+/i, "").trim() || name; // "Team Pug" shows as "Pug"
+    return TEAM_NAMES[team.id] || `${team.division} Division`;
   }
 
   // "mine" is the My Team page: the same layout, with a menu for choosing which team is yours.
@@ -1504,12 +1502,11 @@
   // Pages named in the bar whose content is still to come.
   const comingSoon = (title) => `<h1>${title}</h1><p class="sub">Coming soon.</p>`;
 
-  // The name a team goes by on ESPN ("Team Pug" is "Pug"), or its owner's until ESPN has been read.
-  function clubName(team) {
-    const named = espn?.teams[team.id]?.name;
-    return (named && (named.replace(/^team\s+/i, "").trim() || named)) || team.owner;
-  }
-  // A team's own page (My Team and #teams/<id>) calls it by its owner; everywhere else it goes by its ESPN name.
+  // Team names the commissioner has given, without the city. Every other team goes by its owner's name.
+  const TEAM_NAMES = { wyatt: "Pug", robby: "BUK", ludda: "Buuls" };
+  // The name a team goes by: the one given, or else its owner's. ESPN's names carry the city, so they are not shown.
+  const clubName = (team) => TEAM_NAMES[team.id] || team.owner;
+  // A team's own page (My Team and #teams/<id>) calls it by its owner; everywhere else a given team name is used.
   function nameTeams() {
     const [page, id] = location.hash.slice(1).split("/");
     const profile = !page || page === "my" || (page === "teams" && Object.hasOwn(teams, id || ""));
