@@ -23,8 +23,8 @@
   // Take the team's line out to go back to the drawn hall with its GOATS.
   const PICTURES = {
     wyatt: {
-      src: "art/goats/wyatt/hall.jpg", width: 1806, height: 1173,
-      alt: "Hall of Fame, MPFFL Franchise Legends. Justin Jefferson, 2025 to 2026, in the gold capsule: 32 games, 3,903 receiving yards, 301 receptions, 25 touchdowns, 24.6 points per game. Also inducted: Christian McCaffrey, Josh Allen, Ja'Marr Chase, Travis Kelce and Lamar Jackson.",
+      src: "art/goats/wyatt/hall-empty.jpg", width: 1806, height: 1173,
+      alt: "Hall of Fame, MPFFL Franchise Legends: a hall of empty glass capsules. No players are shown.",
     },
   };
 
