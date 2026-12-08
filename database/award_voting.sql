@@ -78,6 +78,11 @@ begin
   if exists (select 1 from public.award_votes v where v.season = p_season and v.award = p_award and v.team_id = mine) then
     raise exception 'Your team already voted for this award. A vote cannot be changed.';
   end if;
+  -- The All Pro ballot has two running back and two receiver picks: the same player cannot fill both.
+  if p_award like 'All Pro %' and exists (select 1 from public.award_votes v where v.season = p_season and v.team_id = mine
+      and v.award like 'All Pro %' and v.nominee = p_nominee) then
+    raise exception 'Your team already picked that player.';
+  end if;
   insert into public.award_votes (season, award, team_id, nominee) values (p_season, p_award, mine, p_nominee);
 end $$;
 
@@ -124,7 +129,7 @@ declare
   tester uuid;
   tried text[] := '{}';
   outcome text[] := '{}';
-  list constant jsonb := '{"MVP": [{"key": "s1", "name": "One"}, {"key": "s2", "name": "Two"}, {"key": "s3", "name": "Three", "team": "trey"}]}';
+  list constant jsonb := '{"MVP": [{"key": "s1", "name": "One"}, {"key": "s2", "name": "Two"}, {"key": "s3", "name": "Three", "team": "trey"}], "All Pro RB 1": [{"key": "s7", "name": "Seven"}], "All Pro RB 2": [{"key": "s7", "name": "Seven"}]}';
   seen jsonb;
 begin
   select p.id into tester from public.profiles p order by p.created_at limit 1;
@@ -216,6 +221,14 @@ begin
     tried := tried || 'A vote for an award that has no nominees'::text;
     begin
       perform public.award_vote(1900, 'Coach of the Year', 's1');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    tried := tried || 'The same player for both All Pro running back picks'::text;
+    begin
+      perform public.award_vote(1900, 'All Pro RB 1', 's7');
+      perform public.award_vote(1900, 'All Pro RB 2', 's7');
       outcome := outcome || 'PROBLEM - allowed'::text;
     exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
     end;

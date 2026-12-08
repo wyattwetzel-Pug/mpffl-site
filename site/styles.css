@@ -2527,9 +2527,13 @@ body[data-page="voting"] footer { color: #cfc8b4; }
 .avpill span { display: block; font-size: calc(15.5 * var(--v)); }
 
 .avgrid { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(19 * var(--v)); padding-top: calc(24 * var(--v)); }
-/* An All Pro team is seven cards: four over three, the second row in the middle. */
+/* All Pro: a heading over each position of the ballot; cards sit four across, a short row in the middle. */
+.avpanel .avpos { margin: calc(22 * var(--v)) 0 0; border-bottom: 1px solid #d3c4a3; padding-bottom: calc(4 * var(--v)); font: 700 calc(24 * var(--v))/1.2 var(--serif); letter-spacing: 0; text-transform: none; }
+.avpos span { margin-left: calc(10 * var(--v)); font-size: calc(15 * var(--v)); font-weight: 600; opacity: .75; text-transform: uppercase; }
+.avpicks { margin: calc(14 * var(--v)) 0 0; font-size: calc(17 * var(--v)); font-weight: 700; text-align: center; }
+.avnone .avvote { margin-top: calc(14 * var(--v)); }
 @container voting (min-width: 841px) {
-  .votingpage .avgrid.allpro { display: flex; flex-wrap: wrap; justify-content: center; }
+  .votingpage .avgrid.allpro { display: flex; flex: none; flex-wrap: wrap; justify-content: center; padding-top: calc(14 * var(--v)); }
   .avgrid.allpro .avcard { flex: 0 0 calc(25% - 15 * var(--v)); }
   .avgrid.allpro .avart { flex: none; height: calc(150 * var(--v)); }
   .avgrid.allpro .avart img.avplayer { height: calc(100% + 12 * var(--v)); }
