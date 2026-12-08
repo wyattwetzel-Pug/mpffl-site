@@ -22,6 +22,7 @@
   const IDENTITY = {
     wyatt: [{ from: 2025, to: 2025, name: "PugLover" },
       { from: 2026, to: 2026, logo: "art/logos/wyatt-2026.png", helmet: "art/helmets/pug.png" }],
+    "will-t": [{ from: 2025, to: 2026, name: "Will" }], // Aiken Win from 2027
   };
 
   let h; // helpers handed over by app.js: { league, esc, teams, clubName }

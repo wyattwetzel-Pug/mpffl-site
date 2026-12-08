@@ -914,7 +914,7 @@
 
   // The line under a team's name: its team name if one has been given, or else its division.
   function subtitle(team) {
-    return TEAM_NAMES[team.id] || `${team.division} Division`;
+    return teamName(team.id) || `${team.division} Division`;
   }
 
   // "mine" is the My Team page: the same layout, with a menu for choosing which team is yours.
@@ -1505,8 +1505,11 @@
 
   // Team names the commissioner has given, without the city. Every other team goes by its owner's name.
   const TEAM_NAMES = { wyatt: "Pug", robby: "BUK", ludda: "Buuls" };
+  // Names for 2027: each arrives with the team's new look, once its 2026 is over (seasonOver below).
+  const NEW_NAMES = { "will-t": "Aiken Win" };
+  const teamName = (id) => (NEW_NAMES[id] && seasonOver(id) ? NEW_NAMES[id] : TEAM_NAMES[id]);
   // The name a team goes by: the one given, or else its owner's. ESPN's names carry the city, so they are not shown.
-  const clubName = (team) => TEAM_NAMES[team.id] || team.owner;
+  const clubName = (team) => teamName(team.id) || team.owner;
   // A team's own page (My Team and #teams/<id>) calls it by its owner; everywhere else a given team name is used.
   function nameTeams() {
     const [page, id] = location.hash.slice(1).split("/");
