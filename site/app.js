@@ -884,7 +884,8 @@
     if (tab === "stats") return window.STATS.render(team);
     if (tab === "history") return window.HISTORY.render(team);
     if (tab === "goats") return window.GOATS.render(team);
-    if (tab === "hofstats") return window.HOFSTATS.render(team, espn?.teams[team.id]?.players || [], face, allProPicks());
+    if (tab === "hofstats") return window.HOFSTATS.render(team, espn?.teams[team.id]?.players || [], face, allProPicks(),
+      [...Object.values(espn?.teams || {}).flatMap((t) => t.players), ...(espn?.free || [])]);
     if (tab === "accolades") return accolades(team);
     if (tab === "kits") return window.KITS.render(team, allTeams(), esc);
     const year = chosen.year;

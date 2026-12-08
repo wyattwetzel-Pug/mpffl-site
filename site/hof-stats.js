@@ -9,6 +9,9 @@
   const TWO = (pos) => (pos === "QB" ? 600 : 500); // The Franchise Great: two of the seasons added together
   const ELITE = { QB: 285, RB: 260, WR: 250, TE: 200, K: 140 }; // The Champion: regular-season points
   const SEASON_MARK = (pos) => ELITE[pos] || 250;
+  // The Legendary Season: whole-season points, only for these positions, and this far ahead of the next best.
+  const LEGEND = { QB: 350, RB: 320, WR: 310, TE: 250 };
+  const LEAD = 0.1;
   // The Champion: playoff games must beat the player's regular-season points per game, by 25% every time
   // and by 30% in the title game.
   const MARK = (p, above) => (p.games > 0 ? (p.reg / p.games) * (1 + above) : null);
@@ -74,8 +77,9 @@
     page.querySelectorAll("li[data-pos]").forEach((li) => { li.hidden = Boolean(only) && li.dataset.pos !== only; });
   });
 
-  // allPro(name) lists the player's All Pro picks as { year, team: 1 or 2 }.
-  function render(team, roster, face, allPro) {
+  // allPro(name) lists the player's All Pro picks as { year, team: 1 or 2 }. field is everyone ESPN lists this season,
+  // rostered or free, as { name, pos, total }.
+  function render(team, roster, face, allPro, field) {
     const hall = window.HALL;
     if (!hall) return '<section class="card"><h2>Hall Of Fame Progress</h2><p>These numbers are not ready yet.</p></section>';
     const inducted = window.GOATS.inductees[team.id] || [];
@@ -110,11 +114,25 @@
         champions && met.every(Boolean) && p.weeks >= hall.weeks));
 
     // Legendary Season: best position rank first.
-    const legendary = [...season].sort((a, b) => (a.place || 999) - (b.place || 999) || b.reg - a.reg)
-      .map((p) => row(p, face, `<div class="hs-points"><span><b>${num(p.reg + p.post)}</b> points</span><em>${p.place ? `#${p.place} ${esc(p.pos)}` : "—"}</em></div>`,
-        req("#1", p.place ? `Ranked #${p.place} at ${esc(p.pos)}` : "Not ranked yet", p.place === 1) + req("TTL", champions ? "Won the title" : "Title not decided", champions) +
-        req("1ST", proText(p), p.pro === 1),
-        champions && p.place === 1 && p.pro === 1));
+    const totals = new Map(field.map((p) => [same(p.name), p.total]));
+    const whole = (p) => totals.get(same(p.name)) ?? p.reg + p.post; // his whole season
+    const nextBest = (p) => Math.max(0, ...field.filter((o) => o.pos === p.pos && same(o.name) !== same(p.name)).map((o) => o.total || 0));
+    const legendary = season.filter((p) => LEGEND[p.pos])
+      .sort((a, b) => (a.place || 999) - (b.place || 999) || b.reg - a.reg)
+      .map((p) => {
+        const scored = whole(p);
+        const next = nextBest(p);
+        const met = [p.place === 1, next > 0 && scored >= next * (1 + LEAD), scored >= LEGEND[p.pos], p.possible > 0 && p.starts >= p.possible,
+          HERO_MARK(p) !== null && p.title >= HERO_MARK(p), champions, p.pro === 1];
+        return row(p, face, `<div class="hs-points"><span><b>${num(scored)}</b> points</span><em>${p.place ? `#${p.place} ${esc(p.pos)}` : "—"}</em></div>`,
+          req("#1", p.place ? `Ranked #${p.place} at ${esc(p.pos)}` : "Not ranked yet", met[0]) +
+          req("10%", next > 0 ? `Next best ${esc(p.pos)} has ${num(next)}, needs ${num(next * (1 + LEAD))}` : "No one to compare with yet", met[1]) +
+          req("PTS", `${num(scored)} of ${LEGEND[p.pos]} points`, met[2]) +
+          req("STR", `Started ${p.starts || 0} of ${p.possible} games`, met[3]) +
+          req("GM", `${num(p.title || 0)} title game points${HERO_MARK(p) === null ? "" : `, needs ${num(HERO_MARK(p))}`}`, met[4]) +
+          req("TTL", champions ? "Won the title" : "Title not decided", met[5]) + req("1ST", proText(p), met[6]),
+          met.every(Boolean));
+      });
 
     // Career: every season a player has had with this franchise.
     const careers = new Map();
@@ -172,9 +190,13 @@
           ["star", "Two Big Seasons", "≥ 500 points across two seasons (≥ 600 for QB)."],
           ["shield", "Franchise Only", "Only points for this team count, playoffs included."]])),
       legendary: panel("legendary", "crown", "The Legendary Season Progress", "Players closest to finishing a season for the ages.",
-        "Progress (3/3)", legendary, "",
+        "Progress (7/7)", legendary, "",
         requirements("The Legendary Season Requirements", "crown", [
-          ["crown", "Best at the Position", "Finish the season ranked #1 at the position."],
+          ["crown", "Best at the Position", "Finish the season ranked #1. QB, RB, WR and TE only."],
+          ["bars", "Win by a Lot", "Score 10% or more above the #2 at the position."],
+          ["bars", "Huge Season", "PPR points: QB\u00a0350, RB\u00a0320, WR\u00a0310, TE\u00a0250."],
+          ["calendar", "Every Start", "Start 100% of regular-season games (bye not counted)."],
+          ["star", "Big Title Game", "Start it and score 30% above the regular-season average."],
           ["trophy", "Win a Championship", `${esc(team.name)} wins the ${hall.season} title.`],
           ["star", "All Pro 1st Team", `Picked for the ${hall.season} 1st Team.`]])),
     };

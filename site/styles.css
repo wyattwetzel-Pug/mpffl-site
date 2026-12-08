@@ -4267,3 +4267,10 @@ body:not(.auctionwide) .auctop { margin-left: calc(-45 * var(--u)); margin-right
 @media (max-width: 640px) {
   .auctop, body:not(.auctionwide) .auctop, .aresults > .auctop, body:not(.auctionwide) .aresults > .auctop { margin-left: -14px; margin-right: -14px; }
 }
+
+/* HOF Stats: the Legendary Season has seven marks, so they get more of the row. */
+@container (min-width: 701px) {
+  [data-panel="legendary"] .hs-row { grid-template-columns: minmax(0, 1.14fr) minmax(0, .82fr) minmax(0, 1.5fr); gap: 8px; }
+  [data-panel="legendary"] .hs-points span { white-space: nowrap; }
+  [data-panel="legendary"] .hs-req { min-width: 26px; }
+}
