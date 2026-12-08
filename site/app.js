@@ -77,20 +77,41 @@
     return record({ seasons: { [season]: games } }, season);
   }
 
-  /* Tie-breakers after the record. 2026: head-to-head among the tied teams, then points scored. Every other
-     season (2027 on, and 2025) puts the record within the division between the two. */
+  /* Tie-breakers after the record. 2026: head-to-head, then points scored. Every other season (2027 on, and 2025)
+     puts the record within the division between the two. */
   const divisionBreaksTies = (season) => (Number(season) || L.season) !== 2026; // a copy of this season has a word for a name
-  const tieRule = (season) => `head-to-head among the tied teams, then ${divisionBreaksTies(season) ? "division record, then " : ""}points scored`;
+  const tieRule = (season) => `head-to-head, then ${divisionBreaksTies(season) ? "division record, then " : ""}points scored ` +
+    "(with three or more tied, head-to-head counts only if one team beat, or lost to, all the others)";
 
-  /* The teams in the list, best first. Head-to-head counts only games between teams of the list with the same record. */
-  function standings(list, season) {
-    const rows = list.map((team) => ({ team, r: record(team, season) }));
-    for (const row of rows) {
-      row.h2h = rows.filter((o) => o !== row && o.r.pct === row.r.pct)
-        .reduce((sum, o) => sum + (row.r.beat[o.team.id] || 0) - (o.r.beat[row.team.id] || 0), 0);
-      row.divisional = divisionBreaksTies(season) ? divisionRecord(row.team, season).pct : 0;
+  /* Orders teams with the same record. Head-to-head settles it for a team that beat all the others, or lost to all
+     of them; otherwise the next tie-breaker picks the first team. Whoever is left starts again at head-to-head. */
+  function breakTie(rows, season) {
+    if (rows.length < 2) return rows;
+    const net = (a, b) => (a.r.beat[b.team.id] || 0) - (b.r.beat[a.team.id] || 0);
+    const without = (row) => breakTie(rows.filter((o) => o !== row), season);
+    const swept = (sign) => rows.find((row) => rows.every((o) => o === row || sign * net(row, o) > 0));
+    const best = swept(1);
+    if (best) return [best, ...without(best)];
+    const worst = swept(-1);
+    if (worst) return [...without(worst), worst];
+    if (divisionBreaksTies(season)) {
+      const top = Math.max(...rows.map((row) => row.divisional));
+      const leaders = rows.filter((row) => row.divisional === top);
+      if (leaders.length < rows.length) {
+        const first = breakTie(leaders, season)[0];
+        return [first, ...without(first)];
+      }
     }
-    return rows.sort((a, b) => b.r.pct - a.r.pct || b.h2h - a.h2h || b.divisional - a.divisional || b.r.pf - a.r.pf);
+    const first = rows.reduce((a, b) => (b.r.pf > a.r.pf ? b : a));
+    return [first, ...without(first)];
+  }
+
+  /* The teams in the list, best first. Only teams of the list are compared in a tie. */
+  function standings(list, season) {
+    const rows = list.map((team) => ({ team, r: record(team, season),
+      divisional: divisionBreaksTies(season) ? divisionRecord(team, season).pct : 0 }));
+    rows.sort((a, b) => b.r.pct - a.r.pct);
+    return [...new Set(rows.map((row) => row.r.pct))].flatMap((pct) => breakTie(rows.filter((row) => row.r.pct === pct), season));
   }
 
   const lastWeek = (season) => Math.max(0, ...allTeams().flatMap((t) =>
