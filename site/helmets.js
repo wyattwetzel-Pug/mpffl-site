@@ -78,35 +78,20 @@
   const CLEATS = new Set(["xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls"]);
   const SHARED = { bb: { away: "home" }, swift: { alt: "home" } };
 
-  /* Pieces can be dragged around to see them from other sides. A helmet's other side is its "-r" picture (or the same one)
-     turned around, and a cleat's is its picture turned around. Real pictures of other sides are listed here:
-     BACKS: a jersey or pants back, art/kits/<name>-back.png. ROUND: cleats with art/kits/<color>-<look>-cleats-heels.png and
-     -cleats-other.png. A jersey or pants with no back picture shows its shape and says so. */
-  const BACKS = new Set(["xo-alt-jersey"]);
-  const ROUND = new Set(["xo"]);
-  /* SPIN: pieces with pictures from all round, art/kits/spin/<name>-1.webp and on, in turning order after the piece's own
-     picture (the number is how many). Dragging steps through them. A listed back picture stands in for the straight-back
-     view, so SPIN_BACK says which number that is. */
-  const SPIN = { "xo-home-helmet": 6, "xo-away-helmet": 6, "xo-home-jersey": 7, "xo-away-jersey": 7, "xo-alt-jersey": 7,
-    "xo-home-pants": 7, "xo-away-pants": 7, "xo-alt-pants": 7 };
-  const SPIN_BACK = { jersey: 4 };
-  const spin = (color, look, piece, front) => {
-    const name = `${color}-${look}-${piece}`;
-    if (!SPIN[name] || !front) return null;
-    return [{ src: front }, ...Array.from({ length: SPIN[name] }, (_, i) => ({
-      src: BACKS.has(name) && i + 1 === SPIN_BACK[piece] ? `art/kits/${name}-back.png` : `art/kits/spin/${name}-${i + 1}.webp`,
-    }))];
-  };
-  const sides = (color, look, helmet, front) => {
+  /* Clicking a piece flips it to its other side. A helmet's is its "-r" picture (or the same one) turned around, and a
+     cleat's is its picture turned around, unless the color is in OTHER (art/kits/<color>-<look>-cleats-other.png).
+     BACKS lists the jerseys and pants with a back picture, art/kits/<name>-back.png; the others show their shape and
+     say there is none. */
+  const BACKS = new Set(["xo-home-jersey", "xo-away-jersey", "xo-alt-jersey", "xo-home-pants", "xo-away-pants", "xo-alt-pants"]);
+  const OTHER = new Set(["xo"]);
+  const backs = (color, look, helmet, front) => {
     const name = helmet && `${color}${helmet === "home" ? "" : `-${helmet}`}`;
-    const back = (piece) => (BACKS.has(`${color}-${look}-${piece}`) ? { src: `art/kits/${color}-${look}-${piece}-back.png` } : null);
-    const cleat = (view) => ({ src: `art/kits/${color}-${look}-cleats-${view}.png` });
+    const behind = (piece) => (BACKS.has(`${color}-${look}-${piece}`) ? { src: `art/kits/${color}-${look}-${piece}-back.png` } : null);
     return {
-      helmet: name ? [{ src: front.helmet }, { src: `art/helmets/${name}${WORDS.has(name) || color === "bukkak" ? "-r" : ""}.png`, flip: true }] : [],
-      jersey: front.jersey ? [{ src: front.jersey }, back("jersey")] : [],
-      pants: front.pants ? [{ src: front.pants }, back("pants")] : [],
-      cleats: !front.cleats ? [] : ROUND.has(color) ? [{ src: front.cleats }, cleat("heels"), cleat("other"), cleat("heels")]
-        : [{ src: front.cleats }, { src: front.cleats, flip: true }],
+      helmet: name ? { src: `art/helmets/${name}${WORDS.has(name) || color === "bukkak" ? "-r" : ""}.png`, flip: true } : null,
+      jersey: behind("jersey"),
+      pants: behind("pants"),
+      cleats: OTHER.has(color) ? { src: `art/kits/${color}-${look}-cleats-other.png` } : { src: front.cleats, flip: true },
     };
   };
 
@@ -135,8 +120,7 @@
         pants: PANTS.has(color) ? `art/kits/${color}-${look}-pants.png` : "",
         cleats: CLEATS.has(color) ? `art/kits/${color}-${look}-cleats.png` : "",
       };
-      return { look, name: NAMES[look], ...front, sides: sides(color, look, helmet, front),
-        spins: Object.fromEntries(Object.keys(front).map((piece) => [piece, spin(color, look, piece, front[piece])])) };
+      return { look, name: NAMES[look], ...front, backs: backs(color, look, helmet, front) };
     });
     return { logo: then.logo, looks };
   };
