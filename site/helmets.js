@@ -24,9 +24,13 @@
     "griff-x-lucca": "orange",
   };
 
+  // Wyatt wears the pug until that team's 2026 is over, then the XO rebrand. app.js says which with rebrand().
+  let PUG = (window.LEAGUE?.season || 2026) < 2027;
+  if (PUG) COLORS.wyatt = "pug";
+
   // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
   // same helmet whichever it picks.
-  const EXTRA = { xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"], bulls: ["away"], dnd: ["away", "alt"], pug: ["away"] };
+  const EXTRA = { xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"], bulls: ["away"], dnd: ["away", "alt"], pug: ["away", "alt"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
@@ -35,7 +39,7 @@
   // The picture for one named helmet: "home", "away" or "alt".
   // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
   // the words are mirrored in it, so they read correctly once the page flips the helmet.
-  const WORDS = new Set(["xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "dnd", "dnd-away", "dnd-alt", "pug", "pug-away"]);
+  const WORDS = new Set(["xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "dnd", "dnd-away", "dnd-alt", "pug", "pug-away", "pug-alt"]);
   const file = (id, kind = "home", flip = false) => {
     const color = has(id) ? COLORS[id] : "blank";
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
@@ -77,7 +81,7 @@
      team's sheet shows that; otherwise a missing helmet is left empty. */
   const PANTS = new Set(["xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls", "pug"]);
   const CLEATS = new Set(["xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls"]);
-  const SHARED = { bb: { away: "home" }, swift: { alt: "home" }, pug: { alt: "home" } };
+  const SHARED = { bb: { away: "home" }, swift: { alt: "home" } };
 
   /* Clicking a piece flips it to its other side. A helmet's is its "-r" picture (or the same one) turned around, and a
      cleat's is its picture turned around, unless the color is in OTHER (art/kits/<color>-<look>-cleats-other.png).
@@ -100,7 +104,8 @@
      wore what it has now; null reads N/A. When a team changes its look, list the old one here under the seasons it had it. */
   const KIT_YEARS = [2027, 2026, 2025];
   const NO_KITS_THROUGH = 2025;
-  const WORE = { 2026: { wyatt: { color: "pug", logo: "art/logos/wyatt-2026.png" }, robby: { color: "bukkak", logo: "art/logos/robby-2026.png" } } };
+  const WORE = { 2027: { wyatt: { color: "xo", logo: "art/logos/wyatt.png" } },
+    2026: { wyatt: { color: "pug", logo: "art/logos/wyatt-2026.png" }, robby: { color: "bukkak", logo: "art/logos/robby-2026.png" } } };
   const wore = (id, year) => {
     if (year <= NO_KITS_THROUGH) return null;
     if (WORE[year] && Object.hasOwn(WORE[year], id)) return WORE[year][id];
@@ -129,9 +134,9 @@
   // A team's logo (art/logos/<team id>.png), for the places that show logos instead of helmets: the playoff bracket and the
   // awards voting cards. List a team here once its logo is added; until then it shows its helmet.
   const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco"];
-  const logo = (id) => (LOGOS.includes(id) ? `art/logos/${id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
+  const logo = (id) => (LOGOS.includes(id) ? `art/logos/${id === "wyatt" && PUG ? "wyatt-2026" : id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
   // A team's own color, for the background behind its logo: the color of its helmet.
-  const SHADES = { xo: "#062720", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d", dnd: "#12192b",
+  const SHADES = { xo: "#062720", pug: "#0f3320", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d", dnd: "#12192b",
     lime: "#6f9f1a", yellow: "#c9a40f", red: "#a8232b", brown: "#5c3a21", pink: "#b8508a", black: "#1a1a1a", blue: "#1e4fb0",
     maroon: "#6d1a2a", silver: "#7e858a", orange: "#cf6d17" };
   const shade = (id) => (has(id) ? SHADES[COLORS[id]] || "" : "");
@@ -141,6 +146,13 @@
   const kind = (id) => chosen(id) || (visiting.has(id) ? "away" : "home");
   const now = (id) => file(id, kind(id));
   const refresh = () => document.querySelectorAll("img[data-helm]").forEach((img) => { img.src = now(img.dataset.helm); });
+  // over: Wyatt's 2026 has ended.
+  function rebrand(over) {
+    if (PUG === !over) return;
+    PUG = !over;
+    COLORS.wyatt = PUG ? "pug" : "xo";
+    refresh();
+  }
   function setAway(ids) {
     visiting = new Set(ids);
     refresh();
@@ -310,5 +322,5 @@
     team = "";
   }
 
-  window.HELMETS = { renamed, has, src, now, uniform, kit, kitYears: KIT_YEARS, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { rebrand, renamed, has, src, now, uniform, kit, kitYears: KIT_YEARS, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
 })();
