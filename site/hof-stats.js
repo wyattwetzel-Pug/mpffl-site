@@ -31,35 +31,34 @@
     star: "m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z",
     calendar: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
     shield: "M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z",
+    check: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.200l2.800 2.800L16.200 9.500",
   };
   const icon = (name) => `<svg class="hs-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
   // The site opens a player's profile for any button with data-player.
   const who = (name) => `<button type="button" class="playerlink hs-name" data-player="${esc(name)}">${esc(name)}</button>`;
 
-  // The number, how far along it is, and (when there is a mark to reach) a bar.
-  const points = (value, goal) => {
+  // A player's line: who, the number against its mark, a bar, and how many requirements are met.
+  // reqs is a list of [where it stands, met]; hovering the count reads them out. won turns the count gold.
+  const row = (p, face, value, goal, reqs, won) => {
     const part = Math.max(0, value / goal);
-    return `<div class="hs-points"><span><b>${num(value)}</b> / ${goal.toLocaleString("en-US")}</span><em>${Math.round(part * 100)}%</em>` +
-      `<i><u style="width:${Math.min(100, part * 100)}%"></u></i></div>`;
+    const detail = reqs.map(([text, met]) => `${met ? "\u2713" : "\u2013"} ${text}`).join("\n");
+    return `<li class="hs-row"><div class="hs-who">${face(p.name)}<span class="pos pos-${esc(p.pos)}">${esc(p.pos)}</span>${who(p.name)}</div>` +
+      `<div class="hs-points"><b>${num(value)}</b> / ${goal.toLocaleString("en-US")}</div>` +
+      `<div class="hs-progress"><i><u style="width:${Math.min(100, part * 100)}%"></u></i><em>${Math.round(part * 100)}%</em></div>` +
+      `<div class="hs-count${won ? " met" : ""}" title="${detail}" aria-label="${detail}">${reqs.filter(([, met]) => met).length} / ${reqs.length}</div></li>`;
   };
-  // One requirement: its short name over a circle that is ticked once it is met. Hovering says where it stands.
-  const req = (code, detail, met) => `<span class="hs-req${met ? " met" : ""}" title="${detail}"><b>${code}</b><i role="img" aria-label="${met ? "Met" : "Not yet"}: ${detail}"></i></span>`;
-  const row = (p, face, middle, reqs, won) => `<li class="hs-row" data-pos="${esc(p.pos)}"${only && p.pos !== only ? " hidden" : ""}><div class="hs-who">${face(p.name)}<span class="pos pos-${esc(p.pos)}">${esc(p.pos)}</span>${who(p.name)}</div>${middle}` +
-    `<div class="hs-reqs">${reqs}<span class="hs-cup${won ? " met" : ""}" role="img" aria-label="${won ? "Inducted" : "Not in yet"}">${icon("trophy")}</span></div></li>`;
 
   const requirements = (title, mark, items) => `<aside class="hs-side"><h3>${icon(mark)}<span>${title}</span></h3><ul>` +
-    items.map(([symbol, name, text]) => `<li>${icon(symbol)}<div><b>${name}</b><span>${text}</span></div></li>`).join("") + "</ul></aside>";
+    items.map(([name, text, below]) => `<li>${icon("check")}<div><b>${name}</b>${text ? `${below ? "<br>" : " "}<span>(${text})</span>` : ""}</div></li>`).join("") + "</ul></aside>";
 
   // One card for each way into the hall. The one open stays open while moving between teams.
   const PATHS = [
-    ["champion", "The Champion", "trophy", "Win a title, make All Pro and meet all 4 performance marks."],
-    ["great", "The Franchise Great", "bars", "Long-term production and loyalty to your franchise."],
-    ["legendary", "The Legendary Season", "crown", "A single historic season for the ages."],
+    ["champion", "The Champion", "trophy", "Win a title & meet 4 marks."],
+    ["great", "The Franchise Great", "bars", "Long-term production & loyalty."],
+    ["legendary", "The Legendary Season", "crown", "A historic season for the ages."],
   ];
-  const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
   let open = "champion";
-  let only = ""; // the position picked in the list, or everyone
 
   document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-hs]");
@@ -69,14 +68,6 @@
     page.querySelectorAll("[data-hs]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hs === open)));
     page.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== open; });
   });
-  document.addEventListener("change", (event) => {
-    if (!event.target.matches(".hs-filter")) return;
-    only = event.target.value;
-    const page = event.target.closest(".hofstats");
-    page.querySelectorAll(".hs-filter").forEach((s) => { s.value = only; });
-    page.querySelectorAll("li[data-pos]").forEach((li) => { li.hidden = Boolean(only) && li.dataset.pos !== only; });
-  });
-
   // allPro(name) lists the player's All Pro picks as { year, team: 1 or 2 }. field is everyone ESPN lists this season,
   // rostered or free, as { name, pos, total }.
   function render(team, roster, face, allPro, field) {
@@ -107,10 +98,10 @@
       met: [p.possible > 0 && p.starts >= p.possible, p.reg >= SEASON_MARK(p.pos), everyRound(p), HERO_MARK(p) !== null && p.title >= HERO_MARK(p), p.pro > 0],
     }))
       .sort((a, b) => b.met.filter(Boolean).length - a.met.filter(Boolean).length || b.p.reg / SEASON_MARK(b.p.pos) - a.p.reg / SEASON_MARK(a.p.pos))
-      .map(({ p, met }) => row(p, face, points(p.reg, SEASON_MARK(p.pos)),
-        req("STR", `Started ${p.starts || 0} of ${p.possible} games`, met[0]) + req("PTS", `${num(p.reg)} regular-season points`, met[1]) +
-        req("PLY", playoffText(p), met[2]) + req("GM", `${num(p.title || 0)} title game points${HERO_MARK(p) === null ? "" : `, needs ${num(HERO_MARK(p))}`}`, met[3]) +
-        req("PRO", proText(p), met[4]),
+      .map(({ p, met }) => row(p, face, p.reg, SEASON_MARK(p.pos), [
+        [`Started ${p.starts || 0} of ${p.possible} games`, met[0]], [`${num(p.reg)} regular-season points`, met[1]],
+        [playoffText(p), met[2]], [`${num(p.title || 0)} title game points${HERO_MARK(p) === null ? "" : `, needs ${num(HERO_MARK(p))}`}`, met[3]],
+        [proText(p), met[4]]],
         champions && met.every(Boolean) && p.weeks >= hall.weeks));
 
     // Legendary Season: best position rank first.
@@ -124,13 +115,12 @@
         const next = nextBest(p);
         const met = [p.place === 1, next > 0 && scored >= next * (1 + LEAD), scored >= LEGEND[p.pos], p.possible > 0 && p.starts >= p.possible,
           HERO_MARK(p) !== null && p.title >= HERO_MARK(p), champions, p.pro === 1];
-        return row(p, face, `<div class="hs-points"><span><b>${num(scored)}</b> points</span><em>${p.place ? `#${p.place} ${esc(p.pos)}` : "—"}</em></div>`,
-          req("#1", p.place ? `Ranked #${p.place} at ${esc(p.pos)}` : "Not ranked yet", met[0]) +
-          req("10%", next > 0 ? `Next best ${esc(p.pos)} has ${num(next)}, needs ${num(next * (1 + LEAD))}` : "No one to compare with yet", met[1]) +
-          req("PTS", `${num(scored)} of ${LEGEND[p.pos]} points`, met[2]) +
-          req("STR", `Started ${p.starts || 0} of ${p.possible} games`, met[3]) +
-          req("GM", `${num(p.title || 0)} title game points${HERO_MARK(p) === null ? "" : `, needs ${num(HERO_MARK(p))}`}`, met[4]) +
-          req("TTL", champions ? "Won the title" : "Title not decided", met[5]) + req("1ST", proText(p), met[6]),
+        return row(p, face, scored, LEGEND[p.pos], [
+          [p.place ? `Ranked #${p.place} at ${esc(p.pos)}` : "Not ranked yet", met[0]],
+          [next > 0 ? `Next best ${esc(p.pos)} has ${num(next)}, needs ${num(next * (1 + LEAD))}` : "No one to compare with yet", met[1]],
+          [`${num(scored)} of ${LEGEND[p.pos]} points`, met[2]], [`Started ${p.starts || 0} of ${p.possible} games`, met[3]],
+          [`${num(p.title || 0)} title game points${HERO_MARK(p) === null ? "" : `, needs ${num(HERO_MARK(p))}`}`, met[4]],
+          [champions ? "Won the title" : "Title not decided", met[5]], [proText(p), met[6]]],
           met.every(Boolean));
       });
 
@@ -154,51 +144,47 @@
         // All Pro picks count only for seasons the player was with this team.
         const picks = allPro(c.name).filter((a) => c.seasons.some((s) => Number(s.year) === a.year)).length;
         const met = [total(c) >= CAREER[c.pos], c.full >= 4, bestTwo(c) >= TWO(c.pos), picks >= 3];
-        return row(c, face, points(total(c), CAREER[c.pos]),
-          req("PTS", `${num(total(c))} career points`, met[0]) + req("YRS", `${c.full} of 4 seasons`, met[1]) + req("2YR", `${num(bestTwo(c))} across two seasons`, met[2]) +
-          req("PRO", `${picks} of 3 All Pro picks`, met[3]),
+        return row(c, face, total(c), CAREER[c.pos], [
+          [`${num(total(c))} career points`, met[0]], [`${c.full} of 4 seasons`, met[1]],
+          [`${num(bestTwo(c))} across two seasons`, met[2]], [`${picks} of 3 All Pro picks`, met[3]]],
           met.every(Boolean));
       });
 
-    const filter = `<select class="hs-filter" aria-label="Show players"><option value="">All Players</option>${POSITIONS.map((pos) => `<option value="${pos}"${pos === only ? " selected" : ""}>${pos}</option>`).join("")}</select>`;
-    const panel = (path, mark, title, about, columns, rows, foot, side) => {
+    const panel = (path, mark, title, rows, foot, side) => {
       const done = inducted.filter((p) => p.path === path);
-      return `<section class="hs-main"><header>${icon(mark)}<div><h3>${title}</h3><p>${about}</p></div>${filter}</header>` +
+      return `<section class="hs-main"><header>${icon(mark)}<h3>${title}</h3></header>` +
         (done.length ? `<div class="hs-done">${done.map((p) => `<div>${face(p.name)}<span>${who(p.name)}<small>${p.accolades.map(esc).join(" · ")}</small></span><em>In the Hall</em></div>`).join("")}</div>` : "") +
-        `<div class="hs-row hs-cols"><span>Player</span><span>Points</span><span>${columns}</span></div>` +
+        '<div class="hs-row hs-cols"><span>Player</span><span>Points</span><span>Progress</span><span>Reqs</span></div>' +
         (rows.length ? `<ol>${rows.join("")}</ol>` : '<p class="hs-foot">No points yet.</p>') +
         (foot ? `<p class="hs-foot">${foot}</p>` : "") + `</section>${side}`;
     };
 
     const panels = {
-      champion: panel("champion", "trophy", "The Champion Progress", "Players closest to meeting all requirements for Hall of Fame induction.",
-        "Progress (5/5 + title)", champion, "",
-        requirements("The Champion Requirements", "trophy", [
-          ["trophy", "Win a Championship", "Be on the championship roster."],
-          ["people", "Franchise Starter", "Start 100% of regular-season games (bye week not counted)."],
-          ["bars", "Elite Producer", "PPR points: QB\u00a0285, RB\u00a0260, WR\u00a0250, TE\u00a0200, K\u00a0140."],
-          ["bracket", "Playoff Performer", "Every playoff game 25% above his season average."],
-          ["star", "Championship Hero", "Title game 30% above his season average, while starting."],
-          ["shield", "All Pro", "Picked for the All Pro 1st or 2nd Team that season."]])),
-      great: panel("great", "bars", "The Franchise Great Progress", "Everyone who has ever been on this team, counted all time.",
-        "Progress (4/4)", career,
+      champion: panel("champion", "trophy", "Champion Progress", champion, "",
+        requirements("Champion Requirements", "trophy", [
+          ["Win a Championship"],
+          ["Franchise Starter", "100% of games"],
+          ["Elite Producer", "QB\u00a0285, RB\u00a0260, WR\u00a0250, TE\u00a0200, K\u00a0140", true],
+          ["Playoff Performer", "25% above season avg"],
+          ["Championship Hero", "30% above season avg"],
+          ["All Pro", "earn a selection"]])),
+      great: panel("great", "bars", "Franchise Great Progress", career,
         `${Object.keys(hall.past).join(", ")} counts the players bought at that auction for the whole season; trades and drops from then are not recorded.`,
-        requirements("The Franchise Great Requirements", "bars", [
-          ["bars", "Career Points", "QB 2,500 · RB and WR 1,500 · TE 1,100 · K and DST 900."],
-          ["calendar", "Four Seasons", "At least 4 total seasons with the franchise."],
-          ["crown", "Three All Pro Teams", "Picked 3 times, 1st or 2nd, while with the franchise."],
-          ["star", "Two Big Seasons", "≥ 500 points across two seasons (≥ 600 for QB)."],
-          ["shield", "Franchise Only", "Only points for this team count, playoffs included."]])),
-      legendary: panel("legendary", "crown", "The Legendary Season Progress", "Players closest to finishing a season for the ages.",
-        "Progress (7/7)", legendary, "",
-        requirements("The Legendary Season Requirements", "crown", [
-          ["crown", "Best at the Position", "Finish the season ranked #1. QB, RB, WR and TE only."],
-          ["bars", "Win by a Lot", "Score 10% or more above the #2 at the position."],
-          ["bars", "Huge Season", "PPR points: QB\u00a0350, RB\u00a0320, WR\u00a0310, TE\u00a0250."],
-          ["calendar", "Every Start", "Start 100% of regular-season games (bye not counted)."],
-          ["star", "Big Title Game", "Start it and score 30% above the regular-season average."],
-          ["trophy", "Win a Championship", `${esc(team.name)} wins the ${hall.season} title.`],
-          ["star", "All Pro 1st Team", `Picked for the ${hall.season} 1st Team.`]])),
+        requirements("Franchise Great Requirements", "bars", [
+          ["Career Points", "QB\u00a02,500, RB\u00a01,500, WR\u00a01,500, TE\u00a01,100, K\u00a0900, DST\u00a0900", true],
+          ["Four Seasons", "with the franchise"],
+          ["Three All Pro Teams", "while here"],
+          ["Two Big Seasons", "500 points, QB 600"],
+          ["Franchise Only", "playoffs count"]])),
+      legendary: panel("legendary", "crown", "Legendary Season Progress", legendary, "",
+        requirements("Legendary Requirements", "crown", [
+          ["#1 at the Position", "QB, RB, WR, TE only"],
+          ["Win by a Lot", "10% above the #2"],
+          ["Huge Season", "QB\u00a0350, RB\u00a0320, WR\u00a0310, TE\u00a0250", true],
+          ["Every Start", "100% of games"],
+          ["Big Title Game", "30% above season avg"],
+          ["Win a Championship"],
+          ["All Pro 1st Team", "earn a selection"]])),
     };
 
     return '<div class="hofstats">' +
