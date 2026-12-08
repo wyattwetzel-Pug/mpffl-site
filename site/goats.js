@@ -64,7 +64,7 @@
   const rules = () => '<section class="goatrules"><h3>How a player gets in</h3>' +
     '<p>The Hall of Fame recognizes players who have made a historic impact on a franchise. There are three paths, and a player needs only one.</p><div class="goatpaths">' +
     '<article><small>Path 1</small><h4>The Champion</h4><p>Win a championship, and:</p><ul><li>be on the franchise roster for the entire regular season</li><li>stay on the roster through the championship game</li></ul><p>Plus all four of:</p>' +
-    table(["Category", "Requirement"], [["Franchise Starter", "Played 90%+ of regular-season games"], ["Elite Producer", "250+ PPR points (QB: 350+)"], ["Playoff Performer", "65+ fantasy points across the playoffs"], ["Championship Hero", "20+ points in the championship game while starting"]]) + "</article>" +
+    table(["Category", "Requirement"], [["Franchise Starter", "Played 90%+ of regular-season games"], ["Elite Producer", "250+ regular-season PPR points (QB: 350+)"], ["Playoff Performer", "65+ fantasy points across the playoffs"], ["Championship Hero", "20+ points in the championship game while starting"]]) + "</article>" +
     "<article><small>Path 2</small><h4>The Franchise Great</h4><p>Career fantasy points scored for the same franchise.</p>" +
     table(["Position", "Career PPR points"], [["QB", "3,500"], ["RB", "1,750"], ["WR", "1,750"], ["TE", "1,250"], ["K", "1,000"], ["DST", "1,000"]]) +
     "<ul><li>Only points scored while on that franchise count</li><li>Points follow the player, not the franchise, when traded</li><li>Regular season and playoff points both count</li></ul></article>" +
