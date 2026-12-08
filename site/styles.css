@@ -3796,7 +3796,9 @@ html:not([data-theme="dark"]) .hof::after { background: linear-gradient(to botto
 @media (max-width: 640px) { .goatspage .hof, .goatspage:has(.hof)::before { margin-left: calc((100% - 100vw) / 2); } .goatspage:has(.hof)::before { height: 28px; } } /* phones: the padding is even */
 .hofcap { position: absolute; z-index: 2; margin: 0; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; transform-origin: 50% 100%; transition: transform 1s cubic-bezier(.6, 0, .2, 1), filter .35s, z-index 0s linear 1s; }
 .hofcap img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; }
-.hofcap.mirrored img { transform: scaleX(-1); }
+.hofcap.mirrored img:not(.hofman) { transform: scaleX(-1); }
+/* the player stands on the capsule's floor, whole, from head to shoes (never mirrored: the jersey has words on it) */
+.hofcap img.hofman { top: 14.5%; height: 75.5%; object-fit: contain; object-position: 50% 100%; filter: brightness(.93) drop-shadow(0 4px 6px rgba(0, 0, 0, .55)); pointer-events: none; }
 /* every capsule is green until the pointer (or the keyboard) is on it */
 .hofgold { opacity: 0; transition: opacity .35s ease; }
 .hofcap:focus-visible { outline: none; filter: drop-shadow(0 0 14px rgba(255, 201, 90, .75)); }
@@ -3807,6 +3809,43 @@ html:not([data-theme="dark"]) .hof::after { background: linear-gradient(to botto
 }
 .hofcap.open { z-index: 4; transform: translate(var(--tx), var(--ty)) scale(var(--grow)); transition: transform 1s cubic-bezier(.6, 0, .2, 1), filter .35s, z-index 0s; }
 .hofbar { position: absolute; z-index: 5; opacity: 0; transform: translateY(40%); pointer-events: none; transition: opacity .45s ease, transform .6s cubic-bezier(.4, 0, .2, 1); }
+.hofbar { container-type: inline-size; }
+.hofbar > img { display: block; width: 100%; height: 100%; }
+.hofinfo { display: none; color: #f6ecd0; text-align: left; }
+.hofinfo.on { display: block; }
+.hofinfo b { display: block; line-height: 1.05; }
+.hofinfo :is(dl, dd, ul) { margin: 0; padding: 0; }
+.hofinfo dl { display: grid; text-align: center; }
+.hofinfo dd { font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hofinfo dt { color: #d9bd74; text-transform: uppercase; letter-spacing: .06em; }
+.hofinfo ul { list-style: none; }
+.hofface { display: block; overflow: hidden; }
+.hofface img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+/* on the bar: each part sits in its own frame of the picture */
+.hofbar .hofinfo { position: absolute; inset: 0; }
+.hofbar .hofface { position: absolute; left: 6.4%; top: 10%; width: 14.4%; height: 73%; border-radius: 1.4cqw; }
+.hofbar .hofwho { position: absolute; left: 24.2%; top: 13%; width: 46%; }
+.hofbar .hofwho b { font-size: 3.6cqw; }
+.hofbar .hofwho span { font-size: 1.5cqw; color: #d9bd74; }
+.hofbar dl { position: absolute; left: 23.4%; top: 50.8%; width: 47.2%; height: 34%; grid-template-columns: 154fr 160fr 161fr 162fr 140fr; align-items: center; }
+.hofbar dd { font-size: 2.5cqw; }
+.hofbar dt { font-size: 1cqw; }
+.hofbar ul { position: absolute; left: 74%; top: 31%; width: 19.8%; text-align: center; }
+.hofbar li { padding: .55cqw 0; border-bottom: 1px solid rgba(217, 189, 116, .25); font-size: 1.35cqw; line-height: 1.2; }
+.hofsheet { display: none; }
+@media (max-width: 640px) {
+  .hof.filled .hofbar { display: none; }
+  .hof.showing + .hofsheet:has(.hofinfo.on) { display: block; margin: 8px 0 0; padding: 14px; border: 1px solid #8a6f2e; border-radius: 14px; background: #07140e; }
+  .hofsheet .hofinfo.on { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; }
+  .hofsheet .hofface { width: 64px; height: 64px; border: 1px solid #8a6f2e; border-radius: 10px; }
+  .hofsheet .hofwho b { font-size: 21px; }
+  .hofsheet .hofwho span { font-size: 13px; color: #d9bd74; }
+  .hofsheet dl, .hofsheet ul { grid-column: 1 / -1; }
+  .hofsheet dl { grid-template-columns: repeat(5, 1fr); }
+  .hofsheet dd { font-size: 16px; }
+  .hofsheet dt { font-size: 9px; }
+  .hofsheet li { padding: 6px 0 0; font-size: 13px; text-align: center; }
+}
 .hof.showing .hofbar { opacity: 1; transform: none; transition: opacity .7s ease .45s, transform .8s cubic-bezier(.2, .7, .2, 1) .45s; }
 /* drawn here, on top of the faded edges (the ones in the picture fade away with the wall) */
 .hofarrow { position: absolute; z-index: 6; display: grid; place-items: center; padding: 0; border: 1.5px solid #c79a3b; border-radius: 50%; background: #07140e; cursor: pointer; }
