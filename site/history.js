@@ -24,8 +24,8 @@
        wyatt: [{ from: 2025, to: 2025, name: "Old Name", city: "Madison", logo: "art/logos/wyatt-2025.png" }, { from: 2026, city: "Madison" }] */
   const IDENTITY = {
     wyatt: [{ from: 2025, to: 2025, name: "PugLover" },
-      { from: 2026, to: 2026, logo: "art/logos/wyatt-2026.png", helmet: "art/helmets/pug.png" },
-      next("XO Ski", "", "wyatt", "xo")],
+      { from: 2026, to: 2026, name: "Pug", logo: "art/logos/wyatt-2026.png", helmet: "art/helmets/pug.png" },
+      next("West District", "", "wyatt", "xo")],
     "will-t": [{ from: 2025, to: 2026, name: "Will" }, next("Aiken Win", "", "will-t", "aw")],
     robby: [next("RobDoggers", "Rhode Island", "robby", "doggers")],
     marco: [next("Swift", "Seattle", "marco", "swift")],

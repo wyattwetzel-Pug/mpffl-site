@@ -1506,7 +1506,7 @@
   // Team names the commissioner has given, without the city. Every other team goes by its owner's name.
   const TEAM_NAMES = { wyatt: "Pug", robby: "BUK", ludda: "Buuls" };
   // Names for 2027: each arrives with the team's new look, once its 2026 is over (seasonOver below).
-  const NEW_NAMES = { "will-t": "Aiken Win" };
+  const NEW_NAMES = { wyatt: "West District", "will-t": "Aiken Win" };
   const teamName = (id) => (NEW_NAMES[id] && seasonOver(id) ? NEW_NAMES[id] : TEAM_NAMES[id]);
   // The name a team goes by: the one given, or else its owner's. ESPN's names carry the city, so they are not shown.
   const clubName = (team) => teamName(team.id) || team.owner;
