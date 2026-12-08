@@ -102,15 +102,15 @@
   const table = (head, rows) => `<table><thead><tr><th>${head[0]}</th><th>${head[1]}</th></tr></thead><tbody>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table>`;
   const rules = () => '<section class="goatrules"><h3>How a player gets in</h3>' +
     '<p>The Hall of Fame recognizes players who have made a historic impact on a franchise. There are three paths, and a player needs only one.</p><div class="goatpaths">' +
-    '<article><small>Path 1</small><h4>The Champion</h4><p>Win a championship, and:</p><ul><li>be on the franchise roster for the entire regular season</li><li>stay on the roster through the championship game</li></ul><p>Plus all four of:</p>' +
+    '<article><small>Path 1</small><h4>The Champion</h4><p>Win a championship, and:</p><ul><li>be on the franchise roster for the entire regular season</li><li>stay on the roster through the championship game</li><li>be picked for an All Pro team (1st or 2nd) that season</li></ul><p>Plus all four of:</p>' +
     table(["Category", "Requirement"], [["Franchise Starter", "Started for the franchise in 90%+ of regular-season games (bye week not counted)"], ["Elite Producer", "250+ regular-season PPR points (QB: 350+)"], ["Playoff Performer", "65+ fantasy points across the playoffs"], ["Championship Hero", "20+ points in the championship game while starting"]]) + "</article>" +
     "<article><small>Path 2</small><h4>The Franchise Great</h4><p>Career fantasy points scored for the same franchise.</p>" +
     table(["Position", "Career PPR points"], [["QB", "2,500"], ["RB", "1,500"], ["WR", "1,500"], ["TE", "1,100"], ["K", "900"], ["DST", "900"]]) +
-    "<p>And all of:</p><ul><li>at least 3 full seasons with the franchise</li><li>500+ fantasy points combined across two of those seasons, which do not have to be in a row (QB: 700+)</li><li>only points scored for that franchise count</li><li>regular season and playoff points both count</li></ul></article>" +
-    "<article><small>Path 3</small><h4>The Legendary Season</h4><p>Both in the same season:</p><ul><li>finish as the overall #1 fantasy scorer at his position for the entire season</li><li>win the championship with his franchise</li></ul>" +
+    "<p>And all of:</p><ul><li>at least 4 total seasons with the franchise</li><li>picked for at least 3 All Pro teams (1st or 2nd) while with the franchise</li><li>500+ fantasy points combined across two of those seasons, which do not have to be in a row (QB: 700+)</li><li>only points scored for that franchise count</li><li>regular season and playoff points both count</li></ul></article>" +
+    "<article><small>Path 3</small><h4>The Legendary Season</h4><p>All in the same season:</p><ul><li>finish as the overall #1 fantasy scorer at his position for the entire season</li><li>win the championship with his franchise</li><li>be picked for the All Pro 1st Team</li></ul>" +
     "<p>Reserved for players who dominate their position and help bring home a championship.</p></article></div>" +
     "<h4>Official rules</h4><ol><li>A player needs only one of the three paths.</li><li>Once inducted, a player is in the franchise Hall of Fame for good.</li><li>A player can qualify through more than one path.</li>" +
-    "<li>All career points are franchise-specific.</li><li>The championship path requires the full season on the roster and all four of its individual marks.</li><li>Being on a championship roster is not enough by itself.</li></ol></section>";
+    "<li>All career points are franchise-specific.</li><li>The championship path requires the full season on the roster, an All Pro pick and all four of its individual marks.</li><li>Being on a championship roster is not enough by itself.</li></ol></section>";
 
   const render = (team) => `<div class="goatspage nohelm">${pictureHall(INDUCTEES[team.id] || [])}${rules()}</div>`;
 

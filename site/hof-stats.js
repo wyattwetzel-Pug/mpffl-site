@@ -44,7 +44,7 @@
 
   // One card for each way into the hall. The one open stays open while moving between teams.
   const PATHS = [
-    ["champion", "The Champion", "trophy", "Win a title and meet all 4 performance requirements."],
+    ["champion", "The Champion", "trophy", "Win a title, make All Pro and meet all 4 performance marks."],
     ["great", "The Franchise Great", "bars", "Long-term production and loyalty to your franchise."],
     ["legendary", "The Legendary Season", "crown", "A single historic season for the ages."],
   ];
@@ -68,7 +68,8 @@
     page.querySelectorAll("li[data-pos]").forEach((li) => { li.hidden = Boolean(only) && li.dataset.pos !== only; });
   });
 
-  function render(team, roster, face) {
+  // allPro(name) lists the player's All Pro picks as { year, team: 1 or 2 }.
+  function render(team, roster, face, allPro) {
     const hall = window.HALL;
     if (!hall) return '<section class="card"><h2>Hall Of Fame Progress</h2><p>These numbers are not ready yet.</p></section>';
     const inducted = window.GOATS.inductees[team.id] || [];
@@ -79,24 +80,28 @@
     const held = new Set(roster.map((p) => same(p.name)));
     const rank = new Map(roster.map((p) => [same(p.name), p.rank]));
     const season = now.filter((p) => (!held.size || held.has(same(p.name))) && p.reg > 0)
-      .map((p) => ({ ...p, place: rank.get(same(p.name)) || p.rank }));
+      .map((p) => ({ ...p, place: rank.get(same(p.name)) || p.rank,
+        pro: allPro(p.name).find((a) => a.year === hall.season)?.team || 0 })); // 1 or 2 once voting is over
+    const proText = (p) => (p.pro ? `All Pro ${p.pro === 1 ? "1st" : "2nd"} Team` : "No All Pro pick yet");
 
     // The Champion: the most requirements met first, then nearest the points mark.
     const champion = season.map((p) => ({
       p,
-      met: [p.possible > 0 && p.starts / p.possible >= 0.9, p.reg >= SEASON_MARK(p.pos), p.post >= 65, p.title >= 20],
+      met: [p.possible > 0 && p.starts / p.possible >= 0.9, p.reg >= SEASON_MARK(p.pos), p.post >= 65, p.title >= 20, p.pro > 0],
     }))
       .sort((a, b) => b.met.filter(Boolean).length - a.met.filter(Boolean).length || b.p.reg / SEASON_MARK(b.p.pos) - a.p.reg / SEASON_MARK(a.p.pos))
       .map(({ p, met }) => row(p, face, points(p.reg, SEASON_MARK(p.pos)),
         req("STR", `Started ${p.starts || 0} of ${p.possible} games`, met[0]) + req("PTS", `${num(p.reg)} regular-season points`, met[1]) +
-        req("PLY", `${num(p.post)} playoff points`, met[2]) + req("GM", `${num(p.title || 0)} title game points`, met[3]),
+        req("PLY", `${num(p.post)} playoff points`, met[2]) + req("GM", `${num(p.title || 0)} title game points`, met[3]) +
+        req("PRO", proText(p), met[4]),
         champions && met.every(Boolean) && p.weeks >= hall.weeks));
 
     // Legendary Season: best position rank first.
     const legendary = [...season].sort((a, b) => (a.place || 999) - (b.place || 999) || b.reg - a.reg)
       .map((p) => row(p, face, `<div class="hs-points"><span><b>${num(p.reg + p.post)}</b> points</span><em>${p.place ? `#${p.place} ${esc(p.pos)}` : "—"}</em></div>`,
-        req("#1", p.place ? `Ranked #${p.place} at ${esc(p.pos)}` : "Not ranked yet", p.place === 1) + req("TTL", champions ? "Won the title" : "Title not decided", champions),
-        champions && p.place === 1));
+        req("#1", p.place ? `Ranked #${p.place} at ${esc(p.pos)}` : "Not ranked yet", p.place === 1) + req("TTL", champions ? "Won the title" : "Title not decided", champions) +
+        req("1ST", proText(p), p.pro === 1),
+        champions && p.place === 1 && p.pro === 1));
 
     // Career: every season a player has had with this franchise.
     const careers = new Map();
@@ -115,9 +120,12 @@
     const career = [...careers.values()].filter((c) => CAREER[c.pos]) // everyone who has ever been on this franchise
       .sort((a, b) => total(b) / CAREER[b.pos] - total(a) / CAREER[a.pos])
       .map((c) => {
-        const met = [total(c) >= CAREER[c.pos], c.full >= 3, bestTwo(c) >= TWO(c.pos)];
+        // All Pro picks count only for seasons the player was with this team.
+        const picks = allPro(c.name).filter((a) => c.seasons.some((s) => Number(s.year) === a.year)).length;
+        const met = [total(c) >= CAREER[c.pos], c.full >= 4, bestTwo(c) >= TWO(c.pos), picks >= 3];
         return row(c, face, points(total(c), CAREER[c.pos]),
-          req("PTS", `${num(total(c))} career points`, met[0]) + req("YRS", `${c.full} of 3 full seasons`, met[1]) + req("2YR", `${num(bestTwo(c))} across two seasons`, met[2]),
+          req("PTS", `${num(total(c))} career points`, met[0]) + req("YRS", `${c.full} of 4 seasons`, met[1]) + req("2YR", `${num(bestTwo(c))} across two seasons`, met[2]) +
+          req("PRO", `${picks} of 3 All Pro picks`, met[3]),
           met.every(Boolean));
       });
 
@@ -133,26 +141,29 @@
 
     const panels = {
       champion: panel("champion", "trophy", "The Champion Progress", "Players closest to meeting all requirements for Hall of Fame induction.",
-        "Progress (4/4 + title)", champion, "",
+        "Progress (5/5 + title)", champion, "",
         requirements("The Champion Requirements", "trophy", [
           ["trophy", "Win a Championship", "Be on the championship roster."],
           ["people", "Franchise Starter", "Start ≥ 90% of regular-season games."],
           ["bars", "Elite Producer", "≥ 250 PPR points (≥ 350 for QB)."],
           ["bracket", "Playoff Performer", "≥ 65 total playoff points."],
-          ["star", "Championship Hero", "≥ 20 points in the championship game while starting."]])),
+          ["star", "Championship Hero", "≥ 20 points in the championship game while starting."],
+          ["shield", "All Pro", "Picked for the All Pro 1st or 2nd Team that season."]])),
       great: panel("great", "bars", "The Franchise Great Progress", "Everyone who has ever been on this team, counted all time.",
-        "Progress (3/3)", career,
+        "Progress (4/4)", career,
         `${Object.keys(hall.past).join(", ")} counts the players bought at that auction for the whole season; trades and drops from then are not recorded.`,
         requirements("The Franchise Great Requirements", "bars", [
           ["bars", "Career Points", "QB 2,500 · RB and WR 1,500 · TE 1,100 · K and DST 900."],
-          ["calendar", "Three Full Seasons", "At least 3 full seasons with the franchise."],
+          ["calendar", "Four Seasons", "At least 4 total seasons with the franchise."],
+          ["crown", "Three All Pro Teams", "Picked 3 times, 1st or 2nd, while with the franchise."],
           ["star", "Two Big Seasons", "≥ 500 points across two seasons (≥ 700 for QB)."],
           ["shield", "Franchise Only", "Only points for this team count, playoffs included."]])),
       legendary: panel("legendary", "crown", "The Legendary Season Progress", "Players closest to finishing a season for the ages.",
-        "Progress (2/2)", legendary, "",
+        "Progress (3/3)", legendary, "",
         requirements("The Legendary Season Requirements", "crown", [
           ["crown", "Best at the Position", "Finish the season ranked #1 at the position."],
-          ["trophy", "Win a Championship", `${esc(team.name)} wins the ${hall.season} title.`]])),
+          ["trophy", "Win a Championship", `${esc(team.name)} wins the ${hall.season} title.`],
+          ["star", "All Pro 1st Team", `Picked for the ${hall.season} 1st Team.`]])),
     };
 
     return '<div class="hofstats">' +

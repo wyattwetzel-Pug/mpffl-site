@@ -873,7 +873,7 @@
     if (tab === "stats") return window.STATS.render(team);
     if (tab === "history") return window.HISTORY.render(team);
     if (tab === "goats") return window.GOATS.render(team);
-    if (tab === "hofstats") return window.HOFSTATS.render(team, espn?.teams[team.id]?.players || [], face);
+    if (tab === "hofstats") return window.HOFSTATS.render(team, espn?.teams[team.id]?.players || [], face, allProPicks());
     if (tab === "accolades") return accolades(team);
     const year = chosen.year;
     const current = year === L.season;
@@ -1117,6 +1117,18 @@
       pool.filter((p) => p.pos === pos).sort((a, b) => b.points - a.points).slice(which * picks, (which + 1) * picks)
         .map((p, i) => [pos, { name: p.name, team: owners.get(plain(p.name)), rank: `${pos}${which * picks + i + 1}`,
           sleeper: sleeperIds[p.name] || window.PLAYERS?.find((x) => x[1] === pos && plain(x[0]) === plain(p.name))?.[3] || "" }])));
+  }
+
+  // Looks up a player's All Pro picks, as { year, team: 1 or 2 }.
+  function allProPicks() {
+    const plain = (name) => name.toLowerCase().replace(/ (sr\.?|jr\.?|ii|iii|iv)$/, "");
+    const picks = new Map();
+    for (const year of seasons) {
+      (rankedAllPro(year) || window.AWARD_VOTING.allProTeams(year)).forEach((squad, which) => {
+        for (const [, p] of squad) if (p) picks.set(plain(p.name), [...(picks.get(plain(p.name)) || []), { year, team: which + 1 }]);
+      });
+    }
+    return (name) => picks.get(plain(name)) || [];
   }
 
   // The All Pro 1st Team under the awards, and the 2nd under that. They fill in when Awards Voting is over.
