@@ -77,13 +77,18 @@
     return record({ seasons: { [season]: games } }, season);
   }
 
-  /* Order by record, then head-to-head among the tied teams, then record within the division, then points scored. */
+  /* Tie-breakers after the record. 2026: head-to-head among the tied teams, then points scored. Every other
+     season (2027 on, and 2025) puts the record within the division between the two. */
+  const divisionBreaksTies = (season) => (Number(season) || L.season) !== 2026; // a copy of this season has a word for a name
+  const tieRule = (season) => `head-to-head among the tied teams, then ${divisionBreaksTies(season) ? "division record, then " : ""}points scored`;
+
+  /* The teams in the list, best first. Head-to-head counts only games between teams of the list with the same record. */
   function standings(list, season) {
     const rows = list.map((team) => ({ team, r: record(team, season) }));
     for (const row of rows) {
       row.h2h = rows.filter((o) => o !== row && o.r.pct === row.r.pct)
         .reduce((sum, o) => sum + (row.r.beat[o.team.id] || 0) - (o.r.beat[row.team.id] || 0), 0);
-      row.divisional = divisionRecord(row.team, season).pct;
+      row.divisional = divisionBreaksTies(season) ? divisionRecord(row.team, season).pct : 0;
     }
     return rows.sort((a, b) => b.r.pct - a.r.pct || b.h2h - a.h2h || b.divisional - a.divisional || b.r.pf - a.r.pf);
   }
@@ -113,14 +118,12 @@
 
   const regularDone = (season) => allTeams()
     .every((t) => { const r = record(t, season); return r.w + r.l + r.t >= L.regularWeeks; });
-  // The playoff teams by the standings: the 4 division winners, then the 3 best of the rest.
+  /* The playoff teams: the 4 division winners, then the 3 best of the rest. Each tie is broken among the teams
+     going for the same thing: a division title among that division, then seeds among winners or among the others. */
   function playoffSeeds(season) {
-    return seedsFrom(standings(allTeams(), season).map((row) => row.team));
-  }
-  // order: every team, best first.
-  function seedsFrom(order) {
-    const winners = order.filter((t, i) => order.findIndex((o) => o.division === t.division) === i);
-    return [...winners, ...order.filter((t) => !winners.includes(t)).slice(0, 3)];
+    const order = (list) => standings(list, season).map((row) => row.team);
+    const winners = order(L.divisions.map((d) => order(allTeams().filter((t) => t.division === d))[0]));
+    return [...winners, ...order(allTeams().filter((t) => !winners.includes(t))).slice(0, 3)];
   }
 
   /* Each team's letter: "*" clinched its division and the bye, "Z" clinched its division, "Y" clinched a playoff
@@ -131,7 +134,7 @@
   function clinchLetters(rows, season, done, seeds) {
     if (done) {
       return Object.fromEntries(rows.map(({ team }) => [team.id, !seeds.includes(team) ? "E" : team === seeds[0] ? "*"
-        : rows.find((o) => o.team.division === team.division).team === team ? "Z" : "Y"]));
+        : seeds.indexOf(team) < L.divisions.length ? "Z" : "Y"]));
     }
     const wins = (r) => r.w + r.t / 2;
     const left = (r) => Math.max(0, L.regularWeeks - r.w - r.l - r.t);
@@ -198,7 +201,7 @@
   let lettered = { key: "", letters: {} };
   function seasonLetters(season) {
     const rows = standings(allTeams(), season);
-    const key = JSON.stringify([season, rows.map(({ team, r }) => [team.id, r.w, r.l, r.t])]);
+    const key = JSON.stringify([season, rows.map(({ team, r }) => [team.id, r.w, r.l, r.t, r.pf])]);
     if (key !== lettered.key) {
       lettered = { key, letters: clinchLetters(rows, season, regularDone(season), playoffSeeds(season)) };
     }
@@ -216,7 +219,7 @@
       ...entry(all.find((row) => row.team === team), i + 1), clinched: ["*", "Z", "Y"].includes(letters[team.id]),
     }));
     const last = inside[inside.length - 1]; // the final place, which games back are counted from
-    const chasing = all.filter((row) => !seeds.includes(row.team)).map((row) => ({ row, out: letters[row.team.id] === "E" }))
+    const chasing = standings(allTeams().filter((t) => !seeds.includes(t)), season).map((row) => ({ row, out: letters[row.team.id] === "E" }))
       .sort((a, b) => a.out - b.out)
       .map(({ row, out }, i) => ({ ...entry(row, inside.length + i + 1), out, gb: Math.max(0, (last.w - row.r.w + row.r.l - last.l) / 2) }));
     return {
@@ -299,8 +302,7 @@
           mine.pf = theirs.pa = x;
           mine.pa = theirs.pf = y;
         }
-        const order = standings(allTeams(), sim).map((row) => row.team);
-        const seeds = seedsFrom(order);
+        const seeds = playoffSeeds(sim);
         seeds.forEach((t, i) => { counts[t.id].playoffs++; if (i < 4) counts[t.id].division++; });
         counts[seeds[0].id].bye++;
         // Reseeded each round: the best seed left always plays the worst.
@@ -364,7 +366,7 @@
       });
       return {
         season: L.season, week, weeks, lastWeek: lastPlayoffWeek(), done: picture.final,
-        seeds, hunt: picture.hunt, out: picture.out, table, wildCard, semis, final,
+        seeds, hunt: picture.hunt, out: picture.out, table, tieRule: tieRule(L.season), wildCard, semis, final,
         runs: SIMULATIONS, espn: week === latest && espn?.week === week,
         odds: () => playoffOdds(week, letters),
       };
@@ -380,7 +382,7 @@
     const playoffGames = (t) => t.seasons[season].filter((g) => g.round && g.round !== "Consolation");
     // Once ESPN has set the bracket it says who is in; the top seed has a bye in the first round.
     const bracket = league.some((t) => playoffGames(t).length);
-    const first = done ? standings(league, season)[0].team.id : "";
+    const first = done ? playoffSeeds(season)[0].id : "";
     const mine = playoffGames(team);
     const played = mine.filter((g) => g.pf !== null);
     const titleSet = league.some((t) => playoffGames(t).some((g) => g.round === "Title"));
@@ -537,7 +539,7 @@
       .map(([value, label]) => `<option value="${value}"${full.kind === value ? " selected" : ""}>${label}</option>`).join("");
     const order = !regular ? "Playoff games only (no consolation games): by win share, then wins, then points scored."
       : full.season === "all" ? "Every season’s regular season together: by win share, then wins, then points scored."
-      : "All teams by record, then head-to-head among tied teams, then division record, then points scored. Regular season only.";
+      : `All teams by record, then ${tieRule(full.season)}. Regular season only.`;
     const table = '<section class="card fulltable" id="full-standings"><div class="cardhead"><h2>Full Standings</h2><div class="filters">' +
       `<button type="button" data-full="all" aria-pressed="${full.season === "all"}">All Time</button>` +
       `<select class="yearpick${full.season === "all" ? "" : " on"}" id="full-season" aria-label="Full standings season">` +

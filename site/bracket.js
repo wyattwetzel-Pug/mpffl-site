@@ -108,7 +108,7 @@
     return '<section class="card bk-table"><h2>Playoff Standings</h2><div class="scroll"><table><thead><tr><th>Seed</th><th class="team">Team</th>' +
       '<th class="wide">Division</th><th>Record</th><th>GB</th><th class="wide">Points</th><th class="status">Status</th></tr></thead>' +
       `<tbody>${rows.join("")}</tbody></table></div><p class="note">The four division winners are the top four seeds, then three more by record. ` +
-      "Ties go to head-to-head, then division record, then points scored. GB is games behind the 7th seed.</p></section>";
+      `Ties go to ${d.tieRule}. GB is games behind the 7th seed.</p></section>`;
   }
 
   function oddsTable(d) {
