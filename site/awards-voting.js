@@ -1,6 +1,7 @@
 /* Awards Voting: a page for each award with its three nominees. While voting is off the nominees are worked out from the
    season's stats and keep changing with it. The commissioner opens voting (which locks the nominees as they stand),
-   each team votes once for each award, and the commissioner ends it to show the totals (database/award_voting.sql). */
+   each team votes once for each award, and the commissioner ends it to show the totals (database/award_voting.sql).
+   The two All Pro tabs are whole teams, picked by points and not voted on. */
 (function () {
   "use strict";
 
@@ -15,7 +16,13 @@
     ["League Winner of the Year", "A player on a winning team who beat his draft position. ADP value 37.5%, production 27.5%, edge over a typical starter 17.5%, availability 7.5%, and how he plays in weeks 15 to 17, 10%. A traded player has to be with the new team for 75% of the regular season."],
     ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
+    ["All Pro 1st Team", "The highest scorer at each position this season: 1 QB, 2 RBs, 2 WRs, 1 TE and 1 K."],
+    ["All Pro 2nd Team", "The next best at each position this season: 1 QB, 2 RBs, 2 WRs, 1 TE and 1 K."],
   ];
+  // The All Pro teams: how many from each position, and which of the two each tab is.
+  const SPOTS = [["QB", 1], ["RB", 2], ["WR", 2], ["TE", 1], ["K", 1]];
+  const ALL_PRO = { "All Pro 1st Team": 0, "All Pro 2nd Team": 1 };
+  const voted = (award) => !(award in ALL_PRO);
   // To replace a nominee by hand: list the players’ names (or team ids for Coach and Comeback) to show for an award.
   const PICKS = {};
 
@@ -180,8 +187,17 @@
         [`${now.pct >= before.pct ? "+" : "-"}${Math.round(Math.abs(now.pct - before.pct) * 100)}%`, "Win Rate"]]));
   }
 
+  // The rostered players at each position, most points first: the 1st team takes the top ones, the 2nd team the next.
+  function allPro(which) {
+    const all = everyPlayer();
+    return SPOTS.flatMap(([pos, count]) => all.filter((p) => p.pos === pos && p.total > 0).sort((a, b) => b.total - a.total)
+      .slice(which * count, (which + 1) * count))
+      .map((p) => player(p, [...scoring(p).slice(0, 2), [known(p.rank) ? `${p.pos}${p.rank}` : "—", "Rank"]]));
+  }
+
   const MAKERS = { MVP: mvp, "Coach of the Year": coach, "Super Bowl MVP": superBowl, "League Winner of the Year": leagueWinner,
-    "Game of the Year": gameOfTheYear, "Comeback Team of the Year": comeback };
+    "Game of the Year": gameOfTheYear, "Comeback Team of the Year": comeback,
+    "All Pro 1st Team": () => allPro(0), "All Pro 2nd Team": () => allPro(1) };
 
   // A hand-picked list (PICKS) takes the place of the automatic one.
   function chosen(award) {
@@ -195,8 +211,8 @@
   }
 
   // Once voting has opened the nominees are the ones the database kept; before that, the latest worked out.
-  const nomineesOf = (award) => (status() === "off" ? chosen(award) : remote?.nominees?.[award] || []);
-  const live = () => Object.fromEntries(AWARDS.map(([award]) => [award, chosen(award)]));
+  const nomineesOf = (award) => (status() === "off" || !voted(award) ? chosen(award) : remote?.nominees?.[award] || []);
+  const live = () => Object.fromEntries(AWARDS.filter(([award]) => voted(award)).map(([award]) => [award, chosen(award)]));
 
   /* ---------- the database ---------- */
 
@@ -258,6 +274,8 @@
     "League Winner of the Year": ["League Winner", "M4 17 3 7l5 4 4-6 4 6 5-4-1 10ZM4 20h16"],
     "Game of the Year": ["Game of the Year", "M4 10h16v10H4ZM4 10 3.4 6.5l15.4-3 .8 3.6ZM8 5.6l3 2.8M13 4.6l3 2.8M7 14h10M7 17h6"],
     "Comeback Team of the Year": ["Comeback Team", "M4 20h16M5 20v-4M10 20v-6M15 20v-8M4 12l6-5 4 2 6-6M15 3h5v5"],
+    "All Pro 1st Team": ["All Pro 1st Team", "m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.6l6.3-.8Z"],
+    "All Pro 2nd Team": ["All Pro 2nd Team", "M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"],
   };
   const CARD_COLOR = { HOU: "#a71930" }; // where a team's second colour makes the better card
 
@@ -275,7 +293,8 @@
   // The dot, words and second line at the top right of the panel.
   function pill(award) {
     let words = "Voting not open", under = "Nominees still changing", cls = "off";
-    if (!ctx.online) under = "Vote on the league website";
+    if (!voted(award)) { words = "Picked by points"; under = "Changes with the season"; }
+    else if (!ctx.online) under = "Vote on the league website";
     else if (missing) under = "Not set up yet";
     else if (status() === "open") { cls = "open"; words = "Voting open"; under = `${remote?.voted?.[award] || 0} of ${ctx.teams().length} teams voted`; }
     else if (status() === "done") { cls = "done"; words = "Voting over"; under = "Final totals"; }
@@ -317,7 +336,7 @@
     else if (asking) {
       action = `<p class="avsure">Vote for <b>${esc(n.name)}</b>? It can’t be changed.</p><div class="avbuttons">` +
         `<button type="button" class="primary" data-av="yes"${busy ? " disabled" : ""}>Yes, vote</button><button type="button" data-av="no">Cancel</button></div>`;
-    } else if (status() !== "done") {
+    } else if (status() !== "done" && voted(award)) {
       const why = canVote ? "" : !open ? "Voting is not open yet" : own ? "A team cannot vote for itself or its own players" : mine ? "Your team already voted for this award" : "Only accounts with a team can vote";
       action = `<button type="button" class="avvote" data-av="ask" data-award="${esc(award)}" data-key="${esc(n.key)}"${canVote ? "" : ` disabled title="${why}"`}><span aria-hidden="true">✓</span> Vote</button>`;
     }
@@ -371,7 +390,7 @@
     requestAnimationFrame(place);
     return `<div class="votingpage"><div class="avpage">${banner()}<nav class="avtabs" aria-label="Awards">${tabs}</nav>` +
       `<section class="avpanel"><header class="avhead"><img src="art/laurel.svg" alt=""><h2${tab.length > 16 ? ' class="long"' : ""}>${esc(tab)}</h2><p class="avabout">${esc(about)}</p>${pill(tab)}</header>` +
-      `${adminPanel()}${message}<div class="avgrid">${cards}</div>${helper}${ballots(tab)}</section></div></div>`;
+      `${voted(tab) ? adminPanel() : ""}${message}<div class="avgrid${voted(tab) ? "" : " allpro"}">${cards}</div>${voted(tab) ? helper + ballots(tab) : ""}</section></div></div>`;
   }
 
   // On narrow screens the tabs and cards scroll sideways: a redraw keeps the chosen ones in view.
