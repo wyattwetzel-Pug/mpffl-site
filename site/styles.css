@@ -4241,11 +4241,11 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
 .kits h2 { flex: 1; min-width: 0; margin: 0; font: 700 30px/1.2 var(--serif); letter-spacing: 0; text-transform: none; }
 .kitlogo { width: 62px; height: 62px; padding: 6px; border-radius: 14px; background: #0d2418; object-fit: contain; }
 .kitpick { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; }
-.kitracks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.kitracks.one { grid-template-columns: minmax(0, 360px); }
-.kitrack { display: grid; align-content: start; gap: 10px; padding: 14px; border: 1px solid #5d6b45; border-radius: 16px; background: linear-gradient(165deg, #1b3a29, #0c2016 75%); }
-.kitrack h3 { margin: 0; color: #f0cd74; font: 700 22px/1.2 var(--serif); letter-spacing: .08em; text-align: center; text-transform: uppercase; }
-.kitrack figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 6px; margin: 0; padding: 12px 10px 8px; border-radius: 12px; background: radial-gradient(ellipse at 50% 40%, #939d8e, #6f7a6c 100%); }
+.kitracks { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px; max-width: calc(var(--cols, 3) * 250px); margin: 0 auto; }
+.kitracks.one { grid-template-columns: minmax(0, 260px); }
+.kitrack { display: grid; align-content: start; gap: 7px; padding: 8px; border: 1px solid #5d6b45; border-radius: 14px; background: linear-gradient(165deg, #1b3a29, #0c2016 75%); }
+.kitrack h3 { margin: 0; color: #f0cd74; font: 700 15px/1.25 var(--serif); letter-spacing: .05em; text-align: center; text-transform: uppercase; }
+.kitrack figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 3px; margin: 0; padding: 7px 6px 4px; border-radius: 10px; background: radial-gradient(ellipse at 50% 40%, #939d8e, #6f7a6c 100%); }
 .kithint { margin: -6px 0 14px; font-size: 15px; font-style: italic; opacity: .8; }
 .kits button.kitflip { display: grid; justify-items: center; align-content: center; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; }
 .kits button.kitflip:focus-visible { outline: 2px solid #f0cd74; outline-offset: 4px; }
@@ -4255,26 +4255,29 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
 .kitblank { display: grid; justify-items: center; align-items: center; max-width: 100%; }
 .kitblank > * { grid-area: 1 / 1; }
 .kitrack figure .kitblank img { filter: brightness(0) opacity(.5); }
-.kitblank b { position: relative; padding: 6px 10px; border-radius: 8px; background: #0d2418; color: #f4efe2; font: 600 14px var(--serif); text-align: center; }
-.kitrack figure img { width: auto; max-width: 100%; height: 190px; object-fit: contain; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .35)); }
-.kitrack .kit-pants img { height: 210px; }
-.kitrack .kit-cleats img { height: 120px; }
-.kitrack figcaption { color: #0c160f; font: 700 14px var(--serif); letter-spacing: .12em; text-transform: uppercase; }
-.kitnone { display: grid; place-items: center; height: 190px; color: #0c160f; font-style: italic; }
-.kit-pants .kitnone { height: 210px; }
-.kit-cleats .kitnone { height: 120px; }
+.kitblank b { position: relative; padding: 6px 10px; border-radius: 8px; background: #0d2418; color: #f4efe2; font: 600 12px var(--serif); text-align: center; }
+.kitrack figure img { width: auto; max-width: 100%; height: 108px; object-fit: contain; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .35)); }
+.kitrack .kit-pants img { height: 118px; }
+.kitrack .kit-cleats img { height: 68px; }
+.kitrack figcaption { color: #0c160f; font: 700 11px var(--serif); letter-spacing: .12em; text-transform: uppercase; }
+.kitnone { display: grid; place-items: center; height: 108px; color: #0c160f; font-size: 14px; font-style: italic; }
+.kit-pants .kitnone { height: 118px; }
+.kit-cleats .kitnone { height: 68px; }
 .kitempty { margin: 0 0 16px; font-size: 18px; }
 .kitna { margin: 0; padding: 70px 16px; border: 1px solid #5d6b45; border-radius: 16px; background: linear-gradient(165deg, #1b3a29, #0c2016 75%); color: #f0cd74; font: 700 44px var(--serif); letter-spacing: .12em; text-align: center; }
+@container (max-width: 900px) {
+  .kitracks.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @container (max-width: 720px) {
   .kits h2 { flex-basis: 100%; }
   .kits .kitlogo + h2 { flex-basis: calc(100% - 80px); }
   .kitpick { flex: 1; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
   .kitpick select { width: 100%; margin: 0; }
-  .kitracks, .kitracks.one { grid-template-columns: minmax(0, 1fr); }
+  .kitracks, .kitracks.five, .kitracks.one { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
   .kitrack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kitrack h3 { grid-column: 1 / -1; }
-  .kitrack figure img, .kitrack .kit-pants img { height: 140px; }
-  .kitrack .kit-cleats img { height: 90px; }
+  .kitrack figure img, .kitrack .kit-pants img { height: 110px; }
+  .kitrack .kit-cleats img { height: 70px; }
   .kits button.kitflip { align-self: center; }
   .kitnone, .kit-pants .kitnone, .kit-cleats .kitnone { height: auto; min-height: 90px; text-align: center; }
 }
