@@ -4115,7 +4115,7 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
   .kitpick { flex: 1; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
   .kitpick select { width: 100%; margin: 0; }
   .kitracks, .kitracks.one { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
-  .kitrack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kitrack { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kitrack h3 { grid-column: 1 / -1; }
   .kitrack figure img, .kitrack .kit-pants img { height: 110px; }
   .kitrack .kit-cleats img { height: 70px; }

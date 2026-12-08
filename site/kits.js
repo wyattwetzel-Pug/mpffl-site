@@ -1,10 +1,10 @@
-/* A team's Kits tab: every look it had in a season, from the helmet down to the cleats. The pictures, and which season
+/* A team's Kits tab: every look it had in a season, helmet, jersey and pants. The pictures, and which season
    had which, are listed in helmets.js. Anyone can look at any team's kits with the pickers at the top.
    Click a piece to flip it to its other side. */
 (() => {
   "use strict";
 
-  const PIECES = [["helmet", "Helmet"], ["jersey", "Jersey"], ["pants", "Pants"], ["cleats", "Cleats"]];
+  const PIECES = [["helmet", "Helmet"], ["jersey", "Jersey"], ["pants", "Pants"]]; // cleats are not shown
 
   let season = null; // the season picked, kept while looking from team to team
   let shown = null; // what was last drawn, to draw again when the season changes
