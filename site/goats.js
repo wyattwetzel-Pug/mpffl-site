@@ -105,8 +105,8 @@
     '<article><small>Path 1</small><h4>The Champion</h4><p>Win a championship, and:</p><ul><li>be on the franchise roster for the entire regular season</li><li>stay on the roster through the championship game</li></ul><p>Plus all four of:</p>' +
     table(["Category", "Requirement"], [["Franchise Starter", "Played 90%+ of regular-season games"], ["Elite Producer", "250+ regular-season PPR points (QB: 350+)"], ["Playoff Performer", "65+ fantasy points across the playoffs"], ["Championship Hero", "20+ points in the championship game while starting"]]) + "</article>" +
     "<article><small>Path 2</small><h4>The Franchise Great</h4><p>Career fantasy points scored for the same franchise.</p>" +
-    table(["Position", "Career PPR points"], [["QB", "3,500"], ["RB", "1,750"], ["WR", "1,750"], ["TE", "1,250"], ["K", "1,000"], ["DST", "1,000"]]) +
-    "<ul><li>Only points scored while on that franchise count</li><li>Points follow the player, not the franchise, when traded</li><li>Regular season and playoff points both count</li></ul></article>" +
+    table(["Position", "Career PPR points"], [["QB", "2,500"], ["RB", "1,500"], ["WR", "1,500"], ["TE", "1,100"], ["K", "900"], ["DST", "900"]]) +
+    "<p>And all of:</p><ul><li>at least 3 full seasons with the franchise</li><li>500+ fantasy points in at least two separate seasons (QB: 700+)</li><li>only points scored for that franchise count</li><li>regular season and playoff points both count</li></ul></article>" +
     "<article><small>Path 3</small><h4>The Legendary Season</h4><p>Both in the same season:</p><ul><li>finish as the overall #1 fantasy scorer at his position for the entire season</li><li>win the championship with his franchise</li></ul>" +
     "<p>Reserved for players who dominate their position and help bring home a championship.</p></article></div>" +
     "<h4>Official rules</h4><ol><li>A player needs only one of the three paths.</li><li>Once inducted, a player is in the franchise Hall of Fame for good.</li><li>A player can qualify through more than one path.</li>" +
