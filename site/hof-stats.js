@@ -6,7 +6,7 @@
   "use strict";
 
   const CAREER = { QB: 2500, RB: 1500, WR: 1500, TE: 1100, K: 900, DST: 900 }; // The Franchise Great: career points
-  const TWO = (pos) => (pos === "QB" ? 700 : 500); // The Franchise Great: two of the seasons added together
+  const TWO = (pos) => (pos === "QB" ? 600 : 500); // The Franchise Great: two of the seasons added together
   const ELITE = { QB: 285, RB: 260, WR: 250, TE: 200, K: 140 }; // The Champion: regular-season points
   const SEASON_MARK = (pos) => ELITE[pos] || 250;
   // The Champion: playoff games must beat the player's regular-season points per game, by 25% every time
@@ -169,7 +169,7 @@
           ["bars", "Career Points", "QB 2,500 · RB and WR 1,500 · TE 1,100 · K and DST 900."],
           ["calendar", "Four Seasons", "At least 4 total seasons with the franchise."],
           ["crown", "Three All Pro Teams", "Picked 3 times, 1st or 2nd, while with the franchise."],
-          ["star", "Two Big Seasons", "≥ 500 points across two seasons (≥ 700 for QB)."],
+          ["star", "Two Big Seasons", "≥ 500 points across two seasons (≥ 600 for QB)."],
           ["shield", "Franchise Only", "Only points for this team count, playoffs included."]])),
       legendary: panel("legendary", "crown", "The Legendary Season Progress", "Players closest to finishing a season for the ages.",
         "Progress (3/3)", legendary, "",
