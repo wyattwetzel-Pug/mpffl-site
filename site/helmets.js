@@ -75,7 +75,7 @@
      and -cleats.png: list a color here once its pictures are added. A look wears another look's helmet only where the
      team's sheet shows that; otherwise a missing helmet is left empty. */
   const PANTS = new Set(["xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls"]);
-  const CLEATS = new Set(["doggers", "bukkak", "swift", "bb", "xmen", "bulls"]);
+  const CLEATS = new Set(["xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls"]);
   const SHARED = { bb: { away: "home" }, swift: { alt: "home" } };
 
   /* Which kit a team wore each season. Every season up to NO_KITS_THROUGH reads N/A. A team not listed under a season
