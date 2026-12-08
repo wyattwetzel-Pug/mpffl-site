@@ -1514,17 +1514,17 @@
     for (const t of [...L.teams, ...allTeams()]) t.name = profile ? t.owner : clubName(t);
     window.HELMETS.renamed(allTeams());
   }
-  /* Wyatt's pug look lasts as long as that team's 2026 does: until a playoff loss, the championship game ending,
+  /* A team keeps its old look as long as its 2026 does: until a playoff loss, the championship game ending,
      or the regular season closing without a playoff spot. ESPN gives a playoff score only once the game is final. */
-  function pugSeasonOver() {
+  function seasonOver(id) {
     if (L.season > 2026) return true;
     const games = (t) => (t.seasons[2026] || []).filter((g) => g.round && g.round !== "Consolation" && g.pf !== null);
     if (allTeams().some((t) => games(t).some((g) => g.round === "Title"))) return true;
-    if (games(teams.wyatt).some((g) => g.pf < g.pa)) return true;
-    return regularDone(2026) && !playoffSeeds(2026).some((t) => t.id === "wyatt");
+    if (games(teams[id]).some((g) => g.pf < g.pa)) return true;
+    return regularDone(2026) && !playoffSeeds(2026).some((t) => t.id === id);
   }
   function render() {
-    window.HELMETS.rebrand?.(pugSeasonOver()); // ?. : a browser may still hold the older helmets.js for a few minutes
+    window.HELMETS.rebrands?.(seasonOver); // ?. : a browser may still hold the older helmets.js for a few minutes
     nameTeams();
     drawPage();
     applySorts?.();
