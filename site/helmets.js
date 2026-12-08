@@ -5,7 +5,7 @@
   "use strict";
 
   const COLORS = {
-    wyatt: "xoski",
+    wyatt: "xo",
     robby: "doggers",
     marco: "swift",
     trey: "bb",
@@ -26,7 +26,7 @@
 
   // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
   // same helmet whichever it picks.
-  const EXTRA = { xoski: ["away", "alt"], doggers: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"], bulls: ["away"], dnd: ["away", "alt"] };
+  const EXTRA = { xo: ["away", "alt"], doggers: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"], bulls: ["away"], dnd: ["away", "alt"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
@@ -35,7 +35,7 @@
   // The picture for one named helmet: "home", "away" or "alt".
   // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
   // the words are mirrored in it, so they read correctly once the page flips the helmet.
-  const WORDS = new Set(["xoski", "xoski-away", "xoski-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "dnd", "dnd-away", "dnd-alt"]);
+  const WORDS = new Set(["xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "dnd", "dnd-away", "dnd-alt"]);
   const file = (id, kind = "home", flip = false) => {
     const color = has(id) ? COLORS[id] : "blank";
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
@@ -55,7 +55,7 @@
      home, away or alt: the jersey picture. A look that is missing
      uses the home one; a team with none gets a plain uniform in its helmet color. */
   const UNIFORMS = {
-    xoski: { home: { jersey: "xoski-home-jersey" }, away: { jersey: "xoski-away-jersey" }, alt: { jersey: "xoski-alt-jersey" } },
+    xo: { home: { jersey: "xoski-home-jersey" }, away: { jersey: "xoski-away-jersey" }, alt: { jersey: "xoski-alt-jersey" } },
     doggers: { home: { jersey: "doggers-home-jersey" }, away: { jersey: "doggers-away-jersey" }, alt: { jersey: "doggers-alt-jersey" } },
     dnd: { home: { jersey: "dnd-home-jersey" }, away: { jersey: "dnd-away-jersey" }, alt: { jersey: "dnd-alt-jersey" } },
   };
@@ -71,7 +71,7 @@
   const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco"];
   const logo = (id) => (LOGOS.includes(id) ? `art/logos/${id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
   // A team's own color, for the background behind its logo: the color of its helmet.
-  const SHADES = { xoski: "#062720", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d", dnd: "#12192b",
+  const SHADES = { xo: "#062720", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d", dnd: "#12192b",
     lime: "#6f9f1a", yellow: "#c9a40f", red: "#a8232b", brown: "#5c3a21", pink: "#b8508a", black: "#1a1a1a", blue: "#1e4fb0",
     maroon: "#6d1a2a", silver: "#7e858a", orange: "#cf6d17" };
   const shade = (id) => (has(id) ? SHADES[COLORS[id]] || "" : "");
