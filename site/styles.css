@@ -3770,6 +3770,12 @@ body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, t
 /* the picture hall: capsules and the bar are separate layers over the empty room */
 .hof { position: relative; margin-top: 8px; overflow: hidden; border-radius: 12px; background: #030a07; isolation: isolate; -webkit-tap-highlight-color: transparent; }
 .hof img { user-select: none; -webkit-user-drag: none; }
+/* edge to edge: from the sidebar to the side of the window, starting right at the line under the team tabs
+   (main's side padding is 8 wider on the left, hence the 4) */
+.tabs + .goatspage:has(.hof) { margin-top: calc(-34 * var(--u)); }
+.goatspage .hof { width: calc(100vw - var(--side)); margin-top: 0; margin-left: calc((100% - 100vw + var(--side)) / 2 - 4 * var(--u)); border-radius: 0; }
+html:has(.hof) { overflow-x: clip; }
+@media (max-width: 640px) { .goatspage .hof { margin-left: calc((100% - 100vw) / 2); } } /* phones: the padding is even */
 .hofcap { position: absolute; z-index: 2; margin: 0; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; transform-origin: 50% 100%; transition: transform 1s cubic-bezier(.6, 0, .2, 1), filter .35s, z-index 0s linear 1s; }
 .hofcap img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; }
 .hofcap.mirrored img { transform: scaleX(-1); }
