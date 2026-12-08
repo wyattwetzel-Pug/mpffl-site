@@ -4252,6 +4252,7 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
 .kitturn:focus-visible { outline: 2px solid #f0cd74; outline-offset: 4px; border-radius: 8px; }
 .kitside { display: grid; justify-items: center; align-items: center; max-width: 100%; pointer-events: none; }
 .kitside[hidden] { display: none; }
+.kit3d { display: block; pointer-events: none; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .35)); }
 .kitrack figure img.flip { transform: scaleX(-1); }
 .kitblank { display: grid; justify-items: center; align-items: center; max-width: 100%; }
 .kitblank > * { grid-area: 1 / 1; }

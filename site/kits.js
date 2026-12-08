@@ -23,7 +23,7 @@
     const logo = kit?.logo ? `<img class="kitlogo" src="${esc(kit.logo)}" alt="">` : "";
     // One side of a piece. A side with no picture is the front's shape, turned around, saying so.
     const side = (view, at, front, name) => `<span class="kitside"${at ? " hidden" : ""}>` +
-      (view ? `<img src="${esc(view.src)}"${view.flip ? ' class="flip"' : ""} alt="${at ? "" : esc(name)}" draggable="false" loading="${at ? "eager" : "lazy"}">`
+      (view ? `<img src="${esc(view.src)}"${view.flip ? ' class="flip"' : ""} alt="${at ? "" : esc(name)}" draggable="false" loading="eager">`
         : `<span class="kitblank"><img class="flip" src="${esc(front)}" alt="" draggable="false"><b>No back picture yet</b></span>`) +
       "</span>";
     const piece = (look, [key, label]) => {
@@ -54,17 +54,22 @@
     }
   });
 
-  /* Turning a piece. Its sides are spread evenly round a circle; the nearest one shows, tilted by how far it is from facing
-     you, so it swaps when it is edge on. */
+  /* Turning a piece. Its sides are spread evenly round a circle. While it is between two of them it is drawn in 3D
+     (kit3d.js); where that can't be done, the nearest picture is tilted instead and swaps when it is edge on. */
   const face = (turn, angle) => {
-    const sides = turn.children;
+    const sides = turn.querySelectorAll(":scope > .kitside");
     const step = 360 / sides.length;
     const nearest = Math.round(angle / step);
-    const at = ((nearest % sides.length) + sides.length) % sides.length;
-    [...sides].forEach((el, i) => { el.hidden = i !== at; });
     const lean = angle - nearest * step;
-    turn.style.transform = lean ? `perspective(900px) rotateY(${lean}deg)` : "";
     turn.dataset.angle = angle;
+    if (Math.abs(lean) > .05 && window.KIT3D?.draw(turn, angle)) {
+      turn.style.transform = "";
+      return;
+    }
+    window.KIT3D?.rest(turn);
+    const at = ((nearest % sides.length) + sides.length) % sides.length;
+    sides.forEach((el, i) => { el.hidden = i !== at; });
+    turn.style.transform = lean ? `perspective(900px) rotateY(${lean}deg)` : "";
   };
   const stop = (turn) => cancelAnimationFrame(Number(turn.dataset.frame));
   const glide = (turn, to) => {
@@ -73,15 +78,17 @@
     const from = Number(turn.dataset.angle) || 0;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return face(turn, to);
     const began = performance.now();
+    const long = 260 + Math.abs(to - from) * 3.5; // slow enough to watch it go round
     const tick = (now) => {
-      const t = Math.min(1, Math.max(0, (now - began) / 320));
+      const t = Math.min(1, Math.max(0, (now - began) / long));
       face(turn, from + (to - from) * (1 - (1 - t) ** 3));
       if (t < 1) turn.dataset.frame = requestAnimationFrame(tick);
     };
     turn.dataset.frame = requestAnimationFrame(tick);
   };
-  const spot = (turn, angle) => Math.round(angle / (360 / turn.children.length)) * (360 / turn.children.length);
-  const next = (turn, way) => glide(turn, spot(turn, Number(turn.dataset.to) || 0) + way * (360 / turn.children.length));
+  const gap = (turn) => 360 / turn.querySelectorAll(":scope > .kitside").length;
+  const spot = (turn, angle) => Math.round(angle / gap(turn)) * gap(turn);
+  const next = (turn, way) => glide(turn, spot(turn, Number(turn.dataset.to) || 0) + way * gap(turn));
 
   let drag = null;
   document.addEventListener("pointerdown", (event) => {
