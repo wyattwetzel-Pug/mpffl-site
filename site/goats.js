@@ -19,14 +19,65 @@
     wyatt: [{ name: "Jaxon Smith-Njigba", number: 11, photo: "art/goats/wyatt/jaxon-smith-njigba.png" }],
   };
 
-  // A team listed here shows this finished picture as its whole Hall Of Fame, in place of the hall drawn below.
-  // Take the team's line out to go back to the drawn hall with its GOATS.
-  const PICTURES = {
-    wyatt: {
-      src: "art/goats/wyatt/hall-empty.jpg", width: 1806, height: 1173,
-      alt: "Hall of Fame, MPFFL Franchise Legends: a hall of empty glass capsules. No players are shown.",
-    },
-  };
+  // A team listed here has the picture hall in place of the hall drawn below (take it out of the list to go back).
+  // The picture is in layers, all measured on a 1806 x 1173 stage: the empty room, six capsules and the bar. Everything
+  // rests in its place; click a capsule and it comes forward to the platform, turns gold and the bar slides up.
+  const PICTURES = { wyatt: "art/goats/wyatt/" };
+  const STAGE = { w: 1806, h: 1173 };
+  const FRONT = [749, 129, 420, 664]; // where a chosen capsule stands: left, top, width, height
+  const BAR = [92, 831, 1647, 329];
+  // Left to right along the wall. The middle one rests at the back, behind the platform.
+  const SPOTS = [["c1", [104, 252, 244, 487]], ["c2", [367, 286, 212, 438]], ["c3", [591, 307, 192, 409]],
+    ["mid", [839, 324, 239, 378]], ["c4", [1240, 288, 232, 428]], ["c5", [1495, 253, 228, 478]]];
+  let chosen = null; // the capsule standing at the front, kept through page redraws
+
+  const place = ([x, y, w, hh]) => `left:${(x / STAGE.w) * 100}%;top:${(y / STAGE.h) * 100}%;width:${(w / STAGE.w) * 100}%;height:${(hh / STAGE.h) * 100}%`;
+
+  function pictureHall(dir) {
+    const capsules = SPOTS.map(([name, box], i) => {
+      const [x, y, w, tall] = box;
+      const grow = FRONT[3] / tall;
+      const move = `--tx:${((FRONT[0] + FRONT[2] / 2 - (x + w / 2)) / w) * 100}%;--ty:${((FRONT[1] + FRONT[3] - (y + tall)) / tall) * 100}%;--grow:${grow}`;
+      const gold = `--gw:${((tall * FRONT[2]) / FRONT[3] / w) * 100}%`;
+      const open = chosen === name ? " open" : "";
+      // a side capsule leaves a darkened copy of itself in its place; the middle one leaves clear floor
+      const left = name === "mid" ? "" : `<img class="hofleft${open}" style="${place(box)}" src="${dir}${name}.webp" alt="">`;
+      const own = name === "mid" ? "" : `<img class="hofown" src="${dir}${name}.webp" alt="">`;
+      return `${left}<button type="button" class="hofcap ${name}${open}" data-cap="${name}" aria-pressed="${!!open}" aria-label="Capsule ${i + 1} of ${SPOTS.length}" style="${place(box)};${move};${gold}">` +
+        `${own}<img class="hofgold" src="${dir}mid.webp" alt=""></button>`;
+    }).join("");
+    return `<div class="hof${chosen ? " showing" : ""}"><img class="goatpicture" src="${dir}room.jpg" width="${STAGE.w}" height="${STAGE.h}" alt="Hall of Fame, MPFFL Franchise Legends: a hall of empty glass capsules.">` +
+      `${capsules}<img class="hofbar" style="${place(BAR)}" src="${dir}bar.webp" alt="">` +
+      `<button type="button" class="hofarrow" data-step="-1" style="${place([30, 450, 65, 65])}" aria-label="Previous capsule"></button>` +
+      `<button type="button" class="hofarrow" data-step="1" style="${place([1746, 450, 60, 65])}" aria-label="Next capsule"></button></div>`;
+  }
+
+  // Brings one capsule to the front (or none), the one before it going back at the same time.
+  function show(hall, name) {
+    chosen = name;
+    hall.classList.toggle("showing", !!name);
+    hall.querySelectorAll(".hofcap").forEach((cap) => {
+      const on = cap.dataset.cap === name;
+      cap.classList.toggle("open", on);
+      cap.setAttribute("aria-pressed", String(on));
+      if (cap.previousElementSibling?.classList.contains("hofleft")) cap.previousElementSibling.classList.toggle("open", on);
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    const hall = event.target.closest(".hof");
+    if (!hall) return;
+    const cap = event.target.closest(".hofcap");
+    const arrow = event.target.closest(".hofarrow");
+    if (arrow) {
+      const names = SPOTS.map(([name]) => name);
+      const step = Number(arrow.dataset.step);
+      const at = names.indexOf(chosen);
+      show(hall, names[at < 0 ? (step > 0 ? 0 : names.length - 1) : (at + step + names.length) % names.length]);
+    } else show(hall, cap && cap.dataset.cap !== chosen ? cap.dataset.cap : null);
+  });
+  document.addEventListener("keydown", (event) => { const hall = document.querySelector(".hof"); if (event.key === "Escape" && hall) show(hall, null); });
+  window.addEventListener("hashchange", () => { chosen = null; });
 
   let h; // helpers handed over by app.js: { esc, clubName }
 
@@ -115,8 +166,7 @@
     "<li>All career points are franchise-specific.</li><li>The championship path requires the full season on the roster and all four of its individual marks.</li><li>Being on a championship roster is not enough by itself.</li></ol></section>";
 
   function render(team) {
-    const art = PICTURES[team.id];
-    if (art) return `<div class="goatspage nohelm"><img class="goatpicture" src="${art.src}" width="${art.width}" height="${art.height}" alt="${h.esc(art.alt)}">${rules()}</div>`;
+    if (PICTURES[team.id]) return `<div class="goatspage nohelm">${pictureHall(PICTURES[team.id])}${rules()}</div>`;
     const list = goatsOf(team);
     const slots = Array.from({ length: SLOTS }, () => null);
     list.forEach((p, i) => { slots[FILL[i]] = p; });
