@@ -497,24 +497,36 @@
     ctx.redraw();
   }
 
+  // Who the two ballots put on a team at a position. A 1st Team pick counts 2 and a 2nd Team pick 1; level players
+  // go by 1st Team picks, then by points. The 2nd Team list holds everyone who was on either ballot.
+  function madeTeam(pos, picks, which) {
+    const first = slotsOf(pos, picks, 0), second = slotsOf(pos, picks, 1);
+    const score = (n) => 2 * votesFor(first, n.key) + votesFor(second, n.key);
+    return [...nomineesOf(second[0])].sort((a, b) => score(b) - score(a) || votesFor(first, b.key) - votesFor(first, a.key))
+      .slice(which * picks, (which + 1) * picks)
+      .map((n) => ({ n, score: score(n), firsts: votesFor(first, n.key), seconds: votesFor(second, n.key), slots: [...first, ...second] }));
+  }
+
+  // The two teams for the Awards page, each [position, player or null] in order. Empty until voting is over.
+  function allProTeams(season) {
+    const over = !!ctx && season === ctx.season && status() === "done";
+    return [0, 1].map((which) => SPOTS.flatMap(([pos, picks]) => {
+      const made = over ? madeTeam(pos, picks, which).filter((m) => m.score > 0) : [];
+      return Array.from({ length: picks }, (_, i) => [pos, made[i]?.n || null]);
+    }));
+  }
+
   // An All Pro tab: its ballot until voting is over, then the team the two ballots made.
   function allProCards(which) {
     const none = '<p class="avnone">There are no nominees yet. They appear as the season goes on.</p>';
     if (status() === "done") {
       const voters = votersFor(SLOTS);
-      const cards = SPOTS.flatMap(([pos, picks]) => {
-        const first = slotsOf(pos, picks, 0), second = slotsOf(pos, picks, 1);
-        // A 1st Team pick counts 2 and a 2nd Team pick 1. Level players go by 1st Team picks, then by points.
-        // The 2nd Team list holds everyone who was on either ballot.
-        const score = (n) => 2 * votesFor(first, n.key) + votesFor(second, n.key);
-        return [...nomineesOf(second[0])].sort((a, b) => score(b) - score(a) || votesFor(first, b.key) - votesFor(first, a.key))
-          .slice(which * picks, (which + 1) * picks).map((n) => {
-            const average = voters ? score(n) / voters : 0;
-            const tally = `<div class="avtotal"><b>${average.toFixed(2)}</b> average · ${votesFor(first, n.key)} 1st, ${votesFor(second, n.key)} 2nd` +
-              `<span><i style="width:${Math.round(average * 50)}%"></i></span></div>`;
-            return nomineeCard(first[0], n, 0, [...first, ...second], { tally });
-          });
-      });
+      const cards = SPOTS.flatMap(([pos, picks]) => madeTeam(pos, picks, which).map(({ n, score, firsts, seconds, slots }) => {
+        const average = voters ? score / voters : 0;
+        const tally = `<div class="avtotal"><b>${average.toFixed(2)}</b> average · ${firsts} 1st, ${seconds} 2nd` +
+          `<span><i style="width:${Math.round(average * 50)}%"></i></span></div>`;
+        return nomineeCard(slots[0], n, 0, slots, { tally });
+      }));
       return cards.length ? `<div class="avgrid allpro">${cards.join("")}</div>` : none;
     }
     if (which && !(voter() && submitted(0))) {
@@ -626,5 +638,5 @@
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - checked > 30 * 1000) load(); });
   }
 
-  window.AWARD_VOTING = { attach, render, load };
+  window.AWARD_VOTING = { attach, render, load, allProTeams };
 })();

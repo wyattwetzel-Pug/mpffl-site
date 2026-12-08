@@ -1103,7 +1103,23 @@
           [awardYear < AWARD_STARTS[title] ? "" : AWARD_NOTES[title]]), title);
     });
     const open = Array(OPEN_AWARDS).fill(awardTile("New Award", awardEntry(NOBODY, "Coming soon", `${awardYear} Season`)));
-    return `${championBanner(awardYear)}<div class="awardgrid">${[...cards, ...open].join("")}</div>`;
+    return `${championBanner(awardYear)}<div class="awardgrid">${[...cards, ...open].join("")}</div>${allProSections(awardYear)}`;
+  }
+
+  // The All Pro 1st Team under the awards, and the 2nd under that. They fill in when Awards Voting is over.
+  function allProSections(year) {
+    return window.AWARD_VOTING.allProTeams(year).map((team, which) => {
+      const spots = team.map(([pos, p]) => {
+        if (!p) return `<li><i>${pos}</i>${NOBODY}<b>Not yet awarded</b></li>`;
+        const photo = /^\d+$/.test(p.sleeper) ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${p.sleeper}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+        const owner = allTeams().find((t) => t.id === p.team);
+        return `<li><i>${pos}</i><span class="awardface"><span class="face" aria-hidden="true">${esc(p.name.split(" ").slice(0, 2).map((word) => word[0]).join(""))}${photo}</span></span>` +
+          `<b><button type="button" class="playerlink nohelm" data-player="${esc(p.name)}" data-sleeper="${esc(p.sleeper)}">${esc(p.name)}</button></b>` +
+          `${owner ? `<em>${link(owner.id)}</em>` : ""}<small>${esc(p.stats[0][0])} points</small></li>`;
+      }).join("");
+      return awardTile(`All Pro ${which ? "2nd" : "1st"} Team`, `<ol class="allprolist">${spots}</ol>`, which ? "shield" : "Super Bowl MVP")
+        .replace('class="awardcard"', 'class="awardcard allproteam"');
+    }).join("");
   }
 
   // Every season side by side, newest first.
