@@ -3786,6 +3786,10 @@ html:has(.hof) { overflow-x: clip; }
 @media (min-width: 641px) { html:not([data-theme="dark"]) body[data-page="team"]:has(.hof)::before { -webkit-mask-image: none; mask-image: none; } }
 html:not([data-theme="dark"]) .teamtabs:has(+ .goatspage .hof) { background: #081c13; box-shadow: 0 0 0 100vmax #081c13; clip-path: inset(0 -100vmax -2px); }
 html:not([data-theme="dark"]) .teamtabs:has(+ .goatspage .hof) a:not(.on, .active, [aria-current]) { color: #f1ece4; }
+/* light mode, wide screens: every team tab sits on the dark mountains, so its name is cream. Narrower, the tabs are down on the page and stay dark. */
+@media (min-width: 1100px) { html:not([data-theme="dark"]) .teamtabs a:not([aria-current]) { color: #f1ece4; } }
+html:not([data-theme="dark"]) .teamtabs:has(+ .goatspage .hof) a:not([aria-current]):hover { background: rgba(255, 255, 255, .14); }
+@media (min-width: 1100px) { html:not([data-theme="dark"]) .teamtabs a:not([aria-current]):hover { background: rgba(255, 255, 255, .14); } }
 html:not([data-theme="dark"]) .goatspage:has(.hof)::before { background: linear-gradient(to bottom, #081c13, #040e0b); }
 html:not([data-theme="dark"]) .hof::after { background: linear-gradient(to bottom, #040e0b, transparent 3%), linear-gradient(to top, var(--bg) 0.5%, transparent 11%),
     linear-gradient(to right, #081c13, transparent 9%), linear-gradient(to left, #081c13, transparent 9%); }
