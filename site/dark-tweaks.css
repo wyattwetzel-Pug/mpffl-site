@@ -75,3 +75,8 @@ html[data-theme="dark"] .withcontracts .contracts td:nth-child(5) .value .usd { 
 
 /* Bracket: the seed number, bye and plate words sit on cream and gold tiles that stay light, so their text stays dark. */
 html[data-theme="dark"] .bk-art .bk-seed, html[data-theme="dark"] .bk-art .bk-bye, html[data-theme="dark"] .bk-art .bk-plate { fill: #1a1d10; }
+
+/* The seed tags on the big game banners are cream, so their words stay dark. */
+html[data-theme="dark"] .gbanner .gseed { fill: #12220f; }
+/* The "points against" key matches its white line. */
+html[data-theme="dark"] .hchart p .line1 i, html[data-theme="dark"] .gtrend p .line1 i { background: #fff; }

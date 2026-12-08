@@ -4278,3 +4278,99 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
   .kits button.kitflip { align-self: center; }
   .kitnone, .kit-pants .kitnone, .kit-cleats .kitnone { height: auto; min-height: 90px; text-align: center; }
 }
+
+/* ---------- Lining things up, page by page ---------- */
+footer { padding-top: calc(18 * var(--u)); text-align: center; }
+
+/* Team header: three boxes that hold their words, and a team picker clear of the tab underline. */
+.teamstats .stat span, .teamstats .stat small { white-space: nowrap; }
+
+/* Standings, home and playoff tables: the helmet and the name sit level with the rest of the row. */
+.standpage .standings td.team a, .hgrid table th a, .bk-side td.team a { display: inline-flex; align-items: center; white-space: nowrap; }
+
+/* "$52 over" stays on one line. */
+.money td.short small, td.num.over small { display: inline; margin-left: .35em; color: inherit; }
+.spendring li > b { min-width: 4.5ch; text-align: right; }
+
+/* History: even gaps, and the two lower cards the same height. */
+.histpage > .card, .histcols > .card { margin: 0; }
+.histcols { align-items: stretch; }
+
+.kits .kitpick select { margin: 0; }
+
+@media (min-width: 641px) {
+  /* Page titles start on the same line as the boxes under them. */
+  main > h1, main > .sub, main > .starts, .rules > h1, .rules > .sub, body[data-page="stats"] main > h1, body[data-page="stats"] main > .sub { margin-left: 0; }
+  .rules { margin-right: auto; margin-left: auto; }
+  body[data-page="account"] #page > :is(h1, .sub, .account) { margin-right: auto; margin-left: auto; max-width: 640px; }
+
+  /* Free Agency, Transactions and the Notebook: full size titles and the same side margins as other pages. */
+  body.freewide main, body.freewide footer { padding-left: calc(45 * var(--u)); padding-right: calc(41 * var(--u)); }
+  #page :is(.freeagents, .transactions) .livehead { min-height: 0; margin: calc(24 * var(--u)) 0 calc(18 * var(--u)); padding: 0; }
+  #page :is(.freeagents, .transactions) .livehead .eyebrow { margin: 0; font: 500 calc(17 * var(--u))/1.4 var(--serif); letter-spacing: .34em; text-transform: uppercase; }
+  #page :is(.freeagents, .transactions) .livehead h1 { margin: 0; font: 650 calc(62 * var(--u))/1.14 var(--serif); letter-spacing: -.012em; }
+  #page :is(.freeagents, .transactions) .livehead .sub { margin: calc(4 * var(--u)) 0 0; font-size: calc(20 * var(--u)); }
+  #page .freeagents .poolview > :is(.card, .toggle.positions) { margin-right: 0; margin-left: 0; }
+  #page .transactions .txlayout { margin-right: 0; margin-left: 0; }
+  #page .freeagents .poolview .playerlink > span:nth-last-child(2), #page .freeagents .poolview .playerlink > span.projected { align-self: flex-start; }
+
+  /* Matchups and the big games: long team names stay on one line. */
+  .small .mp-who b { font-size: calc(19 * var(--u)); white-space: nowrap; }
+  .groster h2 { white-space: nowrap; }
+}
+
+@media (min-width: 1100px) {
+  .teamtabs .myteam { margin-top: calc(16 * var(--u)); }
+  .teamstats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(20 * var(--u)); }
+  .teamstats .stat { gap: calc(16 * var(--u)); padding-right: calc(14 * var(--u)); padding-left: calc(20 * var(--u)); }
+
+  /* Finances: both columns end together. */
+  .finpage .teamcolumns.finances { align-items: stretch; }
+  .finpage .side-cards { display: flex; flex-direction: column; }
+  .finpage .side-cards > :last-child { flex: 1; }
+
+  .goatspage:has(.hof)::before { height: calc(40 * var(--u)); }
+
+  /* HOF Stats: the same side margins as the other tabs, and the three path buttons laid out alike. */
+  .hs-tabs, .hs-panel { padding-right: calc(41 * var(--u)); padding-left: calc(45 * var(--u)); }
+  .hs-tabs button { justify-content: flex-start; padding-left: 2.4cqw; }
+  .hs-who { gap: 10px; }
+  .hofstats .hs-name { font-size: 16.5px; }
+
+  /* Home: the lower boxes line up under the upper ones. */
+  .hrow.upper, .hrow.lower { grid-template-columns: minmax(0, 439fr) minmax(0, 398fr) minmax(0, 445fr); }
+
+  /* Game of the Week and Other Big Game: both lineups the same width, with the middle centered. */
+  .gcols { grid-template-columns: minmax(0, 480fr) minmax(0, 437fr) minmax(0, 480fr); padding-right: calc(25 * var(--g)); padding-left: calc(25 * var(--g)); }
+
+  /* Playoffs: the at a glance box is as wide as the bracket. */
+  #page .bk-glance { margin-right: 0; margin-left: 0; }
+  #page .bk-glance h2 { margin-bottom: calc(14 * var(--u)); }
+}
+
+@media (min-width: 641px) {
+  #page .freeagents .poolview .pname { display: block; overflow: hidden; font-size: calc(16.5 * var(--u)); text-overflow: ellipsis; white-space: nowrap; }
+  .small .mp-who b { overflow: hidden; font-size: calc(17 * var(--u)); text-overflow: ellipsis; }
+  .small .mp-score { font-size: calc(23 * var(--u)); }
+  .small .mp-helm { width: calc(41 * var(--u)); }
+}
+@media (min-width: 1100px) {
+  .hs-row { grid-template-columns: minmax(0, 1.34fr) minmax(0, .96fr) minmax(0, 1.04fr); }
+}
+
+/* Tablets: the two big matchups stack each side so the scores do not run into each other. */
+@media (min-width: 641px) and (max-width: 1099px) {
+  #page .mp-game.feature .mp-side.left, #page .mp-game.feature .mp-side.right { grid-template-columns: auto auto; grid-template-areas: "face helm" "who who" "score score" "pill pill"; justify-content: center; justify-items: center; text-align: center; }
+  #page .mp-game.feature .mp-side.right { grid-template-areas: "helm face" "who who" "score score" "pill pill"; }
+  #page .mp-game.feature .mp-side .team-face { margin: 0; }
+}
+@media (min-width: 1100px) {
+  body:has(.hofstats) #page .teamstats .stat { gap: 10px; padding-right: 8px; padding-left: 12px; }
+  body:has(.hofstats) #page .teamstats .stat :is(span, small) { font-size: clamp(12px, 1.05vw, 15px); }
+}
+
+/* Narrower laptop windows: tighten the header boxes so the words stay inside. */
+@media (min-width: 1100px) and (max-width: 1330px) {
+  .teamstats { gap: 10px; margin-left: 20px; }
+  .teamstats .stat { gap: 8px; padding-right: 6px; padding-left: 10px; }
+}
