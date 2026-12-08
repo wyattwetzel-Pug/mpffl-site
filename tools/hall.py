@@ -80,18 +80,22 @@ def this_season():
     finished = min(status["status"]["currentMatchupPeriod"] - 1, REGULAR)
     byes = {t["id"]: t.get("byeWeek") for t in espn.fetch(espn.API + "?view=proTeamSchedules_wl")["settings"]["proTeams"]}
     players = collections.defaultdict(dict)  # team -> ESPN player number -> what they did there
+    playoffs = collections.Counter()  # team -> playoff games played (a bye is not a game)
     for week in range(1, latest + 1):
         page = espn.fetch(f"{espn.LEAGUE_URL}?view=mMatchup&view=mMatchupScore&scoringPeriodId={week}")
         for match in page["schedule"]:
             if match["matchupPeriodId"] != week or (week > REGULAR and match.get("playoffTierType") != "WINNERS_BRACKET"):
                 continue
+            played = week > REGULAR and match.get("home") and match.get("away")
             for side in (match.get("home"), match.get("away")):
+                if played:
+                    playoffs[espn.TEAMS[side["teamId"]]] += 1
                 for entry in ((side or {}).get("rosterForCurrentScoringPeriod") or {}).get("entries", []):
                     pool = entry["playerPoolEntry"]
                     p = pool["player"]
                     mine = players[espn.TEAMS[side["teamId"]]].setdefault(p["id"], {
                         "name": p["fullName"], "pos": espn.POSITIONS.get(p.get("defaultPositionId"), ""),
-                        "reg": 0, "post": 0, "title": 0, "weeks": 0, "games": 0, "starts": 0, "nfl": p.get("proTeamId"),
+                        "reg": 0, "post": 0, "title": 0, "rounds": [], "weeks": 0, "games": 0, "starts": 0, "nfl": p.get("proTeamId"),
                     })
                     scored = pool.get("appliedStatTotal") or 0
                     started = entry.get("lineupSlotId") not in (20, 21)  # not on the bench or IR
@@ -104,13 +108,15 @@ def this_season():
                             mine["starts"] += 1
                     else:
                         mine["post"] += scored
+                        if played:
+                            mine["rounds"].append(round(scored, 2))
                         if week == LAST and started:
                             mine["title"] = round(scored, 2)
-    return latest, finished, byes, players
+    return latest, finished, byes, players, playoffs
 
 
 def build():
-    latest, finished, byes, players = this_season()
+    latest, finished, byes, players, playoffs = this_season()
     ranks = {}
     for team in (espn.saved() or {}).get("teams", {}).values():
         for p in team["players"]:
@@ -131,7 +137,7 @@ def build():
     final = espn.fetch(espn.LEAGUE_URL + "?view=mTeam")["teams"]
     champion = next((espn.TEAMS[t["id"]] for t in final if t.get("rankCalculatedFinal") == 1), None)
     return {"champion": champion, "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "season": espn.SEASON, "through": latest, "weeks": min(latest, REGULAR), "past": {"2025": past}, "now": teams}
+            "season": espn.SEASON, "through": latest, "weeks": min(latest, REGULAR), "past": {"2025": past}, "now": teams, "playoffs": playoffs}
 
 
 def main():

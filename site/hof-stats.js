@@ -8,8 +8,11 @@
   const CAREER = { QB: 2500, RB: 1500, WR: 1500, TE: 1100, K: 900, DST: 900 }; // The Franchise Great: career points
   const TWO = (pos) => (pos === "QB" ? 700 : 500); // The Franchise Great: two of the seasons added together
   const SEASON_MARK = (pos) => (pos === "QB" ? 350 : 250); // The Champion: regular-season points
-  // The Champion: what the title game must reach, 25% above the player's regular-season points per game.
-  const HERO_MARK = (p) => (p.games > 0 ? (p.reg / p.games) * 1.25 : null);
+  // The Champion: playoff games must beat the player's regular-season points per game, by 25% every time
+  // and by 30% in the title game.
+  const MARK = (p, above) => (p.games > 0 ? (p.reg / p.games) * (1 + above) : null);
+  const PLAYOFF_MARK = (p) => MARK(p, 0.25);
+  const HERO_MARK = (p) => MARK(p, 0.3);
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const same = (name) => name.toLowerCase().replace(/[^a-z ]/g, "").split(/\s+/).filter((w) => !["jr", "sr", "ii", "iii", "iv", "v"].includes(w)).join("");
@@ -86,15 +89,22 @@
         pro: allPro(p.name).find((a) => a.year === hall.season)?.team || 0 })); // 1 or 2 once voting is over
     const proText = (p) => (p.pro ? `All Pro ${p.pro === 1 ? "1st" : "2nd"} Team` : "No All Pro pick yet");
 
+    // Every playoff game the team has played, each at the mark.
+    const rounds = (p) => p.rounds || [];
+    const everyRound = (p) => PLAYOFF_MARK(p) !== null && rounds(p).length > 0 && rounds(p).length === hall.playoffs?.[team.id] &&
+      rounds(p).every((score) => score >= PLAYOFF_MARK(p));
+    const playoffText = (p) => `${rounds(p).length ? `Playoff games: ${rounds(p).map(num).join(", ")}` : "No playoff games yet"}` +
+      `${PLAYOFF_MARK(p) === null ? "" : `, each needs ${num(PLAYOFF_MARK(p))}`}`;
+
     // The Champion: the most requirements met first, then nearest the points mark.
     const champion = season.map((p) => ({
       p,
-      met: [p.possible > 0 && p.starts / p.possible >= 0.9, p.reg >= SEASON_MARK(p.pos), p.post >= 65, HERO_MARK(p) !== null && p.title >= HERO_MARK(p), p.pro > 0],
+      met: [p.possible > 0 && p.starts / p.possible >= 0.9, p.reg >= SEASON_MARK(p.pos), everyRound(p), HERO_MARK(p) !== null && p.title >= HERO_MARK(p), p.pro > 0],
     }))
       .sort((a, b) => b.met.filter(Boolean).length - a.met.filter(Boolean).length || b.p.reg / SEASON_MARK(b.p.pos) - a.p.reg / SEASON_MARK(a.p.pos))
       .map(({ p, met }) => row(p, face, points(p.reg, SEASON_MARK(p.pos)),
         req("STR", `Started ${p.starts || 0} of ${p.possible} games`, met[0]) + req("PTS", `${num(p.reg)} regular-season points`, met[1]) +
-        req("PLY", `${num(p.post)} playoff points`, met[2]) + req("GM", `${num(p.title || 0)} title game points${HERO_MARK(p) === null ? "" : `, needs ${num(HERO_MARK(p))}`}`, met[3]) +
+        req("PLY", playoffText(p), met[2]) + req("GM", `${num(p.title || 0)} title game points${HERO_MARK(p) === null ? "" : `, needs ${num(HERO_MARK(p))}`}`, met[3]) +
         req("PRO", proText(p), met[4]),
         champions && met.every(Boolean) && p.weeks >= hall.weeks));
 
@@ -148,8 +158,8 @@
           ["trophy", "Win a Championship", "Be on the championship roster."],
           ["people", "Franchise Starter", "Start ≥ 90% of regular-season games."],
           ["bars", "Elite Producer", "≥ 250 PPR points (≥ 350 for QB)."],
-          ["bracket", "Playoff Performer", "≥ 65 total playoff points."],
-          ["star", "Championship Hero", "Title game score 25% above his season average, while starting."],
+          ["bracket", "Playoff Performer", "Every playoff game 25% above his season average."],
+          ["star", "Championship Hero", "Title game 30% above his season average, while starting."],
           ["shield", "All Pro", "Picked for the All Pro 1st or 2nd Team that season."]])),
       great: panel("great", "bars", "The Franchise Great Progress", "Everyone who has ever been on this team, counted all time.",
         "Progress (4/4)", career,
