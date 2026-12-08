@@ -100,9 +100,23 @@
       `<button type="button" class="goatfull" data-player="${h.esc(p.name)}" data-sleeper="${h.esc(p.sleeper || "")}">Full player profile</button></div></template></li>`;
   }
 
+  // The league's entry rules, shown under every team's hall. A player needs only one of the three paths.
+  const table = (head, rows) => `<table><thead><tr><th>${head[0]}</th><th>${head[1]}</th></tr></thead><tbody>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table>`;
+  const rules = () => '<section class="goatrules"><h3>How a player gets in</h3>' +
+    '<p>The Hall of Fame recognizes players who have made a historic impact on a franchise. There are three paths, and a player needs only one.</p><div class="goatpaths">' +
+    '<article><small>Path 1</small><h4>The Champion</h4><p>Win a championship, and:</p><ul><li>be on the franchise roster for the entire regular season</li><li>stay on the roster through the championship game</li></ul><p>Plus at least one of:</p>' +
+    table(["Category", "Requirement"], [["Franchise Starter", "Started 85%+ of regular-season games"], ["Elite Producer", "250+ PPR points (QB: 350+)"], ["Playoff Performer", "65+ fantasy points across the playoffs"], ["Championship Hero", "25+ points in the championship game while starting"]]) + "</article>" +
+    "<article><small>Path 2</small><h4>The Franchise Great</h4><p>Career fantasy points scored for the same franchise.</p>" +
+    table(["Position", "Career PPR points"], [["QB", "3,500"], ["RB", "1,750"], ["WR", "1,750"], ["TE", "1,250"], ["K", "1,000"], ["DST", "1,000"]]) +
+    "<ul><li>Only points scored while on that franchise count</li><li>Points follow the player, not the franchise, when traded</li><li>Regular season and playoff points both count</li></ul></article>" +
+    "<article><small>Path 3</small><h4>The Legendary Season</h4><p>Both in the same season:</p><ul><li>finish as the overall #1 fantasy scorer at his position for the entire season</li><li>win the championship with his franchise</li></ul>" +
+    "<p>Reserved for players who dominate their position and help bring home a championship.</p></article></div>" +
+    "<h4>Official rules</h4><ol><li>A player needs only one of the three paths.</li><li>Once inducted, a player is in the franchise Hall of Fame for good.</li><li>A player can qualify through more than one path.</li>" +
+    "<li>All career points are franchise-specific.</li><li>The championship path requires the full season on the roster and a meaningful contribution of his own.</li><li>Being on a championship roster is not enough by itself.</li></ol></section>";
+
   function render(team) {
     const art = PICTURES[team.id];
-    if (art) return `<div class="goatspage nohelm"><img class="goatpicture" src="${art.src}" width="${art.width}" height="${art.height}" alt="${h.esc(art.alt)}"></div>`;
+    if (art) return `<div class="goatspage nohelm"><img class="goatpicture" src="${art.src}" width="${art.width}" height="${art.height}" alt="${h.esc(art.alt)}">${rules()}</div>`;
     const list = goatsOf(team);
     const slots = Array.from({ length: SLOTS }, () => null);
     list.forEach((p, i) => { slots[FILL[i]] = p; });
@@ -120,7 +134,7 @@
       `<div class="goattitle">${laurel(false)}<div><h2>HALL <small>OF</small> FAME</h2><p>MPFFL Franchise Legends</p></div>${laurel(true)}</div>` +
       `<ol class="goatwall">${bays}</ol>${arrows}` +
       '<div class="goatfloor" aria-hidden="true"><div class="goatbeam"></div><div class="goatdisc"><i></i><i></i><i></i></div></div>' +
-      `<div class="goatstand"></div>${list.length ? "" : '<p class="goatempty">No one has been inducted yet.</p>'}<div class="goatinfo" aria-live="polite"></div></div></div>`;
+      `<div class="goatstand"></div>${list.length ? "" : '<p class="goatempty">No one has been inducted yet.</p>'}<div class="goatinfo" aria-live="polite"></div></div>${rules()}</div>`;
   }
 
   /* The player steps out of his capsule and glides to the middle of the platform. */
