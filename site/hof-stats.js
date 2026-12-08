@@ -8,6 +8,8 @@
   const CAREER = { QB: 2500, RB: 1500, WR: 1500, TE: 1100, K: 900, DST: 900 }; // The Franchise Great: career points
   const TWO = (pos) => (pos === "QB" ? 700 : 500); // The Franchise Great: two of the seasons added together
   const SEASON_MARK = (pos) => (pos === "QB" ? 350 : 250); // The Champion: regular-season points
+  // The Champion: what the title game must reach, 25% above the player's regular-season points per game.
+  const HERO_MARK = (p) => (p.games > 0 ? (p.reg / p.games) * 1.25 : null);
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const same = (name) => name.toLowerCase().replace(/[^a-z ]/g, "").split(/\s+/).filter((w) => !["jr", "sr", "ii", "iii", "iv", "v"].includes(w)).join("");
@@ -87,12 +89,12 @@
     // The Champion: the most requirements met first, then nearest the points mark.
     const champion = season.map((p) => ({
       p,
-      met: [p.possible > 0 && p.starts / p.possible >= 0.9, p.reg >= SEASON_MARK(p.pos), p.post >= 65, p.title >= 20, p.pro > 0],
+      met: [p.possible > 0 && p.starts / p.possible >= 0.9, p.reg >= SEASON_MARK(p.pos), p.post >= 65, HERO_MARK(p) !== null && p.title >= HERO_MARK(p), p.pro > 0],
     }))
       .sort((a, b) => b.met.filter(Boolean).length - a.met.filter(Boolean).length || b.p.reg / SEASON_MARK(b.p.pos) - a.p.reg / SEASON_MARK(a.p.pos))
       .map(({ p, met }) => row(p, face, points(p.reg, SEASON_MARK(p.pos)),
         req("STR", `Started ${p.starts || 0} of ${p.possible} games`, met[0]) + req("PTS", `${num(p.reg)} regular-season points`, met[1]) +
-        req("PLY", `${num(p.post)} playoff points`, met[2]) + req("GM", `${num(p.title || 0)} title game points`, met[3]) +
+        req("PLY", `${num(p.post)} playoff points`, met[2]) + req("GM", `${num(p.title || 0)} title game points${HERO_MARK(p) === null ? "" : `, needs ${num(HERO_MARK(p))}`}`, met[3]) +
         req("PRO", proText(p), met[4]),
         champions && met.every(Boolean) && p.weeks >= hall.weeks));
 
@@ -147,7 +149,7 @@
           ["people", "Franchise Starter", "Start ≥ 90% of regular-season games."],
           ["bars", "Elite Producer", "≥ 250 PPR points (≥ 350 for QB)."],
           ["bracket", "Playoff Performer", "≥ 65 total playoff points."],
-          ["star", "Championship Hero", "≥ 20 points in the championship game while starting."],
+          ["star", "Championship Hero", "Title game score 25% above his season average, while starting."],
           ["shield", "All Pro", "Picked for the All Pro 1st or 2nd Team that season."]])),
       great: panel("great", "bars", "The Franchise Great Progress", "Everyone who has ever been on this team, counted all time.",
         "Progress (4/4)", career,
