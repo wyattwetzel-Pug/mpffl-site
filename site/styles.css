@@ -3770,23 +3770,23 @@ body[data-page="team"]::before { -webkit-mask-image: linear-gradient(#000 90%, t
 /* the picture hall: capsules and the bar are separate layers over the empty room */
 .hof { position: relative; margin-top: 8px; overflow: hidden; border-radius: 12px; background: #030a07; isolation: isolate; -webkit-tap-highlight-color: transparent; }
 .hof img { user-select: none; -webkit-user-drag: none; }
-.hofleft { position: absolute; z-index: 1; opacity: 0; filter: brightness(.22) saturate(.6); pointer-events: none; transition: opacity .6s ease; }
-.hofleft.open { opacity: 1; }
-.hofcap { position: absolute; z-index: 2; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; transition: transform 1s cubic-bezier(.6, 0, .2, 1), filter .3s, z-index 0s linear 1s; }
-.hofcap img { position: absolute; top: 0; height: 100%; max-width: none; transition: opacity .8s ease .1s; }
-.hofown { left: 0; width: 100%; }
-.hofgold { left: calc(50% - var(--gw) / 2); width: var(--gw); opacity: 0; pointer-events: none; }
-.hofcap.mid .hofgold { opacity: 1; pointer-events: auto; }
-.hofcap:hover { filter: brightness(1.18); }
-.hofcap:focus-visible { outline: 2px solid #f1c96b; outline-offset: 3px; border-radius: 14px; }
-.hofcap.open { z-index: 4; transform: translate(var(--tx), var(--ty)) scale(var(--grow)); filter: none; transition: transform 1s cubic-bezier(.6, 0, .2, 1), filter .3s, z-index 0s; }
-.hofcap.open .hofown { opacity: 0; }
-.hofcap.open .hofgold { opacity: 1; }
+.hofcap { position: absolute; z-index: 2; margin: 0; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; transform-origin: 50% 100%; transition: transform 1s cubic-bezier(.6, 0, .2, 1), filter .35s, z-index 0s linear 1s; }
+.hofcap img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; }
+.hofcap.mirrored img { transform: scaleX(-1); }
+/* every capsule is green until the pointer (or the keyboard) is on it */
+.hofgold { opacity: 0; transition: opacity .35s ease; }
+.hofcap:focus-visible { outline: none; filter: drop-shadow(0 0 14px rgba(255, 201, 90, .75)); }
+.hofcap:focus-visible .hofgold { opacity: 1; }
+@media (hover: hover) {
+  .hofcap:hover { filter: drop-shadow(0 0 14px rgba(255, 201, 90, .75)); }
+  .hofcap:hover .hofgold { opacity: 1; }
+}
+.hofcap.open { z-index: 4; transform: translate(var(--tx), var(--ty)) scale(var(--grow)); transition: transform 1s cubic-bezier(.6, 0, .2, 1), filter .35s, z-index 0s; }
 .hofbar { position: absolute; z-index: 5; opacity: 0; transform: translateY(40%); pointer-events: none; transition: opacity .45s ease, transform .6s cubic-bezier(.4, 0, .2, 1); }
 .hof.showing .hofbar { opacity: 1; transform: none; transition: opacity .7s ease .45s, transform .8s cubic-bezier(.2, .7, .2, 1) .45s; }
 .hofarrow { position: absolute; z-index: 6; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .hofarrow:hover, .hofarrow:focus-visible { background: rgba(241, 201, 107, .18); }
-@media (prefers-reduced-motion: reduce) { .hofleft, .hofcap, .hofcap img, .hofbar, .hofcap.open, .hof.showing .hofbar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hofcap, .hofgold, .hofbar, .hofcap.open, .hof.showing .hofbar { transition: none; } }
 /* the entry rules under the hall */
 .goatrules { margin-top: 28px; }
 .goatrules h3 { margin: 0 0 6px; font: 700 28px/1.2 var(--serif); }

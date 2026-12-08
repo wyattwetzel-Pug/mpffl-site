@@ -20,33 +20,31 @@
   };
 
   // A team listed here has the picture hall in place of the hall drawn below (take it out of the list to go back).
-  // The picture is in layers, all measured on a 1806 x 1173 stage: the empty room, six capsules and the bar. Everything
-  // rests in its place; click a capsule and it comes forward to the platform, turns gold and the bar slides up.
+  // The picture is in layers, all measured on a 1806 x 1173 stage: the room, six capsules and the bar. The capsules rest
+  // evenly spaced along the wall and light up gold under the pointer; click one and it comes forward to the platform
+  // and the bar slides up.
   const PICTURES = { wyatt: "art/goats/wyatt/" };
   const STAGE = { w: 1806, h: 1173 };
-  const FRONT = [749, 129, 420, 664]; // where a chosen capsule stands: left, top, width, height
+  const FRONT = { centre: 945, bottom: 793, tall: 664 }; // where a chosen capsule stands
   const BAR = [92, 831, 1647, 329];
-  // Left to right along the wall. The middle one rests at the back, behind the platform.
-  const SPOTS = [["c1", [104, 252, 244, 487]], ["c2", [367, 286, 212, 438]], ["c3", [591, 307, 192, 409]],
-    ["mid", [839, 324, 239, 378]], ["c4", [1240, 288, 232, 428]], ["c5", [1495, 253, 228, 478]]];
+  // Left to right: [name, picture, [left, top, width, height], mirrored]. The right half mirrors the left, with equal gaps.
+  const SPOTS = [
+    ["1", "c1", [112, 254, 236, 482]], ["2", "c2", [415, 282, 214, 438]], ["3", "c3", [696, 301, 194, 409]],
+    ["4", "c3", [958, 301, 194, 409], true], ["5", "c2", [1219, 282, 214, 438], true], ["6", "c1", [1500, 254, 236, 482], true],
+  ];
   let chosen = null; // the capsule standing at the front, kept through page redraws
 
   const place = ([x, y, w, hh]) => `left:${(x / STAGE.w) * 100}%;top:${(y / STAGE.h) * 100}%;width:${(w / STAGE.w) * 100}%;height:${(hh / STAGE.h) * 100}%`;
 
   function pictureHall(dir) {
-    const capsules = SPOTS.map(([name, box], i) => {
+    const capsules = SPOTS.map(([name, art, box, mirrored]) => {
       const [x, y, w, tall] = box;
-      const grow = FRONT[3] / tall;
-      const move = `--tx:${((FRONT[0] + FRONT[2] / 2 - (x + w / 2)) / w) * 100}%;--ty:${((FRONT[1] + FRONT[3] - (y + tall)) / tall) * 100}%;--grow:${grow}`;
-      const gold = `--gw:${((tall * FRONT[2]) / FRONT[3] / w) * 100}%`;
+      const move = `--tx:${((FRONT.centre - (x + w / 2)) / w) * 100}%;--ty:${((FRONT.bottom - (y + tall)) / tall) * 100}%;--grow:${FRONT.tall / tall}`;
       const open = chosen === name ? " open" : "";
-      // a side capsule leaves a darkened copy of itself in its place; the middle one leaves clear floor
-      const left = name === "mid" ? "" : `<img class="hofleft${open}" style="${place(box)}" src="${dir}${name}.webp" alt="">`;
-      const own = name === "mid" ? "" : `<img class="hofown" src="${dir}${name}.webp" alt="">`;
-      return `${left}<button type="button" class="hofcap ${name}${open}" data-cap="${name}" aria-pressed="${!!open}" aria-label="Capsule ${i + 1} of ${SPOTS.length}" style="${place(box)};${move};${gold}">` +
-        `${own}<img class="hofgold" src="${dir}mid.webp" alt=""></button>`;
+      return `<button type="button" class="hofcap${mirrored ? " mirrored" : ""}${open}" data-cap="${name}" aria-pressed="${!!open}" aria-label="Capsule ${name} of ${SPOTS.length}" style="${place(box)};${move}">` +
+        `<img src="${dir}${art}.webp" alt=""><img class="hofgold" src="${dir}${art}-gold.webp" alt=""></button>`;
     }).join("");
-    return `<div class="hof${chosen ? " showing" : ""}"><img class="goatpicture" src="${dir}room.jpg" width="${STAGE.w}" height="${STAGE.h}" alt="Hall of Fame, MPFFL Franchise Legends: a hall of empty glass capsules.">` +
+    return `<div class="hof${chosen ? " showing" : ""}"><img class="goatpicture" src="${dir}wall.jpg" width="${STAGE.w}" height="${STAGE.h}" alt="Hall of Fame, MPFFL Franchise Legends: a hall of empty glass capsules.">` +
       `${capsules}<img class="hofbar" style="${place(BAR)}" src="${dir}bar.webp" alt="">` +
       `<button type="button" class="hofarrow" data-step="-1" style="${place([30, 450, 65, 65])}" aria-label="Previous capsule"></button>` +
       `<button type="button" class="hofarrow" data-step="1" style="${place([1746, 450, 60, 65])}" aria-label="Next capsule"></button></div>`;
@@ -60,7 +58,6 @@
       const on = cap.dataset.cap === name;
       cap.classList.toggle("open", on);
       cap.setAttribute("aria-pressed", String(on));
-      if (cap.previousElementSibling?.classList.contains("hofleft")) cap.previousElementSibling.classList.toggle("open", on);
     });
   }
 
