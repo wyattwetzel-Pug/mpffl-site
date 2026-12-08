@@ -4047,3 +4047,30 @@ span.goatbtn { cursor: default; }
   .goataccolades li { font-size: calc(22 * var(--g)); }
   .goatfull { right: calc(30 * var(--g)); }
 }
+
+/* HOF Stats tab: one line per player, with a bar toward the mark */
+.hofstats { display: grid; gap: 18px; font-family: var(--serif); }
+.hs-head h2 { margin: 0 0 4px; font: 700 30px/1.15 var(--serif); }
+.hs-head p, .hs-card > p, .hs-none { margin: 0 0 8px; color: var(--muted); font-size: 16px; line-height: 1.4; }
+.hs-card { padding: 18px 20px; }
+.hs-card h2 { margin: 0 0 4px; font: 700 22px/1.2 var(--serif); }
+.hs-card ol { margin: 6px 0 0; padding: 0; list-style: none; }
+.hs-card li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.5fr); gap: 8px 20px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 16px; }
+.hs-card li.hs-done { grid-template-columns: minmax(0, 1.1fr) minmax(0, 2.5fr); }
+.hs-player { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hs-in { padding: 1px 9px; border: 1px solid #a8842f; border-radius: 99px; background: #f1c96b; color: #2b2108; font: 700 12px/1.6 var(--serif); }
+.hs-progress span { display: block; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.hs-progress b { color: var(--text); font-size: 17px; }
+.hs-progress i { display: block; height: 8px; margin-top: 3px; overflow: hidden; border-radius: 99px; background: var(--beige); }
+.hs-progress u { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.hs-progress.met u { background: #d4a63c; }
+.hs-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hs-mark { font-variant-numeric: tabular-nums; }
+.hs-mark small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.hs-mark.met { color: var(--accent); font-weight: 700; }
+.hs-mark.met::after { content: " ✓"; }
+html[data-theme="dark"] .hs-progress i { background: rgba(255, 255, 255, .12); }
+html[data-theme="dark"] .hs-progress u { background: #6fbf8f; }
+html[data-theme="dark"] .hs-progress.met u { background: #f1c96b; }
+html[data-theme="dark"] .hs-mark.met { color: #8fd6ac; }
+@media (max-width: 760px) { .hs-card li, .hs-card li.hs-done { grid-template-columns: minmax(0, 1fr); } .hs-card { padding: 14px; } }

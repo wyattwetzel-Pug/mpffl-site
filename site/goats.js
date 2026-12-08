@@ -114,5 +114,5 @@
 
   const render = (team) => `<div class="goatspage nohelm">${pictureHall(INDUCTEES[team.id] || [])}${rules()}</div>`;
 
-  window.GOATS = { render };
+  window.GOATS = { render, inductees: INDUCTEES };
 })();
