@@ -91,17 +91,20 @@ def this_season():
                     p = pool["player"]
                     mine = players[espn.TEAMS[side["teamId"]]].setdefault(p["id"], {
                         "name": p["fullName"], "pos": espn.POSITIONS.get(p.get("defaultPositionId"), ""),
-                        "reg": 0, "post": 0, "title": 0, "weeks": 0, "games": 0, "nfl": p.get("proTeamId"),
+                        "reg": 0, "post": 0, "title": 0, "weeks": 0, "games": 0, "starts": 0, "nfl": p.get("proTeamId"),
                     })
                     scored = pool.get("appliedStatTotal") or 0
+                    started = entry.get("lineupSlotId") not in (20, 21)  # not on the bench or IR
                     if week <= REGULAR:
                         mine["reg"] += scored
                         mine["weeks"] += 1
                         if week <= finished and espn.stat(p, 0, week, 1):
                             mine["games"] += 1
+                        if week <= finished and started and byes.get(p.get("proTeamId")) != week:
+                            mine["starts"] += 1
                     else:
                         mine["post"] += scored
-                        if week == LAST and entry.get("lineupSlotId") not in (20, 21):  # started, not bench or IR
+                        if week == LAST and started:
                             mine["title"] = round(scored, 2)
     return latest, finished, byes, players
 

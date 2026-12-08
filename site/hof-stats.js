@@ -55,7 +55,7 @@
     const champion = [...season].sort((a, b) => b.reg / SEASON_MARK(b.pos) - a.reg / SEASON_MARK(a.pos))
       .map((p) => row(p, bar(p.reg, SEASON_MARK(p.pos)),
         mark("All season", p.weeks >= hall.weeks ? "Yes" : "No", p.weeks >= hall.weeks) +
-        mark("Games", `${p.games} of ${p.possible}`, p.possible > 0 && p.games / p.possible >= 0.9) +
+        mark("Starts", `${p.starts || 0} of ${p.possible}`, p.possible > 0 && p.starts / p.possible >= 0.9) +
         mark("Playoff pts", `${num(p.post)} of 65`, p.post >= 65) +
         mark("Title game", `${num(p.title || 0)} of 20`, p.title >= 20), tag(p.name)));
 
@@ -88,7 +88,7 @@
 
     const panels = {
       champion: alreadyIn("champion") + card(`${hall.season} progress`,
-        `On the roster all season and through the title, 90% of games, 250 regular-season points (QB 350), 65 playoff points and 20 in the title game while starting. ${esc(team.name)} must also win the ${hall.season} title. Playoffs start Week 15.`,
+        `On the roster all season and through the title, started in 90% of games (bye week not counted), 250 regular-season points (QB 350), 65 playoff points and 20 in the title game while starting. ${esc(team.name)} must also win the ${hall.season} title. Playoffs start Week 15.`,
         champion, "No points yet this season."),
       great: alreadyIn("great") + card("All time with this franchise",
         "Everyone who has ever been on this team. All-time points toward the mark for the position, playoffs included. Also needs 3 full seasons and 500 points (QB 700) across two of them.",
