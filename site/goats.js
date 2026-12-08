@@ -47,7 +47,7 @@
     return `<div class="hof${chosen ? " showing" : ""}"><img class="goatpicture" src="${dir}wall.jpg" width="${STAGE.w}" height="${STAGE.h}" alt="Hall of Fame, MPFFL Franchise Legends: a hall of empty glass capsules.">` +
       `${capsules}<img class="hofbar" style="${place(BAR)}" src="${dir}bar.webp" alt="">` +
       `<button type="button" class="hofarrow" data-step="-1" style="${place([30, 450, 65, 65])}" aria-label="Previous capsule"></button>` +
-      `<button type="button" class="hofarrow" data-step="1" style="${place([1746, 450, 60, 65])}" aria-label="Next capsule"></button></div>`;
+      `<button type="button" class="hofarrow" data-step="1" style="${place([1741, 450, 65, 65])}" aria-label="Next capsule"></button></div>`;
   }
 
   // Brings one capsule to the front (or none), the one before it going back at the same time.
