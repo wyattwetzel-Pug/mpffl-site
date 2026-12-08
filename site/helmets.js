@@ -106,20 +106,6 @@
     return has(id) ? { color: COLORS[id], logo: LOGOS.includes(id) ? logo(id) : "" } : null;
   };
 
-  /* Color Rush looks, shown between Away and Alternate: each piece is taken from the look named for it, so they use the
-     pictures a team already has. */
-  const RUSH = {
-    xo: [
-      { name: "Home Color Rush", helmet: "away", jersey: "home", pants: "away", cleats: "home" }, // all green
-      { name: "Away Color Rush", helmet: "home", jersey: "away", pants: "home", cleats: "away" }, // all cream
-    ],
-  };
-  const mix = (looks, { name, ...from }) => {
-    const of = (piece) => looks.find((l) => l.look === from[piece]);
-    const take = (get) => Object.fromEntries(Object.keys(from).map((piece) => [piece, get(of(piece), piece)]));
-    return { name, ...take((look, piece) => look[piece]), backs: take((look, piece) => look.backs[piece]) };
-  };
-
   // { logo, looks } for one season, or null when there is no kit to show.
   const kit = (id, year) => {
     const then = wore(id, year);
@@ -136,8 +122,6 @@
       };
       return { look, name: NAMES[look], ...front, backs: backs(color, look, helmet, front) };
     });
-    const rush = (RUSH[color] || []).map((how) => mix(looks, how));
-    looks.splice(2, 0, ...rush);
     return { logo: then.logo, looks };
   };
 

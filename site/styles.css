@@ -4241,7 +4241,7 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
 .kits h2 { flex: 1; min-width: 0; margin: 0; font: 700 30px/1.2 var(--serif); letter-spacing: 0; text-transform: none; }
 .kitlogo { width: 62px; height: 62px; padding: 6px; border-radius: 14px; background: #0d2418; object-fit: contain; }
 .kitpick { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; }
-.kitracks { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px; max-width: calc(var(--cols, 3) * 250px); margin: 0 auto; }
+.kitracks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 750px; margin: 0 auto; }
 .kitracks.one { grid-template-columns: minmax(0, 260px); }
 .kitrack { display: grid; align-content: start; gap: 7px; padding: 8px; border: 1px solid #5d6b45; border-radius: 14px; background: linear-gradient(165deg, #1b3a29, #0c2016 75%); }
 .kitrack h3 { margin: 0; color: #f0cd74; font: 700 15px/1.25 var(--serif); letter-spacing: .05em; text-align: center; text-transform: uppercase; }
@@ -4265,15 +4265,12 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
 .kit-cleats .kitnone { height: 68px; }
 .kitempty { margin: 0 0 16px; font-size: 18px; }
 .kitna { margin: 0; padding: 70px 16px; border: 1px solid #5d6b45; border-radius: 16px; background: linear-gradient(165deg, #1b3a29, #0c2016 75%); color: #f0cd74; font: 700 44px var(--serif); letter-spacing: .12em; text-align: center; }
-@container (max-width: 900px) {
-  .kitracks.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 @container (max-width: 720px) {
   .kits h2 { flex-basis: 100%; }
   .kits .kitlogo + h2 { flex-basis: calc(100% - 80px); }
   .kitpick { flex: 1; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
   .kitpick select { width: 100%; margin: 0; }
-  .kitracks, .kitracks.five, .kitracks.one { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
+  .kitracks, .kitracks.one { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
   .kitrack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kitrack h3 { grid-column: 1 / -1; }
   .kitrack figure img, .kitrack .kit-pants img { height: 110px; }

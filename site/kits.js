@@ -39,7 +39,7 @@
       : !sent
       ? `<p class="kitempty">${esc(team.name)} has not sent a uniform yet.</p>` +
         (looks[0]?.helmet ? `<div class="kitracks one"><section class="kitrack"><h3>Helmet</h3>${piece(looks[0], PIECES[0])}</section></div>` : "")
-      : `<div class="kitracks${looks.length > 3 ? " five" : ""}" style="--cols: ${looks.length}">${looks.map((look) =>
+      : `<div class="kitracks">${looks.map((look) =>
         `<section class="kitrack"><h3>${look.name}</h3>${PIECES.map((p) => piece(look, p)).join("")}</section>`).join("")}</div>`;
     const hint = kit ? '<p class="kithint">Click any piece to flip it to the other side.</p>' : "";
     return `<div class="kits nohelm"><header>${logo}<h2>${esc(team.name)} Kits</h2>${years}${picker}</header>${hint}${racks}</div>`;
