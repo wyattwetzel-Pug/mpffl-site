@@ -7,7 +7,8 @@
 
   const CAREER = { QB: 2500, RB: 1500, WR: 1500, TE: 1100, K: 900, DST: 900 }; // The Franchise Great: career points
   const TWO = (pos) => (pos === "QB" ? 700 : 500); // The Franchise Great: two of the seasons added together
-  const SEASON_MARK = (pos) => (pos === "QB" ? 350 : 250); // The Champion: regular-season points
+  const ELITE = { QB: 285, RB: 260, WR: 250, TE: 200, K: 140 }; // The Champion: regular-season points
+  const SEASON_MARK = (pos) => ELITE[pos] || 250;
   // The Champion: playoff games must beat the player's regular-season points per game, by 25% every time
   // and by 30% in the title game.
   const MARK = (p, above) => (p.games > 0 ? (p.reg / p.games) * (1 + above) : null);
@@ -157,7 +158,7 @@
         requirements("The Champion Requirements", "trophy", [
           ["trophy", "Win a Championship", "Be on the championship roster."],
           ["people", "Franchise Starter", "Start 100% of regular-season games (bye week not counted)."],
-          ["bars", "Elite Producer", "≥ 250 PPR points (≥ 350 for QB)."],
+          ["bars", "Elite Producer", "PPR points: QB\u00a0285, RB\u00a0260, WR\u00a0250, TE\u00a0200, K\u00a0140."],
           ["bracket", "Playoff Performer", "Every playoff game 25% above his season average."],
           ["star", "Championship Hero", "Title game 30% above his season average, while starting."],
           ["shield", "All Pro", "Picked for the All Pro 1st or 2nd Team that season."]])),
