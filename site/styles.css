@@ -3798,7 +3798,21 @@ html:not([data-theme="dark"]) .hof::after { background: linear-gradient(to botto
 .hofcap img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; }
 .hofcap.mirrored img:not(.hofman) { transform: scaleX(-1); }
 /* the player stands on the capsule's floor, whole, from head to shoes (never mirrored: the jersey has words on it) */
-.hofcap img.hofman { top: 14.5%; height: 75.5%; object-fit: contain; object-position: 50% 100%; filter: brightness(.93) drop-shadow(0 4px 6px rgba(0, 0, 0, .55)); pointer-events: none; }
+.hofcap img.hofman { top: 18%; height: 70.5%; object-fit: contain; object-position: 50% 100%; filter: brightness(.84) saturate(.9) sepia(.12) contrast(1.08); pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .94), #000 18%, #000 82%, rgba(0, 0, 0, .72)); mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .94), #000 18%, #000 82%, rgba(0, 0, 0, .72)); }
+.hofshadow { position: absolute; left: 27%; right: 27%; bottom: 9.8%; height: 3.4%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .75), transparent); }
+.hofcap img.hofshine { mix-blend-mode: screen; pointer-events: none; }
+.hofcap img.hofshine:not(.hofgold) { opacity: .45; }
+.hofcap img.hofshine.hofgold { filter: opacity(.6); }
+/* the glass itself: darker where it curves away, a green cast, light from the lamp above, mist at the feet and two reflections */
+.hofglass { position: absolute; left: 15%; right: 15%; top: 12.5%; bottom: 10.5%; border-radius: 46% 46% 38% 38% / 7% 7% 6% 6%; pointer-events: none;
+  background:
+    linear-gradient(100deg, transparent 17%, rgba(220, 255, 236, .17) 22%, rgba(220, 255, 236, .05) 29%, transparent 33%),
+    linear-gradient(100deg, transparent 72%, rgba(220, 255, 236, .1) 75%, transparent 79%),
+    radial-gradient(62% 22% at 50% 0%, rgba(235, 255, 225, .22), transparent 100%),
+    radial-gradient(70% 13% at 50% 100%, rgba(225, 255, 232, .34), transparent 100%),
+    linear-gradient(to right, rgba(3, 18, 12, .6), transparent 24%, transparent 76%, rgba(3, 18, 12, .6)),
+    linear-gradient(rgba(40, 120, 85, .1), rgba(40, 120, 85, .1)); }
 /* every capsule is green until the pointer (or the keyboard) is on it */
 .hofgold { opacity: 0; transition: opacity .35s ease; }
 .hofcap:focus-visible { outline: none; filter: drop-shadow(0 0 14px rgba(255, 201, 90, .75)); }

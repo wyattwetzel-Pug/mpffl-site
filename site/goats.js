@@ -38,6 +38,11 @@
     `<div class="hofwho"><b>${p.name}</b><span>${p.about}</span></div><dl>${p.stats.map(([label, value]) => `<div><dd>${value}</dd><dt>${label}</dt></div>`).join("")}</dl>` +
     `<ul>${p.accolades.map((a) => `<li>${a}</li>`).join("")}</ul></div>`;
 
+  // A player behind glass, back to front: their shadow on the floor, them, the capsule's own lights and mist shining over
+  // them (and the gold ones on hover), then the curve of the glass with its reflections.
+  const inside = (art, player) => `<i class="hofshadow"></i><img class="hofman" src="${player.photo}" alt="">` +
+    `<img class="hofshine" src="${ART}${art}.webp" alt=""><img class="hofshine hofgold" src="${ART}${art}-gold.webp" alt=""><i class="hofglass"></i>`;
+
   function pictureHall(players) {
     const arrow = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
     const capsules = SPOTS.map(([name, art, box, mirrored]) => {
@@ -46,7 +51,7 @@
       const open = chosen === name ? " open" : "";
       const player = players.find((p) => p.cap === name);
       return `<button type="button" class="hofcap${mirrored ? " mirrored" : ""}${open}" data-cap="${name}" aria-pressed="${!!open}" aria-label="${player ? player.name : `Capsule ${name} of ${SPOTS.length}, empty`}" style="${place(box)};${move}">` +
-        `<img src="${ART}${art}.webp" alt=""><img class="hofgold" src="${ART}${art}-gold.webp" alt="">${player ? `<img class="hofman" src="${player.photo}" alt="">` : ""}</button>`;
+        `<img src="${ART}${art}.webp" alt=""><img class="hofgold" src="${ART}${art}-gold.webp" alt="">${player ? inside(art, player) : ""}</button>`;
     }).join("");
     const info = players.map(details).join("");
     return `<div class="hof${players.length ? " filled" : ""}${chosen ? " showing" : ""}"><img class="goatpicture" src="${ART}wall.jpg" width="${STAGE.w}" height="${STAGE.h}" alt="Hall of Fame, MPFFL Franchise Legends: a hall of glass capsules.">` +
