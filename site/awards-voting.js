@@ -153,8 +153,10 @@
     return pool.map((x) => ({ ...x, score: (0.375 * value(x.jump) + 0.275 * made(x.made) + 0.175 * edge(x.edge) + 0.075 * x.games
         + (counted ? 0.1 * (known(x.late) ? end(x.late - typical[x.p.pos]) : 0) : 0)) / (counted ? 1 : 0.9) }))
       .sort((a, b) => b.score - a.score).slice(0, NOMINEES)
-      .map(({ p, before }) => player(p, [[`${p.pos}${before}`, "Preseason"], [`${p.pos}${p.rank}`, "Rank Now"], [points(p.average), "PPG"]]));
+      .map(({ p, before }) => player(p, [[`${p.pos}${before}`, "Preseason"], [`${p.pos}${p.rank}`, "Rank Now"], [points(p.average), "PPG"], [paid(p), "Paid"]]));
   }
+  // What the team that has him pays on his contract; a dash for a player without one there.
+  const paid = (p) => { const { owner, contract } = ctx.find(p.name); return owner?.id === p.club && known(contract.salary) ? `$${contract.salary}` : "—"; };
 
   // High scoring, close games that matter: at least one team is in the playoffs, and a playoff game counts the most.
   function gameOfTheYear() {
