@@ -1,12 +1,14 @@
 // Player profile popup, modeled on the profile page of the owner's other fantasy site.
 // Stats, schedule, projections and draft position come live from Sleeper's free data;
 // college prospects get the same popup from ESPN's free college football data.
+// This season's points are the league's own, read from ESPN (distance bonuses and all). Sleeper's standard PPR and
+// Half PPR are still there to compare, and are all there is for earlier seasons.
 (function () {
   "use strict";
 
   const API = "https://api.sleeper.com";
   const TABS = [["overview", "Overview"], ["log", "Game Log"], ["matchup", "Matchup"], ["adp", "ADP"], ["career", "Career"], ["accolades", "Accolades"]];
-  const SCORING = { ppr: "PPR", half: "Half PPR" };
+  const SCORING = { league: "MPFFL", ppr: "PPR", half: "Half PPR" };
   const ALLOWED = { QB: "fan_pts_allow_qb", RB: "fan_pts_allow_rb", WR: "fan_pts_allow_wr", TE: "fan_pts_allow_te", K: "fan_pts_allow_k" };
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -37,7 +39,9 @@
     const s = ["th", "st", "nd", "rd"], v = n % 100;
     return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
   };
-  const points = (row) => Number((state.scoring === "half" ? row.stats.pts_half_ppr : row.stats.pts_ppr) || 0);
+  // row.league is the ESPN figure, on this season's rows only.
+  const points = (row) => (state.scoring === "league" && typeof row.league === "number" ? row.league
+    : Number((state.scoring === "half" ? row.stats.pts_half_ppr : row.stats.pts_ppr) || 0));
   const pickLabel = (adp, teams) => {
     const round = Math.max(1, Math.ceil(adp / teams));
     const pick = Math.min(teams, Math.max(1, Math.round(adp - (round - 1) * teams)));
@@ -129,12 +133,14 @@
   function facts() {
     const d = state.data;
     const log = Object.entries(d.weekly || {}).map(([week, row]) => ({ week: Number(week), ...(row || {}) }))
-      .filter((r) => r.stats && r.stats.gp).sort((a, b) => a.week - b.week);
+      .filter((r) => r.stats && r.stats.gp).sort((a, b) => a.week - b.week)
+      .map((r) => ({ ...r, league: d.espn ? d.espn.weeks[r.week] ?? 0 : undefined }));
     const team = d.info.team;
     const games = d.schedule.filter((g) => g.home === team || g.away === team).sort((a, b) => a.week - b.week);
     const upcoming = games.filter((g) => g.status !== "complete" && g.status !== "in_progress");
     const next = upcoming[0];
-    const projection = next && d.projections && d.projections[next.week];
+    const sleeper = next && d.projections && d.projections[next.week];
+    const projection = sleeper && { ...sleeper, league: d.espn && d.espn.projected !== null ? d.espn.projected : undefined };
     return { log, team, games, upcoming, next, projection, ppg: average(log.map(points)) };
   }
   const opponent = (game, team) => (game.home === team ? game.away : game.home);
@@ -258,7 +264,8 @@
     }
     if (state.tab === "career") {
       if (!state.data.career) return panel("Career log", muted("Loading…"));
-      const rows = state.data.career;
+      const espn = state.data.espn;
+      const rows = state.data.career.map((r) => (espn && r.season === String(ctx.season) ? { ...r, league: espn.total } : r));
       const sum = {};
       let ppr = 0, half = 0;
       for (const r of rows) {
@@ -267,13 +274,15 @@
         half += r.stats.pts_half_ppr || 0;
       }
       const total = { stats: { ...sum, pts_ppr: ppr, pts_half_ppr: half } };
-      return panel(`Career log <small>${label}</small>`, rows.length
+      if (state.scoring === "league") total.league = rows.reduce((all, r) => all + points(r), 0);
+      const mixed = state.scoring === "league" && espn ? `MPFFL in ${ctx.season}, PPR before` : state.scoring === "league" ? "PPR" : label;
+      return panel(`Career log <small>${mixed}</small>`, rows.length
         ? seasonTable(rows, CAREER_COLUMNS[pos] || [], total) + muted("* Season in progress.")
         : muted(`No career stats for ${esc(state.name)} yet.`));
     }
     const past = state.data.past;
     return `<div class="pp-grid"><div>${nextMatchup(f)}` +
-      panel(`Last 3 seasons <small>${label}</small><button type="button" data-tab="career">Full Career Log</button>`,
+      panel(`Last 3 seasons <small>${state.scoring === "league" ? "PPR" : label}</small><button type="button" data-tab="career">Full Career Log</button>`,
         past.length ? seasonTable(past, SHORT_COLUMNS[pos] || []) : muted(`No past seasons for ${esc(state.name)} yet.`)) +
       `</div><div>${panel(`Points by week · ${ctx.season} <small>${label}</small>`, chart(f.log.map((r) => ({ week: r.week, pts: points(r) }))))}` +
       `${leaguePanel()}</div></div>`;
@@ -289,7 +298,8 @@
     let tiles = "";
     if (f) {
       const s = (state.data.current && state.data.current.stats) || {};
-      const rank = state.scoring === "half" ? s.pos_rank_half_ppr : s.pos_rank_ppr;
+      const rank = state.scoring === "half" ? s.pos_rank_half_ppr
+        : state.scoring === "league" && state.data.espn ? state.data.espn.rank : s.pos_rank_ppr;
       const adp = state.data.adp && state.data.adp.stats && state.data.adp.stats[state.scoring === "half" ? "adp_half_ppr" : "adp_ppr"];
       tiles = tile("Season rank", rank && rank < 999 ? `${esc(state.pos)} ${rank}` : "–") +
         tile("ADP", drafted(adp) ? pickLabel(adp, 12) : "–", drafted(adp) ? String(ctx.season) : "") +
@@ -540,13 +550,15 @@
     const f = state.data && !college ? facts() : null;
     const tabs = (college ? COLLEGE_TABS : TABS).map(([key, label]) =>
       `<button type="button" role="tab" data-tab="${key}" aria-selected="${state.tab === key}">${label}</button>`).join("");
-    const scoring = Object.entries(SCORING).map(([key, label]) =>
+    const scoring = Object.entries(SCORING).filter(([key]) => !(college && key === "league")).map(([key, label]) =>
       `<button type="button" data-scoring="${key}" aria-pressed="${state.scoring === key}">${label}</button>`).join("");
     const body = state.error ? panel("Profile unavailable", muted(esc(state.error)))
       : !state.data ? muted("Loading…") : college ? collegeBody() : tabBody(f);
     const note = !state.data ? "" : college
       ? '<p class="pp-foot">College stats and schedule from ESPN. Fantasy points are worked out from them with standard scoring.</p>'
-      : '<p class="pp-foot">Stats, schedule, projections and ADP from Sleeper. Points use standard scoring, without MPFFL distance bonuses.</p>';
+      : `<p class="pp-foot">${state.data.espn ? `MPFFL points for ${ctx.season} are the league’s scoring from ESPN; earlier seasons are standard PPR.`
+        : state.data.espn === null ? "ESPN has no league points for this player right now, so standard scoring is shown." : "Getting the league’s points from ESPN…"} ` +
+        "Stats, schedule and ADP from Sleeper.</p>";
     dialog.innerHTML = '<button type="button" class="pp-close" data-close aria-label="Close">×</button>' +
       (college ? collegeHero() + ctx.flag({ name: state.name, college: true, pos: state.prospect.pos, school: state.prospect.school })
         : hero(f) + ctx.actions(state.name, state.id) + ctx.flag(flagged())) +
@@ -584,6 +596,7 @@
     }
     if (state !== current) return;
     draw();
+    if (current.data) loadLeague(current);
     if (!current.data || !ALLOWED[current.pos]) return;
     try {
       current.data.defense = await defense(current.pos);
@@ -591,9 +604,24 @@
     } catch { /* the rest of the profile still works */ }
   }
 
+  // The league's own points, from ESPN. The profile shows standard scoring until they arrive, or if they cannot be had.
+  async function loadLeague(current) {
+    let found = null;
+    if (window.ESPN_LIVE?.season === ctx.season) {
+      const team = current.data.info.team;
+      const next = current.data.schedule.filter((g) => (g.home === team || g.away === team) && g.status !== "complete" && g.status !== "in_progress")
+        .sort((a, b) => a.week - b.week)[0];
+      try {
+        found = await window.ESPN_LIVE.player(current.name, current.pos, next?.week);
+      } catch { /* standard scoring stays */ }
+    }
+    current.data.espn = found;
+    if (state === current) draw();
+  }
+
   function open(name, id) {
     const { contract } = ctx.find(name);
-    state = { name, id, pos: contract && contract.pos, tab: "overview", scoring: "ppr" };
+    state = { name, id, pos: contract && contract.pos, tab: "overview", scoring: "league" };
     if (!/^\d+$/.test(id || "")) state.error = "No player data is matched to this name.";
     show();
     if (!state.error) load(state);

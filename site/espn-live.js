@@ -397,5 +397,35 @@
     });
   }
 
-  window.ESPN_LIVE = { latest, transactions, weekly, season: SEASON };
+  /* One player under the league's own scoring, for their profile: { weeks: {week: points}, total, rank, projected }.
+     projected is ESPN's figure for the week asked about. null if ESPN does not list the player at that position. */
+  async function player(name, pos, week) {
+    const slot = { QB: [0, 100], RB: [2, 200], WR: [4, 250], TE: [6, 150], K: [17, 60] }[pos];
+    if (!slot) return null;
+    // Everyone at the position, best first: it gives the player's ESPN number and their rank.
+    const list = await cached(`position-${pos}`, AGE.ratings, async () => (await fetchJson(`${LEAGUE_URL}?view=kona_player_info`, {
+      players: {
+        filterSlotIds: { value: [slot[0]] }, limit: slot[1], sortAppliedStatTotal: { sortAsc: false, sortPriority: 1, value: `00${SEASON}` },
+        filterStatsForSourceIds: { value: [0] }, filterStatsForSplitTypeIds: { value: [0] },
+      },
+    })).players.map((entry) => entry.player).filter((p) => POSITIONS[p.defaultPositionId] === pos).map((p) => ({ id: p.id, name: plain(p.fullName) })));
+    const at = list.findIndex((p) => p.name === plain(NICKNAMES[name] || name));
+    if (at < 0) return null;
+    return cached(`player-${list[at].id}-${week}`, AGE.league, async () => {
+      const data = await fetchJson(`${LEAGUE_URL}?view=kona_playercard${week ? `&scoringPeriodId=${week}` : ""}`, {
+        players: {
+          filterIds: { value: [list[at].id] },
+          filterStatsForTopScoringPeriodIds: { value: 18, additionalValue: [`00${SEASON}`, ...(week ? [`11${SEASON}${week}`] : [])] },
+        },
+      });
+      const found = data.players[0].player;
+      const weeks = {};
+      for (const s of found.stats || []) {
+        if (s.seasonId === SEASON && s.statSourceId === 0 && s.statSplitTypeId === 1) weeks[s.scoringPeriodId] = points(s);
+      }
+      return { weeks, total: points(stat(found, 0, 0, 0)), rank: at + 1, projected: week ? points(stat(found, 1, week, 1)) : null };
+    });
+  }
+
+  window.ESPN_LIVE = { latest, transactions, weekly, player, season: SEASON };
 })();
