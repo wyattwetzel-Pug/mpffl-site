@@ -35,7 +35,7 @@
   // The picture for one named helmet: "home", "away" or "alt".
   // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
   // the words are mirrored in it, so they read correctly once the page flips the helmet.
-  const WORDS = new Set(["xoski", "xoski-away", "xoski-alt", "doggers-alt", "swift", "swift-away", "dnd", "dnd-away", "dnd-alt"]);
+  const WORDS = new Set(["xoski", "xoski-away", "xoski-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "dnd", "dnd-away", "dnd-alt"]);
   const file = (id, kind = "home", flip = false) => {
     const color = has(id) ? COLORS[id] : "blank";
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
