@@ -4064,7 +4064,16 @@ span.goatbtn { cursor: default; }
 .hs-progress i { display: block; height: 8px; margin-top: 3px; overflow: hidden; border-radius: 99px; background: var(--beige); }
 .hs-progress u { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
 .hs-progress.met u { background: #d4a63c; }
-.hs-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hs-marks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.hofstats [hidden] { display: none; }
+.hs-panel { display: grid; gap: 18px; }
+.hs-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.hs-tabs button { padding: 8px 18px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font: 600 16px/1.3 var(--serif); cursor: pointer; }
+.hs-tabs button[aria-pressed="true"] { border-color: var(--green); background: var(--green); color: var(--on-green); }
+html[data-theme="dark"] .hs-tabs button[aria-pressed="true"] { border-color: #f1c96b; background: #f1c96b; color: #2b2108; }
+.hs-place { color: var(--muted); }
+.hs-place b { color: var(--text); font-size: 22px; }
+.hs-place.met b { color: #d4a63c; }
 .hs-mark { font-variant-numeric: tabular-nums; }
 .hs-mark small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 .hs-mark.met { color: var(--accent); font-weight: 700; }
@@ -4073,4 +4082,12 @@ html[data-theme="dark"] .hs-progress i { background: rgba(255, 255, 255, .12); }
 html[data-theme="dark"] .hs-progress u { background: #6fbf8f; }
 html[data-theme="dark"] .hs-progress.met u { background: #f1c96b; }
 html[data-theme="dark"] .hs-mark.met { color: #8fd6ac; }
-@media (max-width: 760px) { .hs-card li, .hs-card li.hs-done { grid-template-columns: minmax(0, 1fr); } .hs-card { padding: 14px; } }
+@media (max-width: 760px) {
+  .hs-card li, .hs-card li.hs-done { grid-template-columns: minmax(0, 1fr); }
+  .hs-card { padding: 14px; }
+  .hs-marks { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hs-tabs { gap: 5px; }
+  .hs-tabs button { flex: 1; padding: 7px 4px; font-size: 13.5px; }
+}
+.hofstats .hs-name { padding: 0; border: 0; background: none; color: var(--text); font: 700 16px/1.35 var(--serif); text-align: left; cursor: pointer; }
+.hofstats .hs-name:hover { text-decoration: underline; }

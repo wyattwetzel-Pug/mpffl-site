@@ -17,10 +17,10 @@
     ludda: [
       { cap: "3", name: "Bijan Robinson", about: "RB · With Ludda in 2025", photo: "art/goats/ludda/bijan-robinson.webp",
         stats: [["Games", "16"], ["Points", "363.5"], ["Per game", "22.7"], ["Playoff pts", "99.2"], ["Title game", "39.9"]],
-        accolades: ["2025 League Champion", "Champion Path inductee"] },
+        path: "champion", accolades: ["2025 League Champion", "Champion Path inductee"] },
       { cap: "4", name: "Josh Allen", about: "QB · With Ludda in 2025", photo: "art/goats/ludda/josh-allen.webp",
         stats: [["Games", "16"], ["Points", "374.6"], ["Per game", "23.4"], ["Playoff pts", "54.6"], ["Title game", "23.2"]],
-        accolades: ["2025 League Champion", "#1 QB of 2025", "Legendary Season inductee"] },
+        path: "legendary", accolades: ["2025 League Champion", "#1 QB of 2025", "Legendary Season inductee"] },
     ],
   };
   const STAGE = { w: 1806, h: 1173 };

@@ -91,7 +91,7 @@ def this_season():
                     p = pool["player"]
                     mine = players[espn.TEAMS[side["teamId"]]].setdefault(p["id"], {
                         "name": p["fullName"], "pos": espn.POSITIONS.get(p.get("defaultPositionId"), ""),
-                        "reg": 0, "post": 0, "weeks": 0, "games": 0, "nfl": p.get("proTeamId"),
+                        "reg": 0, "post": 0, "title": 0, "weeks": 0, "games": 0, "nfl": p.get("proTeamId"),
                     })
                     scored = pool.get("appliedStatTotal") or 0
                     if week <= REGULAR:
@@ -101,6 +101,8 @@ def this_season():
                             mine["games"] += 1
                     else:
                         mine["post"] += scored
+                        if week == LAST and entry.get("lineupSlotId") not in (20, 21):  # started, not bench or IR
+                            mine["title"] = round(scored, 2)
     return latest, finished, byes, players
 
 
@@ -123,7 +125,7 @@ def build():
     with open(PAST, encoding="utf-8") as f:
         past = json.load(f)
     return {"updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "season": espn.SEASON, "weeks": min(latest, REGULAR), "past": {"2025": past}, "now": teams}
+            "season": espn.SEASON, "through": latest, "weeks": min(latest, REGULAR), "past": {"2025": past}, "now": teams}
 
 
 def main():
