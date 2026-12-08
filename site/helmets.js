@@ -172,10 +172,14 @@
     nodes.forEach(mark);
   }
 
-  // "teams" is the league's list. The name has to start the piece of text: "Wyatt", "Wyatt’s Lineup", "Wyatt (9-3)".
+  // "teams" is the league's list. A name, the owner's or the ESPN one, has to start the piece of text:
+  // "Wyatt", "Wyatt’s Lineup", "Pug (9-3)".
+  function renamed(teams) {
+    names = teams.filter((t) => has(t.id)).flatMap((t) => [...new Set([t.name, t.owner || t.name])].map((name) =>
+      [name, t.id, new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|’s\\b|\\s*[(,.:·])`)]));
+  }
   function watch(teams) {
-    names = teams.filter((t) => has(t.id)).map((t) =>
-      [t.name, t.id, new RegExp(`^${t.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|’s\\b|\\s*[(,.:·])`)]);
+    renamed(teams);
     sweep(document.body);
     new MutationObserver((changes) => changes.forEach((c) =>
       c.type === "characterData" ? mark(c.target) : c.addedNodes.forEach(sweep)))
@@ -305,5 +309,5 @@
     team = "";
   }
 
-  window.HELMETS = { has, src, now, uniform, kit, kitYears: KIT_YEARS, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { renamed, has, src, now, uniform, kit, kitYears: KIT_YEARS, logo, hasLogo: (id) => LOGOS.includes(id), shade, setAway, watch, card, attach, load, leave, options };
 })();

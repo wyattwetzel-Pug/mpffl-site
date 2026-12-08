@@ -3275,7 +3275,7 @@ body[data-page="bracket"]::before { left: var(--side, 0px); width: auto; height:
 .bk-art .bk-head { font-size: 18px; letter-spacing: .02em; }
 .bk-art .bk-round { fill: #e8c562; font-size: 14px; letter-spacing: .06em; }
 .bk-art .bk-name { font-size: 21px; }
-.bk-art .bk-name.long { font-size: 15px; }
+.bk-art .bk-name.long { font-size: 13.5px; }
 .bk-art .bk-record { font-size: 15px; }
 .bk-art .bk-score { fill: #e8c562; font-size: 18px; }
 .bk-art .bk-seed { fill: #1a1d10; font-size: 22px; }
@@ -4261,4 +4261,15 @@ footer { padding-top: calc(18 * var(--u)); text-align: center; }
 }
 /* In light, the Hall Of Fame tab darkens gradually behind its tabs, with no edge across the mountains. */
 html:not([data-theme="dark"]) .teamtabs:has(+ .goatspage .hof) { background: none; box-shadow: none; clip-path: none; border-image: linear-gradient(rgba(8, 28, 19, 0), #081c13 64px) fill 0 / / 0 100vmax 2px; border-bottom-color: transparent; }
+
+/* Long ESPN team names take two lines instead of being cut off. */
+.standpage .division .standings td.team a.long span { font-size: .85em; line-height: 1.05; overflow-wrap: break-word; white-space: normal; }
+.standpage .division .standings td.team a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.standpage .division .standings th:nth-child(1) { width: 6%; }
+.standpage .division .standings th:nth-child(2) { width: 43%; }
+.standpage .division .standings th:nth-child(3) { width: 12%; }
+.standpage .division .standings th:nth-child(4) { width: 11%; }
+.standpage .division .standings th:nth-child(5), .standpage .division .standings th:nth-child(6) { width: 14%; }
+.groster header > div { min-width: 0; }
+.groster h2.long { font-size: calc(23 * var(--c)); line-height: 1.05; overflow-wrap: break-word; white-space: normal; }
 

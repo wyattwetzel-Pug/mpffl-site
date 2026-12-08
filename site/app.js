@@ -9,6 +9,8 @@
   const auctionHost = document.getElementById("auction-page");
   let shownSeason = L.season;
   let records = window.MOVES || { revision: 0, moves: [] };
+  // "owner" keeps a team's real name; "name" is whichever the page being drawn shows (nameTeams).
+  for (const t of L.teams) t.owner = t.name;
   let built = E.build(L, records.moves);
   let teams = built.state.teams; // team data with recorded moves applied
   let editable = false; // true when "Start MPFFL" is running and can save
@@ -505,7 +507,8 @@
         `<span class="dashes" aria-hidden="true">--</span>${mark ? `<span class="sr-only"> ${LETTERS[mark]} </span>` : ""}</span>`;
     };
     // A team's logo beside its name (its helmet until it has sent one).
-    const named = (id) => `<a href="#teams/${id}"><img class="stlogo" src="${window.HELMETS.logo(id)}" alt="">${esc(teams[id].name)}</a>`;
+    const named = (id) => `<a href="#teams/${id}"${teams[id].name.length > 15 ? ' class="long"' : ""}><img class="stlogo" src="${window.HELMETS.logo(id)}" alt="">` +
+      `<span>${esc(teams[id].name)}</span></a>`;
     // "crowned" has the crown; "lettered" shows the clinch letter.
     const name = (team, crowned, lettered) => {
       const defending = holder && team.id === holder.id;
@@ -743,12 +746,12 @@
       const winner = champion(season);
       if (!winner || rows.some((a) => a.title === "Champion" && Number(a.row.Year) === season)) continue;
       const r = record(winner, season);
-      rows.push({ title: "Champion", row: { Year: String(season), Team: winner.name, Record: recordText(r),
+      rows.push({ title: "Champion", row: { Year: String(season), Team: winner.owner, Record: recordText(r),
         "Points Scored": String(Math.round(r.pf)), "Points Against": String(Math.round(r.pa)) } });
     }
     return rows;
   }
-  const namesTeam = (value, team) => value === team.name || String(value).startsWith(team.name + " ");
+  const namesTeam = (value, team) => value === team.owner || String(value).startsWith(team.owner + " ");
 
   // A team's awards are those that name it as team, coach, owner or winner, which includes awards won by its players.
   const awardsWon = (team) => awardRows().filter(({ row }) => OWNER_COLUMNS.some((c) => row[c] && namesTeam(row[c], team)));
@@ -1010,7 +1013,7 @@
   const ownerNamed = (value) => allTeams().find((t) => namesTeam(value, t));
   const ownerLink = (value) => {
     const team = ownerNamed(value);
-    return team ? `<a href="#teams/${team.id}">${esc(value)}</a>` : esc(value);
+    return team ? `<a href="#teams/${team.id}">${esc(team.name === team.owner ? value : team.name)}</a>` : esc(value);
   };
   const teamFace = (value) => {
     const team = ownerNamed(value);
@@ -1048,7 +1051,7 @@
       const found = runnerUp(year);
       if (!found) return [];
       const { team, game } = found;
-      return [{ picture: teamFace(team.name), name: link(team.id), plain: team.name,
+      return [{ picture: teamFace(team.owner), name: link(team.id), plain: team.name,
         facts: [`Lost the Super Bowl ${game.pf.toFixed(2)}–${game.pa.toFixed(2)}`] }];
     }
     return rows.map(({ row }) => {
@@ -1299,13 +1302,13 @@
       const tile = (body) => awardTile(title, body, icon);
       if (!best) {
         const team = allTeams().find((t) => t.id === recordTeam);
-        return tile(team ? awardEntry(teamFace(team.name), link(team.id), "None yet") : awardEntry(NOBODY, "No games yet", "All time"));
+        return tile(team ? awardEntry(teamFace(team.owner), link(team.id), "None yet") : awardEntry(NOBODY, "No games yet", "All time"));
       }
       const entry = best.first;
       const held = best.held ? ['<strong class="recordheld">League record</strong>'] : [];
       // Level marks belong to other holders in the league view, and to the same team in a team's view.
       const more = !best.level ? [] : [recordTeam ? `${best.level + 1} times` : `Tied with ${best.level} more`];
-      return tile(awardEntry(teamFace(entry.team.name), link(entry.team.id), season(entry), [...held, ...facts(entry), ...more]));
+      return tile(awardEntry(teamFace(entry.team.owner), link(entry.team.id), season(entry), [...held, ...facts(entry), ...more]));
     }).join("")}</div><p class="divnote">From the weekly scores. Single-game records include the playoffs; season records, career marks, weekly marks and streaks are regular season only. Playoff points and the counts of 150-point games, games under 100, 50-point results and close results include the playoffs. Streaks count within one season. Best and worst records and differentials, and the fewest-points marks, count finished seasons.</p>`;
   }
 
@@ -1501,7 +1504,20 @@
   // Pages named in the bar whose content is still to come.
   const comingSoon = (title) => `<h1>${title}</h1><p class="sub">Coming soon.</p>`;
 
+  // The name a team goes by on ESPN ("Team Pug" is "Pug"), or its owner's until ESPN has been read.
+  function clubName(team) {
+    const named = espn?.teams[team.id]?.name;
+    return (named && (named.replace(/^team\s+/i, "").trim() || named)) || team.owner;
+  }
+  // A team's own page (My Team and #teams/<id>) calls it by its owner; everywhere else it goes by its ESPN name.
+  function nameTeams() {
+    const [page, id] = location.hash.slice(1).split("/");
+    const profile = !page || page === "my" || (page === "teams" && Object.hasOwn(teams, id || ""));
+    for (const t of [...L.teams, ...allTeams()]) t.name = profile ? t.owner : clubName(t);
+    window.HELMETS.renamed(allTeams());
+  }
   function render() {
+    nameTeams();
     drawPage();
     applySorts?.();
   }
@@ -1900,11 +1916,6 @@
     picks: (id, season) => window.GOTW.record(id, season), // Game of the Week picks made on this site
   });
 
-  // The name a team goes by on ESPN ("Team Pug" is "Pug"), or its short name until ESPN has been read.
-  const clubName = (team) => {
-    const named = espn?.teams[team.id]?.name;
-    return (named && (named.replace(/^team\s+/i, "").trim() || named)) || team.name;
-  };
   window.HISTORY.attach({ league: L, esc, clubName });
 
   window.FINANCES.attach({

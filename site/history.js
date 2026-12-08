@@ -33,7 +33,7 @@
     const given = OWNERS[team.id];
     const seasons = Object.keys(team.seasons).map(Number).sort();
     const joined = given?.joined || LEAGUE_STARTED || seasons[0];
-    return { joined, owners: given?.owners?.length ? given.owners : [{ name: team.name, from: joined }] };
+    return { joined, owners: given?.owners?.length ? given.owners : [{ name: team.owner || team.name, from: joined }] };
   }
   const ownerIn = (info, year) => [...info.owners].sort((a, b) => b.from - a.from).find((o) => o.from <= year && (!o.to || year <= o.to));
 

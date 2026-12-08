@@ -19,6 +19,8 @@
   const box = (x, y, w, h, r, fill, extra = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${extra}/>`;
   const line = (x1, y1, x2, y2, stroke, extra = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="1.5" ${extra}/>`;
   const team = (t, drawn) => `<a href="#teams/${esc(t.id)}">${drawn}</a>`;
+  // The type size at which a name fits in "room": long team names are written smaller.
+  const fitted = (name, size, room) => Math.min(size, room / (name.length * 0.5));
   const record = (t) => `${t.w} – ${t.l}${t.t ? ` – ${t.t}` : ""}`;
   // A dark header across the top of a cream card.
   const topped = (x, y, w, h, head, r) => box(x, y, w, h, r, CREAM, 'stroke="#fbf6ea" stroke-width="2" filter="url(#pp-shadow)"') +
@@ -37,7 +39,7 @@
         // The seed's box turns gold once the team has clinched a playoff place.
         box(66, y + 8, 71, 52, 10, t.clinched ? "url(#pp-gold)" : CREAM) + text(101, y + 45, i + 1, { size: 31, anchor: "middle" }) +
         (t.clinched ? `<title>${esc(t.name)} has clinched the playoffs</title>` : "") +
-        text(162, y + 32, esc(t.name), { size: 31, fill: PALE }) + text(162, y + 58, record(t), { size: 20, fill: PALE, weight: 600 }) +
+        text(162, y + 32, esc(t.name), { size: fitted(t.name, 31, 305), fill: PALE }) + text(162, y + 58, record(t), { size: 20, fill: PALE, weight: 600 }) +
         `<image href="${window.HELMETS.has(t.id) ? window.HELMETS.src(t.id) : "art/laurel.svg"}" x="480" y="${y + 9}" width="60" height="52"/>`);
     }).join("");
     const middle = 326 + 4 * 74 + 18;
@@ -79,7 +81,7 @@
         return team(t, box(1097, top + (row - mark) / 2, 63, mark, 9, fill) +
           text(1128.5, top + row / 2 + size * 0.3, t.seed, { size: size * 0.85, fill: PALE, anchor: "middle" }) +
           (window.HELMETS.has(t.id) ? `<image href="${window.HELMETS.src(t.id)}" x="1180" y="${top + (row - mark) / 2}" width="${mark * 1.15}" height="${mark}"/>` : "") +
-          text(window.HELMETS.has(t.id) ? 1186 + mark * 1.15 : 1191, base, esc(t.name), { size }) + text(1475, base, record(t), { size: size * 0.92, anchor: "middle", weight: 600 }) +
+          text(window.HELMETS.has(t.id) ? 1186 + mark * 1.15 : 1191, base, esc(t.name), { size: fitted(t.name, size, 195) }) + text(1475, base, record(t), { size: size * 0.92, anchor: "middle", weight: 600 }) +
           text(1590, base, t.gb.toFixed(1), { size: size * 0.92, anchor: "middle", weight: 600 })) +
           (i < list.length - 1 ? line(1096, top + row, 1616, top + row, "#d8d1c1") : "");
       }).join("");

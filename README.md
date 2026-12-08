@@ -64,6 +64,9 @@ Each team's **Trophy Case** shows a banner for every award the team or its playe
 ## Cuts held
 On each team's **Finances** tab, the right half of the draft pick card has a place for the conditional and unconditional cuts the team holds. It is blank for now; the counts are to be filled in after the 2026 season.
 
+## Team names
+Every page calls a team by its ESPN name (a leading "Team" is dropped; the owner's name stands in until ESPN has been read). **My Team** and the team pages (`#teams/<id>`) keep the owner's name. `nameTeams` in `site/app.js` switches `name` before each page is drawn, and `owner` always holds the real name: use `owner` for anything that matches the league sheet.
+
 ## Standings
 Laid out like the owner's picture, deep green in light and dark: mountains behind the title (`site/art/team-mountains.jpg`), then three tabs. **Division Standings** (`#home`) is a card per division with record, division record, points for and against, and each team's logo (its helmet until it has sent a logo); the league leader has a crown and last season's champion a gold name. **Full Standings** (`#home/full`) is all 16 teams with their division record, ordered by record, then the tiebreakers below, and it carries the clinch letters. **Playoff Picture** opens the poster. The season menu changes both. Full Standings also has its own **All Time** button, season menu and **Regular Season / Playoffs** menu. A signed-in owner's team is highlighted, and the crown marks the leader.
 

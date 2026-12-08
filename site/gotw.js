@@ -270,7 +270,7 @@
     const pill = end ? `Final ${end.scores[id].toFixed(2)}` : !espn ? ""
       : started ? `Score ${espn.score.toFixed(1)}` : known(espn.proj) ? `Proj. ${espn.proj.toFixed(1)}` : "";
     const seed = current ? seedText(id) : "";
-    const head = `<header><a href="#teams/${id}">${laurel}</a><div><h2><a href="#teams/${id}">${esc(name(id))}</a></h2>` +
+    const head = `<header><a href="#teams/${id}">${laurel}</a><div><h2${name(id).length > 14 ? ' class="long"' : ""}><a href="#teams/${id}">${esc(name(id))}</a></h2>` +
       `<p>${shortRecord(basis(id, week))}${seed ? `<span>|</span><em>${seed}</em>` : ""}</p></div>${pill ? `<b class="gproj">${pill}</b>` : ""}</header>`;
     if (!match) {
       const note = end ? "ESPN only gives the lineups of the week being played, so this week’s are no longer here."

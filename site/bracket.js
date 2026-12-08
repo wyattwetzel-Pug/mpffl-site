@@ -18,14 +18,26 @@
   const text = (x, y, value, cls, anchor = "start") => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${value}</text>`;
   const path = (d) => `<path class="bk-line" d="${d}"/>`;
 
+  // A long team name takes two lines, squeezed only if it still does not fit in "room".
+  function named(x, y, value, room) {
+    if (value.length <= 9) return text(x, y + 25, h.esc(value), "bk-name");
+    const words = value.split(" ");
+    let cut = 0;
+    const longest = (n) => Math.max(words.slice(0, n).join(" ").length, words.slice(n).join(" ").length);
+    for (let n = 1; n < words.length; n++) if (!cut || longest(n) < longest(cut)) cut = n;
+    const lines = value.length > 13 && cut ? [words.slice(0, cut).join(" "), words.slice(cut).join(" ")] : [value];
+    return lines.map((line, i) => `<text class="bk-name long" x="${x}" y="${y + (lines.length > 1 ? 18 + i * 14 : 25)}"` +
+      `${line.length * 7.2 > room ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : ""}>${h.esc(line)}</text>`).join("");
+  }
+
   // One team's box: its seed, name, record, helmet, and its score once that game is played.
   function entry(x, y, w, t, score, won) {
     if (!t) return `<rect class="bk-box" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>`;
     return `<a href="#teams/${h.esc(t.id)}"><rect class="bk-box${t.clinched ? " clinched" : ""}${won ? " won" : ""}" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>` +
       `<rect x="${x + 9}" y="${y + 9}" width="42" height="36" rx="6" fill="${t.clinched ? "url(#bk-gold)" : "#e9e2cf"}"/>${text(x + 30, y + 35, t.seed, "bk-seed", "middle")}` +
-      `${text(x + 63, y + 25, h.esc(t.name), `bk-name${t.name.length > 11 ? " long" : ""}`)}${text(x + 63, y + 45, record(t), "bk-record")}` +
+      `${named(x + 63, y, t.name, w - 63 - (t.name.length > 9 ? 46 : 58))}${text(x + 63, y + (t.name.length > 13 ? 48 : 45), record(t), "bk-record")}` +
       (score === undefined || score === null
-        ? `<image href="${helmet(t.id)}" x="${x + w - 56}" y="${y + 6}" width="50" height="42"/>`
+        ? `<image href="${helmet(t.id)}" x="${x + w - (t.name.length > 9 ? 44 : 56)}" y="${y + 6}" width="${t.name.length > 9 ? 38 : 50}" height="42"/>`
         : text(x + w - 12, y + 35, score.toFixed(2), "bk-score", "end")) +
       (t.clinched ? `<title>${h.esc(t.name)} has clinched a playoff spot</title>` : "") + "</a>";
   }
