@@ -3810,9 +3810,9 @@ html:not([data-theme="dark"]) .hof::after { background: linear-gradient(to botto
 .hof.showing .hofbar { opacity: 1; transform: none; transition: opacity .7s ease .45s, transform .8s cubic-bezier(.2, .7, .2, 1) .45s; }
 /* drawn here, on top of the faded edges (the ones in the picture fade away with the wall) */
 .hofarrow { position: absolute; z-index: 6; display: grid; place-items: center; padding: 0; border: 1.5px solid #c79a3b; border-radius: 50%; background: #07140e; cursor: pointer; }
-.hofarrow::before { content: ""; width: 26%; height: 26%; border: solid #f6e3b0; border-width: 0 0 2px 2px; transform: translateX(18%) rotate(45deg); }
-.hofarrow[data-step="1"]::before { border-width: 2px 2px 0 0; transform: translateX(-18%) rotate(45deg); }
+.hofarrow svg { width: 62%; height: 62%; fill: none; stroke: #f6e3b0; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .hofarrow:hover, .hofarrow:focus-visible { background: #2b2a14; }
+@media (max-width: 640px) { .hofarrow { transform: scale(1.9); transform-origin: 0 50%; } .hofarrow[data-step="1"] { transform-origin: 100% 50%; } } /* phones: big enough to read and tap */
 @media (prefers-reduced-motion: reduce) { .hofcap, .hofgold, .hofbar, .hofcap.open, .hof.showing .hofbar { transition: none; } }
 /* the entry rules under the hall */
 .goatrules { margin-top: 28px; }

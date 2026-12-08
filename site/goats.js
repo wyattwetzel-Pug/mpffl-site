@@ -37,6 +37,7 @@
   const place = ([x, y, w, hh]) => `left:${(x / STAGE.w) * 100}%;top:${(y / STAGE.h) * 100}%;width:${(w / STAGE.w) * 100}%;height:${(hh / STAGE.h) * 100}%`;
 
   function pictureHall(dir) {
+    const arrow = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
     const capsules = SPOTS.map(([name, art, box, mirrored]) => {
       const [x, y, w, tall] = box;
       const move = `--tx:${((FRONT.centre - (x + w / 2)) / w) * 100}%;--ty:${((FRONT.bottom - (y + tall)) / tall) * 100}%;--grow:${FRONT.tall / tall}`;
@@ -46,8 +47,8 @@
     }).join("");
     return `<div class="hof${chosen ? " showing" : ""}"><img class="goatpicture" src="${dir}wall.jpg" width="${STAGE.w}" height="${STAGE.h}" alt="Hall of Fame, MPFFL Franchise Legends: a hall of empty glass capsules.">` +
       `${capsules}<img class="hofbar" style="${place(BAR)}" src="${dir}bar.webp" alt="">` +
-      `<button type="button" class="hofarrow" data-step="-1" style="${place([30, 450, 65, 65])}" aria-label="Previous capsule"></button>` +
-      `<button type="button" class="hofarrow" data-step="1" style="${place([1741, 450, 65, 65])}" aria-label="Next capsule"></button></div>`;
+      `<button type="button" class="hofarrow" data-step="-1" style="${place([30, 450, 65, 65])}" aria-label="Previous capsule">${arrow("M19 12H5M12 5l-7 7 7 7")}</button>` +
+      `<button type="button" class="hofarrow" data-step="1" style="${place([1741, 450, 65, 65])}" aria-label="Next capsule">${arrow("M5 12h14M12 5l7 7-7 7")}</button></div>`;
   }
 
   // Brings one capsule to the front (or none), the one before it going back at the same time.
