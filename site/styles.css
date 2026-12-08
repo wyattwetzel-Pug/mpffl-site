@@ -3806,17 +3806,17 @@ html:not([data-theme="dark"]) .hof::after { background: linear-gradient(to botto
 .hofcap img.hofshine:not(.hofgold) { opacity: .45; }
 .hofcap img.hofshine.hofgold { filter: opacity(.6); }
 /* the glass itself: darker where it curves away, a green cast, light from the lamp above, mist at the feet and two reflections */
-/* the front glass: two sheets that slide down into the base, cut off where the base begins */
-.hofdoor { position: absolute; left: 0; right: 0; top: 12.5%; bottom: 10.5%; overflow: hidden; pointer-events: none; }
+/* the front glass: two sheets that slide open from left to right, tucking away behind the capsule's right side */
+.hofdoor { position: absolute; left: 14.5%; right: 14.5%; top: 12.5%; bottom: 10.5%; overflow: hidden; pointer-events: none; }
 .hofdoor.light { mix-blend-mode: screen; }
 .hofpane { position: absolute; inset: 0; transition: transform .6s cubic-bezier(.6, 0, .3, 1) .95s; }
-.hofframe { position: absolute; left: 0; width: 100%; top: -16.23%; height: 129.87%; }
+.hofframe { position: absolute; left: -20.42%; width: 140.85%; top: -16.23%; height: 129.87%; }
 .hofcap:not(.holds) .hofdoor { opacity: 0; transition: opacity .2s ease 1.55s; }
-.hofdoor.curve .hofpane::after { content: ""; position: absolute; top: 0; left: 13%; right: 13%; height: 2px; border-radius: 2px; background: #dcffeb; box-shadow: 0 0 8px 2px rgba(190, 255, 215, .6); opacity: 0; transition: opacity .25s ease 1.45s; }
+.hofdoor.curve .hofpane::after { content: ""; position: absolute; top: 1%; bottom: 1%; left: 0; width: 2px; border-radius: 2px; background: #dcffeb; box-shadow: 0 0 8px 2px rgba(190, 255, 215, .6); opacity: 0; transition: opacity .25s ease 1.45s; }
 .hofhollow { position: absolute; left: 14.5%; right: 14.5%; top: 13%; bottom: 11%; border-radius: 40% 40% 34% 34% / 6% 6% 5% 5%; opacity: 0; transition: opacity .55s ease .95s; pointer-events: none;
   background: radial-gradient(62% 13% at 50% 100%, rgba(190, 255, 215, .32), transparent 100%), radial-gradient(55% 12% at 50% 0%, rgba(235, 255, 220, .3), transparent 100%),
     linear-gradient(to right, rgba(2, 12, 8, .92), rgba(9, 32, 22, .8) 50%, rgba(2, 12, 8, .92)); }
-.hofcap.open .hofpane { transform: translateY(101%); transition-delay: 0s; }
+.hofcap.open .hofpane { transform: translateX(103%); transition-delay: 0s; }
 .hofcap.open .hofdoor { opacity: 1; transition-delay: 0s; }
 .hofcap.open .hofdoor.curve .hofpane::after { opacity: 1; transition-delay: 0s; }
 .hofcap.open .hofhollow { opacity: 1; transition-delay: 0s; }

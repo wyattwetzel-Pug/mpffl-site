@@ -1,7 +1,7 @@
 /* A team's Hall Of Fame tab (called Goats in the code): every team has the same hall of glass capsules, made from the owner's
    picture, with the league's entry rules under it. The picture is in layers, all measured on a 1806 x 1173 stage: the room,
    six capsules and the bar. The capsules rest evenly spaced along the wall and light up gold under the pointer; click one
-   (or an arrow) and its glass slides down into the base, the player walks out to stand in the middle of the platform and the
+   (or an arrow) and its glass slides open from left to right, the player walks out to stand in the middle of the platform and the
    bar slides up. Click them or the capsule again (or press Escape) to send them back and close the glass. An empty capsule
    only opens and closes.
 
@@ -42,7 +42,7 @@
     `<ul>${p.accolades.map((a) => `<li>${a}</li>`).join("")}</ul></div>`;
 
   // A capsule, back to front: the picture (and its gold copy), the dark hollow seen once it is open, the player with their
-  // shadow, then the front glass in two sheets that slide down together: its lights and mist, and the curve of the glass.
+  // shadow, then the front glass in two sheets that slide open together: its lights and mist, and the curve of the glass.
   const sheet = (kind, content) => `<span class="hofdoor ${kind}"><span class="hofpane"><span class="hofframe">${content}</span></span></span>`;
   const inside = (art, player) => `<i class="hofhollow"></i>` +
     (player ? `<span class="hofrider"><i class="hofshadow"></i><img class="hofman" src="${player.photo}" alt=""></span>` : "") +
