@@ -94,7 +94,9 @@
      BACKS lists the jerseys and pants with a back picture, art/kits/<name>-back.png; the others show their shape and
      say there is none. */
   const BACKS = new Set(["xo-home-jersey", "xo-away-jersey", "xo-alt-jersey", "xo-home-pants", "xo-away-pants", "xo-alt-pants",
-    "aw-home-jersey", "aw-away-jersey", "aw-alt-jersey", "aw-home-pants", "aw-away-pants", "aw-alt-pants"]);
+    "aw-home-jersey", "aw-away-jersey", "aw-alt-jersey", "aw-home-pants", "aw-away-pants", "aw-alt-pants",
+    "elite-home-jersey", "elite-away-jersey", "elite-alt-jersey", "elite-home-pants", "elite-away-pants", "elite-alt-pants",
+    "bukkak-home-jersey", "bukkak-away-jersey", "bukkak-alt-jersey", "bukkak-home-pants", "bukkak-away-pants", "bukkak-alt-pants"]);
   const OTHER = new Set(["xo"]);
   const backs = (color, look, helmet, front) => {
     const name = helmet && `${color}${helmet === "home" ? "" : `-${helmet}`}`;
