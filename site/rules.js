@@ -176,7 +176,6 @@ window.RULES = `
 
 <section class="card"><h2>Commissioner</h2><ul>
 <li>Wyatt is the commissioner, who runs the league and settles disputes.</li>
-<li>There are no elections for commissioner.</li>
 </ul></section>
 
 <section class="card"><h2>Rule changes</h2><ul>
