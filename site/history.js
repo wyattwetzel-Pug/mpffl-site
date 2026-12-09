@@ -23,9 +23,9 @@
      (for example "art/logos/wyatt.png"). Anything left out is the team's current name and a dash for the city; a season before REBRANDS_FROM (2027) shows N/A for the logo and helmet unless given, and later seasons show the team's current helmet and logo (if it has one). Copy this example into the object, once for each change the team went through:
        wyatt: [{ from: 2025, to: 2025, name: "Old Name", city: "Madison", logo: "art/logos/wyatt-2025.png" }, { from: 2026, city: "Madison" }] */
   const IDENTITY = {
-    wyatt: [{ from: 2025, to: 2025, name: "PugLover" },
-      { from: 2026, to: 2026, name: "Pug", logo: "art/logos/wyatt-2026.png", helmet: "art/helmets/pug.png" },
-      next("West District", "", "wyatt", "xo")],
+    wyatt: [{ from: 2025, to: 2025, name: "PugLover", city: "Menlo Park", abbr: "PGL" },
+      { from: 2026, to: 2026, name: "Pug", city: "Menlo Park", abbr: "PGL", logo: "art/logos/wyatt-2026.png", helmet: "art/helmets/pug.png" },
+      next("West District", "Menlo Park", "wyatt", "xo", "WD")],
     "will-t": [{ from: 2025, to: 2025, name: "Will" },
       { from: 2026, to: 2026, name: "Aiken Win", logo: "art/logos/will-t.png", helmet: "art/helmets/aw.png" }, next("Aiken Win", "", "will-t", "aw")],
     robby: [{ from: 2025, to: 2025, name: "BUK", city: "Bayou" },
