@@ -4427,3 +4427,22 @@ body::before {
 :where(html:not([data-theme="dark"])) body::before {
   background: linear-gradient(90deg, rgba(241, 236, 228, .96) 18%, rgba(241, 236, 228, .7) 36%, rgba(241, 236, 228, 0) 58%), linear-gradient(rgba(241, 236, 228, 0) 55%, rgba(241, 236, 228, .85) 82%, #f1ece4), url("art/team-mountains.jpg") center top / cover no-repeat;
 }
+
+/* Draft and Playoffs wear the Auction picture: the tabs there are links or data-bk buttons, so they get the same pill. */
+:is(#auction-page, #page) .auctop .subtabs :is(a, button[data-bk]) { position: relative; display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 1.05cqw; min-width: 0; height: auto; margin: 0; padding: 0; border: 0; border-radius: 99px; background: none; color: #f3ecda; font: 600 1.52cqw/1 var(--serif); white-space: nowrap; text-decoration: none; cursor: pointer; }
+:is(#auction-page, #page) .auctop .subtabs :is(a, button[data-bk]):hover { background: rgba(53, 96, 63, .4); }
+:is(#auction-page, #page) .auctop .subtabs :is(a[aria-current="page"], button[data-bk][aria-pressed="true"]) { background: linear-gradient(#356640, #284f33); color: #f8f2e2; }
+:is(#auction-page, #page) .auctop .subtabs :is(a, button[data-bk]) svg { display: block; flex: none; width: 2.1cqw; height: 2.1cqw; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:is(#auction-page, #page) .auctop .subtabs :is(a, button[data-bk]) + :is(a, button[data-bk]):not([aria-current="page"], [aria-pressed="true"])::before { content: ""; position: absolute; top: 26%; bottom: 26%; left: 0; width: 1px; background: rgba(130, 138, 115, .7); }
+:is(#auction-page, #page) .auctop .subtabs :is(a[aria-current="page"], button[data-bk][aria-pressed="true"]) + :is(a, button[data-bk])::before { display: none; }
+/* the Draft Room keeps a tighter page edge, so its picture reaches out by that much; its old woods picture is replaced */
+body.draftroom .auctop { margin-left: calc(-14 * 1.23 * var(--u)); margin-right: calc(-12 * 1.23 * var(--u)); }
+#draft-room:has(.auctop)::before { display: none; }
+.drafthero.banner { padding: 0 0 calc(10 * var(--u)); }
+.drafthero.banner:empty { display: none; }
+@media (max-width: 640px) { :is(#auction-page, #page) .auctop .subtabs a { gap: 6px; font-size: 13px; } :is(#auction-page, #page) .auctop .subtabs a svg { width: 17px; height: 17px; } }
+
+/* Playoffs keeps its own page layout and takes the mountain header across the top like the other pages. */
+body[data-page="bracket"]::before { height: clamp(250px, calc((100vw - var(--side, 0px)) * .23), 360px); background: linear-gradient(90deg, rgba(6, 25, 15, .9), rgba(6, 25, 15, .62) 24%, rgba(6, 25, 15, 0) 46%), linear-gradient(rgba(6, 25, 15, .1), rgba(6, 25, 15, .2) 45%, rgba(8, 28, 17, .88) 76%, #081c11), url("art/team-mountains.jpg") center top / cover no-repeat; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+html:not([data-theme="dark"]) body[data-page="bracket"]::before { background: linear-gradient(90deg, rgba(241, 236, 228, .96) 18%, rgba(241, 236, 228, .7) 36%, rgba(241, 236, 228, 0) 58%), linear-gradient(rgba(241, 236, 228, 0) 55%, rgba(241, 236, 228, .85) 82%, #f1ece4), url("art/team-mountains.jpg") center top / cover no-repeat; }
+@media (max-width: 1099px) { body[data-page="bracket"]::before { height: 190px; } }

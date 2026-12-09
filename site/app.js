@@ -1385,7 +1385,9 @@
     const tab = DRAFT_TABS.some(([key]) => key === wanted) ? wanted : "room";
     // The Draft Room has its own heading, with the clock, and places the tabs under it.
     if (tab === "room") return '<div id="draft-room"></div>';
-    return `<h1>Draft</h1>${startLine("draft")}${draftTabs(tab)}${tab === "picks" ? draftPicks() : `<div id="draft-${tab}"></div>`}`;
+    const top = window.AUCTION?.art?.banner;
+    const head = top ? top([`${L.season + 1} Season`, "Rookie Draft"], draftTabs(tab, true), "", "Draft") + startLine("draft") : `<h1>Draft</h1>${startLine("draft")}${draftTabs(tab)}`;
+    return `${head}${tab === "picks" ? draftPicks() : `<div id="draft-${tab}"></div>`}`;
   }
 
   // When the coming auction or draft starts, once the commissioner has set it online.
@@ -1400,7 +1402,7 @@
     picks: '<path d="M3.500 12.500V4.500a1 1 0 0 1 1-1h8l8 8-8.500 8.500Z"/><circle cx="8" cy="8" r="1.300"/>',
     prospects: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.500-4 3-6 6.500-6s6 2 6.500 6Z"/><circle cx="17" cy="9" r="2.800"/><path d="M17 14c2.600 0 4.200 1.700 4.500 5"/>',
   };
-  const draftTabs = (tab) => `<div class="drtabs">${DRAFT_TABS.map(([key, label]) =>
+  const draftTabs = (tab, pill) => `<div class="${pill ? "toggle subtabs" : "drtabs"}">${DRAFT_TABS.map(([key, label]) =>
     `<a href="#draft${key === "room" ? "" : "/" + key}"${key === tab ? ' aria-current="page"' : ""}>` +
     `<svg viewBox="0 0 24 24" aria-hidden="true">${DRAFT_ICONS[key]}</svg><span>${label}</span></a>`).join("")}</div>`;
 
@@ -1979,7 +1981,7 @@
     year: L.season + 1, state: () => built.state, signedIn, isAdmin, canManage, esc, money, avatar, position, price: window.AUCTION_ENGINE.rookiePrice,
     // Online, new picks change which rookie holdovers can be read.
     picked: () => { if (ONLINE) window.AUCTION.load(); },
-    tabs: () => draftTabs("room"),
+    tabs: () => draftTabs("room", !!window.AUCTION?.art?.banner),
     starts: () => startLine("draft"),
     standingsWorstFirst: () => standings(allTeams(), L.season).map((row) => row.team.id).reverse(),
     // Only team pages show anything from the draft besides the Draft Room itself.

@@ -400,6 +400,10 @@
   }
 
   function hero() {
+    const top = window.AUCTION?.art?.banner;
+    if (top) {
+      return top([`${ctx.year} Season`, `${D.ROUNDS} Rounds`, `${D.size(world())} Teams`], ctx.tabs(), "", "Rookie Draft") + `<div class="drafthero banner"><p>Draft only ${ctx.year} NFL rookies</p>${ctx.starts()}</div>`;
+    }
     return `<div class="drafthero"><p class="eyebrow">Rookie draft</p><h1>${ctx.year} Rookie Draft</h1>` +
       `<p class="facts"><span>Draft only ${ctx.year} NFL rookies</span><span>${D.ROUNDS} Rounds</span><span>${D.size(world())} Teams</span></p>${ctx.starts()}</div>`;
   }
@@ -672,7 +676,7 @@
     clockFor = d;
     const body = d ? `<div class="draftcolumns">${orderCard(d)}${mainColumn(d)}<div class="draftside">${side}</div></div>`
       : `<div class="draftmain">${clockPanel(d)}</div><section class="card"><p>${loadProblem ? esc(loadProblem) : "Loading the draft…"}</p></section>`;
-    return `${hero()}${ctx.tabs()}${notes}${body}`;
+    return window.AUCTION?.art?.banner ? `${hero()}${notes}${body}` : `${hero()}${ctx.tabs()}${notes}${body}`;
   }
 
   /* ---------- prospects ---------- */

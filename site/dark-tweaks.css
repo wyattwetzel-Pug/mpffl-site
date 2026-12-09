@@ -30,7 +30,6 @@ html[data-theme="dark"] body { background: var(--bg); }
 .themeswitch input:focus-visible ~ .track { outline: 2px solid #5fd08a; outline-offset: 2px; }
 
 /* Light page art (cream mountains) is flipped to dark so it melts into the dark page. */
-html[data-theme="dark"] body[data-page="bracket"]::before,
 html[data-theme="dark"] body[data-page="league"]::before { filter: invert(1) hue-rotate(180deg) brightness(.7) saturate(.8); }
 
 html[data-theme="dark"] select { background-color: #0d1b14; color: var(--text); border-color: var(--line); }

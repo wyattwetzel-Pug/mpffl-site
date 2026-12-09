@@ -643,7 +643,7 @@
   const fact = (icon, value, label) => `<li>${icon}<div><b>${value}</b><span>${label}</span></div></li>`;
 
   // The picture across the top of every Auction tab: the title, a line of facts and the tabs.
-  const banner = (facts, tabs, extra = "") => `<div class="auctop${extra}"><div class="atwords"><p class="atkicker">League</p><h1>Auction</h1>` +
+  const banner = (facts, tabs, extra = "", title = "Auction") => `<div class="auctop${extra}"><div class="atwords"><p class="atkicker">League</p><h1>${title}</h1>` +
     `<p class="atfacts">${facts.map((f) => `<span>${f}</span>`).join("")}</p></div>${tabs}</div>`;
   function heading(tabs) {
     return banner([`${ctx.season} Season`, `${teams().length} Teams`, `${money(ctx.state().cap)} Budget`, "PPR"], tabs, tab === "pool" ? " pool" : "");
