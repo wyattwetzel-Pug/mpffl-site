@@ -3993,7 +3993,7 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
 
 /* All Pro teams on the Awards page: seven players across, under the award boxes. */
 .awardcard.allproteam { flex: none; min-height: 0; margin: calc(18 * var(--v)) 0 0 calc(2 * var(--v)); }
-.allprolist { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(10 * var(--v)); margin: calc(14 * var(--v)) 0 0; padding: 0; list-style: none; text-align: center; }
+.allprolist { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(10 * var(--v)); margin: calc(14 * var(--v)) 0 0; padding: 0; list-style: none; text-align: center; }
 .allprolist li { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--v)); min-width: 0; }
 .allprolist > li > i { font-style: normal; font-weight: 700; font-size: calc(15 * var(--v)); letter-spacing: .12em; }
 .allprolist b { max-width: 100%; font-size: calc(18 * var(--v)); line-height: 1.25; }
@@ -4004,7 +4004,8 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
 .allprolist small { font-size: calc(15 * var(--v)); }
 @container awards (max-width: 840px) {
   .awardcard.allproteam { margin: 12px 0 0; }
-  .allprolist { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 14px 8px; margin-top: 10px; }
+  .allprolist { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 8px; margin-top: 10px; }
+  .allprolist > li { flex: 0 0 calc((100% - 16px) / 3); }
   .allprolist > li > i { font-size: 12px; }
   .allprolist b { font-size: 15px; }
   .allprolist em { font-size: 13px; }
