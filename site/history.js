@@ -34,6 +34,7 @@
     ludda: [next("Buuls", "Baltimore", "ludda", "bulls")],
     adrian: [next("Dick N Delly", "San Diego", "adrian", "dnd")],
     diego: [next("", "", "diego", "")],
+    "zane-x-charlie": [{ from: 2025, to: 2026, name: "Zane x Charlie" }, next("Elite", "New England", "zane-x-charlie", "elite")],
   };
 
   let h; // helpers handed over by app.js: { league, esc, teams, clubName }
