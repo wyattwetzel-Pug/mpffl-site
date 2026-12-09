@@ -887,7 +887,7 @@
     if (tab === "hofstats") return window.HOFSTATS.render(team, espn?.teams[team.id]?.players || [], face, allProPicks(),
       [...Object.values(espn?.teams || {}).flatMap((t) => t.players), ...(espn?.free || [])]);
     if (tab === "accolades") return accolades(team);
-    if (tab === "kits") return window.KITS.render(team, allTeams(), esc);
+    if (tab === "kits") return window.KITS.render(team, allTeams(), esc, kitSeason());
     const year = chosen.year;
     const current = year === L.season;
     const players = playersIn(team, year);
@@ -1519,6 +1519,11 @@
   }
   /* A team keeps its old look as long as its 2026 does: until a playoff loss, the championship game ending,
      or the regular season closing without a playoff spot. ESPN gives a playoff score only once the game is final. */
+  // The season the Kits tab opens on: this one until its championship game is final, then the next.
+  function kitSeason() {
+    const done = allTeams().some((t) => (t.seasons[L.season] || []).some((g) => g.round === "Title" && g.pf !== null));
+    return done ? L.season + 1 : L.season;
+  }
   function seasonOver(id) {
     if (L.season > 2026) return true;
     const games = (t) => (t.seasons[2026] || []).filter((g) => g.round && g.round !== "Consolation" && g.pf !== null);

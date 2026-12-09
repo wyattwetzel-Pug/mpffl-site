@@ -9,10 +9,11 @@
   let season = null; // the season picked, kept while looking from team to team
   let shown = null; // what was last drawn, to draw again when the season changes
 
-  function render(team, teams, esc) {
-    shown = [team, teams, esc];
+  // current: the season the tab opens on, from app.js.
+  function render(team, teams, esc, current) {
+    shown = [team, teams, esc, current];
     const H = window.HELMETS;
-    const year = season || H.kitYears[0];
+    const year = season || (H.kitYears.includes(current) ? current : H.kitYears[0]);
     const kit = H.kit(team.id, year);
     const looks = kit?.looks || [];
     const sent = looks.some((l) => l.jersey);
