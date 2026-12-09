@@ -1,11 +1,11 @@
-// Dark Mode: a switch on the Account page that each person sets for their own device.
+// Dark Mode is the site's normal look. A switch on the Account page lets each person pick light on their own device.
 // This file is loaded in the page <head>, so the choice is applied before anything is drawn.
 (function () {
   const KEY = "mpffl-theme";
   const root = document.documentElement;
 
   function saved() {
-    try { return localStorage.getItem(KEY) === "dark"; } catch (e) { return false; }
+    try { return localStorage.getItem(KEY) !== "light"; } catch (e) { return true; }
   }
 
   function apply(dark) {
@@ -20,7 +20,7 @@
   function card() {
     const dark = saved();
     return `<section class="card account themecard"><label class="themeswitch">
-      <span class="themetext"><b>Dark Mode</b><small>Dark green and black. Saved on this device only.</small></span>
+      <span class="themetext"><b>Dark Mode</b><small>Turn off for light mode. Saved on this device only.</small></span>
       <input type="checkbox" role="switch" data-theme-toggle ${dark ? "checked" : ""} aria-label="Dark Mode">
       <span class="track" aria-hidden="true"><span class="knob"></span></span>
     </label></section>`;
