@@ -799,7 +799,7 @@
       picture: row.Player ? cutout(row.Player) : owner });
   }
 
-  // The players who made an All Pro team while on this team: one green box, newest season first.
+  // The players who made an All Pro team while on this team: a small green box each, newest season first.
   function allProBox(team, year) {
     const picks = [...seasons].sort((a, b) => b - a).filter((s) => year === "all" || s === year).flatMap((s) =>
       (rankedAllPro(s) || window.AWARD_VOTING.allProTeams(s)).flatMap((squad, which) =>
@@ -807,11 +807,11 @@
     if (!picks.length) return "";
     const tiles = picks.map(({ pos, p, season, which }) => {
       const photo = /^\d+$/.test(p.sleeper) ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${p.sleeper}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
-      return `<li><span class="face" aria-hidden="true">${esc(p.name.split(" ").slice(0, 2).map((word) => word[0]).join(""))}${photo}</span>` +
+      return `<li class="allprobox"><h3>All Pro Player</h3><span class="face" aria-hidden="true">${esc(p.name.split(" ").slice(0, 2).map((word) => word[0]).join(""))}${photo}</span>` +
         `<b><button type="button" class="playerlink nohelm" data-player="${esc(p.name)}" data-sleeper="${esc(p.sleeper)}">${esc(p.name)}</button></b>` +
         `<span>${pos} · ${which ? "2nd" : "1st"} Team</span><small>${season} season</small></li>`;
     }).join("");
-    return `<section class="allprobox"><h3>All Pro Players</h3><ul>${tiles}</ul></section>`;
+    return `<ul class="allpros">${tiles}</ul>`;
   }
 
   function accolades(team) {
