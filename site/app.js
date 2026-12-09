@@ -1557,7 +1557,8 @@
     applySorts?.();
   }
   function drawPage() {
-    const [name, id, tab] = location.hash.slice(1).split("/");
+    let [name, id, tab] = location.hash.slice(1).split("/");
+    if (name === "biggame") name = "gotw"; // the Other Big Game tab is gone; the Game of the Week page is all that is left
     // "cap" and "picks" were separate pages once; old links to them still work.
     const old = name === "cap" || name === "picks";
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
