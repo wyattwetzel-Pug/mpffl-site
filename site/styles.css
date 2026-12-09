@@ -4446,3 +4446,20 @@ body.draftroom .auctop { margin-left: calc(-14 * 1.23 * var(--u)); margin-right:
 body[data-page="bracket"]::before { height: clamp(250px, calc((100vw - var(--side, 0px)) * .23), 360px); background: linear-gradient(90deg, rgba(6, 25, 15, .9), rgba(6, 25, 15, .62) 24%, rgba(6, 25, 15, 0) 46%), linear-gradient(rgba(6, 25, 15, .1), rgba(6, 25, 15, .2) 45%, rgba(8, 28, 17, .88) 76%, #081c11), url("art/team-mountains.jpg") center top / cover no-repeat; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
 html:not([data-theme="dark"]) body[data-page="bracket"]::before { background: linear-gradient(90deg, rgba(241, 236, 228, .96) 18%, rgba(241, 236, 228, .7) 36%, rgba(241, 236, 228, 0) 58%), linear-gradient(rgba(241, 236, 228, 0) 55%, rgba(241, 236, 228, .85) 82%, #f1ece4), url("art/team-mountains.jpg") center top / cover no-repeat; }
 @media (max-width: 1099px) { body[data-page="bracket"]::before { height: 190px; } }
+
+/* Awards sub-tabs drawn like the Auction ones: a dark pill with a gold edge and a green pill on the open tab. */
+:is(html[data-theme="dark"], html:not([data-theme="dark"])) .awards .awardtabs { padding: 0; gap: 0; overflow: hidden; border: 1px solid rgba(150, 128, 82, .95); background: rgba(7, 21, 13, .84); box-shadow: 0 calc(4 * var(--v)) calc(12 * var(--v)) rgba(2, 12, 7, .45); }
+:is(html[data-theme="dark"], html:not([data-theme="dark"])) .awards .awardtabs a { color: #f3ecda; font-weight: 600; font-size: calc(23 * var(--v)); border: 0; }
+:is(html[data-theme="dark"], html:not([data-theme="dark"])) .awards .awardtabs a svg { stroke: currentColor; stroke-width: 2; }
+:is(html[data-theme="dark"], html:not([data-theme="dark"])) .awards .awardtabs a:not([aria-current="page"]):hover { background: rgba(53, 96, 63, .4); }
+:is(html[data-theme="dark"], html:not([data-theme="dark"])) .awards .awardtabs a[aria-current="page"] { border: 0; background: linear-gradient(#356640, #284f33); color: #f8f2e2; }
+:is(html[data-theme="dark"], html:not([data-theme="dark"])) .awards .awardtabs a[aria-current="page"] svg { stroke: currentColor; }
+:is(html[data-theme="dark"], html:not([data-theme="dark"])) .awards .awardtabs a + a:not([aria-current="page"])::before { top: 26%; bottom: 26%; background: rgba(130, 138, 115, .7); }
+/* On a wide page the tabs sit in one place and keep one size on every view; Records' menus go on a line under them. */
+@container awards (min-width: 841px) {
+  .awardbar { margin-bottom: calc(31 * var(--v)); }
+  .awardbar .awardtabs, .awardbar .awardtabs:first-child { position: absolute; top: 0; right: 0; width: 75.8%; margin: 0; flex: none; }
+  .awardbar:has(.recordpicks) { margin-bottom: calc(101 * var(--v)); }
+  .awardbar .recordpicks { position: absolute; top: calc(100% + 16 * var(--v)); left: 0; }
+}
+@container awards (max-width: 840px) { :is(html[data-theme="dark"], html:not([data-theme="dark"])) .awards .awardtabs a { font-size: 12px; } }
