@@ -3057,13 +3057,13 @@ body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: cl
   .spendring li small { font-size: 12px; }
 }
 
-/* The Standings page, following the owner's picture: deep green in light and dark, mountains behind the title,
+/* The Standings page, following the owner's picture: deep green in dark mode (light mode has its own cream block after these rules), mountains behind the title,
    three tabs, then the four divisions (or the whole league). Sizes are the picture's own, scaled to the page area
    (--g is one pixel of a 1329px-wide page). */
-body[data-page="home"], html[data-theme="dark"] body[data-page="home"] { background: #081c11; }
+html[data-theme="dark"] body[data-page="home"] { background: #081c11; }
 body[data-page="home"]::before { display: none; }
 body[data-page="home"] main { max-width: none; margin-right: 0; padding: 0; }
-body[data-page="home"] footer, body[data-page="home"] footer a, body[data-page="home"] .legal a { color: #93a595; }
+html[data-theme="dark"] body[data-page="home"] footer, html[data-theme="dark"] body[data-page="home"] footer a, html[data-theme="dark"] body[data-page="home"] .legal a { color: #93a595; }
 .standpage { container: standings / inline-size; --bg: #081c11; --card: #0a2114; --tint: #12301f; --text: #f3ecda; --muted: #a9b7a6; --line: rgba(120, 140, 112, .3); --green: #6fbf87; --green-soft: #1d472a; --beige: #17331f; color: var(--text); font-family: var(--serif); }
 .standpage > * { --g: calc(100cqw / 1329); }
 .standpage [hidden] { display: none; }
@@ -3117,6 +3117,26 @@ body[data-page="home"] footer, body[data-page="home"] footer a, body[data-page="
 .standpage .filters button, .standpage .filters .yearpick { border-color: rgba(120, 140, 112, .6); background-color: #12301f; color: #f3ecda; }
 .standpage .filters button[aria-pressed="true"] { border-color: #6c8f6f; background: #2f5a3d; }
 #page .standpage .fulltable { scroll-margin-top: calc(14 * var(--u)); }
+/* Light mode: the same page on cream, with the division bands and the selected tab staying green. */
+html:not([data-theme="dark"]) .standpage { --bg: #f1ece4; --card: #fbf9f4; --tint: #efe8da; --text: #12251a; --muted: #5d6b5f; --line: rgba(16, 48, 30, .18); }
+html:not([data-theme="dark"]) .standhero { background: linear-gradient(90deg, rgba(241, 236, 228, .96) 18%, rgba(241, 236, 228, .7) 36%, rgba(241, 236, 228, 0) 58%), linear-gradient(rgba(241, 236, 228, 0) 55%, rgba(241, 236, 228, .85) 82%, #f1ece4), url("art/team-mountains.jpg") center top / cover no-repeat; }
+html:not([data-theme="dark"]) .standpage .standtitle { border-left-color: #8a9a78; }
+html:not([data-theme="dark"]) .standpage .standtitle h1, html:not([data-theme="dark"]) .standpage .standtitle p { color: #12251a; }
+html:not([data-theme="dark"]) .standpage .standtitle p em, html:not([data-theme="dark"]) .standpage .standtitle p em a { color: #8a6a12; }
+html:not([data-theme="dark"]) .standtabs { border-color: #d8cfbd; background: #fbf9f4; }
+html:not([data-theme="dark"]) .standtabs a { color: #12251a; }
+html:not([data-theme="dark"]) .standtabs a:hover { background: #efe8da; }
+html:not([data-theme="dark"]) .standtabs a[aria-current] { color: #fbf5e8; }
+html:not([data-theme="dark"]) .standpage .division, html:not([data-theme="dark"]) .standpage .wholeleague .card { border-color: #d8cfbd; background: #fbf9f4; }
+html:not([data-theme="dark"]) .standpage .division .standings th, html:not([data-theme="dark"]) .standpage .division .standings td { border-bottom-color: rgba(16, 48, 30, .14); color: #12251a; }
+html:not([data-theme="dark"]) .standpage .wholeleague .standings th, html:not([data-theme="dark"]) .standpage .wholeleague .standings td, html:not([data-theme="dark"]) .standpage .standings td.team a { color: #12251a; }
+html:not([data-theme="dark"]) .standpage .standings tr.champion td.team a { color: #8a6a12; }
+html:not([data-theme="dark"]) .standpage .division .standings tr.mine td, html:not([data-theme="dark"]) .standpage .wholeleague .standings tr.mine td { background: #f3ead0; }
+html:not([data-theme="dark"]) .standpage .crown { fill: #c9961a; }
+html:not([data-theme="dark"]) .standpage .wholeleague .note { color: #5d6b5f; }
+html:not([data-theme="dark"]) .standpage .filters button, html:not([data-theme="dark"]) .standpage .filters .yearpick { border-color: #dcd4c4; background-color: #fbf9f4; color: #12251a; }
+html:not([data-theme="dark"]) .standpage .filters button[aria-pressed="true"] { border-color: #10301e; background: linear-gradient(150deg, #1d412e, #0d2418); color: #fbf5e8; }
+html:not([data-theme="dark"]) body[data-page="home"] footer, html:not([data-theme="dark"]) body[data-page="home"] footer a, html:not([data-theme="dark"]) body[data-page="home"] .legal a { color: #5d6b5f; }
 .fulltable .cardhead { flex-wrap: wrap; }
 .fulltable .cardhead h2 { font-size: calc(36 * var(--u)); }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: calc(12 * var(--u)); }
