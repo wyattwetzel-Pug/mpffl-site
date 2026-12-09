@@ -114,11 +114,11 @@
       const l = lookOf(team, y);
       const owner = ownerIn(info, y);
       const mark = y === h.league.season ? " <small>now</small>" : y > h.league.season ? " <small>next</small>" : "";
-      return `<tr><td class="year">${y}${mark}</td><td><b class="nohelm">${esc(l.name || "–")}</b></td>` +
-        `<td>${l.city ? esc(l.city) : "–"}</td><td>${owner ? esc(owner.name) : "–"}</td><td class="pic">${picture(l.logo, "logo", l.past)}</td><td class="pic">${picture(l.helmet, "helmet", l.past)}</td></tr>`;
+      return `<tr><td class="year">${y}${mark}</td><td>${l.city ? esc(l.city) : "–"}</td>` +
+        `<td><b class="nohelm">${esc(l.name || "–")}</b></td><td>${owner ? esc(owner.name) : "–"}</td><td class="pic">${picture(l.logo, "logo", l.past)}</td><td class="pic">${picture(l.helmet, "helmet", l.past)}</td></tr>`;
     }).join("");
     return `<section class="card histcard histseasons histidentity"><h2>Team Identity by Season</h2><div class="scroll"><table><thead><tr>` +
-      `<th>Season</th><th>Team Name</th><th>City</th><th>Owner</th><th class="pic">Logo</th><th class="pic">Helmet</th></tr></thead>` +
+      `<th>Season</th><th>City</th><th>Team Name</th><th>Owner</th><th class="pic">Logo</th><th class="pic">Helmet</th></tr></thead>` +
       `<tbody>${rows || '<tr><td colspan="6">No seasons yet.</td></tr>'}</tbody></table></div></section>`;
   }
 
