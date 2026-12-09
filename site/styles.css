@@ -3096,7 +3096,7 @@ html[data-theme="dark"] body[data-page="home"] footer, html[data-theme="dark"] b
 .standpage .division .standings thead th { height: calc(46 * var(--g)); font-size: calc(16 * var(--g)); text-transform: uppercase; }
 .standpage .division .standings tbody tr:last-child td { border-bottom: 0; }
 .standpage .division .standings th:nth-child(1) { width: 7%; }
-.standpage .division .standings th:nth-child(2) { width: 39%; padding-left: calc(50 * var(--g)); text-align: left; }
+.standpage .division .standings th:nth-child(2) { width: 39%; padding-left: calc(74 * var(--g)); text-align: left; } /* the logo, its gap and the cell's own padding: TEAM starts where the names do */
 .standpage .division .standings th:nth-child(3) { width: 13.5%; }
 .standpage .division .standings th:nth-child(4) { width: 12.5%; }
 .standpage .division .standings th:nth-child(5), .standpage .division .standings th:nth-child(6) { width: 14%; }
