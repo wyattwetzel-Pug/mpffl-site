@@ -1131,7 +1131,7 @@
     if (!pool) return null;
     const plain = (name) => name.replace(/ (Sr\.|Jr\.|II|III|IV)$/, "");
     const owners = new Map(Object.entries(window.HALL?.past?.[year] || {}).flatMap(([team, players]) => players.map((p) => [plain(p.name), team])));
-    return [0, 1].map((which) => [["QB", 1], ["RB", 2], ["WR", 2], ["TE", 1], ["K", 1]].flatMap(([pos, picks]) =>
+    return [0, 1].map((which) => [["QB", 1], ["RB", 1], ["WR", 1], ["TE", 1], ["K", 1]].flatMap(([pos, picks]) =>
       pool.filter((p) => p.pos === pos).sort((a, b) => b.points - a.points).slice(which * picks, (which + 1) * picks)
         .map((p, i) => [pos, { name: p.name, team: owners.get(plain(p.name)), rank: `${pos}${which * picks + i + 1}`,
           sleeper: sleeperIds[p.name] || window.PLAYERS?.find((x) => x[1] === pos && plain(x[0]) === plain(p.name))?.[3] || "" }])));

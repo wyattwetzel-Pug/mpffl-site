@@ -1,11 +1,11 @@
 /* Awards Voting: a page for each award with its three nominees. While voting is off the nominees are worked out from the
    season's stats and keep changing with it. The commissioner opens voting (which locks the nominees as they stand),
    each team votes once for each award, and the commissioner ends it to show the totals (database/award_voting.sql).
-   All Pro has two ballots, one on each of its tabs: each team picks 1 QB, 2 RBs, 2 WRs, 1 TE and 1 K on both. Picks can
+   All Pro has two ballots, one on each of its tabs: each team picks 1 QB, 1 RB, 1 WR, 1 TE and 1 K on both (5 players a team). Picks can
    be changed until the whole ballot is submitted. The 2nd Team ballot opens once the 1st is in, and offers the players
    the team did not pick, with the next best by points taking the places of those it did. A 1st
    Team pick counts 2, a 2nd Team pick 1 and no pick 0; the best averages over the teams that voted make the 1st Team
-   and the next best the 2nd. Each pick is kept as an award of its own ("All Pro RB 2", "All Pro 2nd RB 2"). */
+   and the next best the 2nd. Each pick is kept as an award of its own ("All Pro RB", "All Pro 2nd RB"). */
 (function () {
   "use strict";
 
@@ -20,11 +20,11 @@
     ["League Winner of the Year", "A player on a winning team who beat his draft position. ADP value 37.5%, production 27.5%, edge over a typical starter 17.5%, availability 7.5%, and how he plays in weeks 15 to 17, 10%. A traded player has to be with the new team for 75% of the regular season."],
     ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
-    ["All Pro 1st Team", "Pick 1 QB, 2 RBs, 2 WRs, 1 TE and 1 K, then press Submit. A pick here counts 2 and a 2nd Team pick counts 1; the best averages make the 1st Team."],
-    ["All Pro 2nd Team", "After your 1st Team is in, pick 1 QB, 2 RBs, 2 WRs, 1 TE and 1 K from the rest, then press Submit. The next best averages make the 2nd Team."],
+    ["All Pro 1st Team", "Pick 1 QB, 1 RB, 1 WR, 1 TE and 1 K, then press Submit. A pick here counts 2 and a 2nd Team pick counts 1; the best averages make the 1st Team."],
+    ["All Pro 2nd Team", "After your 1st Team is in, pick 1 QB, 1 RB, 1 WR, 1 TE and 1 K from the rest, then press Submit. The next best averages make the 2nd Team."],
   ];
   // The All Pro ballot: [position, picks a team makes, nominees, full name].
-  const SPOTS = [["QB", 1, 4, "Quarterback"], ["RB", 2, 6, "Running backs"], ["WR", 2, 6, "Wide receivers"], ["TE", 1, 4, "Tight end"], ["K", 1, 4, "Kicker"]];
+  const SPOTS = [["QB", 1, 4, "Quarterback"], ["RB", 1, 4, "Running back"], ["WR", 1, 4, "Wide receiver"], ["TE", 1, 4, "Tight end"], ["K", 1, 4, "Kicker"]];
   const ALL_PRO = { "All Pro 1st Team": 0, "All Pro 2nd Team": 1 };
   // The names the picks at a position are voted under, on the 1st (0) or 2nd (1) Team ballot.
   const BALLOT = ["All Pro", "All Pro 2nd"];
@@ -337,7 +337,7 @@
     return `<div class="avart" style="--team:${color}">${logo}<span class="avinitials">${esc(initials)}</span>${photo}</div>`;
   }
 
-  // slots: the picks this card can fill (more than one for the All Pro running backs and receivers).
+  // slots: the picks this card can fill.
   // A player's first name and the rest, so the All Pro cards can put every name on two lines and line up.
   const nameParts = (full) => {
     const [first, ...rest] = String(full).split(" ");
