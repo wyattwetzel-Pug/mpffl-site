@@ -33,7 +33,7 @@
 
   // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
   // same helmet whichever it picks.
-  const EXTRA = { dalt: ["away", "alt"], xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away", "alt"], bb: ["alt"], xmen: ["away"], bulls: ["away"], dnd: ["away", "alt"], pug: ["away", "alt"], aw: ["away", "alt"], cero: ["away", "alt"], pigskin: ["away", "alt"], elite: ["away", "alt"] };
+  const EXTRA = { dalt: ["away", "alt"], xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away", "alt"], bb: ["alt"], xmen: ["away"], bulls: ["away", "alt"], dnd: ["away", "alt"], pug: ["away", "alt"], aw: ["away", "alt"], cero: ["away", "alt"], pigskin: ["away", "alt"], elite: ["away", "alt"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
@@ -43,7 +43,7 @@
   // (Elite, from 2027, has no "-r" picture in use: its other side is the picture turned around.)
   // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
   // the words are mirrored in it, so they read correctly once the page flips the helmet.
-  const WORDS = new Set(["dalt", "dalt-away", "dalt-alt", "xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "swift-alt", "dnd", "dnd-away", "dnd-alt", "xmen", "xmen-away", "bulls", "bulls-away", "bukkak", "bukkak-away", "bukkak-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "cero", "cero-away", "cero-alt", "pigskin", "pigskin-away", "pigskin-alt"]);
+  const WORDS = new Set(["dalt", "dalt-away", "dalt-alt", "xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "swift-alt", "dnd", "dnd-away", "dnd-alt", "xmen", "xmen-away", "bulls", "bulls-away", "bulls-alt", "bukkak", "bukkak-away", "bukkak-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "cero", "cero-away", "cero-alt", "pigskin", "pigskin-away", "pigskin-alt"]);
   const file = (id, kind = "home", flip = false) => {
     const color = has(id) ? COLORS[id] : "blank";
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
@@ -108,6 +108,7 @@
     "xo-home-jersey", "xo-away-jersey", "xo-alt-jersey", "xo-home-pants", "xo-away-pants", "xo-alt-pants",
     "aw-home-jersey", "aw-away-jersey", "aw-alt-jersey", "aw-home-pants", "aw-away-pants", "aw-alt-pants",
     "elite-home-jersey", "elite-away-jersey", "elite-alt-jersey", "elite-home-pants", "elite-away-pants", "elite-alt-pants",
+    "bulls-home-jersey", "bulls-away-jersey", "bulls-alt-jersey", "bulls-home-pants", "bulls-away-pants", "bulls-alt-pants",
     "cero-home-jersey", "cero-away-jersey", "cero-alt-jersey", "cero-home-pants", "cero-away-pants", "cero-alt-pants",
     "pigskin-home-jersey", "pigskin-away-jersey", "pigskin-alt-jersey", "pigskin-home-pants", "pigskin-away-pants", "pigskin-alt-pants",
     "bukkak-home-jersey", "bukkak-away-jersey", "bukkak-alt-jersey", "bukkak-home-pants", "bukkak-away-pants", "bukkak-alt-pants"]);
@@ -131,7 +132,7 @@
     "zane-x-charlie": { color: "elite", logo: "art/logos/zane-x-charlie.png" }, robby: { color: "bukkak", logo: "art/logos/robby.png" } },
     2026: { wyatt: { color: "pug", logo: "art/logos/wyatt-2026.png" }, robby: { color: "bukkak", logo: "art/logos/robby-2026.png" },
       // these teams' looks are new for 2027, so 2026 reads N/A
-      marco: null, trey: null, xavier: null, adrian: null, ludda: null, dalton: null, "zane-x-charlie": null } };
+      marco: null, trey: null, xavier: null, adrian: null, dalton: null, "zane-x-charlie": null } };
   const wore = (id, year) => {
     if (year <= NO_KITS_THROUGH && !(WORE[year] && Object.hasOwn(WORE[year], id))) return null;
     if (WORE[year] && Object.hasOwn(WORE[year], id)) return WORE[year][id];
