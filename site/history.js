@@ -26,7 +26,7 @@
     wyatt: [{ from: 2025, to: 2025, name: "PugLover", city: "Menlo Park", abbr: "PGL" },
       { from: 2026, to: 2026, name: "Pug", city: "Menlo Park", abbr: "PGL", logo: "art/logos/wyatt-2026.png", helmet: "art/helmets/pug.png" },
       next("West District", "Menlo Park", "wyatt", "xo", "WD")],
-    "will-t": [{ from: 2025, to: 2025, name: "Pigskin", city: "Portland", abbr: "PSW", logo: "art/logos/will-t-2025.png" },
+    "will-t": [{ from: 2025, to: 2025, name: "Pigskin", city: "Portland", abbr: "PSW", logo: "art/logos/will-t-2025.png", helmet: "art/helmets/pigskin.png" },
       { from: 2026, to: 2026, name: "Aiken Win", city: "San Mateo", abbr: "AW", logo: "art/logos/will-t.png", helmet: "art/helmets/aw.png" }, next("Aiken Win", "San Mateo", "will-t", "aw", "AW")],
     robby: [{ from: 2025, to: 2025, name: "BUK", city: "Bayou", abbr: "BUK", helmet: "art/helmets/bukkak.png" },
       { from: 2026, to: 2026, name: "BUK", city: "Bayou", abbr: "BUK", logo: "art/logos/robby-2026.png", helmet: "art/helmets/bukkak.png" },
