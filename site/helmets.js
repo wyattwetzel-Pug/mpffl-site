@@ -25,15 +25,15 @@
   };
 
   // Teams with a new look for 2027 keep the old one until their 2026 is over. app.js says whose is with rebrands().
-  const REBRANDS = { wyatt: { old: "pug", next: "xo" }, "zane-x-charlie": { old: "maroon", next: "elite" } };
+  const REBRANDS = { wyatt: { old: "pug", next: "xo" }, "zane-x-charlie": { old: "maroon", next: "elite" }, adrian: { old: "strib", next: "dnd" } };
   // Teams that have an old logo to show while they wait: art/logos/<name>.png.
-  const OLD_LOGOS = { wyatt: "wyatt-2026" };
+  const OLD_LOGOS = { wyatt: "wyatt-2026", adrian: "adrian-2026" };
   const waiting = new Set((window.LEAGUE?.season || 2026) < 2027 ? Object.keys(REBRANDS) : []);
   waiting.forEach((id) => { COLORS[id] = REBRANDS[id].old; });
 
   // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
   // same helmet whichever it picks.
-  const EXTRA = { dalt: ["away", "alt"], xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away", "alt"], bb: ["away", "alt"], xmen: ["away", "alt"], bulls: ["away", "alt"], dnd: ["away", "alt"], pug: ["away", "alt"], aw: ["away", "alt"], cero: ["away", "alt"], pigskin: ["away", "alt"], elite: ["away", "alt"] };
+  const EXTRA = { dalt: ["away", "alt"], xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away", "alt"], bb: ["away", "alt"], xmen: ["away", "alt"], bulls: ["away", "alt"], dnd: ["away", "alt"], strib: ["away", "alt"], pug: ["away", "alt"], aw: ["away", "alt"], cero: ["away", "alt"], pigskin: ["away", "alt"], elite: ["away", "alt"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
@@ -43,7 +43,7 @@
   // (Elite, from 2027, has no "-r" picture in use: its other side is the picture turned around.)
   // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
   // the words are mirrored in it, so they read correctly once the page flips the helmet.
-  const WORDS = new Set(["dalt", "dalt-away", "dalt-alt", "xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "swift-alt", "dnd", "dnd-away", "dnd-alt", "xmen", "xmen-away", "xmen-alt", "bulls", "bulls-away", "bulls-alt", "bukkak", "bukkak-away", "bukkak-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "cero", "cero-away", "cero-alt", "pigskin", "pigskin-away", "pigskin-alt"]);
+  const WORDS = new Set(["dalt", "dalt-away", "dalt-alt", "xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "swift-alt", "dnd", "dnd-away", "dnd-alt", "strib", "strib-away", "strib-alt", "xmen", "xmen-away", "xmen-alt", "bulls", "bulls-away", "bulls-alt", "bukkak", "bukkak-away", "bukkak-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "cero", "cero-away", "cero-alt", "pigskin", "pigskin-away", "pigskin-alt"]);
   const file = (id, kind = "home", flip = false) => {
     const color = has(id) ? COLORS[id] : "blank";
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
@@ -76,6 +76,7 @@
     xmen: { home: { jersey: "xmen-home-jersey" }, away: { jersey: "xmen-away-jersey" }, alt: { jersey: "xmen-alt-jersey" } },
     bulls: { home: { jersey: "bulls-home-jersey" }, away: { jersey: "bulls-away-jersey" }, alt: { jersey: "bulls-alt-jersey" } },
     dalt: { home: { jersey: "dalt-home-jersey" }, away: { jersey: "dalt-away-jersey" }, alt: { jersey: "dalt-alt-jersey" } }, // Dalton from 2027
+    strib: { home: { jersey: "strib-home-jersey" }, away: { jersey: "strib-away-jersey" }, alt: { jersey: "strib-alt-jersey" } },
     dnd: { home: { jersey: "dnd-home-jersey" }, away: { jersey: "dnd-away-jersey" }, alt: { jersey: "dnd-alt-jersey" } },
   };
   const uniform = (id, away = false) => {
@@ -88,7 +89,7 @@
   /* The Kits tab: helmet, jersey, pants and cleats for each look. Pants and cleats are art/kits/<color>-<look>-pants.png
      and -cleats.png: list a color here once its pictures are added. A look wears another look's helmet only where the
      team's sheet shows that; otherwise a missing helmet is left empty. */
-  const PANTS = new Set(["dalt", "xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls", "dnd", "pug", "aw", "elite", "pigskin", "cero"]);
+  const PANTS = new Set(["dalt", "xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls", "dnd", "strib", "pug", "aw", "elite", "pigskin", "cero"]);
   const CLEATS = new Set(["xo", "doggers", "swift", "bb", "xmen", "bulls"]);
   // Colors whose Kits tab has its own jersey pictures (art/kits/<color>-<look>-jersey.png), turned like the pants.
   // The Matchup page keeps the front-on ones in art/uniforms/.
@@ -112,6 +113,7 @@
     "cero-home-jersey", "cero-away-jersey", "cero-alt-jersey", "cero-home-pants", "cero-away-pants", "cero-alt-pants",
     "pigskin-home-jersey", "pigskin-away-jersey", "pigskin-alt-jersey", "pigskin-home-pants", "pigskin-away-pants", "pigskin-alt-pants",
     "bb-home-jersey", "bb-away-jersey", "bb-alt-jersey", "bb-home-pants", "bb-away-pants", "bb-alt-pants",
+    "strib-home-jersey", "strib-away-jersey", "strib-alt-jersey", "strib-home-pants", "strib-away-pants", "strib-alt-pants",
     "dnd-home-jersey", "dnd-away-jersey", "dnd-alt-jersey", "dnd-home-pants", "dnd-away-pants", "dnd-alt-pants",
     "bukkak-home-jersey", "bukkak-away-jersey", "bukkak-alt-jersey", "bukkak-home-pants", "bukkak-away-pants", "bukkak-alt-pants"]);
   const OTHER = new Set(["xo"]);
@@ -130,11 +132,11 @@
      wore what it has now; null reads N/A. When a team changes its look, list the old one here under the seasons it had it. */
   const KIT_YEARS = [2027, 2026, 2025];
   const NO_KITS_THROUGH = 2025;
-  const WORE = { 2025: { "will-t": { color: "pigskin", logo: "art/logos/will-t-2025.png" }, robby: { color: "bukkak", logo: "" } }, 2027: { wyatt: { color: "xo", logo: "art/logos/wyatt.png" }, "will-t": { color: "aw", logo: "art/logos/will-t.png" },
+  const WORE = { 2025: { adrian: { color: "strib", logo: "art/logos/adrian-2026.png" }, "will-t": { color: "pigskin", logo: "art/logos/will-t-2025.png" }, robby: { color: "bukkak", logo: "" } }, 2027: { adrian: { color: "dnd", logo: "art/logos/adrian.png" }, wyatt: { color: "xo", logo: "art/logos/wyatt.png" }, "will-t": { color: "aw", logo: "art/logos/will-t.png" },
     "zane-x-charlie": { color: "elite", logo: "art/logos/zane-x-charlie.png" }, robby: { color: "bukkak", logo: "art/logos/robby.png" } },
-    2026: { wyatt: { color: "pug", logo: "art/logos/wyatt-2026.png" }, robby: { color: "bukkak", logo: "art/logos/robby-2026.png" },
+    2026: { adrian: { color: "strib", logo: "art/logos/adrian-2026.png" }, wyatt: { color: "pug", logo: "art/logos/wyatt-2026.png" }, robby: { color: "bukkak", logo: "art/logos/robby-2026.png" },
       // these teams' looks are new for 2027, so 2026 reads N/A
-      adrian: null, dalton: null, "zane-x-charlie": null } };
+      dalton: null, "zane-x-charlie": null } };
   const wore = (id, year) => {
     if (year <= NO_KITS_THROUGH && !(WORE[year] && Object.hasOwn(WORE[year], id))) return null;
     if (WORE[year] && Object.hasOwn(WORE[year], id)) return WORE[year][id];
@@ -168,7 +170,7 @@
   const hasLogo = (id) => LOGOS.includes(id) && !(waiting.has(id) && !OLD_LOGOS[id]); // a team with an old logo shows it meanwhile
   const logo = (id) => (hasLogo(id) ? `art/logos/${waiting.has(id) ? OLD_LOGOS[id] : id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
   // A team's own color, for the background behind its logo: the color of its helmet.
-  const SHADES = { pigskin: "#16233f", dalt: "#26282c", xo: "#062720", bukkak: "#4f97d6", cero: "#1f48b3", pug: "#0f3320", aw: "#15130d", elite: "#0d1730", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d", dnd: "#12192b",
+  const SHADES = { pigskin: "#16233f", dalt: "#26282c", xo: "#062720", bukkak: "#4f97d6", cero: "#1f48b3", pug: "#0f3320", aw: "#15130d", elite: "#0d1730", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d", dnd: "#12192b", strib: "#1a1210",
     lime: "#6f9f1a", yellow: "#c9a40f", red: "#a8232b", brown: "#5c3a21", pink: "#b8508a", black: "#1a1a1a", blue: "#1e4fb0",
     maroon: "#6d1a2a", silver: "#7e858a", orange: "#cf6d17" };
   const shade = (id) => (has(id) ? SHADES[COLORS[id]] || "" : "");
