@@ -65,6 +65,7 @@
   const UNIFORMS = {
     pug: { home: { jersey: "pug-home-jersey" }, away: { jersey: "pug-away-jersey" }, alt: { jersey: "pug-alt-jersey" } }, // Wyatt in 2026
     aw: { home: { jersey: "aw-home-jersey" }, away: { jersey: "aw-away-jersey" }, alt: { jersey: "aw-alt-jersey" } }, // Will from 2027
+    pigskin: { home: { jersey: "pigskin-home-jersey" }, away: { jersey: "pigskin-away-jersey" }, alt: { jersey: "pigskin-alt-jersey" } }, // Will in 2025: no helmet
     elite: { home: { jersey: "elite-home-jersey" }, away: { jersey: "elite-away-jersey" }, alt: { jersey: "elite-alt-jersey" } }, // Zane x Charlie from 2027
     xo: { home: { jersey: "xoski-home-jersey" }, away: { jersey: "xoski-away-jersey" }, alt: { jersey: "xoski-alt-jersey" } },
     doggers: { home: { jersey: "doggers-home-jersey" }, away: { jersey: "doggers-away-jersey" }, alt: { jersey: "doggers-alt-jersey" } },
@@ -86,12 +87,14 @@
   /* The Kits tab: helmet, jersey, pants and cleats for each look. Pants and cleats are art/kits/<color>-<look>-pants.png
      and -cleats.png: list a color here once its pictures are added. A look wears another look's helmet only where the
      team's sheet shows that; otherwise a missing helmet is left empty. */
-  const PANTS = new Set(["dalt", "xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls", "pug", "aw", "elite"]);
+  const PANTS = new Set(["dalt", "xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls", "pug", "aw", "elite", "pigskin"]);
   const CLEATS = new Set(["xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls"]);
   // Colors whose Kits tab has its own jersey pictures (art/kits/<color>-<look>-jersey.png), turned like the pants.
   // The Matchup page keeps the front-on ones in art/uniforms/.
   const TURNED = new Set(["xo"]);
   const SHARED = { bb: { away: "home" } };
+  // Colors with no helmet picture: their Kits tab leaves the helmet empty.
+  const NO_HELMET = new Set(["pigskin"]);
   // Other versions of a look's helmet, shown on the Kits tab only: arrows beside the helmet switch between them.
   // Each is art/helmets/<name>.png with an "-r" picture for its other side.
   const VARIANTS = { "xo-alt": ["xo-alt2"] };
@@ -104,6 +107,7 @@
     "xo-home-jersey", "xo-away-jersey", "xo-alt-jersey", "xo-home-pants", "xo-away-pants", "xo-alt-pants",
     "aw-home-jersey", "aw-away-jersey", "aw-alt-jersey", "aw-home-pants", "aw-away-pants", "aw-alt-pants",
     "elite-home-jersey", "elite-away-jersey", "elite-alt-jersey", "elite-home-pants", "elite-away-pants", "elite-alt-pants",
+    "pigskin-home-jersey", "pigskin-away-jersey", "pigskin-alt-jersey", "pigskin-home-pants", "pigskin-away-pants", "pigskin-alt-pants",
     "bukkak-home-jersey", "bukkak-away-jersey", "bukkak-alt-jersey", "bukkak-home-pants", "bukkak-away-pants", "bukkak-alt-pants"]);
   const OTHER = new Set(["xo"]);
   const backs = (color, look, helmet, front) => {
@@ -121,13 +125,13 @@
      wore what it has now; null reads N/A. When a team changes its look, list the old one here under the seasons it had it. */
   const KIT_YEARS = [2027, 2026, 2025];
   const NO_KITS_THROUGH = 2025;
-  const WORE = { 2027: { wyatt: { color: "xo", logo: "art/logos/wyatt.png" }, "will-t": { color: "aw", logo: "art/logos/will-t.png" },
+  const WORE = { 2025: { "will-t": { color: "pigskin", logo: "art/logos/will-t-2025.png" } }, 2027: { wyatt: { color: "xo", logo: "art/logos/wyatt.png" }, "will-t": { color: "aw", logo: "art/logos/will-t.png" },
     "zane-x-charlie": { color: "elite", logo: "art/logos/zane-x-charlie.png" }, robby: { color: "doggers", logo: "art/logos/robby.png" } },
     2026: { wyatt: { color: "pug", logo: "art/logos/wyatt-2026.png" }, robby: { color: "bukkak", logo: "art/logos/robby-2026.png" },
       // these teams' looks are new for 2027, so 2026 reads N/A
       marco: null, trey: null, xavier: null, adrian: null, ludda: null, diego: null, dalton: null, "zane-x-charlie": null } };
   const wore = (id, year) => {
-    if (year <= NO_KITS_THROUGH) return null;
+    if (year <= NO_KITS_THROUGH && !(WORE[year] && Object.hasOwn(WORE[year], id))) return null;
     if (WORE[year] && Object.hasOwn(WORE[year], id)) return WORE[year][id];
     return has(id) ? { color: COLORS[id], logo: hasLogo(id) ? logo(id) : "" } : null;
   };
@@ -139,7 +143,7 @@
     const { color } = then;
     const jerseys = UNIFORMS[color];
     const looks = (jerseys ? ["home", "away", "alt"] : ["home"]).map((look) => {
-      const helmet = look === "home" || (EXTRA[color] || []).includes(look) ? look : SHARED[color]?.[look];
+      const helmet = NO_HELMET.has(color) ? "" : look === "home" || (EXTRA[color] || []).includes(look) ? look : SHARED[color]?.[look];
       const front = {
         helmet: helmet ? `art/helmets/${color}${helmet === "home" ? "" : `-${helmet}`}.png` : "",
         jersey: TURNED.has(color) ? `art/kits/${color}-${look}-jersey.png` : jerseys ? `art/uniforms/${jerseys[look].jersey}.png` : "",
