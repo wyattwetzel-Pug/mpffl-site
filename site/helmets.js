@@ -132,7 +132,7 @@
     "zane-x-charlie": { color: "elite", logo: "art/logos/zane-x-charlie.png" }, robby: { color: "bukkak", logo: "art/logos/robby.png" } },
     2026: { wyatt: { color: "pug", logo: "art/logos/wyatt-2026.png" }, robby: { color: "bukkak", logo: "art/logos/robby-2026.png" },
       // these teams' looks are new for 2027, so 2026 reads N/A
-      marco: null, trey: null, xavier: null, adrian: null, dalton: null, "zane-x-charlie": null } };
+      trey: null, xavier: null, adrian: null, dalton: null, "zane-x-charlie": null } };
   const wore = (id, year) => {
     if (year <= NO_KITS_THROUGH && !(WORE[year] && Object.hasOwn(WORE[year], id))) return null;
     if (WORE[year] && Object.hasOwn(WORE[year], id)) return WORE[year][id];
