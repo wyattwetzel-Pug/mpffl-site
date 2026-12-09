@@ -55,7 +55,7 @@ html[data-theme="dark"] .bk-box.clinched { stroke: #d4ae5c; }
 html[data-theme="dark"] .bk-box.won { fill: #14472f; }
 
 /* The cream mountain shape drawn behind page titles. */
-html[data-theme="dark"] body::before { filter: brightness(.3) saturate(.5); }
+html[data-theme="dark"] body::before { filter: none; }
 
 /* Division Stats banner: the pale picture is dimmed to dark green so its title can be read. */
 html[data-theme="dark"] .dvbanner { background-color: #0f2218; background-blend-mode: multiply; }

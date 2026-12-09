@@ -4415,3 +4415,15 @@ html[data-theme="dark"] body[data-page="stats"] { background: #081c11; }
 .afgbody { padding: 0 calc(24 * var(--u)) calc(30 * var(--u)); }
 .afgtop { margin: 0 0 calc(20 * var(--u)); }
 @media (max-width: 700px) { .afgbody { padding: 0 12px 24px; } }
+
+/* Every page gets the team page's mountain header at the top. Pages with a picture of their own (Matchups, Bracket, Awards,
+   Voting, Divisions, Start, Home, Team) keep it: their rules name the page, so they win over this one. */
+body::before {
+  left: var(--side, 0px); width: auto;
+  height: clamp(250px, calc((100vw - var(--side, 0px)) * .23), 360px);
+  background: linear-gradient(90deg, rgba(6, 25, 15, .9), rgba(6, 25, 15, .62) 24%, rgba(6, 25, 15, 0) 46%), linear-gradient(rgba(6, 25, 15, .1), rgba(6, 25, 15, .2) 45%, rgba(8, 28, 17, .88) 76%, #081c11), url("art/team-mountains.jpg") center top / cover no-repeat;
+  -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent);
+}
+:where(html:not([data-theme="dark"])) body::before {
+  background: linear-gradient(90deg, rgba(241, 236, 228, .96) 18%, rgba(241, 236, 228, .7) 36%, rgba(241, 236, 228, 0) 58%), linear-gradient(rgba(241, 236, 228, 0) 55%, rgba(241, 236, 228, .85) 82%, #f1ece4), url("art/team-mountains.jpg") center top / cover no-repeat;
+}
