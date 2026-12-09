@@ -1947,6 +1947,9 @@
       return rows.filter((a) => OWNER_COLUMNS.some((c) => a.row[c] && namesTeam(a.row[c], teams[id]))).length;
     },
     picks: (id, season) => window.GOTW.record(id, season), // Game of the Week picks made on this site
+    // The All Pro teams shown on the Awards page for a season, as [{ team: id, which: 1 or 2 }] (for the AFG ranking).
+    allPro: (year) => (rankedAllPro(year) || window.AWARD_VOTING.allProTeams(year))
+      .flatMap((squad, which) => squad.filter(([, p]) => p?.team).map(([, p]) => ({ team: p.team, which: which + 1 }))),
   });
 
   window.HISTORY.attach({ league: L, esc, clubName });

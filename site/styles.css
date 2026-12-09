@@ -4304,3 +4304,92 @@ body:not(.auctionwide) .auctop { margin-left: calc(-45 * var(--u)); margin-right
   .allprobox b { font-size: 14px; }
   .allprobox small { font-size: 10px; }
 }
+
+/* ---------- Stats page: All-Time Franchise Greatness (afg.js) ---------- */
+.afgtabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.afgtabs button, .afgback button, .afgcard .toggle button[data-afg] { height: 40px; padding: 0 18px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font: 700 16px var(--serif); cursor: pointer; }
+.afgtabs button[aria-pressed="true"], .afgcard .toggle button[data-afg][aria-pressed="true"] { border-color: var(--green); background: var(--green); color: var(--on-green); }
+.afgback { margin: 0 0 12px; }
+.afgnote { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--muted); font: 500 15px/1.4 var(--serif); }
+.afgnote.warn { border-color: #c9a227; }
+.afgnote b { color: var(--text); }
+.afgtable { width: 100%; border-collapse: collapse; }
+.afgtable th, .afgtable td { padding: 10px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; font-size: 16px; }
+.afgtable th { color: var(--muted); font: 700 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.afgtable .num { text-align: center; }
+.afgrank { width: 44px; text-align: center !important; }
+.afgrank b { font-size: 20px; }
+.afgscore { min-width: 170px; }
+.afgscore b { font-size: 20px; }
+.afgscore small { color: var(--muted); }
+.afgbar { display: block; height: 6px; margin-top: 4px; overflow: hidden; border-radius: 3px; background: var(--beige); }
+.afgbar u { display: block; height: 100%; border-radius: 3px; background: var(--accent); text-decoration: none; }
+.afgrow.top1 { background: linear-gradient(90deg, rgba(201, 162, 39, .22), transparent 70%); }
+.afgrow.top2 { background: linear-gradient(90deg, rgba(160, 168, 176, .22), transparent 70%); }
+.afgrow.top3 { background: linear-gradient(90deg, rgba(176, 112, 62, .2), transparent 70%); }
+.afgrow.top1 .afgrank b { color: #c9a227; }
+.afgrow.top2 .afgrank b { color: #9aa3ab; }
+.afgrow.top3 .afgrank b { color: #b0703e; }
+.afgrow.top1 .afgbar u { background: #c9a227; }
+.afgrow.top2 .afgbar u { background: #9aa3ab; }
+.afgrow.top3 .afgbar u { background: #b0703e; }
+.afglink { padding: 0; border: 0; background: none; color: var(--text); font: 700 17px var(--serif); text-align: left; cursor: pointer; }
+.afglink:hover { text-decoration: underline; }
+.afgcov { padding: 2px 8px; border-radius: 99px; background: var(--green-soft); font: 700 13px var(--sans); }
+.afgcov.part { background: var(--bad-bg); color: var(--bad); }
+.afgmethod { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 500 15px/1.45 var(--serif); }
+.afgmethod p { margin: 8px 0; }
+.afgcats { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 10px 0; padding: 0; list-style: none; }
+.afgcats li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.afgcats span { float: right; font-weight: 700; }
+.afgcats small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.afghead.top1 { border-color: #c9a227; }
+.afgwho { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.afgwho h2 { margin: 0; }
+.afgwho p { margin: 2px 0 0; color: var(--muted); }
+.afgbig { margin-left: auto; text-align: right; }
+.afgbig b { font-size: 40px; line-height: 1; }
+.afgbig small { display: block; color: var(--muted); }
+.afgsub { margin: 18px 0 8px; font-size: 20px; }
+.afgtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin: 0; }
+.afgtiles div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.afgtiles dt { color: var(--muted); font: 700 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.afgtiles dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; }
+.afgcat { margin: 0 0 20px; }
+.afgcat header { display: flex; align-items: baseline; justify-content: space-between; }
+.afgcat h3 { margin: 0; font-size: 20px; }
+.afgcat header b { font-size: 20px; }
+.afgcat header small { color: var(--muted); }
+.afgcat > .afgbar { height: 10px; margin: 4px 0 8px; }
+.afgcat ul { margin: 0; padding: 0; list-style: none; }
+.afgcat li { padding: 8px 0; border-top: 1px solid var(--line); }
+.afgcat li p { margin: 2px 0 0; color: var(--muted); font: 500 14px/1.4 var(--serif); }
+.afgcat li.gap b { color: var(--muted); font-weight: 600; }
+.afgmetric { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 4px 16px; }
+.afgmetric .afgbar { grid-column: 1 / -1; }
+.afgmetric > span { font-variant-numeric: tabular-nums; }
+.afgpts { min-width: 80px; text-align: right; font-weight: 700; }
+.afgpick { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
+.afgpick select { min-width: 200px; }
+.afgverdict { margin: 4px 0 12px; font-size: 18px; }
+.afgcompare { table-layout: fixed; }
+.afgcompare th:first-child { width: 44%; }
+.afgcompare th[scope="row"] { white-space: normal; }
+.afgcompare th[scope="row"] { color: var(--text); font: 600 16px var(--serif); letter-spacing: 0; text-transform: none; }
+.afgcompare .afglead { color: #8a6a12; font-weight: 700; background: rgba(201, 162, 39, .14); }
+.afgrecords { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.afgrecords li { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.afgrecords h3 { margin: 0 0 4px; font-size: 16px; color: var(--muted); font-family: var(--sans); letter-spacing: .02em; }
+.afgrecords p { margin: 0; font-size: 18px; }
+.afgrecords small, .afgnone { color: var(--muted); font: 500 14px/1.4 var(--serif); }
+.afgfacts { margin: 0 0 14px; padding-left: 18px; font: 500 15px/1.5 var(--serif); }
+.afgtable td.top5 { background: var(--green-soft); font-weight: 700; }
+.afgtable td.first { color: #8a6a12; background: rgba(201, 162, 39, .2); }
+.afgtable small.up { color: var(--accent); }
+.afgtable small.down { color: var(--bad); }
+@media (max-width: 700px) {
+  .afgbig { margin-left: 0; text-align: left; }
+  .afgmetric { grid-template-columns: minmax(0, 1fr) auto; }
+  .afgmetric > span:nth-of-type(1) { text-align: right; }
+  .afgpts { grid-column: 1 / -1; text-align: left; }
+}

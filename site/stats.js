@@ -490,6 +490,8 @@
   // The Stats page: the all teams table by itself, with the reader's own team standing out.
   function allPage(mine) {
     if (!h.league.legacy) return '<h1>Stats</h1><p class="sub">The Legacy Tab has not been imported.</p>';
+    // The Stats page opens on the All-Time Franchise Greatness rankings (afg.js); the league table is its last tab.
+    if (window.AFG) return window.AFG.page(() => everyTeam(h.teams()[0], mine));
     return `<h1>Stats</h1><p class="sub">Every team’s record and honors.</p>${everyTeam(h.teams()[0], mine)}`;
   }
 
@@ -499,6 +501,7 @@
     everyone: allPage,
     attach(helpers) {
       h = helpers;
+      window.AFG?.attach(helpers);
       const page = document.getElementById("page");
       page.addEventListener("click", (event) => {
         const head = event.target.closest("button[data-sort]");

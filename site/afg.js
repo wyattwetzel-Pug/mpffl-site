@@ -1,0 +1,686 @@
+/* All-Time Franchise Greatness (AFG): the league's historical ranking of its 16 franchises, out of 1,000 points.
+   It lives on the Stats page and is worked out live, in the reader's browser, from the same weekly scores, awards and
+   All Pro teams the rest of the site already uses: nothing is stored twice, and every result, award or corrected score
+   that arrives changes the ranking the next time the page opens. Past seasons keep their results, so "ranking history"
+   is simply the same formula run again as of the end of each completed season.
+
+   Everything that can be tuned is in CONFIG just below: the weights, the points for titles, how fast repeated
+   achievements level off, the values of the other awards and the commissioner's official rivalries.
+
+   How a metric earns points (see "How AFG works" on the page):
+   - Rate metrics (win %, points per game, ...) are ranked against the other 15 franchises. Percentile score =
+     100 x (N - rank) / (N - 1), tied franchises sharing the average rank. Points = metric weight x score / 100.
+   - Counts that pile up (titles, MVPs, ...) use points that level off, so a 6th title is worth less than the 1st,
+     and nothing is worth more just because a franchise has been around longer.
+   - Everything is measured against the season it happened in (points per game against that season's league average,
+     finish against that season's 16 teams), so a change in rules, scoring or team count never rewrites history.
+   - A figure that cannot be worked out yet is never counted as zero and never given full credit: it is left out, the
+     rest of that category is scaled to fill it, and the franchise is marked as having incomplete data. */
+(function () {
+  "use strict";
+
+  const CONFIG = {
+    total: 1000,
+    // The eight categories and what each metric inside is worth. Each category's metrics add up to its maximum.
+    categories: [
+      { key: "titles", name: "Championships & Titles", max: 175, metrics: [["titles", "Championship titles", 125], ["runnerUps", "Runner-up finishes", 25], ["appearances", "Championship appearances", 25]] },
+      { key: "regular", name: "Regular-Season Dominance", max: 150, metrics: [["winPct", "All-time regular-season win %", 40], ["finish", "Average season finish percentile", 40], ["ppg", "Era-adjusted points per game", 30], ["diff", "Average points differential per game", 25], ["firsts", "Regular-season first-place finishes", 15]] },
+      { key: "playoffs", name: "Playoff Dominance", max: 150, metrics: [["poWinPct", "Playoff win %", 40], ["poAdvance", "Playoff advancement rate", 35], ["poQualify", "Playoff qualification rate", 25], ["poPpg", "Era-adjusted playoff points per game", 25], ["poLate", "Win % in later playoff rounds", 25]] },
+      { key: "consistency", name: "Consistency", max: 125, metrics: [["winSeasons", "Winning seasons", 35], ["qualify", "Playoff qualification", 35], ["topThree", "Top-three finishes", 25], ["aboveAvg", "Seasons scoring above the league average", 15], ["winStreak", "Longest streak of winning seasons", 15]] },
+      { key: "peak", name: "Peak Seasons", max: 125, metrics: [["bestRecord", "Best regular-season record", 25], ["bestScoring", "Best single-season scoring", 25], ["topFiveScoring", "Top-five scoring seasons", 25], ["topFiveWins", "Top-five win-total seasons", 25], ["dominance", "Greatest single-season dominance", 25]] },
+      { key: "awards", name: "Awards & Honors", max: 75, metrics: [["mvp", "Fantasy MVP awards", 25], ["scoringTitles", "Regular-season scoring titles", 15], ["allLeague", "All-League (All Pro) selections", 15], ["otherAwards", "Other official league awards", 20]] },
+      { key: "h2h", name: "Head-to-Head Legacy", max: 75, metrics: [["h2hPct", "All-time head-to-head win %", 35], ["rivalry", "Rivalry records", 20], ["h2hPlayoff", "Head-to-head playoff win %", 20]] },
+      { key: "longevity", name: "Longevity & Sustained Success", max: 125, metrics: [["seasons", "Seasons competed", 25], ["gamesPlayed", "Games played per season", 15], ["winsPerSeason", "Average wins per season", 20], ["sustained", "Sustained winning success", 35], ["dynasty", "Multi-year dynasty stretches", 30]] },
+    ],
+    // Points for the nth title: 35, 25, 20, 15, 10, then 5 each. Capped at the metric's weight.
+    titlePoints: [35, 25, 20, 15, 10], titleExtra: 5, runnerUpEach: 5, appearanceEach: 2.5,
+    // How fast repeated achievements level off: score = 100 x (1 - keep ^ n). A lower number levels off sooner.
+    keep: { mvp: 0.6, scoringTitles: 0.6, allLeague: 0.8, otherAwards: 0.75, topFive: 0.75, dynasty: 0.7 },
+    seasonsHalfLife: 10, // seasons competed: half of the full score after this many seasons
+    // What the other official awards count for, in units. Awards are only counted if they are in the league's records.
+    otherAwards: { "Coach of the Year": 1, "Super Bowl MVP": 1, "League Winner of the Year": 0.75, "Game of the Year": 0.5, "Comeback Team of the Year": 0.75 },
+    allLeague: { first: 2, second: 1 }, // points for a player on the All Pro 1st / 2nd Team
+    // Official rivalries are named by the commissioner, never worked out. Each is a pair of team ids, for example
+    // ["wyatt", "will-t"]. Until some are named, the rivalry figures say so instead of guessing.
+    rivalries: [],
+    shrink: { playoffWins: 4, laterRounds: 2, playoffPoints: 2, h2hPlayoff: 2 }, // pseudo-games at an even record so a few games do not decide a ranking
+    minGames: 7,          // fewest games before a win % counts
+    minMeetings: 2,       // fewest games against one opponent before that series counts
+    provisionalBelow: 5,  // rankings are marked provisional until this many seasons are complete
+    window: 3,            // years in the "sustained success" window
+  };
+
+  let h; // helpers handed over by app.js: { league, esc, teams, avatar, link, redraw, awardCount, allPro }
+  let view = "rankings"; // rankings, compare, records, history, table
+  let open = ""; // a franchise's legacy profile
+  let pair = ["", ""]; // the two franchises being compared
+  let showMethod = false;
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sum = (list) => list.reduce((n, x) => n + x, 0);
+  const mean = (list) => (list.length ? sum(list) / list.length : null);
+  const dim = (n, keep) => 100 * (1 - Math.pow(keep, n)); // levels off
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const pct3 = (n) => (n === null || n === undefined ? "—" : n.toFixed(3).replace(/^0/, ""));
+  const one = (n) => (n === null || n === undefined ? "—" : n.toFixed(1));
+  const ordinal = (n) => `${n}${[, "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th"}`;
+
+  /* ---------- the league, season by season ---------- */
+
+  const playoffGames = (team, year) => (team.seasons[year] || []).filter((g) => g.round && g.round !== "Consolation");
+
+  // Everything about one season across the whole league: who finished where, the averages to measure against,
+  // whether the regular season and the playoffs are finished.
+  function leagueSeason(year, teams) {
+    const weeks = h.league.regularWeeks;
+    const rows = teams.map((team) => {
+      const reg = (team.seasons[year] || []).filter((g) => !g.round && g.week <= weeks);
+      const done = reg.filter((g) => g.pf !== null);
+      const w = done.filter((g) => g.pf > g.pa).length;
+      const l = done.filter((g) => g.pf < g.pa).length;
+      const pf = sum(done.map((g) => g.pf));
+      const pa = sum(done.map((g) => g.pa));
+      return { id: team.id, scheduled: reg.length, played: done.length, w, l, t: done.length - w - l, pf, pa,
+        pct: done.length ? (w + (done.length - w - l) / 2) / done.length : null };
+    });
+    const complete = rows.every((r) => r.scheduled >= weeks && r.played === r.scheduled);
+    // Finish: win %, then points scored. (The site's own tie-break rules decide seeding; this is for comparing years.)
+    const ordered = [...rows].filter((r) => r.played).sort((a, b) => b.pct - a.pct || b.pf - a.pf);
+    ordered.forEach((r, i) => { r.finish = i + 1; });
+    const winsRank = [...rows].filter((r) => r.played).sort((a, b) => b.w - a.w);
+    winsRank.forEach((r) => { r.winsRank = 1 + winsRank.filter((o) => o.w > r.w).length; }); // ties share a rank
+    const pfRank = [...rows].filter((r) => r.played).sort((a, b) => b.pf - a.pf);
+    pfRank.forEach((r, i) => { r.pfRank = i + 1; });
+    const played = sum(rows.map((r) => r.played));
+    const avgPf = played ? sum(rows.map((r) => r.pf)) / played : null; // league points per game this season
+    const spread = (f) => {
+      const v = rows.filter((r) => r.played).map(f), m = mean(v);
+      const sd = Math.sqrt(mean(v.map((x) => (x - m) ** 2)) || 0);
+      return (x) => (sd ? (x - m) / sd : 0);
+    };
+    const zPct = spread((r) => r.pct), zPf = spread((r) => r.pf / r.played), zDiff = spread((r) => (r.pf - r.pa) / r.played);
+    rows.forEach((r) => { r.dominance = r.played ? (zPct(r.pct) + zPf(r.pf / r.played) + zDiff((r.pf - r.pa) / r.played)) / 3 : null; });
+    // The playoffs: the rounds that season had, whether the title is settled, the points per game to measure against.
+    const po = teams.flatMap((t) => playoffGames(t, year).map((g) => ({ ...g, id: t.id })));
+    const roundNames = [...new Set(po.map((g) => g.round))]
+      .sort((a, b) => Math.min(...po.filter((g) => g.round === a).map((g) => g.week)) - Math.min(...po.filter((g) => g.round === b).map((g) => g.week)));
+    const finished = po.filter((g) => g.pf !== null);
+    return {
+      year, rows, byId: Object.fromEntries(rows.map((r) => [r.id, r])), complete, avgPf, teamCount: rows.length,
+      rounds: roundNames, firstRound: roundNames[0], playoffsDone: po.some((g) => g.round === "Title" && g.pf !== null) && complete,
+      poAvgPf: finished.length ? mean(finished.map((g) => g.pf)) : null,
+    };
+  }
+
+  /* ---------- one franchise's history, up to a season ---------- */
+
+  function facts(team, seasonsMap, cutoff) {
+    const years = Object.keys(team.seasons).map(Number).filter((y) => y <= cutoff).sort((a, b) => a - b);
+    const list = years.map((year) => {
+      const ls = seasonsMap[year];
+      const r = ls.byId[team.id];
+      const po = playoffGames(team, year).sort((a, b) => a.week - b.week);
+      const doneGames = po.filter((g) => g.pf !== null);
+      const final = ls.playoffsDone;
+      const title = po.find((g) => g.round === "Title");
+      const titleDone = Boolean(title) && title.pf !== null && final;
+      const lastLoss = doneGames.filter((g) => g.pf < g.pa).pop();
+      const wonRounds = doneGames.filter((g) => g.pf > g.pa).length;
+      const bye = final && po.length > 0 && po[0].round !== ls.firstRound;
+      const qualified = final ? po.length > 0 : null;
+      return {
+        year, ls, r, complete: ls.complete, final, played: r.played,
+        winning: ls.complete ? r.pct > 0.5 : null,
+        qualified, bye, po, doneGames,
+        champion: titleDone ? title.pf > title.pa : false,
+        runnerUp: titleDone ? title.pf < title.pa : false,
+        advanced: qualified ? wonRounds + (bye ? 1 : 0) : 0,
+        ppgRatio: r.played >= 4 && ls.avgPf ? r.pf / r.played / ls.avgPf : null,
+        diffRatio: r.played >= 4 && ls.avgPf ? (r.pf - r.pa) / r.played / ls.avgPf : null,
+        highScorer: ls.complete && r.pf === Math.max(...ls.rows.map((o) => o.pf)),
+        result: !final ? (r.played ? "In progress" : "—")
+          : titleDone && title.pf > title.pa ? "Champion"
+          : titleDone && title.pf < title.pa ? "Lost the title game"
+          : po.length ? (lastLoss ? `Lost in ${lastLoss.round}` : "Made the playoffs") : "Missed the playoffs",
+      };
+    });
+    return { id: team.id, years, list };
+  }
+
+  const streak = (list, ok) => { let best = 0, run = 0; for (const s of list) { run = ok(s) ? run + 1 : 0; best = Math.max(best, run); } return best; };
+
+  /* ---------- the metrics ---------- */
+
+  const none = (reason) => ({ v: null, note: reason });
+  const rate = (v, show, how) => ({ v, d: show, how });
+  const direct = (points, show, how, weight) => ({ v: points, d: show, how, direct: true, score: clamp((points / weight) * 100, 0, 100) });
+
+  // Each metric: (franchise's facts, everything else) -> { v: number|null, d: shown figure, how: the explanation }
+  // A metric with direct: true is already worth points on its own scale; the others are ranked against the league.
+  function metrics(ctx) {
+    const { cfg, awardsOf, allPro, rivals } = ctx;
+    const done = (f) => f.list.filter((s) => s.complete);
+    const full = (f) => f.list.filter((s) => s.final);
+    const games = (f) => sum(f.list.map((s) => s.r.played));
+    const winsAll = (f) => sum(f.list.map((s) => s.r.w + s.r.t / 2));
+    const playoffRecord = (f) => {
+      const g = f.list.flatMap((s) => s.doneGames);
+      return { w: g.filter((x) => x.pf > x.pa).length, l: g.filter((x) => x.pf < x.pa).length, games: g };
+    };
+    const anyPlayoffs = ctx.facts.some((f) => full(f).length);
+    const noSeason = "Needs a season whose regular season is finished.";
+    const noPlayoffs = "Needs a season whose playoffs are finished.";
+    const m = {};
+
+    m.titles = (f) => {
+      const n = f.list.filter((s) => s.champion).length;
+      const p = sum(Array.from({ length: n }, (_, i) => cfg.titlePoints[i] ?? cfg.titleExtra));
+      return direct(Math.min(125, p), `${n} title${n === 1 ? "" : "s"}`, "1st title 35 points, then 25, 20, 15, 10 and 5 for each more, up to 125.", 125);
+    };
+    m.runnerUps = (f) => { const n = f.list.filter((s) => s.runnerUp).length; return direct(Math.min(25, n * cfg.runnerUpEach), `${n}`, "5 points for each runner-up finish, up to 25.", 25); };
+    m.appearances = (f) => { const n = f.list.filter((s) => s.champion || s.runnerUp).length; return direct(Math.min(25, n * cfg.appearanceEach), `${n}`, "2.5 points for each title-game appearance, up to 25. Titles and runner-ups are counted above; this only credits getting there.", 25); };
+
+    m.winPct = (f) => games(f) >= cfg.minGames ? rate(winsAll(f) / games(f), pct3(winsAll(f) / games(f)), `Regular-season wins over games played (${games(f)} games), ranked against the league.`) : none(`Needs ${cfg.minGames} games.`);
+    m.finish = (f) => { const s = done(f); return s.length ? rate(mean(s.map((x) => (x.ls.teamCount - x.r.finish) / (x.ls.teamCount - 1))), `${Math.round(100 * mean(s.map((x) => (x.ls.teamCount - x.r.finish) / (x.ls.teamCount - 1))))}%`, `Each finished season's finish against that season's ${s[0].ls.teamCount} teams (1st = 100%, last = 0%), averaged.`) : none(noSeason); };
+    m.ppg = (f) => { const s = f.list.filter((x) => x.ppgRatio !== null); return s.length ? rate(mean(s.map((x) => x.ppgRatio)), `${(100 * mean(s.map((x) => x.ppgRatio))).toFixed(0)}`, "Points per game as a share of that season's league average (100 = average), so changes in scoring never matter.") : none(noSeason); };
+    m.diff = (f) => { const s = f.list.filter((x) => x.diffRatio !== null); return s.length ? rate(mean(s.map((x) => x.diffRatio)), `${(100 * mean(s.map((x) => x.diffRatio))).toFixed(1)}`, "Points for minus points against per game, as a share of that season's league average points per game.") : none(noSeason); };
+    m.firsts = (f) => { const s = done(f); return s.length ? rate(s.filter((x) => x.r.finish === 1).length / s.length, `${s.filter((x) => x.r.finish === 1).length}`, "Seasons finishing first in the regular season, as a share of finished seasons.") : none(noSeason); };
+
+    m.poWinPct = (f) => {
+      if (!anyPlayoffs) return none(noPlayoffs);
+      const r = playoffRecord(f), k = cfg.shrink.playoffWins;
+      return rate((r.w + k / 2) / (r.w + r.l + k), `${r.w}-${r.l}`, `Playoff wins over playoff games, with ${k} games at .500 added so one game cannot decide it (no consolation games).`);
+    };
+    m.poAdvance = (f) => {
+      if (!anyPlayoffs) return none(noPlayoffs);
+      const s = full(f).filter((x) => x.qualified);
+      if (!s.length) return rate(0, "0%", "Never made the playoffs, so no rounds were advanced.");
+      const got = sum(s.map((x) => x.advanced)), possible = sum(s.map((x) => x.ls.rounds.length));
+      return rate(got / possible, `${Math.round((100 * got) / possible)}%`, "Rounds cleared (a first-round bye counts) over the rounds that season's bracket had, in seasons the team qualified.");
+    };
+    m.poQualify = (f) => { const s = full(f); return s.length ? rate(s.filter((x) => x.qualified).length / s.length, `${s.filter((x) => x.qualified).length} of ${s.length}`, "Seasons in the playoffs over seasons finished.") : none(noPlayoffs); };
+    m.poPpg = (f) => {
+      if (!anyPlayoffs) return none(noPlayoffs);
+      const g = f.list.flatMap((s) => s.doneGames.map((x) => x.pf / s.ls.poAvgPf)), k = cfg.shrink.playoffPoints;
+      return rate((sum(g) + k) / (g.length + k), g.length ? `${Math.round((100 * sum(g)) / g.length)}` : "—", `Points in playoff games as a share of that season's average playoff score (100 = average), with ${k} average games added.`);
+    };
+    m.poLate = (f) => {
+      if (!anyPlayoffs) return none(noPlayoffs);
+      const g = f.list.flatMap((s) => s.doneGames.filter((x) => x.round !== s.ls.firstRound)), k = cfg.shrink.laterRounds;
+      const w = g.filter((x) => x.pf > x.pa).length;
+      return rate((w + k / 2) / (g.length + k), `${w}-${g.length - w}`, "Win % after the first round (semi-finals and the title game), with 2 games at .500 added.");
+    };
+
+    m.winSeasons = (f) => { const s = done(f); return s.length ? rate(s.filter((x) => x.winning).length / s.length, `${s.filter((x) => x.winning).length} of ${s.length}`, "Finished seasons with a winning record.") : none(noSeason); };
+    m.qualify = (f) => m.poQualify(f);
+    m.topThree = (f) => { const s = done(f); return s.length ? rate(s.filter((x) => x.r.finish <= 3).length / s.length, `${s.filter((x) => x.r.finish <= 3).length}`, "Finished seasons ending in the league's top three.") : none(noSeason); };
+    m.aboveAvg = (f) => { const s = f.list.filter((x) => x.ppgRatio !== null && x.complete); return s.length ? rate(s.filter((x) => x.ppgRatio > 1).length / s.length, `${s.filter((x) => x.ppgRatio > 1).length} of ${s.length}`, "Finished seasons with points per game above that season's league average.") : none(noSeason); };
+    m.winStreak = (f) => { const s = done(f); return s.length ? rate(streak(s, (x) => x.winning), `${streak(s, (x) => x.winning)}`, "Most winning seasons in a row.") : none(noSeason); };
+
+    m.bestRecord = (f) => { const s = done(f); return s.length ? rate(Math.max(...s.map((x) => x.r.pct)), `${s.reduce((b, x) => (x.r.pct > b.r.pct ? x : b)).r.w}-${s.reduce((b, x) => (x.r.pct > b.r.pct ? x : b)).r.l}`, "Best win % in a single finished season.") : none(noSeason); };
+    m.bestScoring = (f) => { const s = f.list.filter((x) => x.ppgRatio !== null && x.complete); return s.length ? rate(Math.max(...s.map((x) => x.ppgRatio)), `${(100 * Math.max(...s.map((x) => x.ppgRatio))).toFixed(0)}`, "Best season of points per game against that season's league average (100 = average).") : none(noSeason); };
+    m.topFiveScoring = (f) => { const s = done(f); return s.length ? direct(dim(s.filter((x) => x.r.pfRank <= 5).length, cfg.keep.topFive) * 25 / 100, `${s.filter((x) => x.r.pfRank <= 5).length}`, "Finished seasons with a top-five points total. Each one adds less than the last.", 25) : none(noSeason); };
+    m.topFiveWins = (f) => { const s = done(f); return s.length ? direct(dim(s.filter((x) => x.r.winsRank <= 5).length, cfg.keep.topFive) * 25 / 100, `${s.filter((x) => x.r.winsRank <= 5).length}`, "Finished seasons with a top-five win total (ties share a place). Each one adds less than the last.", 25) : none(noSeason); };
+    m.dominance = (f) => { const s = done(f); return s.length ? rate(Math.max(...s.map((x) => x.r.dominance)), `${Math.max(...s.map((x) => x.r.dominance)).toFixed(2)}`, "Best single season, measured against its own league: win %, points per game and point margin, each in standard deviations above that season's average.") : none(noSeason); };
+
+    m.mvp = (f) => { const n = awardsOf(f.id, "MVP"); return direct(dim(n, cfg.keep.mvp) * 25 / 100, `${n}`, "Fantasy MVP awards, each worth less than the last.", 25); };
+    m.scoringTitles = (f) => { const n = f.list.filter((s) => s.highScorer).length; return direct(dim(n, cfg.keep.scoringTitles) * 15 / 100, `${n}`, "Seasons with the most regular-season points, each worth less than the last.", 15); };
+    m.allLeague = (f) => {
+      if (!allPro) return none("The All Pro teams are not available.");
+      const own = allPro(f.id);
+      const pts = own.first * cfg.allLeague.first + own.second * cfg.allLeague.second;
+      return direct(dim(pts, cfg.keep.allLeague) * 15 / 100, `${own.first} + ${own.second}`, "Players on the All Pro 1st Team (2 points) and 2nd Team (1 point) while with the franchise, each worth less than the last.", 15);
+    };
+    m.otherAwards = (f) => {
+      const units = sum(Object.entries(cfg.otherAwards).map(([title, value]) => awardsOf(f.id, title) * value));
+      const n = sum(Object.keys(cfg.otherAwards).map((title) => awardsOf(f.id, title)));
+      return direct(dim(units, cfg.keep.otherAwards) * 20 / 100, `${n}`, "Coach of the Year, Super Bowl MVP, League Winner, Game of the Year and Comeback Team of the Year, valued in CONFIG.otherAwards, each worth less than the last.", 20);
+    };
+
+    const meetings = (f) => { // every game against each opponent, regular season and playoffs
+      const by = {};
+      const team = ctx.byId[f.id];
+      for (const y of f.years) for (const g of (team.seasons[y] || [])) {
+        if (g.pf === null || g.round === "Consolation") continue;
+        const o = (by[g.opponent] = by[g.opponent] || { w: 0, l: 0, t: 0, po: false });
+        if (g.pf > g.pa) o.w++; else if (g.pf < g.pa) o.l++; else o.t++;
+      }
+      return by;
+    };
+    ctx.meetings = meetings;
+    m.h2hPct = (f) => {
+      const series = Object.values(meetings(f)).filter((o) => o.w + o.l + o.t >= cfg.minMeetings).map((o) => (o.w + o.t / 2) / (o.w + o.l + o.t));
+      return series.length ? rate(mean(series), pct3(mean(series)), `Win % against each opponent met at least ${cfg.minMeetings} times, averaged over the opponents (so every rival counts the same).`) : none(`Needs ${cfg.minMeetings} meetings with an opponent.`);
+    };
+    m.rivalry = (f) => {
+      const mine = rivals.filter((p) => p.includes(f.id)).map((p) => p.find((id) => id !== f.id));
+      if (!mine.length) return none("No official rivalry has been named for this franchise.");
+      const by = meetings(f);
+      let w = 0, g = 0;
+      for (const id of mine) { const o = by[id]; if (o) { w += o.w + o.t / 2; g += o.w + o.l + o.t; } }
+      return g ? rate(w / g, pct3(w / g), "Win % against the franchise's official rivals.") : none("The rivals have not met yet.");
+    };
+    m.h2hPlayoff = (f) => {
+      if (!anyPlayoffs) return none(noPlayoffs);
+      const r = playoffRecord(f), k = cfg.shrink.h2hPlayoff;
+      return rate((r.w + k / 2) / (r.w + r.l + k), `${r.w}-${r.l}`, "Win % in playoff games (every playoff game is against another franchise), with 2 games at .500 added.");
+    };
+
+    const withGames = (f) => f.list.filter((s) => s.r.played > 0);
+    m.seasons = (f) => direct(100 * (1 - Math.pow(0.5, withGames(f).length / cfg.seasonsHalfLife)) * 25 / 100, `${withGames(f).length}`, `Seasons played, with returns that level off: ${cfg.seasonsHalfLife} seasons earns half, so age alone cannot win it.`, 25);
+    m.gamesPlayed = (f) => { const s = withGames(f); const sched = sum(s.map((x) => x.r.scheduled)); return sched ? rate(sum(s.map((x) => x.r.played)) / sched, `${Math.round((100 * sum(s.map((x) => x.r.played))) / sched)}%`, "Games played over games scheduled. Everyone plays the same schedule, so this separates teams only if one ever misses games.") : none(noSeason); };
+    m.winsPerSeason = (f) => games(f) >= cfg.minGames ? rate((winsAll(f) / games(f)) * h.league.regularWeeks, one((winsAll(f) / games(f)) * h.league.regularWeeks), `Wins in a ${h.league.regularWeeks}-game season, from the whole record.`) : none(`Needs ${cfg.minGames} games.`);
+    m.sustained = (f) => {
+      const s = withGames(f);
+      const len = Math.min(cfg.window, s.length);
+      if (s.length < 2) return none("Needs at least 2 seasons.");
+      const w = [];
+      for (let i = 0; i + len <= s.length; i++) { const part = s.slice(i, i + len); w.push(sum(part.map((x) => x.r.w + x.r.t / 2)) / sum(part.map((x) => x.r.played))); }
+      return rate(mean(w), pct3(mean(w)), `Win % over every ${len}-season stretch, averaged: a franchise has to stay good, not just have a peak.`);
+    };
+    m.dynasty = (f) => {
+      const s = full(f);
+      if (s.length < 2) return none("Needs at least 2 seasons with finished playoffs.");
+      const good = (x) => x.qualified && x.r.finish <= 3;
+      let inStretch = 0, run = [];
+      const close = () => { if (run.length >= 2) inStretch += run.length; run = []; };
+      for (const x of s) { if (good(x)) run.push(x); else close(); }
+      close();
+      return direct(dim(inStretch, cfg.keep.dynasty) * 30 / 100, `${inStretch}`, "Seasons inside a stretch of 2 or more in a row that reached the playoffs and finished top three. Each adds less than the last.", 30);
+    };
+    return m;
+  }
+
+  /* ---------- the ranking ---------- */
+
+  // Average ranks for ties; best (highest) = rank 1.
+  function percentiles(values) {
+    const ids = Object.keys(values).filter((id) => values[id] !== null);
+    const sorted = ids.map((id) => values[id]).sort((a, b) => b - a);
+    const out = {};
+    const n = ids.length + 0;
+    for (const id of ids) {
+      const above = sorted.filter((x) => x > values[id] + 1e-12).length;
+      const equal = sorted.filter((x) => Math.abs(x - values[id]) <= 1e-12).length;
+      const rank = above + (equal + 1) / 2;
+      out[id] = n > 1 ? (100 * (n - rank)) / (n - 1) : 50;
+    }
+    return out;
+  }
+
+  const signature = (teams, cutoff) => `${cutoff}|${h.league.updated}|${teams.map((t) => Object.values(t.seasons).flat().reduce((n, g) => n + (g.pf === null ? 0 : g.pf + (g.round ? 1000 : 0)), 0).toFixed(2)).join(",")}`;
+  const memo = new Map();
+
+  function compute(cutoff) {
+    const teams = h.teams();
+    const key = signature(teams, cutoff);
+    if (memo.has(key)) return memo.get(key);
+    const allYears = [...new Set(teams.flatMap((t) => Object.keys(t.seasons).map(Number)))].filter((y) => y <= cutoff).sort((a, b) => a - b);
+    const seasonsMap = Object.fromEntries(allYears.map((y) => [y, leagueSeason(y, teams)]));
+    const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
+    const fs = teams.map((t) => facts(t, seasonsMap, cutoff));
+    const rangeOfAwards = (id, title) => sum(allYears.map((y) => { const n = h.awardCount(id, title, y); return typeof n === "number" ? n : 0; }));
+    const allProFor = h.allPro ? (id) => {
+      const own = { first: 0, second: 0 };
+      for (const y of allYears) for (const p of h.allPro(y) || []) if (p.team === id) own[p.which === 1 ? "first" : "second"]++;
+      return own;
+    } : null;
+    const ctx = { cfg: CONFIG, facts: fs, byId, awardsOf: rangeOfAwards, allPro: allProFor, rivals: CONFIG.rivalries };
+    const fns = metrics(ctx);
+    const results = {};
+    for (const f of fs) results[f.id] = { id: f.id, facts: f, cats: [] };
+    const metricKeys = CONFIG.categories.flatMap((c) => c.metrics.map(([k]) => k));
+    // Work out every metric for every franchise, then rank the rate metrics against each other.
+    const raw = {};
+    for (const k of metricKeys) {
+      raw[k] = Object.fromEntries(fs.map((f) => [f.id, fns[k](f)]));
+      if (!Object.values(raw[k]).some((x) => x.direct)) {
+        const pc = percentiles(Object.fromEntries(fs.map((f) => [f.id, raw[k][f.id].v])));
+        const ties = new Set(Object.values(raw[k]).filter((x) => x.v !== null).map((x) => x.v.toFixed(9))).size === 1;
+        for (const f of fs) { const x = raw[k][f.id]; if (x.v !== null) { x.score = pc[f.id]; x.tied = ties; } }
+      }
+    }
+    for (const f of fs) {
+      let total = 0, availableWeight = 0;
+      const gaps = [];
+      for (const cat of CONFIG.categories) {
+        const rows = cat.metrics.map(([k, label, weight]) => {
+          const x = raw[k][f.id];
+          const ok = x.v !== null && x.score !== undefined;
+          return { key: k, label, weight, ok, d: x.d, how: x.how, note: x.note, score: ok ? x.score : null, points: ok ? (weight * x.score) / 100 : null, tied: x.tied };
+        });
+        const have = rows.filter((r) => r.ok);
+        const haveWeight = sum(have.map((r) => r.weight));
+        const earned = sum(have.map((r) => r.points));
+        // A category is scaled to its maximum over the metrics that could be worked out.
+        const points = haveWeight ? (cat.max * earned) / haveWeight : null;
+        for (const r of rows) if (!r.ok) gaps.push(`${cat.name}: ${r.label} (${r.note || "no data"})`);
+        availableWeight += haveWeight;
+        results[f.id].cats.push({ key: cat.key, name: cat.name, max: cat.max, points, earned, haveWeight, rows });
+        total += points || 0;
+      }
+      Object.assign(results[f.id], { score: total, coverage: availableWeight / CONFIG.total, gaps });
+    }
+    const order = Object.values(results).sort((a, b) => b.score - a.score);
+    order.forEach((r) => { r.rank = 1 + order.filter((o) => o.score > r.score + 1e-9).length; });
+    const completed = allYears.filter((y) => seasonsMap[y].playoffsDone);
+    const out = { cutoff, results, order, seasonsMap, completed, years: allYears, teams, provisional: completed.length < CONFIG.provisionalBelow };
+    if (memo.size > 12) memo.clear();
+    memo.set(key, out);
+    return out;
+  }
+
+  // The ranking as of the end of each finished season, and now.
+  function snapshots() {
+    const teams = h.teams();
+    const years = [...new Set(teams.flatMap((t) => Object.keys(t.seasons).map(Number)))].sort((a, b) => a - b);
+    const out = [];
+    for (const y of years) {
+      const at = compute(y);
+      if (at.seasonsMap[y].playoffsDone) out.push({ label: `After ${y}`, year: y, data: snapshotOf(at) });
+    }
+    const now = compute(years[years.length - 1]);
+    out.push({ label: "Now", year: null, data: snapshotOf(now) });
+    return out;
+  }
+  const snapshotOf = (at) => Object.fromEntries(at.order.map((r) => [r.id, { rank: r.rank, score: r.score }]));
+  
+  /* ---------- what each franchise has done ---------- */
+
+  function career(r, at) {
+    const f = r.facts;
+    const sum2 = (g) => sum(f.list.map(g));
+    const po = f.list.flatMap((s) => s.doneGames);
+    const w = sum2((s) => s.r.w), l = sum2((s) => s.r.l), t = sum2((s) => s.r.t);
+    const played = w + l + t;
+    const best = f.list.filter((s) => s.complete).sort((a, b) => b.r.dominance - a.r.dominance)[0];
+    const awards = (title) => sum(at.years.map((y) => { const n = h.awardCount(f.id, title, y); return typeof n === "number" ? n : 0; }));
+    return {
+      titles: f.list.filter((s) => s.champion).length, runnerUps: f.list.filter((s) => s.runnerUp).length,
+      w, l, t, played, pct: played ? (w + t / 2) / played : null,
+      poW: po.filter((g) => g.pf > g.pa).length, poL: po.filter((g) => g.pf < g.pa).length,
+      appearances: f.list.filter((s) => s.qualified).length,
+      pf: sum2((s) => s.r.pf), pa: sum2((s) => s.r.pa), ppg: played ? sum2((s) => s.r.pf) / played : null,
+      mvps: awards("MVP"), winningSeasons: f.list.filter((s) => s.winning).length,
+      best: best ? `${best.year}: ${best.r.w}-${best.r.l}${best.champion ? ", champions" : ""}` : "—",
+    };
+  }
+
+  /* ---------- drawing ---------- */
+
+  const face = (team) => h.avatar(team);
+  const teamName = (id) => h.teams().find((t) => t.id === id)?.name || id;
+  const byIdTeam = (id) => h.teams().find((t) => t.id === id);
+  const bar = (part, whole) => `<i class="afgbar" aria-hidden="true"><u style="width:${clamp((part / whole) * 100, 0, 100).toFixed(1)}%"></u></i>`;
+  const coverage = (r) => `<span class="afgcov${r.coverage < 0.999 ? " part" : ""}" title="${esc(r.coverage < 0.999 ? "Some figures could not be worked out yet:\n" + r.gaps.join("\n") : "Every figure was worked out from complete data.")}">${Math.round(r.coverage * 100)}%</span>`;
+
+  function banner(at) {
+    const done = at.completed.length;
+    const words = at.provisional
+      ? `<b>Provisional.</b> ${done} season${done === 1 ? " is" : "s are"} complete (AFG is marked provisional until ${CONFIG.provisionalBelow}). Seasons still being played count by the games already played; the rest waits for the playoffs to end. Nothing here is ever guessed: a figure that cannot be worked out yet is left out and shown in the Data column.`
+      : "<b>Complete.</b> Every ranking is worked out from finished seasons.";
+    return `<p class="afgnote${at.provisional ? " warn" : ""}">${words}</p>`;
+  }
+
+  function tabs() {
+    const items = [["rankings", "Rankings"], ["compare", "Compare"], ["records", "Records"], ["history", "Ranking History"], ["table", "League Table"]];
+    return `<nav class="afgtabs" aria-label="Stats views">${items.map(([k, label]) => `<button type="button" data-afg="view:${k}" aria-pressed="${view === k && !open}">${label}</button>`).join("")}</nav>`;
+  }
+
+  function rankings(at) {
+    const rows = at.order.map((r) => {
+      const team = byIdTeam(r.id), c = career(r, at);
+      const medal = r.rank <= 3 ? ` top${r.rank}` : "";
+      return `<tr class="afgrow${medal}"><td class="afgrank"><b>${r.rank}</b></td>` +
+        `<td class="afgteam"><span class="dvteam nohelm">${face(team)}<button type="button" class="afglink" data-afg="open:${r.id}">${esc(team.name)}</button></span></td>` +
+        `<td class="afgscore"><b>${one(r.score)}</b><small> / ${CONFIG.total.toLocaleString()}</small>${bar(r.score, CONFIG.total)}</td>` +
+        `<td class="num">${c.titles}</td><td class="num">${c.w}-${c.l}${c.t ? `-${c.t}` : ""}</td><td class="num">${c.poW}-${c.poL}</td>` +
+        `<td class="num">${c.appearances}</td><td class="num">${pct3(c.pct)}</td><td class="num">${c.mvps}</td><td>${esc(c.best)}</td><td class="num">${coverage(r)}</td></tr>`;
+    }).join("");
+    return `${banner(at)}<section class="card statcard afgcard"><div class="cardhead"><h2>All-Time Franchise Rankings</h2>` +
+      `<div class="toggle"><button type="button" data-afg="method" aria-pressed="${showMethod}">How AFG works</button></div></div>` +
+      (showMethod ? method() : "") +
+      `<div class="scroll"><table class="afgtable"><thead><tr><th class="afgrank">#</th><th>Franchise</th><th>AFG score</th><th class="num">Titles</th><th class="num">Record</th>` +
+      `<th class="num">Playoffs</th><th class="num">Playoff trips</th><th class="num">Win %</th><th class="num">MVPs</th><th>Best season</th><th class="num">Data</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      `<p class="note">Click a franchise to see exactly how its score was earned. Records are regular season (playoffs in their own column). <b>Data</b> is the share of the 1,000 points worked out from complete data; hover it to see what is missing.</p></section>`;
+  }
+
+  function method() {
+    const cats = CONFIG.categories.map((c) => `<li><b>${esc(c.name)}</b> <span>${c.max}</span><small>${c.metrics.map(([, label, w]) => `${esc(label)} ${w}`).join(" · ")}</small></li>`).join("");
+    return `<div class="afgmethod"><p>AFG scores all 16 franchises out of ${CONFIG.total.toLocaleString()}. It is worked out live from the league's scores, awards and All Pro teams, so it updates by itself.</p>` +
+      `<ul class="afgcats">${cats}</ul>` +
+      `<p><b>Ranking a rate.</b> Rate statistics (win %, points per game and so on) are ranked against the other franchises: percentile score = 100 × (N − rank) ÷ (N − 1), tied franchises sharing the average rank, and the metric's points = its weight × score ÷ 100.</p>` +
+      `<p><b>Counting achievements.</b> Titles use the scale 35, 25, 20, 15, 10, then 5 each. Awards, top-five seasons and dynasty stretches level off, so each one adds less than the one before. Seasons competed levels off slowly, so a franchise is not rewarded just for being older.</p>` +
+      `<p><b>Different eras.</b> Points per game are measured against that season's league average, finishes against that season's teams, and playoff rounds against that season's bracket, so changes in rules, scoring or team count never rewrite history.</p>` +
+      `<p><b>Honest data.</b> Nothing missing is ever counted as zero or given full credit. A figure that cannot be worked out yet is left out, its category is scaled to fill, and the franchise's Data percentage drops. Small samples are held back (for example, playoff win % starts from ${CONFIG.shrink.playoffWins} extra games at .500). Official rivalries are named by the commissioner in CONFIG.rivalries and never invented.</p></div>`;
+  }
+
+  function profile(id, at) {
+    const r = at.results[id];
+    if (!r) { open = ""; return rankings(at); }
+    const team = byIdTeam(id), c = career(r, at);
+    const tile = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+    const legacy = [["AFG score", `${one(r.score)}`], ["All-time rank", `#${r.rank} of ${at.order.length}`], ["Championships", c.titles], ["Runner-ups", c.runnerUps],
+      ["Wins", c.w], ["Losses", c.l], ["Win %", pct3(c.pct)], ["Playoff trips", c.appearances], ["Playoff wins", c.poW],
+      ["Playoff win %", c.poW + c.poL ? pct3(c.poW / (c.poW + c.poL)) : "—"], ["Points scored", c.pf.toLocaleString("en-US", { maximumFractionDigits: 0 })],
+      ["Points per game", one(c.ppg)], ["MVP awards", c.mvps], ["Winning seasons", c.winningSeasons]];
+    const breakdown = r.cats.map((cat) => {
+      const rows = cat.rows.map((m) => `<li class="${m.ok ? "" : "gap"}"><div class="afgmetric"><b>${esc(m.label)}</b><span>${m.ok ? `${esc(m.d)}` : "—"}</span>` +
+        `<span class="afgpts">${m.ok ? `${m.points.toFixed(1)} / ${m.weight}` : `not scored`}</span>${m.ok ? bar(m.points, m.weight) : ""}</div>` +
+        `<p>${m.ok ? `Score ${m.score.toFixed(0)} of 100${m.tied ? " (every franchise is level here)" : ""}. ${esc(m.how)}` : `Could not be worked out: ${esc(m.note || "no data")} The rest of this category is scaled to make up for it.`}</p></li>`).join("");
+      return `<section class="afgcat"><header><h3>${esc(cat.name)}</h3><b>${cat.points === null ? "—" : cat.points.toFixed(1)} <small>/ ${cat.max}</small></b></header>${bar(cat.points || 0, cat.max)}<ul>${rows}</ul></section>`;
+    }).join("");
+    const timeline = timelineOf(r, at);
+    const mean2 = r.rank <= 3 ? ` top${r.rank}` : "";
+    return `<p class="afgback"><button type="button" data-afg="back">← All franchises</button></p>${banner(at)}` +
+      `<section class="card statcard afgcard afghead${mean2}"><div class="afgwho">${face(team)}<div><h2>${esc(team.name)}</h2><p>${esc(team.owner || "")} · <a href="#teams/${esc(id)}/stats">Team page</a></p></div>` +
+      `<div class="afgbig"><b>${one(r.score)}</b><small>/ ${CONFIG.total.toLocaleString()} · #${r.rank}</small></div><div class="afgcovbig">Data ${coverage(r)}</div></div>` +
+      `<h3 class="afgsub">Career Legacy</h3><dl class="afgtiles">${legacy.map(([a, b]) => tile(a, b)).join("")}</dl></section>` +
+      `<section class="card statcard afgcard"><div class="cardhead"><h2>AFG Breakdown</h2></div>${breakdown}</section>` +
+      `<section class="card statcard afgcard"><div class="cardhead"><h2>Historical Timeline</h2></div>${timeline}</section>`;
+  }
+
+  function timelineOf(r, at) {
+    const snaps = snapshots();
+    const rows = [...r.facts.list].reverse().map((s) => {
+      const after = snaps.find((x) => x.year === s.year);
+      const before = snaps.filter((x) => x.year !== null && x.year < s.year).pop();
+      const now = after ? after.data[r.id] : snaps[snaps.length - 1].data[r.id];
+      const was = before ? before.data[r.id] : null;
+      const change = was && now ? now.score - was.score : null;
+      const awards = Object.keys({ MVP: 1, ...CONFIG.otherAwards }).filter((title) => h.awardCount(r.id, title, s.year) > 0 && typeof h.awardCount(r.id, title, s.year) === "number");
+      return `<tr><td>${s.year}${s.final ? "" : " <small>so far</small>"}</td><td class="num">${s.r.played ? `${s.r.w}-${s.r.l}${s.r.t ? `-${s.r.t}` : ""}` : "—"}</td>` +
+        `<td class="num">${s.complete ? ordinal(s.r.finish) : s.r.played ? `${ordinal(s.r.finish)} so far` : "—"}</td><td>${esc(s.result)}${s.champion ? " 🏆" : ""}</td>` +
+        `<td class="num">${s.r.played ? s.r.pf.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—"}</td><td>${awards.length ? esc(awards.join(", ")) : "—"}</td>` +
+        `<td class="num">${now ? one(now.score) : "—"}${change !== null ? ` <small class="${change >= 0 ? "up" : "down"}">${change >= 0 ? "+" : ""}${change.toFixed(1)}</small>` : ""}</td></tr>`;
+    }).join("");
+    return `<div class="scroll"><table class="afgtable"><thead><tr><th>Season</th><th class="num">Record</th><th class="num">Finish</th><th>Playoffs</th><th class="num">Points</th><th>Awards</th><th class="num">AFG after season</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      `<p class="note">AFG after season is the franchise's all-time score as of the end of that season (the change is against the season before). Past seasons keep their results permanently. A season still being played shows the current score.</p>`;
+  }
+
+  function compare(at) {
+    const ids = at.order.map((r) => r.id);
+    if (!ids.includes(pair[0])) pair[0] = ids[0];
+    if (!ids.includes(pair[1]) || pair[1] === pair[0]) pair[1] = ids.find((id) => id !== pair[0]);
+    const [a, b] = pair.map((id) => at.results[id]);
+    const [ca, cb] = [career(a, at), career(b, at)];
+    const select = (n) => `<select class="yearpick" id="afg-${n}" aria-label="Franchise ${n === "a" ? 1 : 2}">${at.order.map((r) => `<option value="${r.id}"${pair[n === "a" ? 0 : 1] === r.id ? " selected" : ""}>${esc(teamName(r.id))}</option>`).join("")}</select>`;
+    const line = (label, va, vb, best = "high", fmt = (x) => x) => {
+      const lead = va === vb || va === null || vb === null ? 0 : (best === "high" ? va > vb : va < vb) ? 1 : 2;
+      return `<tr><th scope="row">${label}</th><td class="num${lead === 1 ? " afglead" : ""}">${va === null ? "—" : fmt(va)}</td><td class="num${lead === 2 ? " afglead" : ""}">${vb === null ? "—" : fmt(vb)}</td></tr>`;
+    };
+    const catLines = a.cats.map((cat, i) => line(esc(cat.name) + ` <small>/ ${cat.max}</small>`, cat.points, b.cats[i].points, "high", one)).join("");
+    // Head to head between the two
+    const meet = { w: 0, l: 0, t: 0, pw: 0, pl: 0 };
+    for (const y of a.facts.years) for (const g of byIdTeam(a.id).seasons[y] || []) {
+      if (g.opponent !== b.id || g.pf === null || g.round === "Consolation") continue;
+      const win = g.pf > g.pa, loss = g.pf < g.pa;
+      if (g.round) { if (win) meet.pw++; else if (loss) meet.pl++; } else if (win) meet.w++; else if (loss) meet.l++; else meet.t++;
+    }
+    const lead = a.score === b.score ? null : a.score > b.score ? a : b;
+    return `${banner(at)}<section class="card statcard afgcard"><div class="cardhead"><h2>Franchise Comparison</h2></div>` +
+      `<div class="afgpick">${select("a")}<span>vs</span>${select("b")}</div>` +
+      `<p class="afgverdict">${lead ? `<b>${esc(teamName(lead.id))}</b> has the greater all-time legacy, ${one(Math.abs(a.score - b.score))} points ahead.` : "Dead even."}</p>` +
+      `<div class="scroll"><table class="afgtable afgcompare"><thead><tr><th></th><th class="num">${esc(teamName(a.id))}</th><th class="num">${esc(teamName(b.id))}</th></tr></thead><tbody>` +
+      line("AFG score", a.score, b.score, "high", one) + line("All-time rank", a.rank, b.rank, "low", (x) => `#${x}`) + catLines +
+      line("Championships", ca.titles, cb.titles) + line("Win %", ca.pct, cb.pct, "high", pct3) +
+      line("Regular-season wins", ca.w, cb.w) + line("Playoff wins", ca.poW, cb.poW) + line("Playoff trips", ca.appearances, cb.appearances) +
+      line("Points per game", ca.ppg, cb.ppg, "high", one) + line("MVP awards", ca.mvps, cb.mvps) + line("Winning seasons", ca.winningSeasons, cb.winningSeasons) +
+      `<tr><th scope="row">Best season</th><td>${esc(ca.best)}</td><td>${esc(cb.best)}</td></tr>` +
+      `<tr><th scope="row">Head to head (${esc(teamName(a.id))}'s record)</th><td class="num" colspan="2">${meet.w + meet.l + meet.t + meet.pw + meet.pl ? `${meet.w}-${meet.l}${meet.t ? `-${meet.t}` : ""} regular season${meet.pw + meet.pl ? `, ${meet.pw}-${meet.pl} playoffs` : ""}` : "Have not met yet"}</td></tr>` +
+      `</tbody></table></div><p class="note">The gold figure leads that line (for rank, the lower number leads).</p></section>`;
+  }
+
+  /* ---------- records ---------- */
+
+  function records(at) {
+    const fs = at.order.map((r) => r.facts);
+    const named = (items) => (items.length > 3 ? `${items.length} franchises tied` : items.map((i) => esc(teamName(i))).join(", "));
+    const top = (score, better = (a, b) => a > b) => {
+      const scored = fs.map((f) => ({ f, v: score(f) })).filter((x) => x.v !== null);
+      if (!scored.length) return null;
+      const best = scored.reduce((b, x) => (better(x.v, b.v) ? x : b));
+      return { v: best.v, who: scored.filter((x) => Math.abs(x.v - best.v) < 1e-9).map((x) => x.f.id) };
+    };
+    const have = at.completed.length;
+    const needs = (n) => `Needs ${n} finished seasons (${have} so far).`;
+    const card = (title, value, who, extra = "") => `<li><h3>${title}</h3>` + (value === null
+      ? `<p class="afgnone">${extra || "Not set yet."}</p>`
+      : `<p><b>${value}</b> ${who ? `· ${named(who)}` : ""}</p>${extra ? `<small>${extra}</small>` : ""}`) + "</li>";
+    const stretch = (n) => {
+      if (have < n) return card(`Greatest ${n}-Year Stretch`, null, null, needs(n));
+      const best = top((f) => {
+        const s = f.list.filter((x) => x.complete);
+        let b = null;
+        for (let i = 0; i + n <= s.length; i++) { const w = s.slice(i, i + n); const v = sum(w.map((x) => x.r.w + x.r.t / 2)) / sum(w.map((x) => x.r.played)) + 0.05 * w.filter((x) => x.champion).length; b = b === null ? v : Math.max(b, v); }
+        return b;
+      });
+      return card(`Greatest ${n}-Year Stretch`, best ? pct3(best.v) : null, best?.who, "Best win % over any run of seasons, with a small bonus for each title.");
+    };
+    const dyn = (() => {
+      if (have < 2) return card("Greatest Dynasty Ever", null, null, needs(2));
+      const best = top((f) => {
+        const s = f.list.filter((x) => x.final);
+        let b = null, run = [];
+        const close = () => { if (run.length >= 2) { const v = sum(run.map((x) => x.r.dominance + (x.champion ? 1.5 : 0) + (x.runnerUp ? 0.5 : 0))); b = b === null ? v : Math.max(b, v); } run = []; };
+        for (const x of s) { if (x.qualified && x.r.finish <= 3) run.push(x); else close(); }
+        close();
+        return b;
+      });
+      return card("Greatest Dynasty Ever", best ? best.v.toFixed(2) : null, best?.who, best ? "The strongest run of 2 or more straight seasons reaching the playoffs and finishing top three, by dominance and titles." : "No franchise has had a multi-year dynasty yet.");
+    })();
+    const bestSeason = (() => {
+      let pick = null;
+      for (const f of fs) for (const s of f.list) if (s.complete && (!pick || s.r.dominance > pick.s.r.dominance)) pick = { f, s };
+      return pick ? card("Greatest Single Season Ever", `${pick.s.year}: ${pick.s.r.w}-${pick.s.r.l}`, [pick.f.id], `Highest season dominance measured against its own league (${pick.s.r.dominance.toFixed(2)} standard deviations above average).`) : card("Greatest Single Season Ever", null, null, needs(1));
+    })();
+    const titles = top((f) => f.list.filter((s) => s.champion).length);
+    const consecutive = top((f) => streak(f.list.filter((s) => s.final), (s) => s.champion));
+    const winPct = top((f) => { const p = sum(f.list.map((s) => s.r.played)); return p >= CONFIG.minGames ? sum(f.list.map((s) => s.r.w + s.r.t / 2)) / p : null; });
+    const wins = top((f) => sum(f.list.map((s) => s.r.w)));
+    const poWins = top((f) => sum(f.list.map((s) => s.doneGames.filter((g) => g.pf > g.pa).length)));
+    const poStreak = top((f) => (f.list.some((s) => s.final) ? streak(f.list.filter((s) => s.final), (s) => s.qualified) : null));
+    const winStreak = top((f) => (f.list.some((s) => s.complete) ? streak(f.list.filter((s) => s.complete), (s) => s.winning) : null));
+    const mvps = top((f) => sum(at.years.map((y) => { const n = h.awardCount(f.id, "MVP", y); return typeof n === "number" ? n : 0; })));
+    const rival = !CONFIG.rivalries.length;
+    const rivalNote = "No official rivalries have been named yet. The commissioner names them in CONFIG.rivalries (site/afg.js); they are never guessed.";
+    const items = [dyn, bestSeason,
+      card("Most Championships", titles && titles.v > 0 ? titles.v : null, titles?.who, titles && titles.v > 0 ? "" : "No title has been decided yet."),
+      card("Most Consecutive Championships", consecutive && consecutive.v > 0 ? consecutive.v : null, consecutive?.who, consecutive && consecutive.v > 0 ? "" : "No title has been decided yet."),
+      card("Best All-Time Winning Percentage", winPct ? pct3(winPct.v) : null, winPct?.who, `At least ${CONFIG.minGames} games.`),
+      card("Most All-Time Wins", wins ? wins.v : null, wins?.who),
+      card("Most Playoff Wins", poWins && poWins.v > 0 ? poWins.v : null, poWins?.who, poWins && poWins.v > 0 ? "" : "No playoff game has been finished yet."),
+      card("Longest Playoff Streak", poStreak && poStreak.v > 0 ? `${poStreak.v} season${poStreak.v === 1 ? "" : "s"}` : null, poStreak?.who, "Seasons in a row in the playoffs."),
+      card("Longest Winning-Season Streak", winStreak && winStreak.v > 0 ? `${winStreak.v} season${winStreak.v === 1 ? "" : "s"}` : null, winStreak?.who, "Winning seasons in a row."),
+      stretch(3), stretch(5), stretch(10),
+      card("Most MVP Awards", mvps && mvps.v > 0 ? mvps.v : null, mvps?.who, mvps && mvps.v > 0 ? "" : "No MVP has been awarded yet."),
+      card("Greatest Rivalry", null, null, rival ? rivalNote : "Worked out from the named rivalries."),
+      card("Biggest Historical Rivalry Victory", null, null, rival ? rivalNote : "Worked out from the named rivalries.")];
+    if (!rival) {
+      // Fill the two rivalry cards from the named pairs' actual games.
+      let best = null, big = null;
+      for (const [x, y] of CONFIG.rivalries) {
+        const tx = byIdTeam(x); if (!tx) continue;
+        let wx = 0, wy = 0;
+        for (const yr of at.years) for (const g of tx.seasons[yr] || []) {
+          if (g.opponent !== y || g.pf === null || g.round === "Consolation") continue;
+          if (g.pf > g.pa) wx++; else if (g.pf < g.pa) wy++;
+          const margin = Math.abs(g.pf - g.pa);
+          if (!big || margin > big.margin) big = { margin, winner: g.pf > g.pa ? x : y, loser: g.pf > g.pa ? y : x, year: yr };
+        }
+        if (!best || wx + wy > best.n) best = { x, y, wx, wy, n: wx + wy };
+      }
+      items[items.length - 2] = best && best.n ? card("Greatest Rivalry", `${best.wx}-${best.wy}`, [best.x, best.y], "The named rivalry with the most games played.") : card("Greatest Rivalry", null, null, "The named rivals have not met yet.");
+      items[items.length - 1] = big ? card("Biggest Historical Rivalry Victory", `${big.margin.toFixed(2)} points`, [big.winner], `Over ${esc(teamName(big.loser))}, ${big.year}.`) : card("Biggest Historical Rivalry Victory", null, null, "The named rivals have not met yet.");
+    }
+    return `${banner(at)}<section class="card statcard afgcard"><div class="cardhead"><h2>Historical Records</h2></div><ul class="afgrecords">${items.join("")}</ul>` +
+      `<p class="note">These update on their own as seasons finish. A record that needs more history than the league has says so instead of showing a guess.</p></section>`;
+  }
+
+  /* ---------- ranking history ---------- */
+
+  function history(at) {
+    const snaps = snapshots();
+    const ids = at.order.map((r) => r.id);
+    const head = snaps.map((s) => `<th class="num">${esc(s.label)}</th>`).join("");
+    const rows = at.order.map((r) => {
+      const cells = snaps.map((s) => { const x = s.data[r.id]; return `<td class="num${x.rank <= 5 ? " top5" : ""}${x.rank === 1 ? " first" : ""}">${x.rank}</td>`; }).join("");
+      const inTop = snaps.filter((s) => s.data[r.id].rank <= 5).length;
+      return `<tr><td class="afgteam"><span class="dvteam nohelm">${face(byIdTeam(r.id))}<button type="button" class="afglink" data-afg="open:${r.id}">${esc(teamName(r.id))}</button></span></td>${cells}<td class="num">${inTop}</td></tr>`;
+    }).join("");
+    const lines = [];
+    for (let i = 0; i < snaps.length; i++) {
+      const top = ids.map((id) => ({ id, ...snaps[i].data[id] })).sort((a, b) => a.rank - b.rank)[0];
+      lines.push(`<li><b>${esc(snaps[i].label)}</b>: #1 is ${esc(teamName(top.id))} (${one(top.score)})</li>`);
+    }
+    const movers = [];
+    for (let i = 1; i < snaps.length; i++) {
+      const delta = ids.map((id) => ({ id, d: snaps[i - 1].data[id].rank - snaps[i].data[id].rank }));
+      const up = delta.sort((a, b) => b.d - a.d)[0], down = [...delta].sort((a, b) => a.d - b.d)[0];
+      movers.push(`<li><b>${esc(snaps[i - 1].label)} → ${esc(snaps[i].label)}</b>: biggest climb ${up.d > 0 ? `${esc(teamName(up.id))} (+${up.d})` : "none"}, biggest fall ${down.d < 0 ? `${esc(teamName(down.id))} (${down.d})` : "none"}</li>`);
+    }
+    return `${banner(at)}<section class="card statcard afgcard"><div class="cardhead"><h2>Ranking History</h2></div><ul class="afgfacts">${lines.join("")}${movers.join("")}</ul>` +
+      `<div class="scroll"><table class="afgtable"><thead><tr><th>Franchise</th>${head}<th class="num">Seasons in top 5</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      `<p class="note">Rank after each finished season, then now. Each past ranking is the same formula run on the results as they stood when that season ended, so it never changes. More columns appear with every season.</p></section>`;
+  }
+
+  /* ---------- the page ---------- */
+
+  function page(tableHtml) {
+    const teams = h.teams();
+    const latest = Math.max(...teams.flatMap((t) => Object.keys(t.seasons).map(Number)));
+    const at = compute(latest);
+    let body;
+    if (open) body = profile(open, at);
+    else if (view === "compare") body = compare(at);
+    else if (view === "records") body = records(at);
+    else if (view === "history") body = history(at);
+    else if (view === "table") body = tableHtml();
+    else body = rankings(at);
+    return `<h1>Stats</h1><p class="sub">The league’s all-time franchise rankings, records and results.</p>${tabs()}<div class="afg">${body}</div>`;
+  }
+
+  window.AFG = {
+    page, compute, config: CONFIG,
+    attach(helpers) {
+      h = helpers;
+      const root = document.getElementById("page");
+      root.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-afg]");
+        if (!button) return;
+        const [what, value] = button.dataset.afg.split(":");
+        if (what === "view") { view = value; open = ""; } else if (what === "open") open = value; else if (what === "back") open = "";
+        else if (what === "method") showMethod = !showMethod;
+        h.redraw();
+        window.scrollTo({ top: 0 });
+      });
+      root.addEventListener("change", (event) => {
+        if (event.target.id === "afg-a") pair[0] = event.target.value;
+        else if (event.target.id === "afg-b") pair[1] = event.target.value;
+        else return;
+        h.redraw();
+        document.getElementById(event.target.id)?.focus({ preventScroll: true });
+      });
+    },
+  };
+})();
