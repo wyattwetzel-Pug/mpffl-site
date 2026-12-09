@@ -92,7 +92,7 @@
      cleat's is its picture turned around, unless the color is in OTHER (art/kits/<color>-<look>-cleats-other.png).
      BACKS lists the jerseys and pants with a back picture, art/kits/<name>-back.png; the others show their shape and
      say there is none. */
-  const BACKS = new Set(["xo-home-jersey", "xo-away-jersey", "xo-alt-jersey", "xo-home-pants", "xo-away-pants", "xo-alt-pants",
+  const BACKS = new Set(["xo-home-jersey", "xo-away-jersey", "xo-home-pants", "xo-away-pants",
     "aw-home-jersey", "aw-away-jersey", "aw-alt-jersey", "aw-home-pants", "aw-away-pants", "aw-alt-pants"]);
   const OTHER = new Set(["xo"]);
   const backs = (color, look, helmet, front) => {
