@@ -25,7 +25,7 @@
   };
 
   // Teams with a new look for 2027 keep the old one until their 2026 is over. app.js says whose is with rebrands().
-  const REBRANDS = { wyatt: { old: "pug", next: "xo" }, "will-t": { old: "lime", next: "aw" }, "zane-x-charlie": { old: "maroon", next: "elite" }, robby: { old: "bukkak", next: "doggers" } };
+  const REBRANDS = { wyatt: { old: "pug", next: "xo" }, "zane-x-charlie": { old: "maroon", next: "elite" }, robby: { old: "bukkak", next: "doggers" } };
   // Teams that have an old logo to show while they wait: art/logos/<name>.png.
   const OLD_LOGOS = { wyatt: "wyatt-2026", robby: "robby-2026" };
   const waiting = new Set((window.LEAGUE?.season || 2026) < 2027 ? Object.keys(REBRANDS) : []);
@@ -119,7 +119,7 @@
     "zane-x-charlie": { color: "elite", logo: "art/logos/zane-x-charlie.png" }, robby: { color: "doggers", logo: "art/logos/robby.png" } },
     2026: { wyatt: { color: "pug", logo: "art/logos/wyatt-2026.png" }, robby: { color: "bukkak", logo: "art/logos/robby-2026.png" },
       // these teams' looks are new for 2027, so 2026 reads N/A
-      marco: null, trey: null, xavier: null, adrian: null, ludda: null, diego: null, "will-t": null, "zane-x-charlie": null } };
+      marco: null, trey: null, xavier: null, adrian: null, ludda: null, diego: null, "zane-x-charlie": null } };
   const wore = (id, year) => {
     if (year <= NO_KITS_THROUGH) return null;
     if (WORE[year] && Object.hasOwn(WORE[year], id)) return WORE[year][id];
