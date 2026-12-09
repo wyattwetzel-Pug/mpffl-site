@@ -24,7 +24,7 @@
     ["All Pro 2nd Team", "After your 1st Team is in, pick 1 QB, 1 RB, 1 WR, 1 TE and 1 K from the rest, then press Submit. The next best averages make the 2nd Team."],
   ];
   // The All Pro ballot: [position, picks a team makes, nominees, full name].
-  const SPOTS = [["QB", 1, 4, "Quarterback"], ["RB", 1, 4, "Running back"], ["WR", 1, 4, "Wide receiver"], ["TE", 1, 4, "Tight end"], ["K", 1, 4, "Kicker"]];
+  const SPOTS = [["QB", 1, 6, "Quarterback"], ["RB", 1, 8, "Running back"], ["WR", 1, 8, "Wide receiver"], ["TE", 1, 5, "Tight end"], ["K", 1, 4, "Kicker"]];
   const ALL_PRO = { "All Pro 1st Team": 0, "All Pro 2nd Team": 1 };
   // The names the picks at a position are voted under, on the 1st (0) or 2nd (1) Team ballot.
   const BALLOT = ["All Pro", "All Pro 2nd"];
@@ -209,7 +209,7 @@
     "Game of the Year": gameOfTheYear, "Comeback Team of the Year": comeback,
     // The 2nd Team list is longer, so there is someone to take the place of each player already on a team's 1st.
     ...Object.fromEntries(SPOTS.flatMap(([pos, picks, count]) => [0, 1].flatMap((which) => slotsOf(pos, picks, which)
-      .map((slot) => [slot, () => allPro(pos, count + which * picks)])))) };
+      .map((slot) => [slot, () => allPro(pos, Math.min(count + which * picks, 8))])))) }; // the database keeps at most 8 nominees an award
 
   // A hand-picked list (PICKS) takes the place of the automatic one.
   function chosen(award) {
