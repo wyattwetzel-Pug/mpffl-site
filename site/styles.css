@@ -4393,3 +4393,11 @@ body:not(.auctionwide) .auctop { margin-left: calc(-45 * var(--u)); margin-right
   .afgmetric > span:nth-of-type(1) { text-align: right; }
   .afgpts { grid-column: 1 / -1; text-align: left; }
 }
+.afgacc { white-space: normal !important; min-width: 220px; font-size: 15px !important; }
+.afgwhy { margin: 0 0 14px; font: 500 17px/1.5 var(--serif); }
+.afgcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.afgcols > div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.afgcols h3 { margin: 0 0 6px; font-size: 18px; }
+.afgcols ul { margin: 0; padding-left: 18px; font: 500 15px/1.45 var(--serif); }
+.afgcols li { margin: 0 0 6px; }
+.afgbig b { font-size: 44px; }
