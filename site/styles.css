@@ -2444,6 +2444,8 @@ body[data-page="voting"] footer { color: #cfc8b4; }
 .votingpage .avvote.marked { border-color: #f6dd9c; background: linear-gradient(#f8dc97, #d9ac55); color: #17210f; }
 @container voting (min-width: 841px) {
   .votingpage .avgrid.ballot { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: calc(12 * var(--v)); }
+  /* 7 or 8 players do not fit across one row (the stats squash together), so they go in two rows of 4 */
+  .votingpage .avgrid.ballot[style*="--n:7"], .votingpage .avgrid.ballot[style*="--n:8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(14 * var(--v)); }
   .avgrid.ballot .avplate h3, .avgrid.ballot .avplate h3.long { font-size: calc(18 * var(--v)); line-height: 1.3; }
   .avgrid.ballot .avplate p { font-size: calc(13 * var(--v)); }
   .avgrid.ballot .avplate p span + span { margin-left: calc(8 * var(--v)); padding-left: calc(8 * var(--v)); }
