@@ -717,7 +717,10 @@
     else if (view === "history") body = history(at);
     else if (view === "table") body = tableHtml();
     else body = rankings(at);
-    return `<h1>Stats</h1><p class="sub">The league’s all-time franchise rankings, records and results.</p>${tabs()}<div class="afg">${body}</div>`;
+    // The same mountain header the Standings page has (its styles are the standhero ones in styles.css).
+    return `<div class="standpage afgtop"><header class="standhero"><div class="standtitle"><h1><small>League</small> Stats</h1>` +
+      `<p class="nohelm">All-time rankings, records and results</p></div></header></div>` +
+      `<div class="afgbody">${tabs()}<div class="afg">${body}</div></div>`;
   }
 
   window.AFG = {
