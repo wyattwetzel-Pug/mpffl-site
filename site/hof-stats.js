@@ -50,7 +50,7 @@
   };
 
   const requirements = (title, mark, items) => `<aside class="hs-side"><h3>${icon(mark)}<span>${title}</span></h3><ul>` +
-    items.map(([name, text, below]) => `<li>${icon("check")}<div><b>${name}</b>${text ? `${below ? "<br>" : " "}<span>(${text})</span>` : ""}</div></li>`).join("") + "</ul></aside>";
+    items.map(([name, text, below]) => `<li>${icon("check")}<div><b>${name}</b>${text ? `${below ? "<br>" : " "}<span>(${text})</span>` : ""}</div></li>`).join("") + '</ul><p class="hs-one">One induction per team each year. If more than one player qualifies, the team picks.</p></aside>';
 
   // One card for each way into the hall. The one open stays open while moving between teams.
   const PATHS = [

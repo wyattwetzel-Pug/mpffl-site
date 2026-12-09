@@ -4223,6 +4223,7 @@ body:not(.auctionwide) .auctop { margin-left: calc(-45 * var(--u)); margin-right
 .hs-side li > .hs-icon { width: 25px; height: 25px; color: #b9c9b8; }
 .hs-side li div { flex: 1; min-width: 0; font-size: clamp(14px, 1.3cqw, 17.5px); line-height: 1.4; }
 .hs-side li span { color: #d3d6c8; }
+.hs-one { margin: 4px 0 0; padding: 12px 4px 8px; border-top: 1px solid #8a6d2b; color: #f0cd74; font-size: 14.5px; line-height: 1.4; }
 @container (max-width: 1000px) {
   .hs-panel { grid-template-columns: minmax(0, 1fr); }
   .hs-side h3 { font-size: 22px; }
