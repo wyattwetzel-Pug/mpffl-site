@@ -1341,12 +1341,13 @@
     const picker = view === "records" ? `<div class="recordpicks"><select class="yearpick" id="record-group" aria-label="Kind of record">${groups}</select>` +
         `<select class="yearpick" id="record-team" aria-label="Team">${teamChoices}</select></div>`
       : view ? "" : `<select class="yearpick" id="award-year" aria-label="Award season">${years}</select>`;
-    // The banner picture carries its own title; a phone shows just the middle of it.
-    const art = '<image href="art/awards-top.jpg" width="1340" height="191"/>';
-    const header = `<header class="awbanner"><h1 class="sr-only">League Awards</h1>` +
-      `<svg class="awwide" viewBox="0 0 1340 191" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg>` +
-      `<svg class="awnarrow" viewBox="340 0 660 191" aria-hidden="true">${art}</svg></header>`;
-    return `<div class="awards"><div class="awpage">${header}<div class="awardbar">${picker}<div class="awardtabs">${tabs}</div></div>` +
+    // The same banner the Draft pages wear: the title, a line of facts and the tabs in the pill on the right.
+    const facts = view === "history" ? [`${seasons[seasons.length - 1]}\u2013${seasons[0]} Seasons`, `${allTeams().length} Teams`]
+      : view === "records" ? ["All Time", `${allTeams().length} Teams`] : [`${awardYear} Season`, `${allTeams().length} Teams`];
+    const header = window.AUCTION?.art?.banner
+      ? window.AUCTION.art.banner(facts, `<div class="toggle subtabs">${tabs}</div>`, "", "Awards")
+      : `<div class="awardtabs">${tabs}</div>`;
+    return `<div class="awards"><div class="awpage">${header}${picker ? `<div class="awardbar">${picker}</div>` : ""}` +
       `<div class="awbody">${view === "history" ? awardHistory() : view === "records" ? leagueRecords() : awardWinners()}</div></div></div>`;
   }
 
