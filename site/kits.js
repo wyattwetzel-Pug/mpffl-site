@@ -33,13 +33,21 @@
       ? `<button type="button" class="kitswap ${look.look}" aria-label="Swap the home and away ${label.toLowerCase()}">` +
         `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${look.look === "home" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}"/></svg></button>`
       : "");
+    // A look with more than one helmet: the others sit hidden beside the first, with an arrow on each side to switch.
+    const extra = (look, key, name) => (key === "helmet" && look.variants && look.helmet
+      ? look.variants.map((v, i) => `<button type="button" class="kitflip" hidden aria-label="Flip ${esc(name)}, version ${i + 2}">` +
+        `${side({ src: v.helmet }, false, v.helmet, name)}${side(v.back, true, v.helmet, name)}</button>`).join("") : "");
+    const varrows = (look, key) => (key === "helmet" && look.variants && look.helmet
+      ? ["left", "right"].map((dir) => `<button type="button" class="kitvar ${dir}" aria-label="Show the other ${look.name.toLowerCase()} helmet">` +
+        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}"/></svg></button>`).join("") : "");
     const piece = (look, [key, label]) => {
       const name = `${team.name} ${look.name.toLowerCase()} ${label.toLowerCase()}`;
+      const count = key === "helmet" && look.variants && look.helmet ? look.variants.length + 1 : 0;
       return `<figure class="kit-${key}">` +
         (look[key] ? `<button type="button" class="kitflip" aria-label="Flip ${esc(name)}">` +
-          `${side({ src: look[key] }, false, look[key], name)}${side(look.backs[key], true, look[key], name)}</button>`
+          `${side({ src: look[key] }, false, look[key], name)}${side(look.backs[key], true, look[key], name)}</button>${extra(look, key, name)}`
           : '<span class="kitnone">No picture yet</span>') +
-        `<figcaption>${label}</figcaption>${swapper(look, key, label)}</figure>`;
+        `<figcaption>${label}${count ? ` <span class="kitcount">1 of ${count}</span>` : ""}</figcaption>${swapper(look, key, label)}${varrows(look, key)}</figure>`;
     };
     const racks = !kit
       ? '<p class="kitna">N/A</p>'
@@ -48,7 +56,7 @@
         (looks[0]?.helmet ? `<div class="kitracks one"><section class="kitrack"><h3>Helmet</h3>${piece(looks[0], PIECES[0])}</section></div>` : "")
       : `<div class="kitracks">${looks.map((look) =>
         `<section class="kitrack"><h3>${look.name}</h3>${PIECES.map((p) => piece(look, p)).join("")}</section>`).join("")}</div>`;
-    const hint = kit ? `<p class="kithint">Click any piece to flip it to the other side.${sent ? " Use the arrows to swap Home and Away pieces." : ""}</p>` : "";
+    const hint = kit ? `<p class="kithint">Click any piece to flip it to the other side.${sent ? " Use the arrows to swap Home and Away pieces." : ""}${looks.some((l) => l.variants && l.helmet) ? " The Alternate helmet has more than one version: use the arrows beside it." : ""}</p>` : "";
     return `<div class="kits nohelm"><header>${logo}<h2>${esc(team.name)} Kits</h2>${years}${picker}</header>${hint}${racks}</div>`;
   }
 
@@ -73,6 +81,20 @@
     away.replaceWith(home);
     mark.replaceWith(away);
     for (const piece of [home, away]) piece.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+  });
+
+  // Switch a helmet between its versions.
+  document.addEventListener("click", (event) => {
+    const arrow = event.target.closest?.(".kitvar");
+    if (!arrow) return;
+    const figure = arrow.closest("figure");
+    const all = [...figure.querySelectorAll(":scope > .kitflip")];
+    const here = all.findIndex((b) => !b.hidden);
+    const next = (here + (arrow.classList.contains("left") ? -1 : 1) + all.length) % all.length;
+    all.forEach((b, i) => { b.hidden = i !== next; });
+    const count = figure.querySelector(".kitcount");
+    if (count) count.textContent = `${next + 1} of ${all.length}`;
+    all[next].animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
   });
 
   // Is the pointer on the equipment itself, not the empty space around it in the picture?

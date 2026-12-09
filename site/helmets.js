@@ -90,6 +90,9 @@
   // The Matchup page keeps the front-on ones in art/uniforms/.
   const TURNED = new Set(["xo"]);
   const SHARED = { bb: { away: "home" } };
+  // Other versions of a look's helmet, shown on the Kits tab only: arrows beside the helmet switch between them.
+  // Each is art/helmets/<name>.png with an "-r" picture for its other side.
+  const VARIANTS = { "xo-alt": ["xo-alt2"] };
 
   /* Clicking a piece flips it to its other side. A helmet's is its "-r" picture (or the same one) turned around, and a
      cleat's is its picture turned around, unless the color is in OTHER (art/kits/<color>-<look>-cleats-other.png).
@@ -140,7 +143,9 @@
         pants: PANTS.has(color) ? `art/kits/${color}-${look}-pants.png` : "",
         cleats: CLEATS.has(color) ? `art/kits/${color}-${look}-cleats.png` : "",
       };
-      return { look, name: NAMES[look], ...front, backs: backs(color, look, helmet, front) };
+      const more = VARIANTS[`${color}-${look}`];
+      return { look, name: NAMES[look], ...front, backs: backs(color, look, helmet, front),
+        variants: more ? more.map((n) => ({ helmet: `art/helmets/${n}.png`, back: { src: `art/helmets/${n}-r.png`, flip: true } })) : null };
     });
     return { logo: then.logo, looks };
   };
