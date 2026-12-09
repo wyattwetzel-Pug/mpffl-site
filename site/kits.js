@@ -1,6 +1,7 @@
 /* A team's Kits tab: every look it had in a season, helmet, jersey and pants. The pictures, and which season
    had which, are listed in helmets.js. Anyone can look at any team's kits with the pickers at the top.
-   Click a piece to flip it to its other side. */
+   Click a piece to flip it to its other side. The arrows trade a Home piece with the Away one, to try any mix;
+   the Alternate stays as it is. Nothing is saved. */
 (() => {
   "use strict";
 
@@ -27,13 +28,18 @@
       (view ? `<img src="${esc(view.src)}"${view.flip ? ' class="flip"' : ""} alt="${esc(back ? `${name}, other side` : name)}">`
         : `<span class="kitblank"><img class="flip" src="${esc(front)}" alt=""><b>No back picture yet</b></span>`) +
       "</span>";
+    // An arrow on the outer edge of the Home and Away boxes.
+    const swapper = (look, key, label) => (sent && look.look !== "alt"
+      ? `<button type="button" class="kitswap ${look.look}" aria-label="Swap the home and away ${label.toLowerCase()}">` +
+        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${look.look === "home" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}"/></svg></button>`
+      : "");
     const piece = (look, [key, label]) => {
       const name = `${team.name} ${look.name.toLowerCase()} ${label.toLowerCase()}`;
       return `<figure class="kit-${key}">` +
         (look[key] ? `<button type="button" class="kitflip" aria-label="Flip ${esc(name)}">` +
           `${side({ src: look[key] }, false, look[key], name)}${side(look.backs[key], true, look[key], name)}</button>`
           : '<span class="kitnone">No picture yet</span>') +
-        `<figcaption>${label}</figcaption></figure>`;
+        `<figcaption>${label}</figcaption>${swapper(look, key, label)}</figure>`;
     };
     const racks = !kit
       ? '<p class="kitna">N/A</p>'
@@ -42,7 +48,7 @@
         (looks[0]?.helmet ? `<div class="kitracks one"><section class="kitrack"><h3>Helmet</h3>${piece(looks[0], PIECES[0])}</section></div>` : "")
       : `<div class="kitracks">${looks.map((look) =>
         `<section class="kitrack"><h3>${look.name}</h3>${PIECES.map((p) => piece(look, p)).join("")}</section>`).join("")}</div>`;
-    const hint = kit ? '<p class="kithint">Click any piece to flip it to the other side.</p>' : "";
+    const hint = kit ? `<p class="kithint">Click any piece to flip it to the other side.${sent ? " Use the arrows to swap Home and Away pieces." : ""}</p>` : "";
     return `<div class="kits nohelm"><header>${logo}<h2>${esc(team.name)} Kits</h2>${years}${picker}</header>${hint}${racks}</div>`;
   }
 
@@ -53,6 +59,20 @@
       event.target.closest(".kits").outerHTML = render(...shown);
       document.getElementById("kit-year")?.focus({ preventScroll: true });
     }
+  });
+
+  // Trade one row's Home and Away pictures. Each keeps whichever side it was flipped to.
+  document.addEventListener("click", (event) => {
+    const arrow = event.target.closest?.(".kitswap");
+    if (!arrow) return;
+    const kind = arrow.closest("figure").className;
+    const [home, away] = [...arrow.closest(".kitracks").querySelectorAll(`figure.${kind}`)]
+      .map((figure) => figure.querySelector(":scope > .kitflip, :scope > .kitnone"));
+    const mark = document.createComment("");
+    home.replaceWith(mark);
+    away.replaceWith(home);
+    mark.replaceWith(away);
+    for (const piece of [home, away]) piece.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
   });
 
   // A flat flip: the piece narrows to nothing, swaps sides and widens again.
