@@ -88,7 +88,7 @@
   /* The Kits tab: helmet, jersey, pants and cleats for each look. Pants and cleats are art/kits/<color>-<look>-pants.png
      and -cleats.png: list a color here once its pictures are added. A look wears another look's helmet only where the
      team's sheet shows that; otherwise a missing helmet is left empty. */
-  const PANTS = new Set(["dalt", "xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls", "pug", "aw", "elite", "pigskin", "cero"]);
+  const PANTS = new Set(["dalt", "xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls", "dnd", "pug", "aw", "elite", "pigskin", "cero"]);
   const CLEATS = new Set(["xo", "doggers", "swift", "bb", "xmen", "bulls"]);
   // Colors whose Kits tab has its own jersey pictures (art/kits/<color>-<look>-jersey.png), turned like the pants.
   // The Matchup page keeps the front-on ones in art/uniforms/.
@@ -112,6 +112,7 @@
     "cero-home-jersey", "cero-away-jersey", "cero-alt-jersey", "cero-home-pants", "cero-away-pants", "cero-alt-pants",
     "pigskin-home-jersey", "pigskin-away-jersey", "pigskin-alt-jersey", "pigskin-home-pants", "pigskin-away-pants", "pigskin-alt-pants",
     "bb-home-jersey", "bb-away-jersey", "bb-alt-jersey", "bb-home-pants", "bb-away-pants", "bb-alt-pants",
+    "dnd-home-jersey", "dnd-away-jersey", "dnd-alt-jersey", "dnd-home-pants", "dnd-away-pants", "dnd-alt-pants",
     "bukkak-home-jersey", "bukkak-away-jersey", "bukkak-alt-jersey", "bukkak-home-pants", "bukkak-away-pants", "bukkak-alt-pants"]);
   const OTHER = new Set(["xo"]);
   const backs = (color, look, helmet, front) => {
