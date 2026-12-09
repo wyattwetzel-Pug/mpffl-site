@@ -31,7 +31,7 @@
 
   // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
   // same helmet whichever it picks.
-  const EXTRA = { xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away"], bb: ["alt"], xmen: ["away"], bulls: ["away"], dnd: ["away", "alt"], pug: ["away", "alt"], aw: ["away", "alt"], elite: ["away", "alt"] };
+  const EXTRA = { xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away", "alt"], bb: ["alt"], xmen: ["away"], bulls: ["away"], dnd: ["away", "alt"], pug: ["away", "alt"], aw: ["away", "alt"], elite: ["away", "alt"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
@@ -40,7 +40,7 @@
   // The picture for one named helmet: "home", "away" or "alt".
   // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
   // the words are mirrored in it, so they read correctly once the page flips the helmet.
-  const WORDS = new Set(["xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "dnd", "dnd-away", "dnd-alt", "xmen", "xmen-away", "bulls", "bulls-away", "bukkak", "bukkak-away", "bukkak-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "elite", "elite-away", "elite-alt"]);
+  const WORDS = new Set(["xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "swift-alt", "dnd", "dnd-away", "dnd-alt", "xmen", "xmen-away", "bulls", "bulls-away", "bukkak", "bukkak-away", "bukkak-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "elite", "elite-away", "elite-alt"]);
   const file = (id, kind = "home", flip = false) => {
     const color = has(id) ? COLORS[id] : "blank";
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
@@ -87,7 +87,7 @@
   // Colors whose Kits tab has its own jersey pictures (art/kits/<color>-<look>-jersey.png), turned like the pants.
   // The Matchup page keeps the front-on ones in art/uniforms/.
   const TURNED = new Set(["xo"]);
-  const SHARED = { bb: { away: "home" }, swift: { alt: "home" } };
+  const SHARED = { bb: { away: "home" } };
 
   /* Clicking a piece flips it to its other side. A helmet's is its "-r" picture (or the same one) turned around, and a
      cleat's is its picture turned around, unless the color is in OTHER (art/kits/<color>-<look>-cleats-other.png).
