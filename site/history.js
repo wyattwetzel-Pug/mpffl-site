@@ -36,11 +36,13 @@
       { from: 2026, to: 2026, name: "Birky Bags", city: "Albuquerque", abbr: "ABB", logo: "art/logos/trey.png", helmet: "art/helmets/bb.png" },
       next("Birky Bags", "Albuquerque", "trey", "bb", "ABB")],
     xavier: [{ from: 2025, to: 2025, name: "Xavier" }, { from: 2026, to: 2026, name: "X-Men", city: "EPA", logo: "art/logos/xavier.png", helmet: "art/helmets/xmen.png" }, next("X-Men", "EPA", "xavier", "xmen")],
-    ludda: [next("Buuls", "Baltimore", "ludda", "bulls")],
-    adrian: [{ from: 2025, to: 2025, name: "Adrian" }, next("Dick N Delly", "San Diego", "adrian", "dnd")],
+    ludda: [{ from: 2025, to: 2025, name: "Buuls", city: "Baltimore", abbr: "BAB" },
+      { from: 2026, to: 2026, name: "Buuls", city: "Baltimore", abbr: "BAB", logo: "art/logos/ludda.png", helmet: "art/helmets/bulls.png" },
+      next("Buuls", "Baltimore", "ludda", "bulls", "BAB")],
+    adrian: [{ from: 2025, to: 2025, name: "Adrian" }, { from: 2026, to: 2026, name: "Strib Club" }, next("Dick N Delly", "San Diego", "adrian", "dnd", "SSC")],
     diego: [{ from: 2025, to: 2025, name: "Cero", city: "Cicero", abbr: "CCF" }, { from: 2026, to: 2026, name: "Cero Fears", city: "Cicero", abbr: "CCF", logo: "art/logos/diego.png" }, next("", "Cicero", "diego", "", "CCF")],
     dalton: [{ from: 2025, to: 2025, name: "Dalton" }, { from: 2026, to: 2026, city: "Detroit", abbr: "DAP", logo: "art/logos/dalton.png", helmet: "art/helmets/dalt.png" }, next("Dalt and Pep", "Detroit", "dalton", "dalt", "DAP")],
-    "zane-x-charlie": [{ from: 2025, to: 2026, name: "Zane x Charlie" }, next("Elite", "New England", "zane-x-charlie", "elite")],
+    "zane-x-charlie": [{ from: 2025, to: 2026, name: "Zane x Charlie" }, next("Elite", "New England", "zane-x-charlie", "elite", "NEE")],
   };
 
   let h; // helpers handed over by app.js: { league, esc, teams, clubName }
