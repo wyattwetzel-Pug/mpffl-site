@@ -20,8 +20,11 @@
     const sent = looks.some((l) => l.jersey);
     const years = `<label class="kitpick">Season <select class="yearpick" id="kit-year">${H.kitYears
       .map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y}</option>`).join("")}</select></label>`;
-    const picker = `<label class="kitpick">Show kits for <select class="yearpick" id="kit-team">${[...teams].sort((a, b) => a.name.localeCompare(b.name))
-      .map((t) => `<option value="${esc(t.id)}"${t.id === team.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>`;
+    const nowYear = H.kitYears.includes(current) ? current : H.kitYears[0];
+    const currentButton = `<button type="button" class="kitcurrent" aria-pressed="${year === nowYear}">Current</button>`;
+    // The team and its logo are a button: it opens every team, and a click on one goes to that team's kits.
+    const menu = `<div class="kitmenu" id="kit-menu" hidden>${[...teams].sort((a, b) => a.name.localeCompare(b.name))
+      .map((t) => `<a href="#teams/${esc(t.id)}/kits"${t.id === team.id ? ' aria-current="page"' : ""}><img src="${esc(H.logo(t.id))}" alt=""><span>${esc(t.name)}</span></a>`).join("")}</div>`;
     const logo = kit?.logo ? `<img class="kitlogo" src="${esc(kit.logo)}" alt="">` : "";
     // One side of a piece. A back with no picture is the front's shape, turned around, saying so.
     const side = (view, back, front, name) => `<span class="kitside"${back ? " hidden" : ""}>` +
@@ -57,11 +60,37 @@
       : `<div class="kitracks">${looks.map((look) =>
         `<section class="kitrack"><h3>${look.name}</h3>${PIECES.map((p) => piece(look, p)).join("")}</section>`).join("")}</div>`;
     const hint = kit ? `<p class="kithint">Click any piece to flip it to the other side.${sent ? " Use the arrows to swap Home and Away pieces." : ""}${looks.some((l) => l.variants && l.helmet) ? " The Alternate helmet has more than one version: use the arrows beside it." : ""}</p>` : "";
-    return `<div class="kits nohelm"><header>${logo}<h2>${esc(team.name)} Kits</h2>${years}${picker}</header>${hint}${racks}</div>`;
+    return `<div class="kits nohelm"><header><div class="kitteam"><h2><button type="button" class="kittitle" aria-expanded="false" aria-controls="kit-menu" aria-haspopup="true">` +
+      `${logo}<span>${esc(team.name)} Kits</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500 6 6.500 11 1.500"/></svg></button></h2>${menu}</div>${currentButton}${years}</header>${hint}${racks}</div>`;
   }
 
+  const closeMenu = () => {
+    const menu = document.getElementById("kit-menu");
+    if (menu) menu.hidden = true;
+    document.querySelector(".kittitle")?.setAttribute("aria-expanded", "false");
+  };
+  document.addEventListener("click", (event) => {
+    const title = event.target.closest?.(".kittitle");
+    if (title) {
+      const menu = document.getElementById("kit-menu");
+      const open = menu.hidden;
+      menu.hidden = !open;
+      title.setAttribute("aria-expanded", String(open));
+      return;
+    }
+    if (event.target.closest?.(".kitmenu a") || !event.target.closest?.(".kitteam")) closeMenu();
+    // Current: this team's look for the season the league is in.
+    if (event.target.closest?.(".kitcurrent") && shown) {
+      season = null;
+      event.target.closest(".kits").outerHTML = render(...shown);
+      document.querySelector(".kitcurrent")?.focus({ preventScroll: true });
+    }
+  });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeMenu(); });
+  // Leave the Kits tab and come back: it opens on the current look again.
+  window.addEventListener("hashchange", () => { if (!/\/kits$/.test(location.hash)) season = null; });
+
   document.addEventListener("change", (event) => {
-    if (event.target.id === "kit-team") location.hash = `#teams/${event.target.value}/kits`;
     if (event.target.id === "kit-year" && shown) {
       season = Number(event.target.value);
       event.target.closest(".kits").outerHTML = render(...shown);
