@@ -75,10 +75,50 @@
     for (const piece of [home, away]) piece.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
   });
 
+  // Is the pointer on the equipment itself, not the empty space around it in the picture?
+  const shapes = new Map(); // picture address -> its see-through map, kept small
+  function onPiece(button, x, y) {
+    const img = button.querySelector(".kitside:not([hidden]) img");
+    if (!img?.naturalWidth) return true;
+    const box = img.getBoundingClientRect();
+    const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+    const [wide, tall] = [img.naturalWidth * scale, img.naturalHeight * scale]; // as drawn inside its box
+    let across = (x - box.left - (box.width - wide) / 2) / wide;
+    const down = (y - box.top - (box.height - tall) / 2) / tall;
+    if (across < 0 || across > 1 || down < 0 || down > 1) return false;
+    if (img.classList.contains("flip")) across = 1 - across;
+    try {
+      let map = shapes.get(img.src);
+      if (!map) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 100;
+        canvas.height = Math.max(1, Math.round((100 * img.naturalHeight) / img.naturalWidth));
+        const pen = canvas.getContext("2d", { willReadFrequently: true });
+        pen.drawImage(img, 0, 0, canvas.width, canvas.height);
+        map = pen.getImageData(0, 0, canvas.width, canvas.height);
+        shapes.set(img.src, map);
+      }
+      const [cx, cy] = [Math.round(across * (map.width - 1)), Math.round(down * (map.height - 1))];
+      // a couple of dots of leeway, so a finger on the edge still counts
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const [px, py] = [cx + dx, cy + dy];
+        if (px >= 0 && py >= 0 && px < map.width && py < map.height && map.data[(py * map.width + px) * 4 + 3] > 60) return true;
+      }
+      return false;
+    } catch {
+      return true; // a picture the browser will not let us read: its whole rectangle counts
+    }
+  }
+  document.addEventListener("pointermove", (event) => {
+    const button = event.target.closest?.(".kitflip");
+    if (button) button.classList.toggle("onpiece", onPiece(button, event.clientX, event.clientY));
+  });
+
   // A flat flip: the piece narrows to nothing, swaps sides and widens again.
   document.addEventListener("click", async (event) => {
     const button = event.target.closest?.(".kitflip");
     if (!button || button.dataset.busy) return;
+    if (event.detail && !onPiece(button, event.clientX, event.clientY)) return; // the keyboard has no detail
     const swap = () => button.querySelectorAll(":scope > .kitside").forEach((side) => { side.hidden = !side.hidden; });
     if (!button.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return swap();
     button.dataset.busy = "yes";

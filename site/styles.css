@@ -4030,7 +4030,8 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) label { color: #f4efe2;
 .kits button.kitswap:hover { background: #1b3a29; }
 .kits button.kitswap:focus-visible { outline: 2px solid #f0cd74; outline-offset: 2px; }
 .kitswap svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.kits button.kitflip { display: grid; justify-items: center; align-content: center; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; }
+.kits button.kitflip { display: grid; justify-items: center; align-content: center; width: auto; max-width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: inherit; font: inherit; cursor: default; }
+.kits button.kitflip.onpiece { cursor: pointer; }
 .kits button.kitflip:focus-visible { outline: 2px solid #f0cd74; outline-offset: 4px; }
 .kitside { display: grid; justify-items: center; align-items: center; max-width: 100%; pointer-events: none; }
 .kitside[hidden] { display: none; }
