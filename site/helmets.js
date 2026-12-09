@@ -40,7 +40,7 @@
   // The picture for one named helmet: "home", "away" or "alt".
   // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
   // the words are mirrored in it, so they read correctly once the page flips the helmet.
-  const WORDS = new Set(["xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "dnd", "dnd-away", "dnd-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "elite", "elite-away", "elite-alt"]);
+  const WORDS = new Set(["xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "dnd", "dnd-away", "dnd-alt", "bulls", "bulls-away", "bukkak", "bukkak-away", "bukkak-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "elite", "elite-away", "elite-alt"]);
   const file = (id, kind = "home", flip = false) => {
     const color = has(id) ? COLORS[id] : "blank";
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
@@ -102,7 +102,7 @@
     const name = helmet && `${color}${helmet === "home" ? "" : `-${helmet}`}`;
     const behind = (piece) => (BACKS.has(`${color}-${look}-${piece}`) ? { src: `art/kits/${color}-${look}-${piece}-back.png` } : null);
     return {
-      helmet: name ? { src: `art/helmets/${name}${WORDS.has(name) || color === "bukkak" ? "-r" : ""}.png`, flip: true } : null,
+      helmet: name ? { src: `art/helmets/${name}${WORDS.has(name) ? "-r" : ""}.png`, flip: true } : null,
       jersey: behind("jersey"),
       pants: behind("pants"),
       cleats: OTHER.has(color) ? { src: `art/kits/${color}-${look}-cleats-other.png` } : { src: front.cleats, flip: true },
