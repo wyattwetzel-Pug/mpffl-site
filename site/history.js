@@ -31,13 +31,13 @@
     robby: [{ from: 2025, to: 2025, name: "BUK", city: "Bayou" },
       { from: 2026, to: 2026, name: "BUK", city: "Bayou", logo: "art/logos/robby-2026.png", helmet: "art/helmets/bukkak.png" },
       next("RobDoggers", "Rhode Island", "robby", "doggers")],
-    marco: [{ from: 2025, to: 2025, name: "Marco" }, next("Swift", "Seattle", "marco", "swift")],
+    marco: [{ from: 2025, to: 2025, name: "Zsokl", city: "Seattle" }, next("Swift", "Seattle", "marco", "swift")],
     trey: [{ from: 2025, to: 2026, name: "Birky Bags", city: "Albuquerque", abbr: "ABB" }, next("Birky Bags", "Albuquerque", "trey", "bb", "ABB")],
-    xavier: [{ from: 2025, to: 2025, name: "Xavier" }, next("X-Men", "EPA", "xavier", "xmen")],
+    xavier: [{ from: 2025, to: 2025, name: "Xavier" }, { from: 2026, to: 2026, name: "X-Men", city: "EPA" }, next("X-Men", "EPA", "xavier", "xmen")],
     ludda: [next("Buuls", "Baltimore", "ludda", "bulls")],
     adrian: [{ from: 2025, to: 2025, name: "Adrian" }, next("Dick N Delly", "San Diego", "adrian", "dnd")],
-    diego: [{ from: 2025, to: 2025, name: "Diego" }, next("", "", "diego", "")],
-    dalton: [{ from: 2025, to: 2025, name: "Dalton" }],
+    diego: [{ from: 2025, to: 2025, name: "Cero", city: "Cicero", abbr: "CCF" }, { from: 2026, to: 2026, name: "Cero Fears", city: "Cicero", abbr: "CCF" }, next("", "Cicero", "diego", "", "CCF")],
+    dalton: [{ from: 2025, to: 2025, name: "Dalton" }, { from: 2026, to: 2026, city: "Detroit", abbr: "DAP" }, next("Dalt and Pep", "Detroit", "", "", "DAP")],
     "zane-x-charlie": [{ from: 2025, to: 2026, name: "Zane x Charlie" }, next("Elite", "New England", "zane-x-charlie", "elite")],
   };
 
