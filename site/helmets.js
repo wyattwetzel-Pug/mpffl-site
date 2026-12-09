@@ -25,7 +25,9 @@
   };
 
   // Teams with a new look for 2027 keep the old one until their 2026 is over. app.js says whose is with rebrands().
-  const REBRANDS = { wyatt: { old: "pug", next: "xo" }, "will-t": { old: "lime", next: "aw" }, "zane-x-charlie": { old: "maroon", next: "elite" } };
+  const REBRANDS = { wyatt: { old: "pug", next: "xo" }, "will-t": { old: "lime", next: "aw" }, "zane-x-charlie": { old: "maroon", next: "elite" }, robby: { old: "bukkak", next: "doggers" } };
+  // Teams that have an old logo to show while they wait: art/logos/<name>.png.
+  const OLD_LOGOS = { wyatt: "wyatt-2026", robby: "robby-2026" };
   const waiting = new Set((window.LEAGUE?.season || 2026) < 2027 ? Object.keys(REBRANDS) : []);
   waiting.forEach((id) => { COLORS[id] = REBRANDS[id].old; });
 
@@ -114,7 +116,7 @@
   const KIT_YEARS = [2027, 2026, 2025];
   const NO_KITS_THROUGH = 2025;
   const WORE = { 2027: { wyatt: { color: "xo", logo: "art/logos/wyatt.png" }, "will-t": { color: "aw", logo: "art/logos/will-t.png" },
-    "zane-x-charlie": { color: "elite", logo: "art/logos/zane-x-charlie.png" } },
+    "zane-x-charlie": { color: "elite", logo: "art/logos/zane-x-charlie.png" }, robby: { color: "doggers", logo: "art/logos/robby.png" } },
     2026: { wyatt: { color: "pug", logo: "art/logos/wyatt-2026.png" }, robby: { color: "bukkak", logo: "art/logos/robby-2026.png" },
       // these teams' looks are new for 2027, so 2026 reads N/A
       marco: null, trey: null, xavier: null, adrian: null, ludda: null, diego: null, "will-t": null, "zane-x-charlie": null } };
@@ -146,10 +148,10 @@
   // A team's logo (art/logos/<team id>.png), for the places that show logos instead of helmets: the playoff bracket and the
   // awards voting cards. List a team here once its logo is added; until then it shows its helmet.
   const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco", "will-t", "zane-x-charlie"];
-  const hasLogo = (id) => LOGOS.includes(id) && !(id !== "wyatt" && waiting.has(id)); // wyatt has an old logo to show meanwhile
-  const logo = (id) => (hasLogo(id) ? `art/logos/${id === "wyatt" && waiting.has(id) ? "wyatt-2026" : id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
+  const hasLogo = (id) => LOGOS.includes(id) && !(waiting.has(id) && !OLD_LOGOS[id]); // a team with an old logo shows it meanwhile
+  const logo = (id) => (hasLogo(id) ? `art/logos/${waiting.has(id) ? OLD_LOGOS[id] : id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
   // A team's own color, for the background behind its logo: the color of its helmet.
-  const SHADES = { xo: "#062720", pug: "#0f3320", aw: "#15130d", elite: "#0d1730", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d", dnd: "#12192b",
+  const SHADES = { xo: "#062720", bukkak: "#111214", pug: "#0f3320", aw: "#15130d", elite: "#0d1730", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d", dnd: "#12192b",
     lime: "#6f9f1a", yellow: "#c9a40f", red: "#a8232b", brown: "#5c3a21", pink: "#b8508a", black: "#1a1a1a", blue: "#1e4fb0",
     maroon: "#6d1a2a", silver: "#7e858a", orange: "#cf6d17" };
   const shade = (id) => (has(id) ? SHADES[COLORS[id]] || "" : "");
