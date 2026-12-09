@@ -11,7 +11,7 @@
   const LEAGUE_STARTED = 2025;
   const REBRANDS_FROM = 2027; // teams start choosing logos and helmets this season; earlier seasons read N/A
   // The 2027 look a team has sent, off its uniform sheet. The table shows 2027 before that season starts.
-  const next = (name, city, logo, helmet) => ({ from: REBRANDS_FROM, name, city,
+  const next = (name, city, logo, helmet, abbr) => ({ from: REBRANDS_FROM, name, city, abbr,
     logo: logo && `art/logos/${logo}.png`, helmet: helmet && `art/helmets/${helmet}.png` });
   const OWNERS = {
     // Every other team has had one owner since 2025, named like the team. To add a change of hands, copy this one:
@@ -19,7 +19,7 @@
   };
 
   /* IDENTITY[team id] = a list of looks the team has had: { from, to, name, city, logo, helmet }. "from" is the first season of
-     the look and "to" the last (leave "to" out for the current one). name and city are words; logo and helmet are picture paths
+     the look and "to" the last (leave "to" out for the current one). name, city and abbr (the short letters, like "ABB") are words; logo and helmet are picture paths
      (for example "art/logos/wyatt.png"). Anything left out is the team's current name and a dash for the city; a season before REBRANDS_FROM (2027) shows N/A for the logo and helmet unless given, and later seasons show the team's current helmet and logo (if it has one). Copy this example into the object, once for each change the team went through:
        wyatt: [{ from: 2025, to: 2025, name: "Old Name", city: "Madison", logo: "art/logos/wyatt-2025.png" }, { from: 2026, city: "Madison" }] */
   const IDENTITY = {
@@ -32,7 +32,7 @@
       { from: 2026, to: 2026, name: "BUK", city: "Bayou", logo: "art/logos/robby-2026.png", helmet: "art/helmets/bukkak.png" },
       next("RobDoggers", "Rhode Island", "robby", "doggers")],
     marco: [{ from: 2025, to: 2025, name: "Marco" }, next("Swift", "Seattle", "marco", "swift")],
-    trey: [{ from: 2025, to: 2026, name: "Birky Bags", city: "Albuquerque" }, next("Birky Bags", "Albuquerque", "trey", "bb")],
+    trey: [{ from: 2025, to: 2026, name: "Birky Bags", city: "Albuquerque", abbr: "ABB" }, next("Birky Bags", "Albuquerque", "trey", "bb", "ABB")],
     xavier: [{ from: 2025, to: 2025, name: "Xavier" }, next("X-Men", "EPA", "xavier", "xmen")],
     ludda: [next("Buuls", "Baltimore", "ludda", "bulls")],
     adrian: [{ from: 2025, to: 2025, name: "Adrian" }, next("Dick N Delly", "San Diego", "adrian", "dnd")],
@@ -107,7 +107,7 @@
     const coming = year > h.league.season; // not started yet: only what the team has sent is shown
     const logo = look.logo || (!past && !coming && window.HELMETS?.hasLogo(team.id) ? window.HELMETS.logo(team.id) : "");
     const helmet = look.helmet || (!past && !coming && window.HELMETS?.has(team.id) ? window.HELMETS.src(team.id) : "");
-    return { past, name: look.name || (coming ? "" : h.clubName(team)), city: look.city || "", logo, helmet };
+    return { past, name: look.name || (coming ? "" : h.clubName(team)), city: look.city || "", abbr: look.abbr || "", logo, helmet };
   }
 
   function identity(team, years, info) {
@@ -119,11 +119,11 @@
       const owner = ownerIn(info, y);
       const mark = y === h.league.season ? " <small>now</small>" : y > h.league.season ? " <small>next</small>" : "";
       return `<tr><td class="year">${y}${mark}</td><td>${l.city ? esc(l.city) : "–"}</td>` +
-        `<td><b class="nohelm">${esc(l.name || "–")}</b></td><td>${owner ? esc(owner.name) : "–"}</td><td class="pic">${picture(l.logo, "logo", l.past)}</td><td class="pic">${picture(l.helmet, "helmet", l.past)}</td></tr>`;
+        `<td><b class="nohelm">${esc(l.name || "–")}</b></td><td>${l.abbr ? esc(l.abbr) : "–"}</td><td>${owner ? esc(owner.name) : "–"}</td><td class="pic">${picture(l.logo, "logo", l.past)}</td><td class="pic">${picture(l.helmet, "helmet", l.past)}</td></tr>`;
     }).join("");
     return `<section class="card histcard histseasons histidentity"><h2>Team Identity by Season</h2><div class="scroll"><table><thead><tr>` +
-      `<th>Season</th><th>City</th><th>Team Name</th><th>Owner</th><th class="pic">Logo</th><th class="pic">Helmet</th></tr></thead>` +
-      `<tbody>${rows || '<tr><td colspan="6">No seasons yet.</td></tr>'}</tbody></table></div></section>`;
+      `<th>Season</th><th>City</th><th>Team Name</th><th>Abbreviation</th><th>Owner</th><th class="pic">Logo</th><th class="pic">Helmet</th></tr></thead>` +
+      `<tbody>${rows || '<tr><td colspan="7">No seasons yet.</td></tr>'}</tbody></table></div></section>`;
   }
 
   function render(team) {
