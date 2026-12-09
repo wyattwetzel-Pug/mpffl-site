@@ -82,3 +82,10 @@ html[data-theme="dark"] .hchart p .line1 i, html[data-theme="dark"] .gtrend p .l
 
 /* Auction: the picture at the top fades into the dark page. */
 html[data-theme="dark"] .auctop { background-image: linear-gradient(rgba(14, 29, 22, 0) 78%, #0e1d16), linear-gradient(90deg, rgba(6, 22, 13, .3), rgba(6, 22, 13, 0) 40%), url("art/auction-top.jpg"); background-size: 100% 100%, 100% 100%, cover; background-position: center; background-repeat: no-repeat; }
+
+/* Sub-tab pills all light up the same way on hover, as on Auction: a soft green, not a bright cream block. */
+html[data-theme="dark"] .awardtabs a:not([aria-current="page"]):hover,
+html[data-theme="dark"] .drtabs a:not([aria-current="page"]):hover,
+html[data-theme="dark"] .dvtabs button:not([aria-pressed="true"]):hover,
+html[data-theme="dark"] :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button[data-act]:not([aria-pressed="true"]):hover,
+html[data-theme="dark"] #auction-page .live .livetabs button[data-act]:not([aria-pressed="true"]):hover { background: rgba(53, 96, 63, .4); }
