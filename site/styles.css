@@ -319,6 +319,16 @@ body[data-page="draft"] .tabs, body[data-page="analytics"] .tabs { margin: calc(
 #page .trophyhead h2 { margin: 0; font-size: calc(32 * var(--u)); line-height: 1.15; }
 .trophyhead p { margin: 0; color: var(--muted); font-size: calc(15 * var(--u)); }
 .trophyhero { position: relative; display: flex; align-items: center; min-height: calc(150 * var(--u)); margin-bottom: calc(14 * var(--u)); border-radius: calc(14 * var(--u)); background: radial-gradient(circle at 82% 30%, rgba(120, 160, 120, .28), transparent 42%), linear-gradient(100deg, #153625, #22513a 62%, #183e2c); box-shadow: 0 0 0 calc(2.5 * var(--u)) #cfa94f, var(--shadow); color: #f7f1e2; } /* the gold edge is the banner's own, so the players standing over it hide it */
+.allprobox { margin: calc(18 * var(--u)) 0 calc(14 * var(--u)); padding: calc(14 * var(--u)) calc(20 * var(--u)) calc(18 * var(--u)); border-radius: calc(14 * var(--u)); background: linear-gradient(100deg, #153625, #22513a 62%, #183e2c); box-shadow: 0 0 0 calc(2.5 * var(--u)) #cfa94f, var(--shadow); color: #f7f1e2; }
+#page .allprobox h3 { margin: 0 0 calc(12 * var(--u)); color: #e9dfc4; font: 600 calc(13 * var(--u))/1.4 var(--serif); letter-spacing: .26em; text-transform: uppercase; }
+.allprobox ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(130 * var(--u)), 1fr)); gap: calc(16 * var(--u)) calc(10 * var(--u)); margin: 0; padding: 0; list-style: none; text-align: center; }
+.allprobox li { display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); min-width: 0; font-size: calc(14 * var(--u)); line-height: 1.25; }
+.allprobox .face { position: relative; display: flex; align-items: center; justify-content: center; width: calc(76 * var(--u)); height: calc(76 * var(--u)); margin-bottom: calc(5 * var(--u)); overflow: hidden; border-radius: 50%; background: #0f2a1d; box-shadow: 0 0 0 calc(2 * var(--u)) #cfa94f; color: #e9dfc4; font-weight: 700; }
+.allprobox .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; background: #0f2a1d; }
+.allprobox b { max-width: 100%; font-size: calc(16 * var(--u)); }
+.allprobox .playerlink { display: inline; width: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.allprobox .playerlink:hover { text-decoration: underline; }
+.allprobox small { color: #d9d2bd; font-size: calc(12 * var(--u)); letter-spacing: .1em; text-transform: uppercase; }
 .trophyart { flex: none; width: calc(170 * var(--u)); height: calc(138 * var(--u)); margin: 0 calc(40 * var(--u)) 0 calc(40 * var(--u)); object-fit: contain; }
 .trophytext { position: relative; z-index: 1; flex: 1; min-width: 0; padding: calc(12 * var(--u)) calc(290 * var(--u)) calc(12 * var(--u)) 0; }
 .trophyhero .kicker { margin: 0; color: #e9dfc4; font-size: calc(12 * var(--u)); font-weight: 600; letter-spacing: .26em; text-transform: uppercase; }
@@ -4249,4 +4259,15 @@ body:not(.auctionwide) .auctop { margin-left: calc(-45 * var(--u)); margin-right
   .hs-cols { display: none; }
   .hs-points, .hs-points b, .hs-count { font-size: 15px; }
   .hs-side li { gap: 12px; min-height: 48px; }
+}
+
+/* All Pro box on a phone */
+@media (max-width: 640px) {
+  .allprobox { margin: 12px 0 10px; padding: 12px 12px 14px; border-radius: 12px; }
+  #page .allprobox h3 { margin-bottom: 10px; font-size: 11px; }
+  .allprobox ul { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 8px; }
+  .allprobox li { gap: 2px; font-size: 12px; }
+  .allprobox .face { width: 60px; height: 60px; margin-bottom: 4px; }
+  .allprobox b { font-size: 14px; }
+  .allprobox small { font-size: 10px; }
 }

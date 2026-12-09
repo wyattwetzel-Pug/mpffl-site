@@ -799,6 +799,21 @@
       picture: row.Player ? cutout(row.Player) : owner });
   }
 
+  // The players who made an All Pro team while on this team: one green box, newest season first.
+  function allProBox(team, year) {
+    const picks = [...seasons].sort((a, b) => b - a).filter((s) => year === "all" || s === year).flatMap((s) =>
+      (rankedAllPro(s) || window.AWARD_VOTING.allProTeams(s)).flatMap((squad, which) =>
+        squad.filter(([, p]) => p && p.team === team.id).map(([pos, p]) => ({ pos, p, season: s, which }))));
+    if (!picks.length) return "";
+    const tiles = picks.map(({ pos, p, season, which }) => {
+      const photo = /^\d+$/.test(p.sleeper) ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${p.sleeper}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+      return `<li><span class="face" aria-hidden="true">${esc(p.name.split(" ").slice(0, 2).map((word) => word[0]).join(""))}${photo}</span>` +
+        `<b><button type="button" class="playerlink nohelm" data-player="${esc(p.name)}" data-sleeper="${esc(p.sleeper)}">${esc(p.name)}</button></b>` +
+        `<span>${pos} · ${which ? "2nd" : "1st"} Team</span><small>${season} season</small></li>`;
+    }).join("");
+    return `<section class="allprobox"><h3>All Pro Players</h3><ul>${tiles}</ul></section>`;
+  }
+
   function accolades(team) {
     const year = trophyYear;
     const place = (title) => (AWARD_ORDER.indexOf(title) + 1 || AWARD_ORDER.length + 1);
@@ -811,11 +826,12 @@
     };
     const years = [["all", "All Time"], ...seasons.map((s) => [s, `${s} Season`])]
       .map(([value, label]) => `<option value="${value}"${value === year ? " selected" : ""}>${label}</option>`).join("");
+    const allPro = allProBox(team, year);
     // Over all time the banners stack newest first, so older awards are pushed to the bottom.
     return '<div class="trophycase"><header class="trophyhead"><img src="art/laurel.svg" alt=""><div><h2>Trophy Case</h2>' +
       "<p>Team accomplishments, league awards, and historical results.</p></div>" +
       `<select class="yearpick" id="trophy-year" aria-label="Trophy Case years">${years}</select></header>` +
-      (won.length ? won.map((award) => awardBanner(team, award)).join("") : none()) + "</div>";
+      (won.length ? won.map((award) => awardBanner(team, award)).join("") : allPro ? "" : none()) + allPro + "</div>";
   }
 
   // The rookie draft picks a team holds and, beside them, its cuts: two cards on its Finances tab.
