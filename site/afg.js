@@ -678,12 +678,13 @@
     const table = `<section class="pfpanel"><h3 class="plain">Vs League Opponents</h3><div class="scroll"><table class="pftable left"><thead><tr><th>Opponent</th><th>Record</th><th>Win %</th><th>Avg For</th><th>Avg Against</th></tr></thead><tbody>${body}</tbody></table></div>` +
       '<p class="pfnone">Regular-season and playoff games. Click a team to open its profile.</p></section>';
 
-    const recent = games.slice(-6).reverse().map((g) => {
+    // Recent games against the biggest rival only, newest first.
+    const recent = (rival ? games.filter((g) => g.opponent === rival.id) : []).slice(-6).reverse().map((g) => {
       const res = g.pf > g.pa ? "W" : g.pf < g.pa ? "L" : "T";
       return `<li><button type="button" class="nohelm" data-afg="open:${g.opponent}">${helmOf(g.opponent, "h2helm")}<span class="h2vs">vs ${esc(teamName(g.opponent))}</span>` +
         `<span class="h2score"><span><b class="${res === "W" ? "pfwin" : res === "L" ? "pfloss" : ""}">${res}</b> ${g.pf.toFixed(1)} – ${g.pa.toFixed(1)}</span><small>${g.round || `Week ${g.week}`}, ${g.year}</small></span></button></li>`;
     }).join("");
-    const matchups = `<section class="pfpanel"><h3>${picon("calendar")}Recent Matchups</h3>${recent ? `<ul class="h2recent">${recent}</ul>` : '<p class="pfnone">No games played yet.</p>'}</section>`;
+    const matchups = `<section class="pfpanel"><h3>${picon("calendar")}<span class="nohelm">Recent Matchups${rival ? ` vs ${esc(byIdTeam(rival.id)?.owner || teamName(rival.id))}` : ""}</span></h3>${recent ? `<ul class="h2recent">${recent}</ul>` : '<p class="pfnone">No games played yet.</p>'}</section>`;
     return `${bar}<div class="h2grid">${table}${matchups}</div>`;
   }
 
