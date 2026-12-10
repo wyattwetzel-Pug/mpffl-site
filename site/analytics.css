@@ -725,6 +725,6 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 /* Owner photos are the coach portraits, so frame them on the face. */
 .team-face img, .trophyhero .ownershot, .champshot img { object-position: center 15%; }
 
-/* Awards Voting: nine award tabs share one row on a wide screen, so their insides are a little tighter. */
+/* Awards Voting: eight award tabs share one row on a wide screen, so their insides are a little tighter. */
 @media (min-width: 761px) { .avtabs button { gap: calc(6 * var(--v)); padding: 0 calc(3 * var(--v)); white-space: nowrap; } }
-@media (min-width: 761px) and (max-width: 1350px) { .avtabs { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 761px) and (max-width: 1350px) { .avtabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

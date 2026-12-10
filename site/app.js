@@ -742,17 +742,30 @@
 
   const listedRows = () => L.awards.flatMap((award) => award.rows.map((values) =>
     ({ title: award.title, row: Object.fromEntries(award.columns.map((c, i) => [c, values[i]])) })));
-  // The awards in the sheet, plus a champion for any later season whose Super Bowl has been played.
+  // The awards in the sheet, plus a champion and a Super Bowl MVP for any later season whose Super Bowl has been played.
   function awardRows() {
     const rows = listedRows();
+    const has = (title, season) => rows.some((a) => a.title === title && Number(a.row.Year) === season);
     for (const season of seasons) {
       const winner = champion(season);
-      if (!winner || rows.some((a) => a.title === "Champion" && Number(a.row.Year) === season)) continue;
-      const r = record(winner, season);
-      rows.push({ title: "Champion", row: { Year: String(season), Team: winner.owner, Record: recordText(r),
-        "Points Scored": String(Math.round(r.pf)), "Points Against": String(Math.round(r.pa)) } });
+      if (!winner) continue;
+      if (!has("Champion", season)) {
+        const r = record(winner, season);
+        rows.push({ title: "Champion", row: { Year: String(season), Team: winner.owner, Record: recordText(r),
+          "Points Scored": String(Math.round(r.pf)), "Points Against": String(Math.round(r.pa)) } });
+      }
+      // The Super Bowl MVP is not voted on: it is the champion's starter who scored the most points in the Super Bowl.
+      const mvp = !has("Super Bowl MVP", season) && superBowlMvp(winner, season);
+      if (mvp) rows.push({ title: "Super Bowl MVP", row: { Year: String(season), Player: mvp.name, "Fantasy Points": mvp.title.toFixed(1), Owner: winner.owner } });
     }
     return rows;
+  }
+  // The champion's starter with the most points in the title game, from the Hall of Fame figures (which keep each
+  // player's title game points for the season they cover).
+  function superBowlMvp(team, season) {
+    const hall = window.HALL;
+    if (!hall || hall.season !== season) return null;
+    return (hall.now?.[team.id] || []).filter((p) => p.title > 0).sort((a, b) => b.title - a.title)[0] || null;
   }
   const namesTeam = (value, team) => value === team.owner || String(value).startsWith(team.owner + " ");
 
@@ -1038,7 +1051,7 @@
   const NOT_BOXED = ["Runner Up", "The 8/9 Classic"];
   // Awards that need explaining, and the first season of those that did not exist from the start.
   // The 8/9 Classic was one Week 15 game in 2026, and is a 3-game series in Weeks 15–17 from 2027.
-  const AWARD_NOTES = { "The 8/9 Classic": "Winner of the 8/9 Classic between the 8th and 9th pick teams (Week 15 in 2026, a 3-game series in Weeks 15–17 from 2027)" };
+  const AWARD_NOTES = { "Super Bowl MVP": "The champion’s starter who scores the most points in the Super Bowl", "The 8/9 Classic": "Winner of the 8/9 Classic between the 8th and 9th pick teams (Week 15 in 2026, a 3-game series in Weeks 15–17 from 2027)" };
   const AWARD_STARTS = { "The 8/9 Classic": 2026 };
   const noWinner = (title, year) => (year < AWARD_STARTS[title] ? "No game played" : "Not yet awarded");
   const AWARD_VIEWS = [

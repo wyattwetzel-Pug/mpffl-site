@@ -17,7 +17,6 @@
   const AWARDS = [
     ["MVP", "The top scorers on the best teams. A player has to be on a playoff team. A traded player has to be with the new team for 75% of the regular season."],
     ["Coach of the Year", "The owner who won games and scored a lot, against opponents who scored a lot too."],
-    ["Super Bowl MVP", "The best player in the Super Bowl, the title game, however he joined his team. Nominees appear once the two finalists are known."],
     ["League Winner of the Year", "A player on a winning team who beat his draft position. ADP value 37.5%, production 27.5%, edge over a typical starter 17.5%, availability 7.5%, and how he plays in weeks 15 to 17, 10%. A traded player has to be with the new team for 75% of the regular season."],
     ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
@@ -118,24 +117,6 @@
       .map(({ t, r }) => team(t.id, [[standing(t.id), "Record"], [points(r.pf), "Points For"], [points(r.pa), "Points Against"]]));
   }
 
-  // The two teams in the title game, once the bracket has set it.
-  function finalists() {
-    const games = ctx.teams().map((t) => ({ t, g: (t.seasons[ctx.season] || []).find((x) => x.round === "Title") })).filter(({ g }) => g);
-    return games.length ? { ids: games.map(({ t }) => t.id), week: games[0].g.week } : null;
-  }
-
-  function superBowl() {
-    const set = finalists();
-    if (!set) return [];
-    const data = ctx.espn();
-    const starters = everyPlayer().filter((p) => set.ids.includes(p.club) && p.slot !== "Bench" && p.slot !== "IR");
-    // Once the title game is being played, the points scored in it count; until then the season's.
-    const live = data?.week === set.week && starters.some((p) => known(p.points) && p.points > 0);
-    const score = (p) => (live ? p.points || 0 : p.total || 0);
-    return starters.sort((a, b) => score(b) - score(a)).slice(0, NOMINEES)
-      .map((p) => player(p, live ? [[points(p.points || 0), "Super Bowl Points"], ...scoring(p).slice(1)] : scoring(p)));
-  }
-
   // Where the player stood among players at his position in the preseason superflex draft rankings (not ranked = after the list).
   function preseason(p) {
     const data = window.PRESEASON;
@@ -209,7 +190,8 @@
       .map((p) => player(p, [...scoring(p).slice(0, 2), [known(p.rank) ? `${p.pos}${p.rank}` : "—", "Rank"]]));
   }
 
-  const MAKERS = { MVP: mvp, "Coach of the Year": coach, "Super Bowl MVP": superBowl, "League Winner of the Year": leagueWinner,
+  // The Super Bowl MVP is not voted on: the Awards page names the champion's top scorer in the Super Bowl.
+  const MAKERS = { MVP: mvp, "Coach of the Year": coach, "League Winner of the Year": leagueWinner,
     "Game of the Year": gameOfTheYear, "Comeback Team of the Year": comeback,
     // The 2nd and 3rd Team lists are longer, so there is someone to take the place of each player a team already picked.
     ...Object.fromEntries(SPOTS.flatMap(([pos, picks, count]) => TEAMS.flatMap((which) => slotsOf(pos, picks, which)
@@ -222,7 +204,7 @@
     if (["Coach of the Year", "Comeback Team of the Year"].includes(award)) {
       return picks.filter((id) => ctx.team(id)).map((id) => team(id, [[standing(id), "Record"]]));
     }
-    const all = award === "Super Bowl MVP" ? everyPlayer() : eligible();
+    const all = eligible();
     return picks.map((n) => all.find((p) => p.name === n)).filter(Boolean).map((p) => player(p, scoring(p)));
   }
 
@@ -291,7 +273,6 @@
   const TABS = {
     MVP: ["MVP", "M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4v1a4 4 0 0 0 4 4M17 6h3v1a4 4 0 0 1-4 4M12 14v3M8 20h8M10 17h4v3h-4Z"],
     "Coach of the Year": ["Coach of the Year", "M5 11a7 7 0 0 1 14 0M3 12h4v5H5a2 2 0 0 1-2-2ZM21 12h-4v5h2a2 2 0 0 0 2-2ZM19 17c0 2-2 3-5 3h-2"],
-    "Super Bowl MVP": ["Super Bowl MVP", "M4 20C3 11 11 3 20 4c1 9-7 17-16 16ZM9 15l6-6M10 11l3 3M12 9l3 3M6 13l5 5M13 6l5 5"],
     "League Winner of the Year": ["League Winner", "M4 17 3 7l5 4 4-6 4 6 5-4-1 10ZM4 20h16"],
     "Game of the Year": ["Game of the Year", "M4 10h16v10H4ZM4 10 3.4 6.5l15.4-3 .8 3.6ZM8 5.6l3 2.8M13 4.6l3 2.8M7 14h10M7 17h6"],
     "Comeback Team of the Year": ["Comeback Team", "M4 20h16M5 20v-4M10 20v-6M15 20v-8M4 12l6-5 4 2 6-6M15 3h5v5"],
@@ -563,7 +544,7 @@
     const total = list.reduce((n, x) => n + (remote?.counts?.[tab]?.[x.key] || 0), 0);
     const tabs = AWARDS.map(([award]) => `<button type="button" data-av-tab="${esc(award)}" aria-pressed="${award === tab}">${icon(TABS[award][1])}<span>${esc(TABS[award][0])}</span></button>`).join("");
     const cards = list.length ? list.map((n) => nomineeCard(tab, n, total)).join("")
-      : `<p class="avnone">${tab === "Super Bowl MVP" ? "The nominees appear once the two teams in the Super Bowl are set." : "There are no nominees yet. They appear as the season goes on."}</p>`;
+      : '<p class="avnone">There are no nominees yet. They appear as the season goes on.</p>';
     if (!(tab in ALL_PRO)) slide = Math.min(slide, Math.max(0, list.length - 1));
     const message = said ? `<p class="notice${said.bad ? " bad" : ""}" role="status">${esc(said.text)}</p>` : "";
     const me = window.ACCOUNT?.signedIn?.() ? window.ACCOUNT.team() : "";
