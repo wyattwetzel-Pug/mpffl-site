@@ -419,3 +419,11 @@ html:not([data-theme="dark"]) .rchead span { color: #4b5d51; }
   #page .rhtable td { font-size: 16px; }
   #page button.rhteam { font-size: 16px; gap: 8px; }
 }
+
+/* Every Stats tab sits under the same mountain picture as the Standings page, fading into the page below it. */
+body[data-page="stats"]::before { left: var(--side, 0px); width: auto; height: clamp(280px, calc((100vw - var(--side, 0px)) * .2), 360px);
+  background: linear-gradient(rgba(6, 25, 15, .25), rgba(6, 25, 15, .35) 45%, rgba(8, 28, 17, .85) 80%, #081c11), url("art/team-mountains.jpg") center top / cover no-repeat;
+  -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+html:not([data-theme="dark"]) body[data-page="stats"]::before {
+  background: linear-gradient(rgba(241, 236, 228, .35), rgba(241, 236, 228, .55) 50%, rgba(241, 236, 228, .92) 82%, #f1ece4), url("art/team-mountains.jpg") center top / cover no-repeat; }
+.prtopbar { position: relative; }

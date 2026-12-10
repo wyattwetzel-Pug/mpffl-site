@@ -4410,8 +4410,7 @@ body:not(.auctionwide) .auctop { margin-left: calc(-45 * var(--u)); margin-right
 .afgcols li { margin: 0 0 6px; }
 .afgbig b { font-size: 44px; }
 
-/* Stats page: the Standings page's mountain header across the top, the rest padded as before. */
-body[data-page="stats"]::before { display: none; }
+/* Stats page: the mountain header across the top (analytics.css), the rest padded as before. */
 body[data-page="stats"] main { max-width: none; margin-right: 0; padding-top: 0; padding-left: 0; padding-right: 0; }
 html[data-theme="dark"] body[data-page="stats"] { background: #081c11; }
 .afgbody { padding: 0 calc(24 * var(--u)) calc(30 * var(--u)); }
