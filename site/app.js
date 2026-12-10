@@ -2085,7 +2085,7 @@
   // A date-and-time box loses a half-typed value if the page is redrawn under it.
   const typingTime = () => document.activeElement?.type === "datetime-local";
   window.ACCOUNT.attach({
-    season: L.season + 1, esc, teams: allTeams, changed: accountChanged,
+    season: L.season + 1, esc, teams: allTeams, changed: accountChanged, coaches: (id) => COACHES[id],
     // Redraws the Account page only, so a form being filled in elsewhere is left alone.
     redraw: () => { if (location.hash.startsWith("#account") && !typingTime()) render(); },
     // The start times arrived or changed: redraw the pages that show them.

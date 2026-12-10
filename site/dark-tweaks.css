@@ -109,7 +109,7 @@ html[data-theme="dark"] #page .gotw .gweek select:hover { background-color: rgba
 
 /* Outlined buttons (Sign out, an Editor switch that is off, the News page's buttons) use a light green in Dark Mode,
    since the dark green they use in light mode would not show on a dark card. */
-html[data-theme="dark"] .account button:not(.primary):not([aria-pressed="true"]),
+html[data-theme="dark"] .account button:not(.primary):not([aria-pressed="true"]):not(.accttile):not(.acctmore),
 html[data-theme="dark"] .news a.button:not(.primary),
 html[data-theme="dark"] .news button[data-news="drop"]:not(.danger) { border-color: #3f7a5a; color: #b9e2c8; }
 html[data-theme="dark"] .news a.button.primary, html[data-theme="dark"] .newsactions button { background: #2f7a4f; color: #fff; }

@@ -298,20 +298,93 @@
         : "Forgot your password? Ask the commissioner."}</p>`);
   }
 
-  // Only the commissioner's account has the switch.
+  /* The page, laid out like the mockup: a masthead, the profile bar, shortcut tiles, then the commissioner's cards
+     (League Administration and Start Times on the left, League Accounts on the right), then Helmet and Dark Mode. */
+
+  const ICON = {
+    helmet: '<path d="M4 14.500C4 9 8 5 13.500 5 18 5 21 8.500 21 12.500v2.500h-7.500l-1.500 3H7.500A3.500 3.500 0 0 1 4 14.500z"/><path d="M13.500 15v3.500M16 15l1 4h3M9 11h3"/>',
+    people: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500"/><circle cx="17" cy="9" r="2.800"/><path d="M17.500 14.300c2.300.4 3.700 2.100 4 4.700"/>',
+    calendar: '<rect x="3.500" y="5" width="17" height="15.500" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
+    gear: '<circle cx="12" cy="12" r="3.200"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/>',
+    crown: '<path d="M3.500 8 8 12l4-6 4 6 4.500-4L19 18H5z"/><path d="M5 20.500h14"/>',
+    doc: '<path d="M6 3.500h8.500L19 8v12.500H6z"/><path d="M14 3.500V8h5M9 12h7M9 15.500h7"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.500 20h7M10 17h4v3h-4z"/>',
+    news: '<path d="M4 5.500h12.500V18a1.500 1.500 0 0 0 1.500 1.500H6A2 2 0 0 1 4 17.500zM16.500 9H20v9a1.500 1.500 0 0 1-3 0M7 8.500h6.500M7 12h6.500M7 15.500h4"/>',
+    moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>',
+    team: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.9-4.400 4.100-6.500 8-6.500s7.100 2.100 8 6.500"/>',
+    out: '<path d="M14 4.500H6.500v15H14M10 12h10M16.500 8.500 20 12l-3.500 3.500"/>',
+    chevron: '<path d="M9 5l7 7-7 7"/>',
+  };
+  const icon = (name, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
+  const panel = (id, title, iconName, body, extra = "") =>
+    `<section class="card account acctpanel" id="${id}"><header class="accthead">${icon(iconName)}<h2>${title}</h2>${extra}</header>${body}</section>`;
+  const pill = (data, on, label) => `<button type="button" class="acctpill" data-account="${data}" aria-pressed="${on}" aria-label="${label}">${on ? "On" : "Off"}</button>`;
+
+  function masthead(sub) {
+    return '<header class="accttop"><p class="acctkick"><img src="art/laurel.svg" alt="">MPFFL</p><h1>Account</h1>' +
+      `<p class="acctsub">${sub}</p></header>`;
+  }
+
+  // Who the signed-in person is: the coach of their team whose name is in their email, or the team's owner.
+  function person(team) {
+    const coaches = (team && ctx.coaches?.(team.id)) || (team ? [[team.owner, team.photo]] : []);
+    const mail = String(profile?.email || session?.user?.email || "").toLowerCase();
+    return coaches.find(([name]) => mail.includes(String(name).toLowerCase())) || coaches[0] || [mail.split("@")[0], ""];
+  }
+  const role = (p) => (p.is_admin ? ["Commissioner", "boss"] : p.is_editor ? ["News Editor", "editor"] : p.team_id ? ["Member", ""] : ["No team yet", "waiting"]);
+
+  function profileBar(team) {
+    const [name, photo] = person(team);
+    const [roleName, roleClass] = profile ? role(profile) : ["", ""];
+    const face = `<span class="acctface">${ctx.esc(String(name || "?")[0].toUpperCase())}${photo ? `<img src="${ctx.esc(photo)}" alt="" onerror="this.remove()">` : ""}</span>`;
+    const helmet = team && window.HELMETS?.src ? `<img class="accthelmet" src="${ctx.esc(window.HELMETS.src(team.id))}" alt="" onerror="this.remove()">` : "";
+    const mine = !profile ? '<p class="acctwait">Checking your account…</p>'
+      : team ? `<a class="acctteam nohelm" href="#my">${helmet}<b>${ctx.esc(team.name)}</b></a>`
+        : '<p class="acctwait">Waiting for the commissioner to give you a team.</p><button type="button" data-account="check">Check again</button>';
+    return `<section class="card account acctprofile">${note()}<div class="acctme">${face}<div><h2 class="nohelm">${ctx.esc(name || "")}` +
+      `${roleName ? ` <span class="acctrole ${roleClass}">${roleName}</span>` : ""}</h2><p>${ctx.esc(profile?.email || session.user?.email || "")}</p></div></div>` +
+      `<div class="acctmine"><small>Your Team</small>${mine}</div>` +
+      `<button type="button" class="acctout" data-account="out">${icon("out")}Sign out</button></section>`;
+  }
+
+  // The shortcut tiles under the profile. Each one scrolls to its part of the page.
+  function tiles() {
+    const admin = profile?.is_admin;
+    const list = [["acct-helmet", "helmet", "Team Identity", "Helmet and look"]];
+    if (admin) {
+      list.push([adminOn ? "acct-people" : "acct-admin", "people", "Accounts", "Manage league accounts"],
+        [adminOn ? "acct-times" : "acct-admin", "calendar", "League Settings", "Auction and draft start times"],
+        ["acct-admin", "gear", "Admin Tools", "News, GOTW, and voting"]);
+    } else {
+      if (profile?.is_editor) list.push(["acct-editor", "news", "News Editor", "Write the News page"]);
+      list.push(["acct-theme", "moon", "Appearance", "Dark Mode or light mode"]);
+      if (profile?.team_id) list.push(["", "team", "My Team", "Lineup, contracts and finances"]);
+    }
+    return `<nav class="accttiles" aria-label="Account sections">${list.map(([to, ic, title, small]) => {
+      const inner = `${icon(ic, "big")}<span><b>${title}</b><small>${small}</small></span>${icon("chevron", "go")}`;
+      return to ? `<button type="button" class="accttile" data-account-jump="${to}">${inner}</button>` : `<a class="accttile nohelm" href="#my">${inner}</a>`;
+    }).join("")}</nav>`;
+  }
+
+  // Only the commissioner's account has the Admin switch.
   function adminCard() {
     if (!profile?.is_admin) return "";
-    return card(`<h2>Admin</h2><button type="button" data-account="admin" aria-pressed="${adminOn}">Admin: ${adminOn ? "On" : "Off"}</button>` +
-      `<p class="note">${adminOn ? "You can set the auction and draft start times and assign accounts below, run the rookie draft and the live auction (including picking, bidding and using toppers for any team), make holdover and BUK Token choices for any team (open its Finances tab) and edit the team ranks (Stats tab), and see who picked whom in the Game of the Week and vote for teams, and change any team’s photo. Turn this off when you are done."
-        : "The website treats you like any other owner. Turn this on to manage other teams, start times, the team ranks and accounts."}</p>`);
+    const row = (ic, title, inside) => `<details class="acctrow" data-row="${title}"${opened.has(title) ? " open" : ""}><summary>${icon(ic)}<span>${title}</span>${icon("chevron", "go")}</summary><div class="acctrowbody">${inside}</div></details>`;
+    const tools = adminOn ? row("doc", "Commissioner Tools", "<p class=\"note\">With Admin on you can set the auction and draft start times and assign accounts here, run the rookie draft and the live auction (including picking, bidding and using toppers for any team), make holdover and BUK Token choices for any team (open its Finances tab), edit the team ranks (Stats tab), see who picked whom in the Game of the Week and vote for teams, and change any team’s photo and helmet. Turn Admin off when you are done.</p>") +
+      row("trophy", "Game of the Week Votes", window.GOTW?.adminCard() || '<p class="note">The Game of the Week votes show here.</p>') +
+      `<a class="acctrow link nohelm" href="#news">${icon("doc")}<span>News Editor</span>${icon("chevron", "go")}</a>`
+      : '<p class="note">The website treats you like any other owner while Admin is off. Turn it on to manage other teams, start times, the team ranks, the Game of the Week votes and accounts.</p>';
+    return panel("acct-admin", "League Administration", "crown",
+      `<div class="acctstatus"><b>Admin Status</b>${pill("admin", adminOn, "Admin")}</div>${tools}`);
   }
 
   // Only an account the commissioner made the News editor has this switch. It opens the News page's writing tools.
   function editorCard() {
     if (!profile?.is_editor || profile?.is_admin) return "";
-    return card(`<h2>News Editor</h2><button type="button" data-account="editor" aria-pressed="${editorOn}">Editor: ${editorOn ? "On" : "Off"}</button>` +
-      `<p class="note">${editorOn ? 'You can write, change and take down posts on the <a href="#news">News</a> page, and paste pictures into them. This switch changes nothing else on the website.'
-        : 'Turn this on to write posts and paste pictures on the <a href="#news">News</a> page.'}</p>`);
+    return panel("acct-editor", "News Editor", "news", `<div class="acctstatus"><b>Editor Status</b>${pill("editor", editorOn, "Editor")}</div>` +
+      `<p class="note">${editorOn ? "You can write, change and take down posts on the News page, and paste pictures into them. This switch changes nothing else on the website."
+        : "Turn this on to write posts and paste pictures on the News page."}</p>` +
+      `<a class="acctrow link nohelm" href="#news">${icon("doc")}<span>Open the News page</span>${icon("chevron", "go")}</a>`);
   }
 
   // The commissioner makes an account the News editor, or stops it being one.
@@ -332,46 +405,58 @@
     const fields = EVENTS.map(([kind, label]) => {
       const at = startAt(kind);
       const value = timesTyped[kind] ?? (at ? boxValue(at) : "");
-      return `<label class="field">${label} starts<input type="datetime-local" id="time-${kind}" name="${kind}" data-time="${kind}" value="${ctx.esc(value)}"></label>`;
+      return `<label class="accttime"><span>${label} Starts</span><input type="datetime-local" id="time-${kind}" name="${kind}" data-time="${kind}" value="${ctx.esc(value)}"></label>`;
     }).join("");
     const said = timesMessage ? `<p class="notice${timesMessage.startsWith("Saved") ? "" : " bad"}" role="status">${ctx.esc(timesMessage)}</p>` : "";
-    return card(`<h2>Start times for ${ctx.season}</h2>${said}<form id="times-form">${fields}<button type="submit" class="primary">Save start times</button></form>` +
+    return panel("acct-times", `Start Times for ${ctx.season}`, "calendar", `${said}<form id="times-form">${fields}<button type="submit" class="primary">Save Start Times</button></form>` +
       '<p class="note">Everyone sees these on the Auction and Draft pages, in their own time zone. Each opens by itself at its time, once you have saved the draft order (Draft page) or the auction setup (Auction page, Live Auction tab). The rules start the draft 2 weeks before the auction. ' +
       "To remove a time, clear its box and save.</p>");
   }
+
+  let showAll = false;
+  const opened = new Set(); // the League Administration rows left open, kept open when the page redraws
+  const SHORT = 5;
 
   function peopleTable() {
     if (!people || !adminOn) return "";
     const teams = ctx.teams().map((t) => [t.id, t.name]).sort((a, b) => a[1].localeCompare(b[1]));
     const editors = people.some((p) => "is_editor" in p);
-    const rows = people.map((p) => {
+    // Accounts waiting for a team come first, so they are not missed.
+    const sorted = [...people].sort((a, b) => Number(Boolean(a.team_id)) - Number(Boolean(b.team_id)) || Number(b.is_admin) - Number(a.is_admin));
+    const shown = showAll ? sorted : sorted.slice(0, SHORT);
+    const rows = shown.map((p) => {
       const options = [["", "No team"], ...teams].map(([id, label]) =>
         `<option value="${id}"${(p.team_id || "") === id ? " selected" : ""}>${ctx.esc(label)}</option>`).join("");
-      // The Editor column appears once database/news.sql has been run.
-      const editor = !editors ? "" : p.is_admin ? '<td class="num note">Always</td>'
-        : `<td class="num"><button type="button" class="editorpick" data-editor="${ctx.esc(p.id)}" data-on="${p.is_editor ? "" : "1"}" aria-pressed="${Boolean(p.is_editor)}" ` +
-          `aria-label="News editor for ${ctx.esc(p.email)}">${p.is_editor ? "Editor" : "No"}</button></td>`;
-      return `<tr><td class="player">${ctx.esc(p.email)}${p.is_admin ? ' <span class="tag">Commissioner</span>' : ""}${p.is_editor && !p.is_admin ? ' <span class="tag">News Editor</span>' : ""}</td>` +
-        `<td class="num"><select class="yearpick" id="assign-${ctx.esc(p.id)}" data-assign="${ctx.esc(p.id)}" aria-label="Team for ${ctx.esc(p.email)}">${options}</select></td>${editor}</tr>`;
+      const [roleName, roleClass] = role(p);
+      // The News column appears once database/news.sql has been run.
+      const news = !editors ? "" : p.is_admin
+        ? `<td><select class="yearpick acctselect" disabled aria-label="News for ${ctx.esc(p.email)}"><option>Always</option></select></td>`
+        : `<td><select class="yearpick acctselect" data-editor="${ctx.esc(p.id)}" aria-label="News editor for ${ctx.esc(p.email)}">` +
+          `<option value=""${p.is_editor ? "" : " selected"}>No</option><option value="on"${p.is_editor ? " selected" : ""}>Editor</option></select></td>`;
+      return `<tr><td class="acctemail">${ctx.esc(p.email)}</td><td><span class="acctrole ${roleClass}">${roleName}</span></td>` +
+        `<td><select class="yearpick acctselect" id="assign-${ctx.esc(p.id)}" data-assign="${ctx.esc(p.id)}" aria-label="Team for ${ctx.esc(p.email)}">${options}</select></td>${news}</tr>`;
     }).join("");
     const waiting = people.filter((p) => !p.team_id).length;
-    const editorNote = editors ? ` The News editor can write the News page and nothing else; press their Editor button to change it.${editorMessage ? ` <b>${ctx.esc(editorMessage)}</b>` : ""}` : "";
-    return card(`<h2>Accounts</h2><p class="note">Give each account its team. A team can have more than one account. ` +
-      `${waiting ? `<b>${waiting} waiting for a team.</b>` : ""} Check with the person before you assign an email you do not recognize.${editorNote}</p>` +
-      `<div class="scroll"><table><thead><tr><th>Email</th><th class="num">Team</th>${editors ? '<th class="num">News</th>' : ""}</tr></thead><tbody>${rows}</tbody></table></div>`);
+    const more = people.length > SHORT ? `<button type="button" class="acctmore" data-account="all">${showAll ? "Show fewer accounts" : `Show all ${people.length} accounts`} ${icon("chevron")}</button>` : "";
+    const count = `<span class="acctcount${waiting ? " waiting" : ""}">${waiting ? `${waiting} waiting for a team` : `${people.length} accounts`}</span>`;
+    return panel("acct-people", "League Accounts", "people",
+      `<div class="scroll"><table class="accttable"><thead><tr><th>Email</th><th>Role</th><th>Team</th>${editors ? "<th>News</th>" : ""}</tr></thead><tbody>${rows}</tbody></table></div>${more}` +
+      `<p class="note">New accounts appear here after the person signs up. Give each account its team; a team can have more than one account. Check with the person before you assign an email you do not recognize.` +
+      `${editors ? " The News editor can write the News page and nothing else." : ""}${editorMessage ? ` <b>${ctx.esc(editorMessage)}</b>` : ""}</p>`, count);
   }
 
   function render() {
-    if (!on) return '<h1>Account</h1><p class="sub">Accounts work on the online site.</p>' + (window.THEME?.card() || "");
+    if (!on) return `<div class="acct">${masthead("Accounts work on the online site.")}<div class="acctbottom">${window.THEME?.card() || ""}</div></div>`;
     if (session && Date.now() - checked > FRESH) loadProfile();
-    if (!session) return `<h1>Account</h1><p class="sub">Sign in to make your team’s choices.</p>${signInForm()}${window.THEME?.card() || ""}`;
+    if (!session) {
+      return `<div class="acct">${masthead("Sign in to make your team’s choices.")}<div class="acctsignin">${signInForm()}${window.THEME?.card() || ""}</div></div>`;
+    }
     const team = ctx.teams().find((t) => t.id === profile?.team_id);
-    const status = !profile ? "<p>Checking your account…</p>"
-      : team ? `<p>Your team: <a href="#my"><b>${ctx.esc(team.name)}</b></a></p><p class="note">My Team opens on it. Make holdover and BUK Token choices on its Finances tab.</p>`
-        : '<p><b>Waiting for the commissioner to give you a team.</b></p><button type="button" data-account="check">Check again</button>';
-    return `<h1>Account</h1><p class="sub">Signed in as ${ctx.esc(profile?.email || session.user?.email || "")}.</p>` +
-      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + (window.HELMETS?.card() || "") + (window.THEME?.card() || "") + adminCard() + editorCard() + timesCard() +
-      (window.GOTW?.adminCard() || "") + peopleTable();
+    const left = adminCard() + editorCard() + timesCard();
+    const right = peopleTable();
+    const columns = left || right ? `<div class="acctgrid${right ? "" : " one"}"><div class="acctcol">${left}</div>${right ? `<div class="acctcol">${right}</div>` : ""}</div>` : "";
+    return `<div class="acct">${masthead("Manage your profile, team, league settings, and administration.")}${profileBar(team)}${tiles()}${columns}` +
+      `<div class="acctbottom"><div id="acct-helmet">${window.HELMETS?.card() || ""}</div><div id="acct-theme">${window.THEME?.card() || ""}</div></div></div>`;
   }
 
   function attach(helpers) {
@@ -391,16 +476,21 @@
       const form = event.target.elements;
       submit(form.email.value.trim(), form.password.value);
     });
+    page.addEventListener("toggle", (event) => {
+      const row = event.target.dataset?.row;
+      if (row) event.target.open ? opened.add(row) : opened.delete(row);
+    }, true); // "toggle" does not bubble, so it is caught on its way down
     page.addEventListener("input", (event) => {
       if (event.target.id === "account-email") email = event.target.value;
       else if (event.target.dataset.time) timesTyped[event.target.dataset.time] = event.target.value;
     });
     page.addEventListener("change", (event) => {
       if (event.target.dataset.assign) assign(event.target.dataset.assign, event.target.value);
+      else if (event.target.dataset.editor) setEditor(event.target.dataset.editor, event.target.value === "on");
     });
     page.addEventListener("click", (event) => {
-      const pick = event.target.closest("button[data-editor]");
-      if (pick) { setEditor(pick.dataset.editor, Boolean(pick.dataset.on)); return; }
+      const jump = event.target.closest("button[data-account-jump]");
+      if (jump) { document.getElementById(jump.dataset.accountJump)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
       const button = event.target.closest("button[data-account], button[data-account-mode]");
       if (!button) return;
       if (button.dataset.accountMode) {
@@ -409,6 +499,7 @@
         ctx.redraw(true);
       } else if (button.dataset.account === "out") signOut();
       else if (button.dataset.account === "check") loadProfile();
+      else if (button.dataset.account === "all") { showAll = !showAll; ctx.redraw(true); }
       else if (button.dataset.account === "admin") {
         switchAdmin(!adminOn);
         message = "";
