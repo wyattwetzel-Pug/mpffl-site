@@ -335,7 +335,7 @@
       : team ? `<p>Your team: <a href="#my"><b>${ctx.esc(team.name)}</b></a></p><p class="note">My Team opens on it. Make holdover and BUK Token choices on its Finances tab.</p>`
         : '<p><b>Waiting for the commissioner to give you a team.</b></p><button type="button" data-account="check">Check again</button>';
     return `<h1>Account</h1><p class="sub">Signed in as ${ctx.esc(profile?.email || session.user?.email || "")}.</p>` +
-      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + (window.PICTURE?.card() || "") + (window.HELMETS?.card() || "") + (window.THEME?.card() || "") + adminCard() + timesCard() +
+      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + (window.HELMETS?.card() || "") + (window.THEME?.card() || "") + adminCard() + timesCard() +
       (window.GOTW?.adminCard() || "") + peopleTable();
   }
 

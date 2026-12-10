@@ -933,6 +933,11 @@
     return teamName(team.id) || `${team.division} Division`;
   }
 
+  // Teams with co-owners: each owner's coach photo, shown side by side at the top of the team's page.
+  const COACHES = {
+    robby: [["Robby", "photos/robby-full.jpg"], ["Noah", "photos/noah-full.jpg"]],
+  };
+
   // "mine" is the My Team page: the same layout, with a menu for choosing which team is yours.
   function teamPage(team, wanted, mine = false) {
     const now = L.season;
@@ -948,7 +953,8 @@
     // An account with a team opens on it; only visitors and this computer pick one from the menu.
     const owner = mine && !(ONLINE && window.ACCOUNT.team()) ? `<label class="myteam">Your team <select class="yearpick" id="my-team">${choices}</select></label>` : "";
     return `<div class="teamhero" ${tone(team.division)}>` +
-      (team.photoFull ? `<div class="fullslot"><img class="fullphoto" src="${esc(team.photoFull)}" alt="${esc(team.name)}"></div>`
+      (COACHES[team.id] ? `<div class="fullslot${COACHES[team.id].length > 1 ? " pair" : ""}">${COACHES[team.id].map(([who, src]) => `<img class="fullphoto" src="${esc(src)}" alt="${esc(who)}">`).join("")}</div>`
+        : team.photoFull ? `<div class="fullslot"><img class="fullphoto" src="${esc(team.photoFull)}" alt="${esc(team.name)}"></div>`
         : team.photo ? `<div class="crest portrait"><img src="${esc(team.photo)}" alt="${esc(team.name)}"></div>`
         : '<div class="crest"><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 14l13 12 11-19 11 19 13-12-6 27H14ZM14 45h36v5H14Z"/>' +
           '<circle cx="8" cy="11" r="4"/><circle cx="32" cy="5" r="4"/><circle cx="56" cy="11" r="4"/></svg></div>') +
@@ -2031,32 +2037,10 @@
     window.STATS.load();
     window.TEAM_MOVES.load();
     window.GOTW.load();
-    window.PICTURE.load();
     window.NOTEBOOK.switchOwner();
     window.AWARD_VOTING.load();
     render();
   }
-  // The photo each team came with. A photo its owners put up online takes the place of both.
-  const SITE_PHOTOS = Object.fromEntries(L.teams.map((t) => [t.id, { photo: t.photo || "", photoFull: t.photoFull || "" }]));
-  function usePictures() {
-    for (const team of L.teams) {
-      const own = window.PICTURE.get(team.id);
-      Object.assign(team, own ? { photo: own, photoFull: "" } : SITE_PHOTOS[team.id]);
-    }
-    rebuild();
-  }
-  window.PICTURE.attach({
-    esc, teams: allTeams, team: (id) => teams[id],
-    // Photos arrived or changed: show them wherever teams are drawn now.
-    pictured: () => {
-      usePictures();
-      showAccount();
-      if (!page.hidden && !typingTime() && !page.querySelector(":is(input, select, textarea):focus")) render();
-      if (!auctionHost.hidden) window.AUCTION.load();
-      if (document.getElementById("draft-room")) window.DRAFT.redraw();
-    },
-    redraw: () => { if (location.hash.startsWith("#account")) render(); },
-  });
   // Helmets teams chose to wear (Account > Helmet): the pages that show helmets are drawn again when one changes.
   window.HELMETS.attach({
     esc, teams: allTeams, team: (id) => teams[id],
@@ -2089,7 +2073,6 @@
     },
     redraw: () => { if (!page.hidden) render(); },
   });
-  usePictures(); // the photos read last time
   showAccount();
   // A signed-in owner starts on their own team.
   if (ONLINE && Object.hasOwn(teams, window.ACCOUNT.team())) myTeam = window.ACCOUNT.team();
@@ -2101,7 +2084,6 @@
   window.STATS.load(); // the admin's team ranks
   window.TEAM_MOVES.load(); // moves entered online
   window.GOTW.load(); // Game of the Week votes
-  window.PICTURE.load(); // photos owners have put up
   window.HELMETS.load(); // helmets owners have picked
   window.NOTEBOOK.switchOwner(); // flagged players
   window.AWARD_VOTING.load(); // the awards voting

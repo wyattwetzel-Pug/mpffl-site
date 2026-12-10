@@ -4542,3 +4542,9 @@ body[data-page="team"] .who h1.teamline.long .helm.big { height: 1.6em; vertical
 }
 body[data-page="team"] .who h1.teamline .tlogo { height: 1.15em; width: auto; max-width: 1.8em; margin-right: .2em; object-fit: contain; vertical-align: -.22em; }
 body[data-page="team"] .who h1.teamline.long .tlogo { height: 1.7em; max-width: 2.6em; vertical-align: -.55em; }
+
+/* Co-owners: two coach photos side by side at the top of the team's page. */
+.fullslot.pair { gap: calc(8 * var(--u)); width: calc(238 * var(--u)); }
+.fullslot.pair .fullphoto { min-width: 0; max-width: calc(50% - 4 * var(--u)); }
+@media (max-width: 1099px) { .fullslot.pair { width: 196px; gap: 6px; } .fullslot.pair .fullphoto { max-width: calc(50% - 3px); } }
+@media (max-width: 640px) { .fullslot.pair { width: 150px; gap: 5px; } .fullslot.pair .fullphoto { max-width: calc(50% - 2.5px); } }
