@@ -963,7 +963,9 @@
     const book = mine ? notebookButton() : "";
     const helmet = window.HELMETS.has(team.id) ? `<img class="helm big" data-helm="${team.id}" src="${window.HELMETS.now(team.id)}" alt="${esc(team.name)} helmet">` : "";
     if (!club) return `<h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}${book}</h1><p>${helmet}${esc(subtitle(team))}</p>`;
-    return `<h1 class="teamline nohelm${club.length > 16 ? " long" : ""}">${helmet}<span>${esc(club)}</span>${book}</h1><p class="nohelm">${esc(team.name)}</p>`;
+    // The big line shows the team's logo; a team without one shows its helmet.
+    const mark = window.HELMETS.hasLogo(team.id) ? `<img class="tlogo" src="${window.HELMETS.logo(team.id)}" alt="${esc(club)} logo">` : helmet;
+    return `<h1 class="teamline nohelm${club.length > 16 ? " long" : ""}">${mark}<span>${esc(club)}</span>${book}</h1><p class="nohelm">${esc(team.name)}</p>`;
   }
 
   // The notebook icon beside the name on My Team, with how many players are flagged.
