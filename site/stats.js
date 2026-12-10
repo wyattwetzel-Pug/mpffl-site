@@ -1,5 +1,5 @@
-/* A team's Stats tab, laid out like the owner's picture: career totals and honors, then every team's standings
-   (the league's Legacy Tab and the admin's team ranks).
+/* Career totals and honors (at the top of a team's History tab), and the Stats page's table of every team
+   (the league's Legacy Tab and the admin's team ranks). A team's Team Analytics tab is drawn by analytics.js.
    The sheet's Legacy Tab covers seasons through legacy.through; later seasons are added from their schedules.
    Ranks are saved by the local server after every change. */
 (function () {
@@ -190,7 +190,7 @@
   const icon = (name) => `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
   // The title with its years menu, then the career figures and the honors for what is picked.
-  function overview(team) {
+  function overview(team, title = "Team Statistics", note = "Career and league stats, performance, and all-time honors.") {
     const years = seasonsFor(team);
     // Starts on all time again for another team.
     if (picked.team !== team.id || (picked.year !== "all" && !years.includes(picked.year))) picked = { team: team.id, year: "all" };
@@ -208,8 +208,7 @@
       honor("ribbon", "Coach of the Year", count(x.coty)), honor("football", `Super Bowl ${MVPS}`, award("Super Bowl MVP")),
       honor("bars", "Comeback Team of the Year", award("Comeback Team of the Year")), honor("gamepad", "Game of the Week Record", x.gotw || "—"),
     ].join("");
-    return '<div class="stathead">' + icon("bars") + "<div><h2>Team Statistics</h2>" +
-      "<p>Career and league stats, performance, and all-time honors.</p></div>" +
+    return '<div class="stathead">' + icon("bars") + `<div><h2>${title}</h2><p>${note}</p></div>` +
       `<select class="yearpick" id="career-year" aria-label="Years for career and honors">${options}</select></div>` +
       `<div class="statstop"><section class="card statcard overview"><h2>${all ? "Career" : picked.year} Overview</h2>` +
       `<dl class="figures">${figure("Total Wins", x.wins)}${figure("Total Losses", x.losses)}${figure("Win %", percent(x.winPct))}</dl>` +
@@ -554,9 +553,10 @@
         document.getElementById(id)?.focus({ preventScroll: true });
       });
     },
-    render(team) {
-      if (!h.league.legacy) return '<section class="card statcard"><p class="sub">The Legacy Tab has not been imported.</p></section>';
-      return `<div class="statpage">${overview(team)}${everyTeam(team)}</div>`;
+    // The career figures and honors, shown at the top of a team's History tab.
+    career(team) {
+      if (!h.league.legacy) return "";
+      return `<div class="statpage careerhead">${overview(team, "Career &amp; Honors", "Career totals and all-time honors.")}</div>`;
     },
   };
 })();

@@ -476,6 +476,209 @@
     return `${main}<div class="anrow an3">${lucky}${unlucky}${steady}</div>`;
   }
 
+  /* ---------- one team's Team Analytics tab ---------- */
+
+  let teamYear = "all"; // the tab's own season menu
+
+  // Each regular season week the team played: its score, the opponent's, the league's average and its place that week.
+  function weeksFor(team, years) {
+    return years.flatMap((y) => {
+      const list = games(y);
+      const byWeek = {};
+      list.forEach((g) => (byWeek[g.week] ||= []).push(g));
+      return Object.entries(byWeek).map(([week, all]) => {
+        const mine = all.find((g) => g.team === team);
+        if (!mine) return null;
+        const place = 1 + all.filter((g) => g.pf > mine.pf).length;
+        return { year: y, week: Number(week), pf: mine.pf, pa: mine.pa, opponent: mine.opponent, league: mean(all.map((g) => g.pf)),
+          place, size: all.length, beat: all.filter((g) => g !== mine && mine.pf > g.pf).length, lost: all.filter((g) => g !== mine && mine.pf < g.pf).length };
+      }).filter(Boolean).sort((a, b) => a.week - b.week);
+    });
+  }
+
+  // Where a team's figure ranks among every team (1 = best).
+  const placeOf = (team, score, higher = true) => {
+    const sorted = [...teams()].sort((a, b) => (higher ? score(b) - score(a) : score(a) - score(b)));
+    return sorted.indexOf(team) + 1;
+  };
+  const nth = (n) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th"}`;
+  const median = (list) => {
+    const s = [...list].sort((a, b) => a - b);
+    return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0;
+  };
+
+  // Each week's score as a bar (green won, red lost) with the league's average as a gold line.
+  function weekChart(weeks) {
+    if (!weeks.length) return empty("No games yet.");
+    const top = Math.max(...weeks.flatMap((w) => [w.pf, w.pa, w.league])) * 1.1;
+    const W = 1180, H = 270, left = 44, bottom = 236, inner = W - left - 10, gap = inner / weeks.length;
+    const y = (n) => bottom - (n / top) * (bottom - 14);
+    const ticks = [];
+    for (let n = 0; n <= top; n += 50) ticks.push(n);
+    const grid = ticks.map((n) => `<text class="antick" x="${left - 8}" y="${y(n) + 4}">${n}</text>` +
+      `<line class="angrid" x1="${left}" x2="${W - 10}" y1="${y(n)}" y2="${y(n)}"/>`).join("");
+    const bars = weeks.map((w, i) => {
+      const x = left + gap * i + gap * .18, bw = gap * .64;
+      // With more than one season, each season's first week shows the year.
+      const first = i === 0 || weeks[i - 1].year !== w.year;
+      const name = first && weeks[weeks.length - 1].year !== weeks[0].year ? String(w.year) : weeks.length > 18 ? `${w.week}` : `W${w.week}`;
+      return `<rect class="${w.pf > w.pa ? "anwin" : w.pf < w.pa ? "anloss" : "anbar"}" x="${x}" y="${y(w.pf)}" width="${bw}" height="${bottom - y(w.pf)}" rx="2">` +
+        `<title>${w.year} Week ${w.week}: ${w.pf.toFixed(2)} to ${w.pa.toFixed(2)}</title></rect>` +
+        `<text class="anbarname" x="${x + bw / 2}" y="${bottom + 20}">${name}</text>`;
+    }).join("");
+    const line = weeks.map((w, i) => `${i ? "L" : "M"}${left + gap * i + gap / 2} ${y(w.league)}`).join(" ");
+    return `<svg class="anchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly scores">${grid}${bars}<path class="anavg" d="${line}"/></svg>` +
+      `<p class="anlegend"><i class="answatch win"></i>Win<i class="answatch loss"></i>Loss<i class="answatch cap"></i>League Average</p>`;
+  }
+
+  // Runs of wins or losses, oldest first: the longest of each and the one going now.
+  function streaks(weeks) {
+    let best = { n: 0 }, worst = { n: 0 }, run = null;
+    for (const w of weeks) {
+      const kind = w.pf > w.pa ? "W" : w.pf < w.pa ? "L" : "T";
+      if (!run || run.kind !== kind) run = { kind, n: 0, from: w };
+      run.n++;
+      run.to = w;
+      if (kind === "W" && run.n > best.n) best = { ...run };
+      if (kind === "L" && run.n > worst.n) worst = { ...run };
+    }
+    return { best, worst, now: run };
+  }
+  const span = (r) => (r.n ? `${r.from.year} W${r.from.week}${r.to !== r.from ? `–${r.to.year !== r.from.year ? `${r.to.year} ` : ""}W${r.to.week}` : ""}` : "");
+
+  function teamPage(team) {
+    if (teamYear !== "all" && !played().includes(Number(teamYear))) teamYear = "all";
+    const years = teamYear === "all" ? played() : [Number(teamYear)];
+    const tag = teamYear === "all" ? "All Time" : String(teamYear);
+    const weeks = weeksFor(team, years);
+    const line = teamLine(team, years);
+    const others = teams().map((t) => ({ t, line: teamLine(t, years), weeks: weeksFor(t, years) }));
+    const per = (x) => x.weeks.length || 1;
+    const ppg = line.pf / Math.max(1, weeks.length), papg = line.pa / Math.max(1, weeks.length);
+    const apW = sum(weeks.map((w) => w.beat)), apL = sum(weeks.map((w) => w.lost));
+    const allPlay = apW / Math.max(1, apW + apL);
+    const luck = line.w + line.t / 2 - allPlay * (line.w + line.l + line.t);
+    const scores = weeks.map((w) => w.pf);
+    const options = [["all", "All Time"], ...[...played()].reverse().map((y) => [String(y), `${y} Season`])]
+      .map(([v, text]) => `<option value="${v}"${v === String(teamYear) ? " selected" : ""}>${text}</option>`).join("");
+
+    const head = `<header class="anteamhead">${icon("bars")}<div><h2 class="nohelm">Team Analytics</h2>` +
+      `<p class="nohelm">In-depth numbers on ${h.esc(team.name)}: scoring, luck, matchups, money and roster.</p></div>` +
+      `<select class="anyear" id="an-team-year" aria-label="Season">${options}</select></header>`;
+
+    const rank = (score, higher) => nth(placeOf(team, (t) => score(others.find((o) => o.t === t)), higher));
+    const tiles = `<div class="antiles six">` +
+      tile("trophy", "Record", record(line), `${(line.pct * 100).toFixed(1)}% · ${rank((o) => o.line.pct + o.line.pf / 1e6)} in league`) +
+      tile("flame", "Points / Game", one(ppg), `${rank((o) => o.line.pf / per(o))} in league`) +
+      tile("shield", "Against / Game", one(papg), `${rank((o) => o.line.pa / per(o), false)} fewest`) +
+      tile("target", "All-Play", `${apW}-${apL}`, `${(allPlay * 100).toFixed(1)}% · ${rank((o) => sum(o.weeks.map((w) => w.beat)) / Math.max(1, sum(o.weeks.map((w) => w.beat + w.lost))))}`) +
+      tile("pie", "Luck", `${luck >= 0 ? "+" : "−"}${Math.abs(luck).toFixed(1)}`, luck >= 0 ? "Wins above all-play" : "Wins below all-play") +
+      tile("coins", "Payroll", cash(line.spend), `${rank((o) => o.line.spend)} highest · ${line.spend ? (line.pf / line.spend).toFixed(2) : "–"} pts per $1`) + "</div>";
+
+    // Scoring
+    const highs = weeks.filter((w) => w.place === 1).length, lows = weeks.filter((w) => w.place === w.size).length;
+    const aboveAvg = weeks.filter((w) => w.pf > w.league).length;
+    const stat = (name, value) => `<div><dt>${name}</dt><dd>${value}</dd></div>`;
+    const scoring = panel("flame", `Scoring Profile (${tag})`, `<dl class="anstats">` +
+      stat("Average", one(mean(scores))) + stat("Median", one(median(scores))) +
+      stat("Best Week", scores.length ? one(Math.max(...scores)) : "–") + stat("Worst Week", scores.length ? one(Math.min(...scores)) : "–") +
+      stat("Std. Dev.", `±${one(spread(scores))}`) + stat("Above League Avg.", `${aboveAvg} of ${weeks.length}`) +
+      stat("150+ Games", scores.filter((n) => n >= 150).length) + stat("Under 100", scores.filter((n) => n < 100).length) +
+      stat("Top Score of Week", highs) + stat("Low Score of Week", lows) +
+      stat("Avg. Weekly Place", weeks.length ? nth(Math.round(mean(weeks.map((w) => w.place)))) : "–") +
+      stat("Avg. Margin", `${ppg >= papg ? "+" : "−"}${one(Math.abs(ppg - papg))}`) + "</dl>");
+
+    // Close games and streaks
+    const decided = (test) => {
+      const list = weeks.filter(test);
+      return `${list.filter((w) => w.pf > w.pa).length}-${list.filter((w) => w.pf < w.pa).length}`;
+    };
+    const run = streaks(weeks);
+    const clutch = panel("target", "Close Games &amp; Streaks", `<dl class="anstats">` +
+      stat("Within 5 Pts", decided((w) => Math.abs(w.pf - w.pa) < 5)) + stat("Within 10 Pts", decided((w) => Math.abs(w.pf - w.pa) < 10)) +
+      stat("By 30 or More", decided((w) => Math.abs(w.pf - w.pa) >= 30)) + stat("By 50 or More", decided((w) => Math.abs(w.pf - w.pa) >= 50)) +
+      stat("Scoring 120+", decided((w) => w.pf >= 120)) + stat("Scoring Under 110", decided((w) => w.pf < 110)) +
+      stat("Longest Win Streak", run.best.n ? `${run.best.n} <small>${span(run.best)}</small>` : "0") +
+      stat("Longest Losing Streak", run.worst.n ? `${run.worst.n} <small>${span(run.worst)}</small>` : "0") +
+      stat("Current Streak", run.now ? `${run.now.kind}${run.now.n}` : "–") +
+      stat("Points Left Behind", `${one(sum(weeks.filter((w) => w.pf < w.pa).map((w) => w.pa - w.pf)))} <small>in losses</small>`) + "</dl>");
+
+    // Head to head
+    const versus = {};
+    weeks.forEach((w) => {
+      const v = (versus[w.opponent] ||= { w: 0, l: 0, t: 0, pf: 0, pa: 0, n: 0 });
+      v.n++; v.pf += w.pf; v.pa += w.pa;
+      if (w.pf > w.pa) v.w++; else if (w.pf < w.pa) v.l++; else v.t++;
+    });
+    const h2hRows = Object.entries(versus).sort((a, b) => (b[1].w - b[1].l) - (a[1].w - a[1].l) || b[1].pf - a[1].pf)
+      .map(([id, v]) => `<tr><td class="anteam">${h.link(id)}</td><td class="num">${record(v)}</td><td class="num">${one(v.pf / v.n)}</td>` +
+        `<td class="num">${one(v.pa / v.n)}</td><td class="num"><span class="${v.pf >= v.pa ? "anup" : "andown"}">${v.pf >= v.pa ? "+" : "−"}${one(Math.abs(v.pf - v.pa) / v.n)}</span></td></tr>`);
+    const h2h = panel("swap", `Head to Head (${tag})`, h2hRows.length ? table([["Opponent"], ["Record", 1], ["Pts For", 1], ["Pts Against", 1], ["Margin", 1]], h2hRows) : empty("No games yet."));
+
+    // Season by season
+    const seasonRows = [...played()].reverse().map((y) => {
+      const r = teamLine(team, [y]);
+      const wk = weeksFor(team, [y]);
+      const pfRank = placeOf(team, (t) => teamLine(t, [y]).pf);
+      return `<tr><td><strong>${y}</strong></td><td class="num">${record(r)}</td><td class="num">${r.pf.toFixed(1)} <small>${nth(pfRank)}</small></td>` +
+        `<td class="num">${r.pa.toFixed(1)}</td><td class="num">${wk.length ? one(r.pf / wk.length) : "–"}</td>` +
+        `<td class="num">${cash(r.spend)}</td><td class="num">${r.spend ? (r.pf / r.spend).toFixed(2) : "–"}</td><td class="num">${tracked(y) ? r.trades : "–"}</td></tr>`;
+    });
+    const seasons = panel("calendar", "Season by Season", table([["Season"], ["Record", 1], ["Points For", 1], ["Against", 1], ["Per Game", 1],
+      ["Payroll", 1], ["Pts per $1", 1], ["Trades", 1]], seasonRows));
+
+    // Roster: this season's ESPN points by position, against the league's average team.
+    const espnTeams = window.ESPN?.teams || {};
+    const posPoints = (id, pos) => sum((espnTeams[id]?.players || []).filter((p) => p.pos === pos).map((p) => p.total || 0));
+    const posRows = POSITIONS.map((pos) => {
+      const mine = posPoints(team.id, pos), avg = mean(teams().map((t) => posPoints(t.id, pos)));
+      const place = placeOf(team, (t) => posPoints(t.id, pos));
+      return `<tr><td><strong>${pos}</strong></td><td class="num">${one(mine)}</td><td class="num">${one(avg)}</td>` +
+        `<td class="num"><span class="${mine >= avg ? "anup" : "andown"}">${mine >= avg ? "+" : "−"}${one(Math.abs(mine - avg))}</span></td><td class="num">${nth(place)}</td></tr>`;
+    });
+    const posPanel = panel("pie", `Points by Position (${window.ESPN?.season || h.league.season})`, Object.keys(espnTeams).length
+      ? table([["Pos"], ["Points", 1], ["League Avg.", 1], ["Vs. Avg.", 1], ["Rank", 1]], posRows) + empty("Season points of every player on the roster now, bench included.")
+      : empty("No ESPN points yet."));
+
+    // Money: contracts by position and by the year they run out.
+    const now = h.league.season;
+    const contracts = team.players.filter((p) => p.through >= now && p.salary > 0);
+    const byPos = POSITIONS.map((pos) => [pos, sum(contracts.filter((p) => p.pos === pos).map((p) => p.salary))]);
+    const moneyPanel = panel("coins", `${now} Money by Position`, hbars(byPos.map(([pos, n]) => [pos, n, cash(n)])) +
+      `<p class="annote">League average payroll: ${cash(mean(teams().map((t) => payroll(t, now))))}.</p>`);
+    const future = [];
+    for (let y = now; y <= Math.max(now, ...contracts.map((p) => p.through)); y++) future.push([String(y), payroll(team, y), y > now]);
+    const futurePanel = panel("trend", "Committed by Season", barChart(future, h.league.cap) +
+      `<p class="anlegend"><i class="answatch"></i>This Season<i class="answatch faded"></i>Future<i class="answatch cap"></i>Salary Cap</p>`);
+
+    // Players: value for money this season.
+    const espnPlayers = new Map((espnTeams[team.id]?.players || []).map((p) => [p.sleeper || p.name, p]));
+    const priced = contracts.map((p) => ({ ...p, points: (espnPlayers.get(p.sleeper) || espnPlayers.get(p.name))?.total ?? null }));
+    const playerRow = (p) => `<tr><td class="nohelm"><strong>${h.esc(p.name)}</strong> <small>${p.pos}</small></td><td class="num">${cash(p.salary)}</td>` +
+      `<td class="num">${p.through}</td><td class="num">${p.points === null ? "–" : p.points.toFixed(1)}</td>` +
+      `<td class="num">${p.points === null ? "–" : (p.points / p.salary).toFixed(2)}</td></tr>`;
+    const heads = [["Player"], ["Salary", 1], ["Thru", 1], ["Points", 1], ["Pts per $1", 1]];
+    const paid = panel("coins", "Biggest Contracts", table(heads, [...priced].sort((a, b) => b.salary - a.salary).slice(0, 8).map(playerRow)));
+    const value = panel("flame", "Best Value", table(heads, priced.filter((p) => p.points !== null && p.points >= 30)
+      .sort((a, b) => b.points / b.salary - a.points / a.salary).slice(0, 8).map(playerRow)));
+
+    // Trades with each team.
+    const mineTrades = trades().filter((e) => e.sides.some((s) => s.team === team.id) && years.includes(seasonOf(e.at)));
+    const partners = {};
+    mineTrades.forEach((e) => e.sides.filter((s) => s.team !== team.id).forEach((s) => (partners[s.team] = (partners[s.team] || 0) + 1)));
+    const gotPlayers = sum(mineTrades.map((e) => e.sides.find((s) => s.team === team.id)?.got.length || 0));
+    const tradePanel = panel("swap", `Trades (${tag})`, mineTrades.length
+      ? `<p class="annote">${mineTrades.length} trade${mineTrades.length === 1 ? "" : "s"}, ${gotPlayers} player${gotPlayers === 1 ? "" : "s"} brought in. ` +
+        `League average: ${one(mean(teams().map((t) => tradeCount(t.id, trades().filter((e) => years.includes(seasonOf(e.at)))))))} trades.</p>` +
+        hbars(Object.entries(partners).sort((a, b) => b[1] - a[1]).map(([id, n]) => [`<span class="anteam">${h.link(id)}</span>`, n, `${n}`]))
+      : empty(years.some(tracked) ? "No trades." : "Trades are tracked from 2026."));
+
+    const chart = panel("bars", `Week by Week (${tag})`, weekChart(weeks), " wide");
+    return `<div class="an anteampage">${head}${tiles}${chart}<div class="anrow an2">${scoring}${clutch}</div>` +
+      `<div class="anrow an2">${h2h}${seasons}</div><div class="anrow an3">${posPanel}${moneyPanel}${futurePanel}</div>` +
+      `<div class="anrow an3">${paid}${value}${tradePanel}</div></div>`;
+  }
+
   /* ---------- page ---------- */
 
   function render(wanted) {
@@ -489,8 +692,9 @@
   function attach(helpers) {
     h = helpers;
     document.addEventListener("change", (e) => {
-      if (e.target.id !== "an-year") return;
-      year = e.target.value;
+      if (e.target.id === "an-year") year = e.target.value;
+      else if (e.target.id === "an-team-year") teamYear = e.target.value;
+      else return;
       h.redraw();
     });
     document.addEventListener("click", (e) => {
@@ -502,5 +706,5 @@
     });
   }
 
-  window.ANALYTICS = { attach, render };
+  window.ANALYTICS = { attach, render, team: teamPage };
 })();

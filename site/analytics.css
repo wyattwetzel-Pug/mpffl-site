@@ -121,3 +121,33 @@ html:not([data-theme="dark"]) .ankick, html:not([data-theme="dark"]) .ansub { te
 .antable.tight th { white-space: normal; }
 .antable.tight { font-size: 15px; }
 .anhbar .anteam .helm { width: 24px; margin-right: 6px; }
+/* A team's Team Analytics tab */
+.an.anteampage { margin: 0 0 30px; }
+.anteamhead { display: flex; align-items: center; gap: 18px; margin: 0 0 calc(18 * var(--u)); }
+.anteamhead > .anicon { width: 50px; height: 50px; }
+.anteamhead > div { flex: 1; min-width: 0; }
+.anteamhead h2 { margin: 0; color: var(--anink); font: 700 calc(43 * var(--u))/1.1 var(--serif); letter-spacing: 0; text-transform: none; }
+.anteamhead p { margin: 4px 0 0; color: var(--ansoft); font: 500 calc(18 * var(--u))/1.35 var(--serif); }
+.anteamhead .anyear { margin-top: 0; align-self: center; }
+html:not([data-theme="dark"]) .anteamhead h2 { color: #16301f; }
+html:not([data-theme="dark"]) .anteamhead p { color: #4b5d51; }
+.antiles.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.antiles.six strong { font-size: 32px; }
+.anstats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; margin: 0; }
+.anstats div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 2px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.anstats dt { color: var(--ansoft); font: 500 15.5px var(--serif); }
+.anstats dd { margin: 0; color: var(--anink); font: 700 18px var(--serif); text-align: right; }
+.anstats dd small { color: var(--ansoft); font-size: 12.5px; font-weight: 500; }
+.anwin { fill: #4f9a63; }
+.anloss { fill: #b5564a; }
+.anavg { fill: none; stroke: var(--angold); stroke-width: 2.4; stroke-dasharray: 7 5; }
+.answatch.win { background: #4f9a63; }
+.answatch.loss { background: #b5564a; }
+@media (max-width: 1250px) { .antiles.six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+  .anteamhead { flex-wrap: wrap; }
+  .anteamhead .anyear { width: 100%; }
+  .antiles.six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .antiles.six .antile:last-child { grid-column: auto; }
+  .anstats { grid-template-columns: minmax(0, 1fr); }
+}

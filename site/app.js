@@ -610,7 +610,7 @@
     `<button type="button" class="playerlink" data-player="${esc(name)}">${face(name)}<span><span class="pname">${esc(name)}</span>${extra}</span></button>`;
   // In the order shown. A team page opens on the first one.
   const TEAM_TABS = [["lineup", "Lineup"], ["matchup", "Matchup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
-    ["stats", "Stats"], ["history", "History"], ["goats", "Hall Of Fame"], ["hofstats", "HOF Stats"], ["kits", "Kits"]];
+    ["stats", "Team Analytics"], ["history", "History"], ["goats", "Hall Of Fame"], ["hofstats", "HOF Stats"], ["kits", "Kits"]];
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
   const sorted = (players) => [...players].sort((a, b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || b.salary - a.salary);
   const position = (pos) => `<span class="pos pos-${esc(pos)}">${esc(pos)}</span>`;
@@ -897,8 +897,8 @@
         `<aside class="mu-side">${matchupSchedule(team)}${window.LINEUP.insights(team)}</aside></div>`;
     }
     if (tab === "finances") return window.FINANCES.render(team);
-    if (tab === "stats") return window.STATS.render(team);
-    if (tab === "history") return window.HISTORY.render(team);
+    if (tab === "stats") return window.ANALYTICS.team(team);
+    if (tab === "history") return window.STATS.career(team) + window.HISTORY.render(team);
     if (tab === "goats") return window.GOATS.render(team);
     if (tab === "hofstats") return window.HOFSTATS.render(team, espn?.teams[team.id]?.players || [], face, allProPicks(),
       [...Object.values(espn?.teams || {}).flatMap((t) => t.players), ...(espn?.free || [])]);
@@ -2048,7 +2048,7 @@
   });
   window.ANALYTICS.attach({
     league: L, esc, link, record, committed, capFor, teams: allTeams, picks: () => built.state.picks,
-    redraw: () => { if (location.hash.startsWith("#analytics")) render(); },
+    redraw: () => { if (/^#analytics|\/stats$/.test(location.hash)) render(); }, // the Analytics page, or a team's Team Analytics tab
   });
   // The News page redraws itself when posts arrive, unless a box on it is being typed in.
   window.NEWS.attach({
