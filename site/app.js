@@ -1518,27 +1518,15 @@
     if (group) openGroup(group, group.getAttribute("aria-expanded") !== "true");
     else if (event.target.closest("a")) showMenu(false);
   });
-  // The bell: there is nothing to tell yet.
-  const bellButton = document.getElementById("bell-button");
-  const bellMenu = document.getElementById("bell-menu");
-  function showBell(open) {
-    bellMenu.hidden = !open;
-    bellButton.setAttribute("aria-expanded", String(open));
-  }
-  bellButton.addEventListener("click", () => showBell(bellMenu.hidden));
-  // Clicking elsewhere or pressing Escape closes them.
-  document.addEventListener("click", (event) => {
-    if (!bellButton.contains(event.target)) showBell(false);
-  }, true);
+  // Pressing Escape closes the menu.
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    showBell(false);
     if (document.body.classList.contains("menu-open")) {
       showMenu(false);
       menuButton.focus();
     }
   });
-  window.addEventListener("hashchange", () => { showMenu(false); showBell(false); });
+  window.addEventListener("hashchange", () => { showMenu(false); });
   // Pages named in the bar whose content is still to come.
   const comingSoon = (title) => `<h1>${title}</h1><p class="sub">Coming soon.</p>`;
 
