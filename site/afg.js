@@ -54,6 +54,7 @@
   let view = "rankings"; // rankings, compare, records, history, table
   let open = ""; // a franchise's legacy profile
   let ptab = "overview"; // which tab of the profile is shown
+  let recKind = "all"; // which group the profile Records tab shows
   let awardYear = ""; // the season the Awards tab is narrowed to ("" = every season)
   let pair = ["", ""]; // the two franchises being compared
   let showMethod = false;
@@ -593,6 +594,10 @@
     ball: '<ellipse cx="12" cy="12" rx="9.500" ry="5.500" transform="rotate(-40 12 12)"/><path d="m9 15 6-6M10 11l1 1M12 9l1 1M11 13l1 1"/>',
     star: '<path d="m12 3 2.700 5.800 6.300.700-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.700Z"/>',
     calendar: '<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h1M11.500 14h1M15 14h1M8 17h1M11.500 17h1M15 17h1"/>',
+    up: '<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>',
+    down: '<path d="m3 7 6 6 4-4 8 8M15 17h6v-6"/>',
+    flame: '<path d="M12 21c-4 0-7-2.700-7-6.500 0-3 2-5 3.500-6.500.300 2 1.300 3 2.500 3.500C11 8 11.500 5 14 3c0 3 5 5.500 5 11.500 0 3.800-3 6.500-7 6.500Z"/>',
+    snow: '<path d="M12 2v20M3.300 7l17.400 10M3.300 17 20.700 7M9 3.500l3 2.500 3-2.500M9 20.500l3-2.500 3 2.500M3.500 11l3.500 1-1 3.500M20.500 13 17 12l1-3.500M3.500 13 7 12 6 8.500M20.500 11 17 12l1 3.500"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5-6"/>',
     cross: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
@@ -727,6 +732,8 @@
     return `${bar}<div class="h2grid">${table}${matchups}</div>`;
   }
 
+  // The profile's Records tab, laid out like the owner's picture: a header with group buttons, then a card per record
+  // (four single-game records on the first row, the streaks and the best season on the second).
   function franchiseRecords(id) {
     const games = gamesOf(id);
     if (!games.length) return panel("star", "Franchise Records", '<p class="pfnone">No games played yet.</p>');
@@ -737,16 +744,24 @@
     for (const g of games) { run = g.pf > g.pa ? run + 1 : 0; lrun = g.pf < g.pa ? lrun + 1 : 0; best = Math.max(best, run); lbest = Math.max(lbest, lrun); }
     const seasons = byIdTeam(id).seasons;
     const yearPts = Object.entries(seasons).map(([y, list]) => [y, sum(list.filter((g) => g.pf !== null && !g.round).map((g) => g.pf))]).sort((a, b) => b[1] - a[1])[0];
-    const row = (icon, label, value, note) => `<tr><td class="rcicon">${picon(icon)}</td><td>${label}</td><td class="num"><b>${value}</b></td><td class="pfnote">${note}</td></tr>`;
-    return panel("star", "Franchise Records", `<div class="scroll"><table class="pftable left"><tbody>` +
-      row("ball", "Most points in a game", high.pf.toFixed(2), when(high)) +
-      row("bars", "Fewest points in a game", low.pf.toFixed(2), when(low)) +
-      row("trophy", "Biggest win", margin.pf > margin.pa ? `+${(margin.pf - margin.pa).toFixed(2)}` : "—", margin.pf > margin.pa ? when(margin) : "No wins yet") +
-      row("cross", "Biggest loss", worst.pa > worst.pf ? `−${(worst.pa - worst.pf).toFixed(2)}` : "—", worst.pa > worst.pf ? when(worst) : "No losses yet") +
-      row("check", "Longest winning streak", best, best ? "games in a row" : "") +
-      row("calendar", "Longest losing streak", lbest, lbest ? "games in a row" : "") +
-      row("star", "Most regular-season points", yearPts ? yearPts[1].toLocaleString("en-US", { maximumFractionDigits: 0 }) : "—", yearPts ? `${yearPts[0]} season` : "") +
-      `</tbody></table></div>`);
+    const rows = (n) => (n ? (n === 1 ? "Game" : "Games in a Row") : "None yet");
+    const items = [
+      ["game", "trophy", "Most Points in a Game", high.pf.toFixed(2), when(high)],
+      ["game", "bars", "Fewest Points in a Game", low.pf.toFixed(2), when(low)],
+      ["game", "up", "Biggest Win", margin.pf > margin.pa ? `+${(margin.pf - margin.pa).toFixed(2)}` : "—", margin.pf > margin.pa ? when(margin) : "No wins yet"],
+      ["game", "down", "Biggest Loss", worst.pa > worst.pf ? `−${(worst.pa - worst.pf).toFixed(2)}` : "—", worst.pa > worst.pf ? when(worst) : "No losses yet"],
+      ["streak", "flame", "Longest Winning Streak", best, rows(best)],
+      ["streak", "snow", "Longest Losing Streak", lbest, rows(lbest)],
+      ["season", "laurel", "Most Regular-Season Points", yearPts ? yearPts[1].toLocaleString("en-US", { maximumFractionDigits: 0 }) : "—", yearPts ? `${yearPts[0]} Season` : ""],
+    ];
+    const KINDS = [["all", "All Records"], ["game", "Single Game"], ["streak", "Streaks"], ["season", "Season"]];
+    const shown = items.filter((x) => recKind === "all" || x[0] === recKind);
+    const tabs = `<nav class="frtabs" aria-label="Record groups">${KINDS.map(([k, label]) => `<button type="button" data-afg="rec:${k}"${recKind === k ? ' class="on" aria-current="true"' : ""}>${label}</button>`).join("")}</nav>`;
+    const card = ([, icon, label, value, note]) => `<div class="frcard">${picon(icon, icon === "flame")}<small>${label}</small><b>${value}</b><em class="nohelm">${note}</em></div>`;
+    const games4 = shown.filter((x) => x[0] === "game"), others = shown.filter((x) => x[0] !== "game");
+    const grid = (list, cls) => (list.length ? `<div class="frgrid ${cls}">${list.map(card).join("")}</div>` : "");
+    return `<section class="pfpanel frpanel"><h3 class="frhead"><span class="frstar">${picon("star", true)}</span>Franchise Records${tabs}</h3>` +
+      `${grid(games4, "four")}${grid(others, "three")}</section>`;
   }
 
   function timelineOf(r, at) {
@@ -1089,8 +1104,9 @@
         const button = event.target.closest("button[data-afg]");
         if (!button) return;
         const [what, value] = button.dataset.afg.split(":");
-        if (what === "view") { view = value; open = ""; } else if (what === "open") { open = value; ptab = "overview"; awardYear = ""; } else if (what === "back") open = "";
+        if (what === "view") { view = value; open = ""; } else if (what === "open") { open = value; ptab = "overview"; awardYear = ""; recKind = "all"; } else if (what === "back") open = "";
         else if (what === "ptab") ptab = value;
+        else if (what === "rec") { recKind = value; h.redraw(); return; }
         else if (what === "method") showMethod = !showMethod;
         else if (what === "meetings") { showAllMeetings = !showAllMeetings; h.redraw(); return; }
         h.redraw();
