@@ -946,13 +946,26 @@
   function coachesPage() {
     const club = (t) => teamName(t.id) || t.owner;
     const mountain = '<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 22 18l10 8 18-20 16 14 10-6 24 26z"/></svg>';
-    // Best all-time record first within a division: most regular season wins (the same count as the Most Career Wins record), then fewest losses.
+    // All-time regular season records (the same count as the Most Career Wins record), with each team's wins over every opponent.
     const career = (t) => Object.keys(t.seasons).map(Number).reduce((sum, year) => {
       const r = record(t, year);
-      return { w: sum.w + r.w, l: sum.l + r.l };
-    }, { w: 0, l: 0 });
+      for (const [opp, n] of Object.entries(r.beat)) sum.beat[opp] = (sum.beat[opp] || 0) + n;
+      return { w: sum.w + r.w, l: sum.l + r.l, pf: sum.pf + r.pf, beat: sum.beat };
+    }, { w: 0, l: 0, pf: 0, beat: {} });
     const records = Object.fromEntries(allTeams().map((t) => [t.id, career(t)]));
-    const best = (a, b) => records[b.id].w - records[a.id].w || records[a.id].l - records[b.id].l || club(a).localeCompare(club(b));
+    // Wins by one group of teams over another, for head to head tiebreaks.
+    const beats = (mine, theirs) => mine.reduce((n, a) => n + theirs.reduce((m, b) => m + (records[a.id].beat[b.id] || 0), 0), 0);
+    // Teams: most wins first. A tie goes to head to head: first wins over every team in the division tied with them
+    // (so a three-way tie works), then wins over each other, then most points scored.
+    const tiedWith = (t) => allTeams().filter((x) => x.id !== t.id && x.division === t.division && records[x.id].w === records[t.id].w);
+    const best = (a, b) => records[b.id].w - records[a.id].w || beats([b], tiedWith(b)) - beats([a], tiedWith(a)) ||
+      beats([b], [a]) - beats([a], [b]) || records[b.id].pf - records[a.id].pf || club(a).localeCompare(club(b));
+    // Divisions, top to bottom: most wins by their teams first; a tie goes to the head to head record between the two divisions,
+    // then most points scored.
+    const members = (d) => allTeams().filter((t) => t.division === d);
+    const total = (d, key) => members(d).reduce((n, t) => n + records[t.id][key], 0);
+    const divisions = [...L.divisions].sort((a, b) => total(b, "w") - total(a, "w") ||
+      beats(members(b), members(a)) - beats(members(a), members(b)) || total(b, "pf") - total(a, "pf"));
     const card = (t) => {
       const people = COACHES[t.id] || [[t.owner, COACHED.includes(t.id) ? t.photoFull : ""]];
       const photos = people.map(([who, src]) => src
@@ -961,9 +974,9 @@
       return `<a class="coachcard${people.length > 1 ? " pair" : ""}" href="#teams/${t.id}" ${tone(t.division)}>` +
         `<img class="coachlogo" src="${esc(window.HELMETS.logo(t.id))}" alt=""><p class="coachteam nohelm">${esc(club(t))}</p><div class="coachphotos">${photos}</div></a>`;
     };
-    // One row per division, each in its best all-time record order.
-    const cards = L.divisions.map((d) => `<section class="coachdiv" ${tone(d)}><h2 class="nohelm">${esc(d)} Division</h2>` +
-      `<div class="coachrow">${allTeams().filter((t) => t.division === d).sort(best).map(card).join("")}</div></section>`).join("");
+    // One row per division.
+    const cards = divisions.map((d) => `<section class="coachdiv" ${tone(d)}><h2 class="nohelm">${esc(d)} Division</h2>` +
+      `<div class="coachrow">${members(d).sort(best).map(card).join("")}</div></section>`).join("");
     return `<header class="coachtop"><p class="coachkick"><img src="art/laurel.svg" alt="">MPFFL</p><h1>Coaches</h1>` +
       `<p class="coachsub">The coaches of every MPFFL team</p></header><div class="coachgrid">${cards}</div>`;
   }
