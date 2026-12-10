@@ -16,6 +16,8 @@
   const OWNERS = {
     // Every other team has had one owner since 2025, named like the team. To add a change of hands, copy this one:
     marco: { joined: 2025, owners: [{ name: "Zach Sokol", from: 2025, to: 2025 }, { name: "Marco", from: 2026 }] },
+    // A co-owner is shown beside the owner in the Team Identity table for the seasons they shared the team.
+    robby: { joined: 2025, owners: [{ name: "Robby", from: 2025 }], coOwners: [{ name: "Noah", from: 2026 }] },
   };
 
   /* IDENTITY[team id] = a list of looks the team has had: { from, to, name, city, logo, helmet }. "from" is the first season of
@@ -55,7 +57,7 @@
     const given = OWNERS[team.id];
     const seasons = Object.keys(team.seasons).map(Number).sort();
     const joined = given?.joined || LEAGUE_STARTED || seasons[0];
-    return { joined, owners: given?.owners?.length ? given.owners : [{ name: team.owner || team.name, from: joined }] };
+    return { joined, owners: given?.owners?.length ? given.owners : [{ name: team.owner || team.name, from: joined }], coOwners: given?.coOwners || [] };
   }
   const ownerIn = (info, year) => [...info.owners].sort((a, b) => b.from - a.from).find((o) => o.from <= year && (!o.to || year <= o.to));
 
@@ -121,9 +123,10 @@
     const rows = all.map((y) => {
       const l = lookOf(team, y);
       const owner = ownerIn(info, y);
+      const partners = info.coOwners.filter((o) => o.from <= y && (!o.to || y <= o.to)).map((o) => o.name);
       const mark = y === h.league.season ? " <small>now</small>" : y > h.league.season ? " <small>next</small>" : "";
       return `<tr><td class="year">${y}${mark}</td><td>${l.city ? esc(l.city) : "–"}</td>` +
-        `<td><b class="nohelm">${esc(l.name || "–")}</b></td><td>${l.abbr ? esc(l.abbr) : "–"}</td><td>${owner ? esc(owner.name) : "–"}</td><td class="pic">${picture(l.logo, "logo", l.past)}</td><td class="pic">${picture(l.helmet, "helmet", l.past)}</td></tr>`;
+        `<td><b class="nohelm">${esc(l.name || "–")}</b></td><td>${l.abbr ? esc(l.abbr) : "–"}</td><td>${owner ? esc([owner.name, ...partners].join(", ")) : "–"}</td><td class="pic">${picture(l.logo, "logo", l.past)}</td><td class="pic">${picture(l.helmet, "helmet", l.past)}</td></tr>`;
     }).join("");
     return `<section class="card histcard histseasons histidentity"><h2>Team Identity by Season</h2><div class="scroll"><table><thead><tr>` +
       `<th>Season</th><th>City</th><th>Team Name</th><th>Abbreviation</th><th>Owner</th><th class="pic">Logo</th><th class="pic">Helmet</th></tr></thead>` +

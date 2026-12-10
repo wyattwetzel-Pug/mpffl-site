@@ -933,6 +933,8 @@
     return teamName(team.id) || `${team.division} Division`;
   }
 
+  // A coach photo with the person's name under it.
+  const coach = (who, src) => `<figure class="coach"><img class="fullphoto" src="${esc(src)}" alt="${esc(who)}"><figcaption class="nohelm">${esc(who)}</figcaption></figure>`;
   // Teams with co-owners: each owner's coach photo, shown side by side at the top of the team's page.
   const COACHES = {
     robby: [["Robby", "photos/robby-full.jpg"], ["Noah", "photos/noah-full.jpg"]],
@@ -953,8 +955,8 @@
     // An account with a team opens on it; only visitors and this computer pick one from the menu.
     const owner = mine && !(ONLINE && window.ACCOUNT.team()) ? `<label class="myteam">Your team <select class="yearpick" id="my-team">${choices}</select></label>` : "";
     return `<div class="teamhero" ${tone(team.division)}>` +
-      (COACHES[team.id] ? `<div class="fullslot${COACHES[team.id].length > 1 ? " pair" : ""}">${COACHES[team.id].map(([who, src]) => `<img class="fullphoto" src="${esc(src)}" alt="${esc(who)}">`).join("")}</div>`
-        : team.photoFull ? `<div class="fullslot"><img class="fullphoto" src="${esc(team.photoFull)}" alt="${esc(team.name)}"></div>`
+      (COACHES[team.id] ? `<div class="fullslot${COACHES[team.id].length > 1 ? " pair" : ""}">${COACHES[team.id].map(([who, src]) => coach(who, src)).join("")}</div>`
+        : team.photoFull ? `<div class="fullslot">${coach(team.owner || team.name, team.photoFull)}</div>`
         : team.photo ? `<div class="crest portrait"><img src="${esc(team.photo)}" alt="${esc(team.name)}"></div>`
         : '<div class="crest"><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 14l13 12 11-19 11 19 13-12-6 27H14ZM14 45h36v5H14Z"/>' +
           '<circle cx="8" cy="11" r="4"/><circle cx="32" cy="5" r="4"/><circle cx="56" cy="11" r="4"/></svg></div>') +
@@ -971,7 +973,7 @@
     if (!club) return `<h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}${book}</h1><p>${helmet}${esc(subtitle(team))}</p>`;
     // The big line shows the team's logo; a team without one shows its helmet.
     const mark = window.HELMETS.hasLogo(team.id) ? `<img class="tlogo" src="${window.HELMETS.logo(team.id)}" alt="${esc(club)} logo">` : helmet;
-    return `<h1 class="teamline nohelm${club.length > 16 ? " long" : ""}">${mark}<span>${esc(club)}</span>${book}</h1><p class="nohelm">${esc(team.name)}</p>`;
+    return `<h1 class="teamline nohelm${club.length > 16 ? " long" : ""}">${mark}<span>${esc(club)}</span>${book}</h1><p class="nohelm">${esc(COACHES[team.id] ? COACHES[team.id].map(([who]) => who).join(", ") : team.name)}</p>`;
   }
 
   // The notebook icon beside the name on My Team, with how many players are flagged.

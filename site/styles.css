@@ -4548,3 +4548,10 @@ body[data-page="team"] .who h1.teamline.long .tlogo { height: 1.7em; max-width: 
 .fullslot.pair .fullphoto { min-width: 0; max-width: calc(50% - 4 * var(--u)); }
 @media (max-width: 1099px) { .fullslot.pair { width: 196px; gap: 6px; } .fullslot.pair .fullphoto { max-width: calc(50% - 3px); } }
 @media (max-width: 640px) { .fullslot.pair { width: 150px; gap: 5px; } .fullslot.pair .fullphoto { max-width: calc(50% - 2.5px); } }
+
+/* The person's name under their coach photo. */
+.fullslot .coach { display: flex; flex-direction: column; align-items: center; min-width: 0; margin: 0; }
+.fullslot.pair .coach { flex: 1 1 0; }
+.fullslot.pair .coach .fullphoto { max-width: 100%; }
+.coach figcaption { max-width: 100%; margin-top: calc(5 * var(--u)); overflow: hidden; color: #f4ecd8; font: 600 calc(17 * var(--u))/1.2 var(--serif); text-align: center; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+@media (max-width: 1099px) { .coach figcaption { margin-top: 4px; font-size: 14px; } }
