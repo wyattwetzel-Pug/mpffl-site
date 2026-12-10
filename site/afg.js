@@ -55,6 +55,7 @@
   let open = ""; // a franchise's legacy profile
   let pair = ["", ""]; // the two franchises being compared
   let showMethod = false;
+  let atNow = null; // the ranking the Records view was drawn from
   let showAllMeetings = false; // Compare lists every game the two franchises have played
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -686,9 +687,8 @@
     };
     const have = at.completed.length;
     const needs = (n) => `Needs ${n} finished seasons (${have} so far).`;
-    const card = (title, value, who, extra = "") => `<li><h3>${title}</h3>` + (value === null
-      ? `<p class="afgnone">${extra || "Not set yet."}</p>`
-      : `<p><b>${value}</b> ${who ? `· ${named(who)}` : ""}</p>${extra ? `<small>${extra}</small>` : ""}`) + "</li>";
+    // Each record as { title, value, who, extra }; value is null while it is not set yet.
+    const card = (title, value, who, extra = "", when = "") => ({ title, value, who, extra, when });
     const stretch = (n) => {
       if (have < n) return card(`Greatest ${n}-Year Stretch`, null, null, needs(n));
       const best = top((f) => {
@@ -714,7 +714,7 @@
     const bestSeason = (() => {
       let pick = null;
       for (const f of fs) for (const s of f.list) if (s.complete && (!pick || s.r.dominance > pick.s.r.dominance)) pick = { f, s };
-      return pick ? card("Greatest Single Season Ever", `${pick.s.year}: ${pick.s.r.w}-${pick.s.r.l}`, [pick.f.id], `Highest season dominance measured against its own league (${pick.s.r.dominance.toFixed(2)} standard deviations above average).`) : card("Greatest Single Season Ever", null, null, needs(1));
+      return pick ? card("Greatest Single Season Ever", `${pick.s.r.w} \u2013 ${pick.s.r.l}`, [pick.f.id], `Highest season dominance measured against its own league (${pick.s.r.dominance.toFixed(2)} standard deviations above average).`, `${pick.s.year} season`) : card("Greatest Single Season Ever", null, null, needs(1));
     })();
     const titles = top((f) => f.list.filter((s) => s.champion).length);
     const consecutive = top((f) => streak(f.list.filter((s) => s.final), (s) => s.champion));
@@ -755,8 +755,56 @@
       items[items.length - 2] = best && best.n ? card("Greatest Rivalry", `${best.wx}-${best.wy}`, [best.x, best.y], "The named rivalry with the most games played.") : card("Greatest Rivalry", null, null, "The named rivals have not met yet.");
       items[items.length - 1] = big ? card("Biggest Historical Rivalry Victory", `${big.margin.toFixed(2)} points`, [big.winner], `Over ${esc(teamName(big.loser))}, ${big.year}.`) : card("Biggest Historical Rivalry Victory", null, null, "The named rivals have not met yet.");
     }
-    return `${banner(at)}<section class="card statcard afgcard"><div class="cardhead"><h2>Historical Records</h2></div><ul class="afgrecords">${items.join("")}</ul>` +
-      `<p class="note">These update on their own as seasons finish. A record that needs more history than the league has says so instead of showing a guess.</p></section>`;
+    atNow = at;
+    return recordsLook(items);
+  }
+
+  // Records, laid out like the owner's picture: four record holders as photo cards, the all-time table, then streaks
+  // and dynasties. items is the list made in records(), in its order.
+  function recordsLook(items) {
+    const [dyn, bestSeason, titles, consecutive, winPct, wins, poWins, poStreak, winStreak, three, five, ten, mvps, rivalry, rivalWin] = items;
+    const named = (who) => (!who ? "" : who.length > 3 ? `${who.length} franchises` : who.map((i) => esc(teamName(i))).join(", "));
+    const ICON = {
+      trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4c0 3 1.500 4.500 3.500 4.500M17 6h3c0 3-1.500 4.500-3.500 4.500M12 14v4M8 20h8"/>',
+      crown: '<path d="M4 18 3 7l5 4 4-7 4 7 5-4-1 11ZM5 21h14"/>',
+      bars: '<path d="M5 20v-6M10 20V9M15 20v-8M20 20V4M3 20h19"/>',
+      star: '<path d="m12 3 2.700 5.800 6.300.700-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.700Z"/>',
+      people: '<circle cx="8" cy="8" r="3"/><circle cx="16.500" cy="8.500" r="2.500"/><path d="M2.500 19c.500-3.500 2.700-5.500 5.500-5.500s5 2 5.500 5.500M14 14c2.900-.400 6 1 7 5"/>',
+      target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.200"/>',
+      bolt: '<path d="M13 2 5 14h6l-1 8 8-12h-6Z"/>',
+      calendar: '<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h2M12 14h2M16 14h0M8 17h2M12 17h2"/>',
+      medal: '<circle cx="12" cy="15" r="5"/><path d="M8.500 3h7l-2 7M8.500 3l2 7"/>',
+      laurel: '<path d="M8 20c-4-2-5-7-3-13M16 20c4-2 5-7 3-13M4 10l3 1M4 14l3.500.5M6 18l3-1M20 10l-3 1M20 14l-3.500.5M18 18l-3-1"/>',
+      trend: '<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>',
+      swords: '<path d="M4 4l9 9M20 4l-9 9M6 16l-2 2 2 2 2-2M18 16l2 2-2 2-2-2M8 14l2 2M16 14l-2 2"/>',
+    };
+    const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
+    const lead = (r) => (r.who && r.who.length ? byIdTeam(r.who[0]) : null);
+    const hero = (label, r, tone) => {
+      const team = lead(r);
+      const src = team ? h.coachPhoto?.(team.id) : "";
+      const helm = team && window.HELMETS?.has?.(team.id) ? `<img class="rchelm" src="${esc(window.HELMETS.src(team.id))}" alt="">` : "";
+      return `<div class="rccard ${tone}"><div class="rctext"><p class="rclabel">${label}</p>` +
+        `<p class="rcvalue">${svg("laurel")}<b>${r.value === null ? "\u2013" : r.value}</b>${svg("laurel")}</p>` +
+        `<p class="rcwho nohelm">${r.value === null ? esc(r.extra || "Not set yet") : named(r.who)}</p>${r.when ? `<p class="rcwhen">${esc(r.when)}</p>` : ""}${helm}</div>` +
+        (src ? `<img class="rcphoto" src="${esc(src)}" alt="${esc(team.owner || team.name)}">` : "") + "</div>";
+    };
+    const heroes = `<div class="rccards">${hero("Most<br>Championships", titles, "gold")}${hero("Highest<br>Win Percentage", winPct, "green")}` +
+      `${hero("Most<br>All-Time Wins", wins, "green")}${hero("Greatest<br>Single Season", bestSeason, "green")}</div>`;
+    const row = (icon, name, r, title) => `<tr title="${esc(r.extra || "")}"><td class="rcicon">${svg(icon)}</td><td>${name}</td>` +
+      `<td class="nohelm">${r.value === null ? '<span class="rcnone">Not set yet</span>' : named(r.who)}</td><td class="num">${r.value === null ? "\u2013" : r.value}</td></tr>`;
+    const table = `<section class="rcpanel"><h3>All-Time Records</h3><div class="scroll"><table class="rctable"><thead><tr><th></th><th>Record</th><th>Holder</th><th class="num">Mark</th></tr></thead><tbody>` +
+      row("trophy", "Most Championships", titles) + row("crown", "Most All-Time Wins", wins) + row("bars", "Best All-Time Win %", winPct) +
+      row("star", "Greatest Single Season", bestSeason) + row("people", "Most Playoff Wins", poWins) + row("target", "Most Consecutive Championships", consecutive) +
+      row("bolt", "Longest Playoff Streak", poStreak) + row("calendar", "Longest Winning-Season Streak", winStreak) + row("medal", "Most MVP Awards", mvps) +
+      `</tbody></table></div></section>`;
+    const streak = (icon, r, art) => `<li class="${art}">${svg(icon)}<div><b>${esc(r.title.replace(" Ever", ""))}</b>` +
+      `<p class="nohelm">${r.value === null ? esc(r.extra || "Not set yet.") : `${r.value} \u00b7 ${named(r.who)}`}</p></div></li>`;
+    const streaks = `<section class="rcpanel"><h3>Streaks &amp; Dynasties</h3><ul class="rcstreaks">` +
+      streak("laurel", dyn, "peaks") + streak("trend", three, "trees") + streak("trend", five, "trees") + streak("calendar", ten, "trees") +
+      streak("swords", rivalry, "peaks") + `</ul></section>`;
+    return `${banner(atNow)}<div class="rc"><div class="rchead"><h2>League Record Holders</h2><span>All-Time Leaderships</span></div>${heroes}` +
+      `<div class="rcgrid">${table}${streaks}</div><p class="prnote">These update on their own as seasons finish. A record that needs more history than the league has says so instead of showing a guess. Point at a record to see how it is measured.</p></div>`;
   }
 
   /* ---------- ranking history ---------- */
@@ -802,9 +850,10 @@
     // The heading: the league's name, the title and the week the ranking is as of.
     const year = latest;
     const week = Math.max(0, ...teams.flatMap((t) => (t.seasons[year] || []).filter((g) => g.pf !== null).map((g) => g.week)));
-    const title = view === "rankings" && !open ? "Franchise Power Rankings" : "League Stats";
+    const title = open ? "League Stats" : view === "rankings" ? "Franchise Power Rankings" : view === "records" ? "League Records" : "League Stats";
+    const line = !open && view === "records" ? "All-Time Records &amp; Historic Achievements" : week ? `Week ${week}, ${year}` : year;
     return `<header class="prtopbar"><p class="prkick"><img src="art/laurel.svg" alt="">MPFFL</p><h1>${title}</h1>` +
-      `<p class="prweek"><span>${week ? `Week ${week}, ${year}` : year}</span></p></header>` +
+      `<p class="prweek${!open && view === "records" ? " long" : ""}"><span>${line}</span></p></header>` +
       `<div class="afgbody">${tabs()}<div class="afg">${body}</div></div>`;
   }
 

@@ -307,3 +307,63 @@ html:not([data-theme="dark"]) .cmphead p { color: #4b5d51; }
   .cmpfig svg { width: 22px; height: 22px; }
   .cmpfig dt { font-size: 11px; letter-spacing: .06em; }
 }
+
+/* ---------- Stats page: Records (afg.js) ---------- */
+.prweek.long span { letter-spacing: .32em; font-size: 15px; }
+.rc { --rcgold: #d8b25a; color: #f3ecdc; }
+.rchead { display: flex; align-items: center; gap: 18px; margin: 8px 0 16px; padding-left: 18px; border-left: 4px solid var(--rcgold); }
+.rchead h2 { margin: 0; color: #f6efe0; font: 700 calc(40 * var(--u))/1.1 var(--serif); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.rchead h2::before { content: none; }
+.rchead span { flex: 1; text-align: right; color: #c9d3cb; font: 600 13px var(--serif); letter-spacing: .2em; text-transform: uppercase; }
+.rchead span::before { content: ""; display: block; height: 1px; margin-bottom: -8px; background: rgba(255, 255, 255, .1); transform: translateY(-50%); }
+html:not([data-theme="dark"]) .rchead h2 { color: #16301f; }
+html:not([data-theme="dark"]) .rchead span { color: #4b5d51; }
+.rccards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 22px; }
+.rccard { position: relative; overflow: hidden; min-height: 232px; border: 2px solid #cfd3d6; border-radius: 16px; background: radial-gradient(circle at 75% 35%, #24503a, #0d1a14 70%); box-shadow: 0 10px 28px rgba(0, 0, 0, .4); }
+.rccard.gold { border-color: var(--rcgold); background: radial-gradient(circle at 75% 35%, #5a4a22, #1a160b 75%); }
+.rctext { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; max-width: 62%; padding: 16px 0 14px 22px; }
+.rclabel { margin: 0; color: #f3ecdc; font: 700 13px/1.45 var(--serif); letter-spacing: .2em; text-transform: uppercase; }
+.rcvalue { display: flex; align-items: center; gap: 4px; margin: 12px 0 4px; }
+.rcvalue b { color: var(--rcgold); font: 700 calc(44 * var(--u))/1 var(--serif); white-space: nowrap; }
+.rcvalue svg { flex: none; width: 26px; height: 40px; fill: none; stroke: var(--rcgold); stroke-width: 1.6; stroke-linecap: round; }
+.rcvalue svg:first-child { clip-path: inset(0 50% 0 0); margin-right: -12px; }
+.rcvalue svg:last-child { clip-path: inset(0 0 0 50%); margin-left: -12px; }
+.rcwho { margin: 0; color: #f6efe0; font: 700 20px/1.2 var(--serif); }
+.rcwhen { margin: 2px 0 0; color: #c9d3cb; font: italic 500 14px var(--serif); }
+.rchelm { width: 92px; height: auto; margin-top: auto; padding-top: 8px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .55)); }
+.rcphoto { position: absolute; right: 0; bottom: 0; width: 52%; height: 88%; object-fit: cover; object-position: center 12%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%); mask-image: linear-gradient(90deg, transparent, #000 32%); }
+.rcgrid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; }
+.rcpanel { min-width: 0; padding: 16px 18px 14px; border: 1px solid #2c4c3a; border-radius: 14px; background: #0f2119; }
+.rcpanel h3 { margin: 0 0 10px; color: #f6efe0; font: 700 28px/1.2 var(--serif); letter-spacing: 0; text-transform: none; }
+.rcpanel h3::before { content: none; }
+#page .rctable { width: 100%; border-collapse: collapse; }
+#page .rctable th { padding: 6px 10px; border-bottom: 1px solid #2c4c3a; background: none; color: #c9d3cb; font: 600 12px var(--serif); letter-spacing: .14em; text-transform: uppercase; text-align: left; }
+#page .rctable th.num, #page .rctable td.num { text-align: right; }
+#page .rctable td { padding: 9px 10px; border-bottom: 1px solid rgba(255, 255, 255, .07); background: none; color: #f3ecdc; font: 500 17px var(--serif); }
+#page .rctable td.num { font-weight: 700; white-space: nowrap; }
+.rcicon { width: 26px; }
+.rcicon svg { display: block; width: 22px; height: 22px; fill: none; stroke: var(--rcgold); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.rcnone { color: #8f9b93; font-style: italic; }
+.rcstreaks { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rcstreaks li { position: relative; display: flex; align-items: center; gap: 18px; min-height: 82px; padding: 12px 18px; overflow: hidden; border: 1px solid #3a5a48; border-radius: 10px; background: #112419; }
+.rcstreaks li::after { content: ""; position: absolute; inset: 0 0 0 45%; opacity: .5; pointer-events: none; background-repeat: no-repeat; background-position: right bottom; background-size: auto 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 60%); mask-image: linear-gradient(90deg, transparent, #000 60%); }
+.rcstreaks li.peaks::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 80'%3E%3Cpath d='M0 80 70 34l30 18 60-44 50 36 30-14 60 50Z' fill='%23516b5c'/%3E%3Cpath d='M160 8 140 24l12-3 8 7 8-9 12 5Z' fill='%23d9ded6'/%3E%3C/svg%3E"); }
+.rcstreaks li.trees::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 80'%3E%3Cg fill='%23233f30'%3E%3Cpath d='M20 80 32 40l12 40ZM60 80l14-50 14 50ZM100 80l10-34 10 34ZM140 80l16-56 16 56ZM190 80l12-42 12 42ZM230 80l15-52 15 52ZM270 80l12-38 12 38Z'/%3E%3C/g%3E%3C/svg%3E"); }
+.rcstreaks svg { position: relative; z-index: 1; flex: none; width: 40px; height: 40px; fill: none; stroke: var(--rcgold); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rcstreaks div { position: relative; z-index: 1; min-width: 0; }
+.rcstreaks b { display: block; color: var(--rcgold); font: 700 18px var(--serif); letter-spacing: .1em; text-transform: uppercase; }
+.rcstreaks p { margin: 4px 0 0; color: #e6dfcf; font: italic 500 16px/1.35 var(--serif); }
+@media (max-width: 1250px) {
+  .rccards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rcgrid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .rccards { grid-template-columns: minmax(0, 1fr); }
+  .rchead span { display: none; }
+  .rchead h2 { font-size: 28px; white-space: normal; }
+  .prweek.long span { letter-spacing: .12em; font-size: 11px; }
+  #page .rctable td { padding: 8px 6px; font-size: 15px; }
+  .rcstreaks b { font-size: 15px; }
+}
