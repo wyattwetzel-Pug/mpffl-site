@@ -4625,3 +4625,16 @@ body[data-page="team"] .who h1.teamline.long .tlogo { height: 1.7em; max-width: 
 .coachgrid { container-type: inline-size; }
 .coachdiv { --pw: clamp(150px, (100cqw - 168px) / 5, 196px); }
 @media (max-width: 640px) { .coachdiv { --pw: calc((100vw - 34px) / 2 - 18px); } }
+
+/* The season menu sits at the top right of Standings, Auction and Draft, the pages that can show another season. */
+body > #season { position: absolute; top: calc(22 * var(--u)); right: calc(28 * var(--u)); z-index: 5; margin: 0; border-color: rgba(255, 255, 255, .4); background-color: rgba(7, 28, 18, .72); color: #f4ecdc; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+body > #season option { color: #14150f; }
+body > #season[hidden] { display: none; }
+body > #season { width: auto; min-width: calc(192 * var(--u)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23f4ecdc' stroke-width='1.6'/%3E%3C/svg%3E") right 16px center / 13px no-repeat rgba(7, 28, 18, .72); }
+@media (max-width: 1099px) { body > #season { top: 11px; right: 10px; z-index: 30; min-width: 0; height: 34px; padding: 0 30px 0 14px; background-position: right 11px center; background-size: 11px; font-size: 13px; } }
+
+/* Left bar: the pages spread evenly down the whole bar. */
+.sidebar nav { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: space-evenly; padding-bottom: calc(18 * var(--m)); }
+.sidebar nav > a, .sidebar nav > .group > button { margin-bottom: 0; }
+.sidebar nav > .me { margin-bottom: 0; }
+.sidebar .subitems { padding-bottom: calc(4 * var(--m)); }

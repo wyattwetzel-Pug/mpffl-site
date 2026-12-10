@@ -1520,13 +1520,14 @@
     const kind = current === "draft" ? "Rookie Draft" : current === "auction" ? "Auction Draft" : "Season";
     const choices = (event ? [UPCOMING, ...seasons] : seasons).map((s) => `<option value="${s}">${s} ${kind}</option>`).join("");
     if (choices !== seasonChoices) seasonPicker.innerHTML = seasonChoices = choices;
-    // Only Standings and the auction and draft pages show another season; elsewhere it is this one.
+    // Only Standings and the auction and draft pages show another season, so only they show the menu (top right).
+    seasonPicker.hidden = !(event || current === "home");
     seasonPicker.value = String(event ? eventYear : current === "home" ? shownSeason : L.season);
   }
   const noRecord = (current) => `<h1>${current === "auction" ? "Auction" : "Draft"}</h1><p class="sub">${eventYear} season</p>` +
     card(`No ${eventYear} ${EVENTS[current]} on record`,
       `<p>This site has no results from the ${eventYear} ${EVENTS[current]}. ` +
-      `Choose ${UPCOMING} ${current === "draft" ? "Rookie" : "Auction"} Draft in the left bar to go back to the one coming up.</p>`);
+      `Choose ${UPCOMING} ${current === "draft" ? "Rookie" : "Auction"} Draft in the season menu at the top right to go back to the one coming up.</p>`);
   seasonPicker.addEventListener("change", () => {
     if (Object.hasOwn(EVENTS, eventPage)) eventYear = Number(seasonPicker.value);
     else {
