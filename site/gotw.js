@@ -202,6 +202,8 @@
 
   const known = (n) => n !== null && n !== undefined;
   const laurel = '<img class="glaurel" src="art/laurel.svg" alt="">';
+  // The manager's photo at the top corner of a team's lineup; the laurel stays when there is no photo.
+  const coach = (id) => { const src = ctx.coachPhoto?.(id); return src ? `<img class="gcoach" src="${esc(src)}" alt="${esc(ctx.team(id).owner || "")}">` : laurel; };
   const ordinal = (n) => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
   // A playoff seed for the seven who would be in, and a place in the standings for everyone else.
   const seedText = (id) => {
@@ -288,7 +290,7 @@
     const pill = end ? `Final ${end.scores[id].toFixed(2)}` : !espn ? ""
       : started ? `Score ${espn.score.toFixed(1)}` : known(espn.proj) ? `Proj. ${espn.proj.toFixed(1)}` : "";
     const seed = current ? seedText(id) : "";
-    const head = `<header><a class="gmark" href="#teams/${id}">${laurel}${helmet(id, side)}</a><div><h2 class="nohelm${name(id).length > 14 ? " long" : ""}"><a href="#teams/${id}">${esc(name(id))}</a></h2>` +
+    const head = `<header><a class="gmark" href="#teams/${id}">${coach(id)}${helmet(id, side)}</a><div><h2 class="nohelm${name(id).length > 14 ? " long" : ""}"><a href="#teams/${id}">${esc(name(id))}</a></h2>` +
       `<p>${shortRecord(basis(id, week))}${seed ? `<span>|</span><em>${seed}</em>` : ""}</p></div>${pill ? `<b class="gproj">${pill}</b>` : ""}</header>`;
     if (!match) {
       const note = end ? "ESPN only gives the lineups of the week being played, so this week’s are no longer here."

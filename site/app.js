@@ -2068,6 +2068,8 @@
   });
   window.GOTW.attach({
     season: L.season, league: L, esc, face, badge, team: (id) => teams[id], teams: allTeams, online: ONLINE, signedIn, isAdmin,
+    // The manager's photo for each team panel (empty when none is on file).
+    coachPhoto: (id) => (COACHES[id] ? COACHES[id][0][1] : COACHED.includes(id) ? teams[id].photoFull : ""),
     espn: () => espn, roster: (id) => window.LINEUP.roster(id), updated: () => window.LINEUP.updated(),
     // A team's place in today's playoff order.
     seed: (id) => {

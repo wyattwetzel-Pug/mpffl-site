@@ -611,3 +611,7 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
   .mt-card.wide .mt-side.right .mt-num { order: 0; }
   .mt-controls { justify-content: center; }
 }
+
+/* GOTW: the manager's photo at the top corner of each lineup, in place of the laurel. */
+.gotw .groster header .gcoach { flex: none; width: calc(62 * var(--c)); height: calc(62 * var(--c)); border: 2px solid #d8b25a; border-radius: 50%; object-fit: cover; object-position: center 18%; background: #24382c; }
+@media (max-width: 700px) { .gotw .groster header .gcoach { width: 44px; height: 44px; } }
