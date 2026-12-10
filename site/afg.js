@@ -465,6 +465,32 @@
     return out;
   }
 
+  // The Rankings view, laid out like the owner's picture: the top three as photo cards, then everyone else in a list.
+  function powerRankings(at) {
+    const photo = (team, cls) => {
+      const src = h.coachPhoto?.(team.id);
+      return src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(team.owner || team.name)}" loading="lazy">`
+        : `<span class="${cls} prnone"><img src="${esc(window.HELMETS?.logo?.(team.id) || "")}" alt="" onerror="this.remove()"></span>`;
+    };
+    const rec = (r) => { const c = career(r, at); return `${c.w} \u2013 ${c.l}${c.t ? ` \u2013 ${c.t}` : ""}`; };
+    const card = (r, size) => {
+      const team = byIdTeam(r.id);
+      return `<button type="button" class="prcard pr${r.rank} ${size}" data-afg="open:${r.id}">` +
+        (size === "big" ? '<img class="prlaurel" src="art/laurel.svg" alt="">' : "") + photo(team, "prphoto") +
+        `<span class="prnum">#${r.rank}</span><span class="prname nohelm">${esc(team.name)}</span><span class="prrec">${rec(r)}</span></button>`;
+    };
+    const [first, second, third, ...rest] = at.order;
+    const rows = rest.map((r) => {
+      const team = byIdTeam(r.id);
+      return `<li><button type="button" data-afg="open:${r.id}" style="--tone: var(--${esc(team.division)})"><b class="prrank">${r.rank}</b>` +
+        `${photo(team, "prthumb")}<i class="prbar"></i><span class="prteam nohelm">${esc(team.name)}</span><span class="prlist-rec">${rec(r)}</span></button></li>`;
+    }).join("");
+    return `<div class="prgrid"><div class="prtop">${first ? card(first, "big") : ""}<div class="prpair">${second ? card(second, "small") : ""}${third ? card(third, "small") : ""}</div></div>` +
+      `<section class="prlist"><div class="prhead"><span>#</span><span>Franchise</span><span>Record</span></div><ol>${rows}</ol></section></div>` +
+      `<p class="prnote">${at.provisional ? "Early ranking: only a few seasons are complete, so the order can still move a lot. " : ""}` +
+      `The order is the All-Time Franchise Greatness score. Records are all-time regular season. Click a franchise to see its story.</p>`;
+  }
+
   function rankings(at) {
     const rows = at.order.map((r) => {
       const team = byIdTeam(r.id), c = career(r, at), acc = accomplishments(r, at);
@@ -716,10 +742,13 @@
     else if (view === "records") body = records(at);
     else if (view === "history") body = history(at);
     else if (view === "table") body = tableHtml();
-    else body = rankings(at);
-    // The same mountain header the Standings page has (its styles are the standhero ones in styles.css).
-    return `<div class="standpage afgtop"><header class="standhero"><div class="standtitle"><h1><small>League</small> Stats</h1>` +
-      `<p class="nohelm">All-time rankings, records and results</p></div></header></div>` +
+    else body = powerRankings(at);
+    // The heading: the league's name, the title and the week the ranking is as of.
+    const year = latest;
+    const week = Math.max(0, ...teams.flatMap((t) => (t.seasons[year] || []).filter((g) => g.pf !== null).map((g) => g.week)));
+    const title = view === "rankings" && !open ? "Franchise Power Rankings" : "League Stats";
+    return `<header class="prtopbar"><p class="prkick"><img src="art/laurel.svg" alt="">MPFFL</p><h1>${title}</h1>` +
+      `<p class="prweek"><span>${week ? `Week ${week}, ${year}` : year}</span></p></header>` +
       `<div class="afgbody">${tabs()}<div class="afg">${body}</div></div>`;
   }
 

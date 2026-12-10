@@ -1950,6 +1950,8 @@
 
   window.STATS.attach({
     league: L, esc, table, avatar, teams: allTeams, redraw: render, isAdmin, honors: seasonHonors,
+    // The coach's photo as on League > Coaches (the first coach of a team with two), or "" while it has not come in.
+    coachPhoto: (id) => (COACHES[id] ? COACHES[id][0][1] : COACHED.includes(id) ? teams[id].photoFull : ""),
     changed: () => { if (!page.hidden && page.querySelector(".legacy")) render(); },
     link: (id, tab) => `<a href="#teams/${id}/${tab}">${esc(teams[id].name)}</a>`,
     // How many times a team has won an award, in all or in one season ("—" if not given that season yet).

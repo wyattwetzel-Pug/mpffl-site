@@ -151,3 +151,74 @@ html:not([data-theme="dark"]) .anteamhead p { color: #4b5d51; }
   .antiles.six .antile:last-child { grid-column: auto; }
   .anstats { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Stats page: Franchise Power Rankings (afg.js) ---------- */
+.prtopbar { padding: calc(26 * var(--u)) 0 calc(20 * var(--u)); color: #f6efe0; text-align: center; }
+.prkick { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; font: 700 calc(32 * var(--u))/1 var(--serif); letter-spacing: .02em; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+.prkick img { width: calc(40 * var(--u)); height: auto; }
+.prtopbar h1 { margin: calc(10 * var(--u)) 0 0; color: #f6efe0; font: italic 700 calc(64 * var(--u))/1.05 var(--serif); letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 2px 4px rgba(0, 0, 0, .6), 0 4px 18px rgba(0, 0, 0, .45); }
+.prtopbar h1::before { content: none; }
+.prweek { display: flex; align-items: center; justify-content: center; gap: 22px; margin: calc(10 * var(--u)) 0 0; font: 700 calc(19 * var(--u))/1 var(--serif); letter-spacing: .4em; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.prweek::before, .prweek::after { content: ""; width: min(22vw, calc(230 * var(--u))); height: 2px; background: linear-gradient(90deg, transparent, #c9a24a, transparent); }
+html:not([data-theme="dark"]) .prtopbar, html:not([data-theme="dark"]) .prtopbar h1 { color: #16301f; text-shadow: none; }
+html:not([data-theme="dark"]) .prkick, html:not([data-theme="dark"]) .prweek { text-shadow: none; }
+.prgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: calc(26 * var(--u)); align-items: start; }
+.prtop { display: grid; gap: calc(18 * var(--u)); }
+.prpair { display: grid; grid-template-columns: 1fr 1fr; gap: calc(16 * var(--u)); }
+.prcard { position: relative; display: block; width: 100%; overflow: hidden; padding: 0; border: 3px solid #c9a24a; border-radius: 16px; background: radial-gradient(ellipse at 50% 35%, #3c3a2c, #141712 72%);
+  color: #f6efe0; cursor: pointer; font-family: var(--serif); text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.prcard.big { aspect-ratio: 1 / .78; }
+.prcard.small { aspect-ratio: 1 / 1; }
+.prcard.pr2 { border-color: #c8ccd0; background: radial-gradient(ellipse at 50% 35%, #4a4d50, #16181a 72%); }
+.prcard.pr3 { border-color: #c47a4e; background: radial-gradient(ellipse at 50% 35%, #5a3a28, #1a120d 72%); }
+.prcard:hover { transform: translateY(-2px); }
+.prlaurel { position: absolute; left: 50%; top: 4%; width: 62%; height: auto; opacity: .16; transform: translateX(-50%); }
+.prphoto { position: absolute; left: 50%; bottom: 0; height: 96%; width: auto; max-width: 92%; object-fit: cover; object-position: top; transform: translateX(-50%);
+  -webkit-mask-image: radial-gradient(ellipse 50% 58% at 50% 42%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 58% at 50% 42%, #000 62%, transparent 100%); }
+.prcard.small .prphoto { height: 86%; }
+.prcard .prnone { display: grid; place-items: center; left: 50%; top: 10%; bottom: auto; height: 60%; width: 60%; -webkit-mask-image: none; mask-image: none; }
+.prnone img { width: 100%; height: 100%; object-fit: contain; }
+.prnum { position: absolute; left: 6%; top: 4%; color: #e6c46a; font: italic 800 calc(96 * var(--u))/1 var(--serif); text-shadow: 0 3px 10px rgba(0, 0, 0, .6); }
+.prcard.small .prnum { font-size: calc(62 * var(--u)); }
+.prcard.pr2 .prnum { color: #e3e6e9; }
+.prcard.pr3 .prnum { color: #e09a6c; }
+.prname { position: absolute; left: 0; right: 0; bottom: 15%; padding: 0 8px; font: italic 800 calc(52 * var(--u))/1 var(--serif); letter-spacing: .04em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0, 0, 0, .9), 0 0 2px #000; }
+.prcard.small .prname { font-size: calc(32 * var(--u)); bottom: 16%; }
+.prrec { position: absolute; left: 0; right: 0; bottom: 5%; color: #e6c46a; font: 700 calc(34 * var(--u))/1 var(--serif); text-shadow: 0 2px 8px rgba(0, 0, 0, .9); }
+.prcard.small .prrec { font-size: calc(24 * var(--u)); bottom: 6%; }
+.prlist { overflow: hidden; border: 1px solid #2c4c3a; border-radius: 16px; background: #0f2119; }
+.prhead, .prlist button { display: grid; grid-template-columns: 56px 72px 14px minmax(0, 1fr) 96px; align-items: center; gap: 10px; }
+.prhead { padding: 14px 18px 12px; border-bottom: 1px solid #2c4c3a; color: #f3ecdc; font: 600 15px var(--serif); letter-spacing: .06em; text-transform: uppercase; }
+.prhead span:first-child { text-align: center; }
+.prhead span:nth-child(2) { grid-column: 2 / 5; padding-left: 96px; }
+.prhead span:last-child { text-align: center; }
+.prlist ol { margin: 0; padding: 0; list-style: none; }
+.prlist li + li { border-top: 1px solid rgba(255, 255, 255, .06); }
+.prlist li:nth-child(even) { background: rgba(255, 255, 255, .025); }
+.prlist button { width: 100%; padding: 6px 18px; border: 0; background: none; color: #f3ecdc; cursor: pointer; font-family: var(--serif); text-align: left; }
+.prlist button:hover { background: rgba(255, 255, 255, .05); }
+.prrank { font: 700 26px var(--serif); text-align: center; }
+.prthumb { width: 72px; height: 50px; border-radius: 6px; object-fit: cover; object-position: center 15%; background: #24382c; }
+.prthumb.prnone { display: grid; place-items: center; }
+.prthumb.prnone img { width: 40px; height: 40px; object-fit: contain; }
+.prbar { width: 4px; height: 30px; margin: 0 auto; border-radius: 2px; background: var(--tone, #c9a24a); }
+.prteam { overflow: hidden; font: 700 22px var(--serif); letter-spacing: .02em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.prlist-rec { font: 700 22px var(--serif); text-align: center; white-space: nowrap; }
+.prnote { margin: 16px 2px 0; color: var(--muted); font-size: 15px; }
+.afgbody .afgtabs { justify-content: center; }
+@media (max-width: 1100px) { .prgrid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .prtopbar h1 { font-size: 28px; letter-spacing: .02em; }
+  .prweek { letter-spacing: .25em; font-size: 14px; }
+  .prnum { font-size: 64px; }
+  .prname { font-size: 34px; }
+  .prcard.small .prnum { font-size: 40px; }
+  .prcard.small .prname { font-size: 20px; }
+  .prcard.small .prrec { font-size: 17px; }
+  .prhead, .prlist button { grid-template-columns: 34px 56px 10px minmax(0, 1fr) 64px; gap: 7px; }
+  .prhead span:nth-child(2) { padding-left: 73px; }
+  .prlist button, .prhead { padding-left: 10px; padding-right: 10px; }
+  .prthumb { width: 56px; height: 42px; }
+  .prrank { font-size: 20px; }
+  .prteam, .prlist-rec { font-size: 17px; }
+}
