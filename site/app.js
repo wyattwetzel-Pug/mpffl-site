@@ -44,9 +44,12 @@
   const link = (id) => `<a href="#teams/${id}">${esc(teams[id].name)}</a>`;
   const tone = (division) => `style="--tone: var(--${esc(division)})"`;
 
+  // A photo of a team's owner: the coach photo from League > Coaches (the first coach of a team with two) once it has
+  // come in, otherwise the older team photo.
+  const ownerPhoto = (team) => (COACHES[team.id] ? COACHES[team.id][0][1] : COACHED.includes(team.id) && team.photoFull ? team.photoFull : team.photo || "");
   // The owner's photo in a small circle; the team's initial shows until a photo is added.
   const avatar = (team) => `<span class="face team-face" aria-hidden="true">${esc(team.name[0])}` +
-    (team.photo ? `<img src="${esc(team.photo)}" alt="" onerror="this.remove()">` : "") + "</span>";
+    (ownerPhoto(team) ? `<img src="${esc(ownerPhoto(team))}" alt="" onerror="this.remove()">` : "") + "</span>";
 
   function table(headings, rows) {
     const head = headings.map(([text, numeric, extra]) =>
@@ -769,8 +772,6 @@
     "Derrick Henry": ["photos/awards/derrick-henry-buuls-white.png", "photos/awards/derrick-henry-buuls-navy.png",
       "photos/awards/derrick-henry-buuls-black.png"],
   };
-  // One cut-out of an owner, for the banners of awards the owner won. Keyed by team id.
-  const OWNER_CUTOUTS = { "will-t": "photos/awards/will-t.png" };
   // The large pictures of a player: the action photos if there are any, otherwise the headshot.
   const cutout = (name) => {
     const photos = ACTION_PHOTOS[name];
@@ -790,9 +791,8 @@
   }
 
   function awardBanner(team, { title, row }) {
-    // An owner's award shows the cut-out if there is one, otherwise the team photo in a circle.
-    const owner = OWNER_CUTOUTS[team.id] ? `<img class="cutout action" src="${OWNER_CUTOUTS[team.id]}" alt="${esc(team.name)}">`
-      : team.photo ? `<img class="ownershot" src="${esc(team.photo)}" alt="">` : "";
+    // An owner's award shows the owner's coach photo in a gold circle.
+    const owner = ownerPhoto(team) ? `<img class="ownershot" src="${esc(ownerPhoto(team))}" alt="${esc(team.owner || team.name)}">` : "";
     const stats = Object.entries(row).filter(([c]) => c !== "Year" && c !== "Player" && !OWNER_COLUMNS.includes(c))
       .map(([c, value]) => [STAT_LABELS[c] || c, c === "Best Player" ? awardPlayer(value) : esc(value)]);
     return banner({ title, name: row.Player ? awardPlayer(row.Player) : esc(team.name), season: `${row.Year} season`, stats,
@@ -1146,7 +1146,7 @@
       .map(([column, label]) => `<div><dt>${label}</dt><dd>${esc(grouped(row[column]))}</dd></div>`).join("") +
       (second ? `<div><dt>Runner Up</dt><dd>${link(second.team.id)}</dd></div>` : "") : "";
     // The champion's photo sits in the gold ring; their initial shows if there is no photo.
-    const shot = team ? `<span class="champshot">${esc(team.name[0])}${team.photo ? `<img src="${esc(team.photo)}" alt="" onerror="this.remove()">` : ""}</span>`
+    const shot = team ? `<span class="champshot">${esc(team.name[0])}${ownerPhoto(team) ? `<img src="${esc(ownerPhoto(team))}" alt="" onerror="this.remove()">` : ""}</span>`
       : '<span class="champshot">?</span>';
     return `<section class="champbox"><span class="champcup" aria-hidden="true"></span>${shot}<p class="kicker">League Champion</p>` +
       `<h2>${row ? ownerLink(row.Team) : "Not Yet Awarded"}</h2><p class="year">${year} Season</p>${stats ? `<dl>${stats}</dl>` : ""}</section>`;
@@ -2019,7 +2019,8 @@
     const text = !window.ACCOUNT.signedIn() ? "Sign in" : window.ACCOUNT.isAdmin() ? "Admin on" : "Account";
     accountLink.querySelector("span").textContent = text;
     // A signed-in owner's circle shows their team's photo.
-    const photo = teams[window.ACCOUNT.team()]?.photo || "";
+    const mine = teams[window.ACCOUNT.team()];
+    const photo = mine ? ownerPhoto(mine) : "";
     const picture = accountLink.querySelector("img");
     if (photo) picture.setAttribute("src", photo);
     picture.toggleAttribute("hidden", !photo);
