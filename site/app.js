@@ -952,8 +952,18 @@
         : team.photo ? `<div class="crest portrait"><img src="${esc(team.photo)}" alt="${esc(team.name)}"></div>`
         : '<div class="crest"><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 14l13 12 11-19 11 19 13-12-6 27H14ZM14 45h36v5H14Z"/>' +
           '<circle cx="8" cy="11" r="4"/><circle cx="32" cy="5" r="4"/><circle cx="56" cy="11" r="4"/></svg></div>') +
-      `<div class="who${mine ? " hasbook" : ""}"><h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}${mine ? notebookButton() : ""}</h1><p>${window.HELMETS.has(team.id) ? `<img class="helm big" data-helm="${team.id}" src="${window.HELMETS.now(team.id)}" alt="${esc(team.name)} helmet">` : ""}${esc(subtitle(team))}</p></div>` +
+      `<div class="who${mine ? " hasbook" : ""}">${heading(team, mine)}</div>` +
       `</div><div class="tabs teamtabs">${tabs}${owner}</div>${teamTab(team, tab)}`;
+  }
+
+  /* The big line of a team's page: its helmet and team name, with the owner's name under it. A team with no team name
+     yet keeps the owner's name big, with its division under it. */
+  function heading(team, mine) {
+    const club = teamName(team.id);
+    const book = mine ? notebookButton() : "";
+    const helmet = window.HELMETS.has(team.id) ? `<img class="helm big" data-helm="${team.id}" src="${window.HELMETS.now(team.id)}" alt="${esc(team.name)} helmet">` : "";
+    if (!club) return `<h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}${book}</h1><p>${helmet}${esc(subtitle(team))}</p>`;
+    return `<h1 class="teamline nohelm${club.length > 16 ? " long" : ""}">${helmet}<span>${esc(club)}</span>${book}</h1><p class="nohelm">${esc(team.name)}</p>`;
   }
 
   // The notebook icon beside the name on My Team, with how many players are flagged.
