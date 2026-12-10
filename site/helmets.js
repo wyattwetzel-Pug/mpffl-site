@@ -99,7 +99,7 @@
   const NO_HELMET = new Set();
   // Other versions of a look's helmet, shown on the Kits tab only: arrows beside the helmet switch between them.
   // Each is art/helmets/<name>.png with an "-r" picture for its other side.
-  const VARIANTS = { "xo-alt": ["xo-alt2"] };
+  const VARIANTS = { "xo-alt": ["xo-alt2"], "bukkak-alt": ["bukkak-alt2"] };
 
   /* Clicking a piece flips it to its other side. A helmet's is its "-r" picture (or the same one) turned around, and a
      cleat's is its picture turned around, unless the color is in OTHER (art/kits/<color>-<look>-cleats-other.png).
