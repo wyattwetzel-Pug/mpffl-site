@@ -2763,6 +2763,8 @@ body[data-page="team"]::before { left: var(--side, 0px); width: auto; height: cl
 .withlineup .lineup button.slot.movable { border-color: transparent; }
 .withlineup .lineup button.slot.movable:hover { box-shadow: 0 0 0 2px #fbf7f0, 0 0 0 4px var(--green); }
 .withlineup .lineup button.slot.moving { box-shadow: 0 0 0 2px #fbf7f0, 0 0 0 4px #c59a35; }
+/* Room on the left for that ring, so the first column does not cut it off. */
+.withlineup .lineup th:first-child, .withlineup .lineup td:first-child { padding-left: 5px; }
 .withlineup .lineup button.slot.target { border: 2px dashed var(--green); background: var(--green-soft); color: var(--text); }
 #page .withlineup .schedule { overflow: hidden; padding: 0 0 calc(10 * var(--u)); }
 .withlineup .schedule h2 { display: flex; align-items: center; gap: calc(16 * var(--u)); margin: 0 0 calc(4 * var(--u)); padding: calc(19 * var(--u)) calc(22 * var(--u)); background: linear-gradient(140deg, #1d412e, #0c2317); color: #fbf5e8; }
