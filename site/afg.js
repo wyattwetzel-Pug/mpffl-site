@@ -635,19 +635,56 @@
   const gamesOf = (id) => Object.entries(byIdTeam(id).seasons).flatMap(([y, list]) => list.filter((g) => g.pf !== null && g.round !== "Consolation").map((g) => ({ ...g, year: Number(y) })))
     .sort((a, b) => a.year - b.year || a.week - b.week);
 
+  // Head-to-Head, laid out like the owner's picture: the biggest rival (with the rival manager's face) beside the
+  // franchise's overall figures, every opponent's record, and the most recent games.
   function headToHead(id, at) {
     const games = gamesOf(id);
+    const rec = (w, l, t) => `${w} – ${l}${t ? ` – ${t}` : ""}`;
+    const helmOf = (oid, cls = "rhhelm") => (window.HELMETS?.has?.(oid) ? `<img class="${cls}" src="${esc(window.HELMETS.src(oid))}" alt="">` : "");
     const rows = at.order.filter((o) => o.id !== id).map((o) => {
       const met = games.filter((g) => g.opponent === o.id);
       const w = met.filter((g) => g.pf > g.pa).length, l = met.filter((g) => g.pf < g.pa).length, t = met.length - w - l;
-      const last = met[met.length - 1];
-      return { o, w, l, t, n: met.length, pf: sum(met.map((g) => g.pf)), pa: sum(met.map((g) => g.pa)), last };
-    }).sort((a, b) => b.n - a.n || (b.w - b.l) - (a.w - a.l));
-    const body = rows.map((x) => `<tr><td><button type="button" class="rhteam nohelm" data-afg="open:${x.o.id}">${window.HELMETS?.has?.(x.o.id) ? `<img class="rhhelm" src="${esc(window.HELMETS.src(x.o.id))}" alt="">` : ""}<span>${esc(teamName(x.o.id))}</span></button></td>` +
-      `<td class="${x.w > x.l ? "pfwin" : x.l > x.w ? "pfloss" : ""}">${x.n ? `${x.w} – ${x.l}${x.t ? ` – ${x.t}` : ""}` : "—"}</td><td>${x.n ? one(x.pf / x.n) : "—"}</td><td>${x.n ? one(x.pa / x.n) : "—"}</td>` +
-      `<td>${x.last ? `${x.last.year} ${x.last.round || `Week ${x.last.week}`}: ${x.last.pf > x.last.pa ? "W" : x.last.pf < x.last.pa ? "L" : "T"} ${x.last.pf.toFixed(1)}–${x.last.pa.toFixed(1)}` : "Not met yet"}</td></tr>`).join("");
-    return panel("target", "Head-to-Head", `<div class="scroll"><table class="pftable left"><thead><tr><th>Opponent</th><th>Record</th><th>Avg For</th><th>Avg Against</th><th>Last Meeting</th></tr></thead><tbody>${body}</tbody></table></div>` +
-      '<p class="pfnone">Regular-season and playoff games. Click a team to open its profile.</p>');
+      return { id: o.id, w, l, t, n: met.length, pf: sum(met.map((g) => g.pf)), pa: sum(met.map((g) => g.pa)), last: met[met.length - 1] };
+    }).sort((a, b) => b.n - a.n || (b.w - b.l) - (a.w - a.l) || b.pf / (b.n || 1) - a.pf / (a.n || 1));
+
+    // The biggest rival: the team met most often; ties go to the closest series, then the most recent meeting.
+    const most = rows[0]?.n || 0;
+    const rival = rows.filter((x) => x.n === most && most > 0)
+      .sort((a, b) => Math.abs(a.w - a.l) - Math.abs(b.w - b.l) || (b.last.year - a.last.year) || (b.last.week - a.last.week))[0];
+    const w = games.filter((g) => g.pf > g.pa).length, l = games.filter((g) => g.pf < g.pa).length, t = games.length - w - l;
+    let streak = "—";
+    if (games.length) {
+      const last = games[games.length - 1], kind = last.pf > last.pa ? "W" : last.pf < last.pa ? "L" : "T";
+      let n = 0;
+      for (let k = games.length - 1; k >= 0; k--) { const g = games[k]; if ((g.pf > g.pa ? "W" : g.pf < g.pa ? "L" : "T") !== kind) break; n++; }
+      streak = `${kind}${n}`;
+    }
+    const face = (oid) => {
+      const src = h.coachPhoto?.(oid);
+      return src ? `<img class="h2face" src="${esc(src)}" alt="${esc(byIdTeam(oid)?.owner || "")}">` : helmOf(oid, "h2face helm");
+    };
+    const stat = (big, label) => `<div class="h2stat"><b>${big}</b><small>${label}</small></div>`;
+    const bar = `<section class="h2bar">${picon("laurel")}<span class="h2label">Biggest Rival</span>` +
+      (rival ? `<button type="button" class="h2rival nohelm" data-afg="open:${rival.id}">${face(rival.id)}<span><b>${esc(teamName(rival.id))}</b><small>${rec(rival.w, rival.l, rival.t)} head-to-head</small></span></button>`
+        : '<span class="h2rival"><span><b>None yet</b><small>No games played</small></span></span>') +
+      `<div class="h2stats">${stat(rec(w, l, t), `(${games.length ? pct3((w + t / 2) / games.length) : "—"} Win %)`)}` +
+      `${stat(games.length ? one(sum(games.map((g) => g.pf)) / games.length) : "—", "Avg For")}${stat(games.length ? one(sum(games.map((g) => g.pa)) / games.length) : "—", "Avg Against")}` +
+      `${stat(streak, "Current Streak")}</div></section>`;
+
+    const tone = (x) => (x.w > x.l ? "pfwin" : x.l > x.w ? "pfloss" : "");
+    const body = rows.map((x) => `<tr><td><button type="button" class="rhteam nohelm" data-afg="open:${x.id}">${helmOf(x.id)}<span>${esc(teamName(x.id))}</span></button></td>` +
+      `<td class="${tone(x)}">${x.n ? rec(x.w, x.l, x.t) : "—"}</td><td>${x.n ? pct3((x.w + x.t / 2) / x.n) : "—"}</td>` +
+      `<td>${x.n ? one(x.pf / x.n) : "—"}</td><td>${x.n ? one(x.pa / x.n) : "—"}</td></tr>`).join("");
+    const table = `<section class="pfpanel"><h3 class="plain">Vs League Opponents</h3><div class="scroll"><table class="pftable left"><thead><tr><th>Opponent</th><th>Record</th><th>Win %</th><th>Avg For</th><th>Avg Against</th></tr></thead><tbody>${body}</tbody></table></div>` +
+      '<p class="pfnone">Regular-season and playoff games. Click a team to open its profile.</p></section>';
+
+    const recent = games.slice(-6).reverse().map((g) => {
+      const res = g.pf > g.pa ? "W" : g.pf < g.pa ? "L" : "T";
+      return `<li><button type="button" class="nohelm" data-afg="open:${g.opponent}">${helmOf(g.opponent, "h2helm")}<span class="h2vs">vs ${esc(teamName(g.opponent))}</span>` +
+        `<span class="h2score"><span><b class="${res === "W" ? "pfwin" : res === "L" ? "pfloss" : ""}">${res}</b> ${g.pf.toFixed(1)} – ${g.pa.toFixed(1)}</span><small>${g.round || `Week ${g.week}`}, ${g.year}</small></span></button></li>`;
+    }).join("");
+    const matchups = `<section class="pfpanel"><h3>${picon("calendar")}Recent Matchups</h3>${recent ? `<ul class="h2recent">${recent}</ul>` : '<p class="pfnone">No games played yet.</p>'}</section>`;
+    return `${bar}<div class="h2grid">${table}${matchups}</div>`;
   }
 
   function franchiseRecords(id) {
