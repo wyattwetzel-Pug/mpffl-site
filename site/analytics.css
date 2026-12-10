@@ -427,3 +427,88 @@ body[data-page="stats"]::before { left: var(--side, 0px); width: auto; height: c
 html:not([data-theme="dark"]) body[data-page="stats"]::before {
   background: linear-gradient(rgba(241, 236, 228, .35), rgba(241, 236, 228, .55) 50%, rgba(241, 236, 228, .92) 82%, #f1ece4), url("art/team-mountains.jpg") center top / cover no-repeat; }
 .prtopbar { position: relative; }
+
+/* ---------- Stats page: a franchise's profile (afg.js) ---------- */
+.pf { --pfgold: #d8b25a; color: #f3ecdc; }
+.prkick img.flip { transform: scaleX(-1); }
+.pfkick { margin: 10px 0 0; color: #f6efe0; font: 700 calc(19 * var(--u))/1 var(--serif); letter-spacing: .5em; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+html:not([data-theme="dark"]) .pfkick { color: #16301f; text-shadow: none; }
+.pfback { display: flex; justify-content: space-between; margin: 0 0 6px; }
+#page .pfback button, .pfback a { padding: 6px 14px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 99px; background: rgba(8, 28, 17, .6); color: #f3ecdc; font: 600 14px var(--serif); text-decoration: none; cursor: pointer; }
+.pfhead { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 28px; margin-bottom: 20px; }
+.pfhelm { width: clamp(150px, 15vw, 230px); height: auto; padding-right: 28px; border-right: 2px solid var(--pfgold); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .55)); }
+.pfname { min-width: 0; }
+.pfname h2 { margin: 0; color: #f6efe0; font: italic 700 calc(76 * var(--u))/1 var(--serif); letter-spacing: 0; text-transform: none; text-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+.pfname h2::before { content: none; }
+.pfname > p { margin: 8px 0 16px; color: #f3ecdc; font: 700 calc(19 * var(--u)) var(--serif); letter-spacing: .4em; text-transform: uppercase; }
+.pftabs { display: flex; flex-wrap: wrap; gap: 14px; }
+#page .pftabs button { padding: 9px 24px; border: 1px solid rgba(243, 236, 220, .45); border-radius: 99px; background: rgba(8, 28, 17, .55); color: #f6efe0; font: 700 17px var(--serif); cursor: pointer; }
+#page .pftabs button.on { border-color: #3f8a55; background: #2e6b42; }
+.pfbadge { position: relative; display: grid; justify-items: center; width: 136px; padding: 16px 10px 42px; border: 3px solid var(--pfgold); border-bottom: 0; background: #0d1d15;
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%); text-align: center; }
+.pfbadge small { color: #f3ecdc; font: 700 14px/1.3 var(--serif); letter-spacing: .14em; text-transform: uppercase; }
+.pfbadge b { color: #f6efe0; font: 700 58px/1.1 var(--serif); }
+.pfbadge svg { width: 40px; height: 28px; fill: none; stroke: var(--pfgold); stroke-width: 1.8; }
+.pfpanel { min-width: 0; padding: 16px 22px 18px; border: 1px solid #3a5a48; border-radius: 14px; background: #0f2119; }
+.pfpanel h3 { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid #2c4c3a; color: #f6efe0; font: 700 24px/1.2 var(--serif); letter-spacing: .14em; text-transform: uppercase; }
+.pfpanel h3::before { content: none; }
+.pfpanel h3.plain { border-bottom: 0; }
+.pfpanel h3 svg { flex: none; width: 34px; height: 34px; fill: none; stroke: var(--pfgold); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pfpanel svg.fill, .pftile svg.fill { fill: var(--pfgold); stroke: var(--pfgold); }
+.pftop { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr); gap: 26px; margin-bottom: 20px; }
+.pfphoto { width: 100%; height: 100%; max-height: 300px; border: 3px solid var(--pfgold); border-radius: 12px; object-fit: cover; object-position: center 15%; background: #24382c; }
+.pfnologo { display: grid; place-items: center; min-height: 240px; }
+.pfnologo img { width: 70%; }
+.pflegacy { border-color: #6b5a2e; }
+.pftiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.pftile { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid #3a5a48; border-radius: 8px; background: #0b1a13; }
+.pftile svg { flex: none; width: 36px; height: 36px; fill: none; stroke: var(--pfgold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pftile div { min-width: 0; }
+.pftile b { display: block; color: #f6efe0; font: 700 calc(34 * var(--u))/1.05 var(--serif); white-space: nowrap; }
+.pftile small { display: block; margin-top: 3px; color: #e6dfcf; font: 600 13px var(--serif); text-transform: uppercase; white-space: nowrap; }
+.pfthree { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
+.pfwhy h3 { padding-left: 16px; border-left: 3px solid var(--pfgold); }
+.pfwhy p { margin: 0; color: #f3ecdc; font: 500 19px/1.4 var(--serif); }
+.pflist { margin: 0; padding-left: 20px; }
+.pflist li { margin: 6px 0; color: #f3ecdc; font: 500 17px/1.35 var(--serif); }
+.pftwo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 20px; }
+.pfach { margin: 0; padding: 0; list-style: none; }
+.pfach li { display: flex; align-items: center; gap: 16px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, .08); color: #f3ecdc; font: 500 18px var(--serif); }
+.pfach svg { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--pfgold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pfach.big li { font-size: 20px; }
+.pfnone { margin: 10px 0 0; color: #c9d3cb; font: italic 500 15px var(--serif); }
+#page .pftable { width: 100%; border-collapse: collapse; }
+#page .pftable th { padding: 8px 10px; border-bottom: 1px solid #2c4c3a; background: none; color: #e6dfcf; font: 600 12.5px var(--serif); letter-spacing: .08em; text-transform: uppercase; text-align: center; white-space: nowrap; }
+#page .pftable td { padding: 8px 10px; border-bottom: 1px solid rgba(255, 255, 255, .08); background: none; color: #f3ecdc; font: 500 17px var(--serif); text-align: center; white-space: nowrap; }
+#page .pftable.left th:first-child, #page .pftable.left td:first-child, #page .pftable.left td:nth-child(2) { text-align: left; }
+#page .pftable tr.lit td { background: linear-gradient(90deg, rgba(216, 178, 90, .55), rgba(216, 178, 90, .3)); color: #fff; font-weight: 700; }
+#page .pftable tr.lit td:first-child { border-radius: 6px 0 0 6px; }
+#page .pftable tr.lit td:last-child { border-radius: 0 6px 6px 0; }
+#page .pftable td.pfaw { white-space: normal; }
+#page .pftable td.pfnote { color: #c9d3cb; font-size: 15px; text-align: left; white-space: normal; }
+#page .pftable td.pfwin { color: #6fcf7f; font-weight: 700; }
+#page .pftable td.pfloss { color: #ef6b61; font-weight: 700; }
+#page .pftable .rcicon svg { width: 22px; height: 22px; fill: none; stroke: var(--pfgold); stroke-width: 1.7; }
+@media (max-width: 1250px) {
+  .pftiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pfthree { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pfthree .pfwhy { grid-column: 1 / -1; }
+  .pftwo { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 800px) {
+  .pfhead { grid-template-columns: 1fr auto; gap: 14px; }
+  .pfhelm { display: none; }
+  .pfname h2 { font-size: 42px; }
+  .pfname > p { font-size: 13px; letter-spacing: .25em; }
+  #page .pftabs button { padding: 7px 14px; font-size: 15px; }
+  .pfbadge { width: 92px; padding: 10px 6px 30px; }
+  .pfbadge b { font-size: 36px; }
+  .pfbadge small { font-size: 11px; }
+  .pftop, .pfthree { grid-template-columns: minmax(0, 1fr); }
+  .pfphoto { max-height: 320px; }
+  .pftile { padding: 10px; gap: 10px; }
+  .pftile svg { width: 28px; height: 28px; }
+  .pftile b { font-size: 24px; }
+  .pftile small { font-size: 11px; white-space: normal; }
+  .pfkick { letter-spacing: .3em; font-size: 14px; }
+}

@@ -53,6 +53,7 @@
   let h; // helpers handed over by app.js: { league, esc, teams, avatar, link, redraw, awardCount, allPro }
   let view = "rankings"; // rankings, compare, records, history, table
   let open = ""; // a franchise's legacy profile
+  let ptab = "overview"; // which tab of the profile is shown
   let pair = ["", ""]; // the two franchises being compared
   let showMethod = false;
   let atNow = null; // the ranking the Records view was drawn from
@@ -549,24 +550,119 @@
     return { strengths: strong.map((k) => S[k]()), weaknesses: weak.map((k) => W[k]()), achievements: accomplishments(r, at), why };
   }
 
+  // A franchise's profile, laid out like the owner's picture: helmet, name and coach across the top with the all-time
+  // rank badge, five tabs, then Overview (photo, career legacy, why, strengths, weaknesses, achievements, seasons).
+  const PICON = {
+    trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4c0 3 1.500 4.500 3.500 4.500M17 6h3c0 3-1.500 4.500-3.500 4.500M12 14v4M8 20h8"/>',
+    laurel: '<path d="M8 20c-4-2-5-7-3-13M16 20c4-2 5-7 3-13M4 10l3 1M4 14l3.500.5M6 18l3-1M20 10l-3 1M20 14l-3.500.5M18 18l-3-1"/>',
+    bars: '<path d="M4 20v-6h4v6ZM10 20V9h4v11ZM16 20V4h4v16Z"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="m12 12 8-8M17 4h3v3"/>',
+    ball: '<ellipse cx="12" cy="12" rx="9.500" ry="5.500" transform="rotate(-40 12 12)"/><path d="m9 15 6-6M10 11l1 1M12 9l1 1M11 13l1 1"/>',
+    star: '<path d="m12 3 2.700 5.800 6.300.700-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.700Z"/>',
+    calendar: '<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h1M11.500 14h1M15 14h1M8 17h1M11.500 17h1M15 17h1"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5-6"/>',
+    cross: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+  };
+  const picon = (name, fill) => `<svg viewBox="0 0 24 24" aria-hidden="true"${fill ? ' class="fill"' : ""}>${PICON[name]}</svg>`;
+  const PTABS = [["overview", "Overview"], ["seasons", "Season History"], ["h2h", "Head-to-Head"], ["awards", "Awards"], ["records", "Records"]];
+
   function profile(id, at) {
     const r = at.results[id];
     if (!r) { open = ""; return rankings(at); }
     const team = byIdTeam(id), c = career(r, at), st = story(r, at);
-    const tile = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
-    const legacy = [["Championships", c.titles], ["Runner-ups", c.runnerUps], ["Wins", c.w], ["Losses", c.l], ["Win %", pct3(c.pct)],
-      ["Playoff appearances", c.appearances], ["Playoff record", `${c.poW}-${c.poL}`], ["Playoff win %", c.poW + c.poL ? pct3(c.poW / (c.poW + c.poL)) : "—"],
-      ["Points scored", c.pf.toLocaleString("en-US", { maximumFractionDigits: 0 })], ["Points per game", one(c.ppg)], ["MVP awards", c.mvps], ["Winning seasons", c.winningSeasons]];
-    const list = (items, empty) => `<ul>${items.length ? items.map((x) => `<li>${esc(x)}</li>`).join("") : `<li class="afgnone">${esc(empty)}</li>`}</ul>`;
-    const timeline = timelineOf(r, at);
-    return `<p class="afgback"><button type="button" data-afg="back">← All franchises</button></p>${banner(at)}` +
-      `<section class="card statcard afgcard afghead${r.rank <= 3 ? ` top${r.rank}` : ""}"><div class="afgwho">${face(team)}<div><h2>${esc(team.name)}</h2><p>${esc(team.owner || "")} · <a href="#teams/${esc(id)}/stats">Team page</a></p></div>` +
-      `<div class="afgbig"><small>All-time rank</small><b>#${r.rank}</b></div></div>` +
-      `<h3 class="afgsub">Career Legacy</h3><dl class="afgtiles">${legacy.map(([a, b]) => tile(a, b)).join("")}</dl></section>` +
-      `<section class="card statcard afgcard"><div class="cardhead"><h2>Why #${r.rank}</h2></div><p class="afgwhy">${esc(st.why)}</p>` +
-      `<div class="afgcols"><div><h3>Strengths</h3>${list(st.strengths, "No single area stands out yet.")}</div><div><h3>Weaknesses</h3>${list(st.weaknesses, "No clear weakness yet.")}</div>` +
-      `<div><h3>Achievements</h3>${list(st.achievements, "No major honors yet.")}</div></div></section>` +
-      `<section class="card statcard afgcard"><div class="cardhead"><h2>Historical Timeline</h2></div>${timeline}</section>`;
+    const helm = window.HELMETS?.has?.(id) ? `<img class="pfhelm" src="${esc(window.HELMETS.src(id))}" alt="">` : "";
+    const head = `<div class="pfhead">${helm}<div class="pfname"><h2 class="nohelm">${esc(team.name)}</h2><p class="nohelm">${esc(team.owner || "")}</p>` +
+      `<nav class="pftabs" aria-label="Profile views">${PTABS.map(([k, label]) => `<button type="button" data-afg="ptab:${k}"${ptab === k ? ' class="on" aria-current="true"' : ""}>${label}</button>`).join("")}</nav></div>` +
+      `<div class="pfbadge"><small>All-Time<br>Rank</small><b>#${r.rank}</b>${picon("laurel")}</div></div>`;
+    const back = `<p class="pfback"><button type="button" data-afg="back">← All franchises</button><a href="#teams/${esc(id)}/stats">Team page →</a></p>`;
+    const body = ptab === "seasons" ? panel("calendar", "Season History", seasonTable(r, at, true))
+      : ptab === "h2h" ? headToHead(id, at)
+      : ptab === "awards" ? panel("laurel", "Awards &amp; Achievements", achieve(st.achievements, true))
+      : ptab === "records" ? franchiseRecords(id)
+      : overview(r, c, st, team, at);
+    return `${back}${head}${body}`;
+  }
+
+  const panel = (icon, title, inner, extra = "") => `<section class="pfpanel ${extra}"><h3>${picon(icon, icon === "star")}${title}</h3>${inner}</section>`;
+  const achieve = (items, big) => (items.length
+    ? `<ul class="pfach${big ? " big" : ""}">${items.map((x) => `<li>${(/Champion|Winner|title/i.test(x) ? picon("trophy") : /Scor|points|Lead/i.test(x) ? picon("bars") : picon("star", true))}<span>${esc(x)}</span></li>`).join("")}</ul>`
+    : '<p class="pfnone">No major honors yet.</p>');
+
+  function overview(r, c, st, team, at) {
+    const src = h.coachPhoto?.(team.id);
+    const photo = src ? `<img class="pfphoto" src="${esc(src)}" alt="${esc(team.owner || team.name)}">`
+      : `<div class="pfphoto pfnologo">${window.HELMETS?.has?.(team.id) ? `<img src="${esc(window.HELMETS.src(team.id))}" alt="">` : ""}</div>`;
+    const tile = (icon, value, label) => `<div class="pftile">${picon(icon, icon === "star")}<div><b>${value}</b><small>${label}</small></div></div>`;
+    const tiles = [tile("trophy", c.titles, "Championships"), tile("laurel", c.runnerUps, "Runner-ups"), tile("bars", `${c.w} – ${c.l}${c.t ? ` – ${c.t}` : ""}`, "Record"),
+      tile("target", pct3(c.pct), "Win %"), tile("ball", c.pf.toLocaleString("en-US", { maximumFractionDigits: 0 }), "Points Scored"), tile("bars", one(c.ppg), "PPG"),
+      tile("star", c.mvps, "MVPs"), tile("calendar", c.winningSeasons, "Winning Seasons")].join("");
+    const bullets = (items, empty) => `<ul class="pflist">${items.length ? items.map((x) => `<li>${esc(x)}</li>`).join("") : `<li>${esc(empty)}</li>`}</ul>`;
+    return `<div class="pftop">${photo}<section class="pfpanel pflegacy"><h3 class="plain">Career Legacy</h3><div class="pftiles">${tiles}</div></section></div>` +
+      `<div class="pfthree"><section class="pfpanel pfwhy"><h3 class="plain">Why #${r.rank}</h3><p>${esc(st.why)}</p></section>` +
+      `<section class="pfpanel"><h3>${picon("check")}Strengths</h3>${bullets(st.strengths, "No single area stands out yet.")}</section>` +
+      `<section class="pfpanel"><h3>${picon("cross")}Weaknesses</h3>${bullets(st.weaknesses, "No clear weakness yet.")}</section></div>` +
+      `<div class="pftwo">${panel("laurel", "Achievements", achieve(st.achievements))}${panel("calendar", "Season History", seasonTable(r, at, false))}</div>`;
+  }
+
+  // One row per season, newest first; the latest finished season is lit gold.
+  function seasonTable(r, at, full) {
+    const snaps = snapshots();
+    const list = [...r.facts.list].reverse();
+    const lit = list.find((s) => s.final)?.year;
+    const rows = list.map((s) => {
+      const after = snaps.find((x) => x.year === s.year) || snaps[snaps.length - 1];
+      const awards = Object.keys({ MVP: 1, ...CONFIG.otherAwards }).filter((title) => typeof h.awardCount(r.id, title, s.year) === "number" && h.awardCount(r.id, title, s.year) > 0);
+      const pw = s.doneGames.filter((g) => g.pf > g.pa).length, pl = s.doneGames.filter((g) => g.pf < g.pa).length;
+      return `<tr${s.year === lit ? ' class="lit"' : ""}><td>${s.year}${s.final ? "" : " <small>so far</small>"}</td>` +
+        `<td>${s.r.played ? `${s.r.w} – ${s.r.l}${s.r.t ? ` – ${s.r.t}` : ""}` : "—"}</td>` +
+        `<td>${s.r.played ? ordinal(s.r.finish) : "—"}</td><td>${s.qualified && pw + pl ? `${pw} – ${pl}` : s.qualified ? "In" : "—"}</td>` +
+        `<td>${s.r.played ? s.r.pf.toLocaleString("en-US", { maximumFractionDigits: 0 }) : "—"}</td>` +
+        `<td class="pfaw">${awards.length ? esc(awards.join(", ")) : "—"}</td><td><b>#${after.data[r.id].rank}</b></td>` +
+        (full ? `<td>${esc(s.result)}${s.champion ? " 🏆" : ""}</td>` : "") + "</tr>";
+    }).join("");
+    return `<div class="scroll"><table class="pftable"><thead><tr><th>Season</th><th>Record</th><th>Finish</th><th>Playoffs</th><th>Points</th><th>Awards</th><th>All-Time Rank</th>${full ? "<th>Result</th>" : ""}</tr></thead><tbody>${rows}</tbody></table></div>` +
+      (full ? '<p class="pfnone">All-Time Rank is where the franchise stood when that season ended (or now, for a season still going).</p>' : "");
+  }
+
+  // Every game the franchise has played that counts (consolation games do not).
+  const gamesOf = (id) => Object.entries(byIdTeam(id).seasons).flatMap(([y, list]) => list.filter((g) => g.pf !== null && g.round !== "Consolation").map((g) => ({ ...g, year: Number(y) })))
+    .sort((a, b) => a.year - b.year || a.week - b.week);
+
+  function headToHead(id, at) {
+    const games = gamesOf(id);
+    const rows = at.order.filter((o) => o.id !== id).map((o) => {
+      const met = games.filter((g) => g.opponent === o.id);
+      const w = met.filter((g) => g.pf > g.pa).length, l = met.filter((g) => g.pf < g.pa).length, t = met.length - w - l;
+      const last = met[met.length - 1];
+      return { o, w, l, t, n: met.length, pf: sum(met.map((g) => g.pf)), pa: sum(met.map((g) => g.pa)), last };
+    }).sort((a, b) => b.n - a.n || (b.w - b.l) - (a.w - a.l));
+    const body = rows.map((x) => `<tr><td><button type="button" class="rhteam nohelm" data-afg="open:${x.o.id}">${window.HELMETS?.has?.(x.o.id) ? `<img class="rhhelm" src="${esc(window.HELMETS.src(x.o.id))}" alt="">` : ""}<span>${esc(teamName(x.o.id))}</span></button></td>` +
+      `<td class="${x.w > x.l ? "pfwin" : x.l > x.w ? "pfloss" : ""}">${x.n ? `${x.w} – ${x.l}${x.t ? ` – ${x.t}` : ""}` : "—"}</td><td>${x.n ? one(x.pf / x.n) : "—"}</td><td>${x.n ? one(x.pa / x.n) : "—"}</td>` +
+      `<td>${x.last ? `${x.last.year} ${x.last.round || `Week ${x.last.week}`}: ${x.last.pf > x.last.pa ? "W" : x.last.pf < x.last.pa ? "L" : "T"} ${x.last.pf.toFixed(1)}–${x.last.pa.toFixed(1)}` : "Not met yet"}</td></tr>`).join("");
+    return panel("target", "Head-to-Head", `<div class="scroll"><table class="pftable left"><thead><tr><th>Opponent</th><th>Record</th><th>Avg For</th><th>Avg Against</th><th>Last Meeting</th></tr></thead><tbody>${body}</tbody></table></div>` +
+      '<p class="pfnone">Regular-season and playoff games. Click a team to open its profile.</p>');
+  }
+
+  function franchiseRecords(id) {
+    const games = gamesOf(id);
+    if (!games.length) return panel("star", "Franchise Records", '<p class="pfnone">No games played yet.</p>');
+    const when = (g) => `${g.year} ${g.round || `Week ${g.week}`} vs ${esc(teamName(g.opponent))}`;
+    const by = (f) => games.reduce((b, g) => (f(g) > f(b) ? g : b));
+    const high = by((g) => g.pf), low = by((g) => -g.pf), margin = by((g) => g.pf - g.pa), worst = by((g) => g.pa - g.pf);
+    let run = 0, best = 0, lrun = 0, lbest = 0;
+    for (const g of games) { run = g.pf > g.pa ? run + 1 : 0; lrun = g.pf < g.pa ? lrun + 1 : 0; best = Math.max(best, run); lbest = Math.max(lbest, lrun); }
+    const seasons = byIdTeam(id).seasons;
+    const yearPts = Object.entries(seasons).map(([y, list]) => [y, sum(list.filter((g) => g.pf !== null && !g.round).map((g) => g.pf))]).sort((a, b) => b[1] - a[1])[0];
+    const row = (icon, label, value, note) => `<tr><td class="rcicon">${picon(icon)}</td><td>${label}</td><td class="num"><b>${value}</b></td><td class="pfnote">${note}</td></tr>`;
+    return panel("star", "Franchise Records", `<div class="scroll"><table class="pftable left"><tbody>` +
+      row("ball", "Most points in a game", high.pf.toFixed(2), when(high)) +
+      row("bars", "Fewest points in a game", low.pf.toFixed(2), when(low)) +
+      row("trophy", "Biggest win", margin.pf > margin.pa ? `+${(margin.pf - margin.pa).toFixed(2)}` : "—", margin.pf > margin.pa ? when(margin) : "No wins yet") +
+      row("cross", "Biggest loss", worst.pa > worst.pf ? `−${(worst.pa - worst.pf).toFixed(2)}` : "—", worst.pa > worst.pf ? when(worst) : "No losses yet") +
+      row("check", "Longest winning streak", best, best ? "games in a row" : "") +
+      row("calendar", "Longest losing streak", lbest, lbest ? "games in a row" : "") +
+      row("star", "Most regular-season points", yearPts ? yearPts[1].toLocaleString("en-US", { maximumFractionDigits: 0 }) : "—", yearPts ? `${yearPts[0]} season` : "") +
+      `</tbody></table></div>`);
   }
 
   function timelineOf(r, at) {
@@ -891,7 +987,9 @@
     // The heading: the league's name, the title and the week the ranking is as of.
     const year = latest;
     const week = Math.max(0, ...teams.flatMap((t) => (t.seasons[year] || []).filter((g) => g.pf !== null).map((g) => g.week)));
-    const title = open ? "League Stats" : view === "rankings" ? "Franchise Power Rankings" : view === "records" ? "League Records" : "League Stats";
+    if (open) return `<header class="prtopbar pfbar"><p class="prkick"><img src="art/laurel.svg" alt="">MPFFL<img class="flip" src="art/laurel.svg" alt=""></p>` +
+      `<p class="pfkick">Franchise Profile</p></header><div class="afgbody"><div class="afg pf">${body}</div></div>`;
+    const title = view === "rankings" ? "Franchise Power Rankings" : view === "records" ? "League Records" : "League Stats";
     const line = !open && view === "records" ? "All-Time Records &amp; Historic Achievements" : week ? `Week ${week}, ${year}` : year;
     return `<header class="prtopbar"><p class="prkick"><img src="art/laurel.svg" alt="">MPFFL</p><h1>${title}</h1>` +
       `<p class="prweek${!open && view === "records" ? " long" : ""}"><span>${line}</span></p></header>` +
@@ -907,7 +1005,8 @@
         const button = event.target.closest("button[data-afg]");
         if (!button) return;
         const [what, value] = button.dataset.afg.split(":");
-        if (what === "view") { view = value; open = ""; } else if (what === "open") open = value; else if (what === "back") open = "";
+        if (what === "view") { view = value; open = ""; } else if (what === "open") { open = value; ptab = "overview"; } else if (what === "back") open = "";
+        else if (what === "ptab") ptab = value;
         else if (what === "method") showMethod = !showMethod;
         else if (what === "meetings") { showAllMeetings = !showAllMeetings; h.redraw(); return; }
         h.redraw();
