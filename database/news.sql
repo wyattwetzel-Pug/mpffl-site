@@ -47,13 +47,24 @@ language sql immutable set search_path = '' as $$
       or (e #>> '{}') !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$')
 $$;
 
--- The front page: the newest posts (pinned first), with the small pictures only.
+-- The News: the newest 300 posts (pinned first). Only the newest few come with a small picture (their first one);
+-- History asks for the others' pictures with news_thumbs as it shows them, so the page stays quick to load.
 create or replace function public.news_list() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'title', x.title, 'body', x.body,
-      'thumbs', x.thumbs, 'pictures', jsonb_array_length(x.images), 'pinned', x.pinned,
-      'at', floor(extract(epoch from x.created_at) * 1000)::bigint) order by x.pinned desc, x.created_at desc), '[]'::jsonb)
-  from (select * from public.news_posts p order by p.pinned desc, p.created_at desc limit 60) x
+      'thumbs', case when x.n <= 12 and jsonb_array_length(x.thumbs) > 0 then jsonb_build_array(x.thumbs->0) else '[]'::jsonb end,
+      'pictures', jsonb_array_length(x.images), 'pinned', x.pinned,
+      'at', floor(extract(epoch from x.created_at) * 1000)::bigint) order by x.n), '[]'::jsonb)
+  from (select p.*, row_number() over (order by p.pinned desc, p.created_at desc) as n
+    from public.news_posts p order by p.pinned desc, p.created_at desc limit 300) x
+$$;
+
+-- The small first picture of each of up to 50 posts, as { "id": picture }.
+create or replace function public.news_thumbs(p_ids bigint[]) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(p.id::text, p.thumbs->0), '{}'::jsonb)
+  from public.news_posts p
+  where p.id = any (p_ids[1:50]) and jsonb_array_length(p.thumbs) > 0
 $$;
 
 -- One post's full pictures.
@@ -116,10 +127,10 @@ revoke update on public.profiles from authenticated;
 grant update (team_id) on public.profiles to authenticated;
 
 -- Who may call what.
-revoke all on function public.is_editor(), public.news_pictures_ok(jsonb, int), public.news_list(), public.news_pictures(bigint),
+revoke all on function public.is_editor(), public.news_pictures_ok(jsonb, int), public.news_list(), public.news_pictures(bigint), public.news_thumbs(bigint[]),
   public.news_save(bigint, text, text, text, jsonb, jsonb, boolean), public.news_delete(bigint), public.news_set_editor(uuid, boolean)
   from public, anon, authenticated;
-grant execute on function public.news_list(), public.news_pictures(bigint) to anon, authenticated;
+grant execute on function public.news_list(), public.news_pictures(bigint), public.news_thumbs(bigint[]) to anon, authenticated;
 grant execute on function public.is_editor(), public.news_save(bigint, text, text, text, jsonb, jsonb, boolean),
   public.news_delete(bigint), public.news_set_editor(uuid, boolean) to authenticated;
 
@@ -182,6 +193,9 @@ begin
         and public.news_pictures(post)->>0 = photo then 'OK - saved' else 'PROBLEM' end)::text;
     exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
     end;
+
+    tried := tried || 'History can fetch a post''s small picture (should work)'::text;
+    outcome := outcome || (case when public.news_thumbs(array[post])->>post::text = photo then 'OK' else 'PROBLEM' end)::text;
 
     tried := tried || 'The front page list leaves out the full pictures'::text;
     outcome := outcome || (case when public.news_list()->0 ? 'images' then 'PROBLEM' else 'OK' end)::text;

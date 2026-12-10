@@ -10,7 +10,14 @@
   const kindName = (kind) => (kind === "article" ? "Story" : kind === "league" ? "League" : (KINDS.find(([k]) => k === kind) || [kind, "News"])[1]);
   // The tabs above the stories, and which kinds each one shows.
   const FILTERS = [["all", "All News", null], ["stories", "Stories", ["story", "article"]], ["rumors", "Rumors", ["rumor"]],
-    ["trades", "Trades", ["trade"]], ["photos", "Photos", ["photo"]], ["league", "League Updates", ["league", "injury"]]];
+    ["trades", "Trades", ["trade"]], ["photos", "Photos", ["photo"]], ["league", "League Updates", ["league", "injury"]], ["history", "History", null]];
+  // The front of the News shows the newest posts from the past week. A post goes to History once it is a week old, or
+  // once newer posts push it out of the front. A Top Story stays at the front until it is no longer marked Top Story.
+  const FRONT = 9;
+  const WEEK = 7 * 24 * 60 * 60 * 1000;
+  const PAGE = 24; // History shows this many at a time
+  let historyShown = PAGE;
+  const thumbs = new Map(); // History pictures, fetched as they are shown (null while on the way)
   // Short items for the League Buzz box.
   const BUZZ = ["trade", "rumor", "injury", "league"];
   const ICONS = {
@@ -113,14 +120,35 @@
   }
 
   function card(post) {
-    const picture = post.thumbs?.[0];
+    const picture = post.thumbs?.[0] || thumbs.get(post.id);
     return `<a class="newscard nohelm" href="#news/${post.id}"><div class="newscardpic${picture ? "" : " plain"}">` +
       (picture ? `<img src="${esc(picture)}" alt="" loading="lazy">` : "") + `${tag(post.kind)}</div>` +
       `<div class="newscardtext"><h3>${esc(post.title)}</h3><p>${esc(excerpt(post.body, 130))}</p>${byline(post)}</div></a>`;
   }
 
+  // The posts at the front of the News, and the ones in History.
+  function split() {
+    const fresh = (posts || []).filter((p) => p.pinned || Date.now() - p.at < WEEK).slice(0, FRONT);
+    const ids = new Set(fresh.map((p) => p.id));
+    return { front: fresh, past: (posts || []).filter((p) => !ids.has(p.id)).sort((a, b) => b.at - a.at) };
+  }
+
+  // Older posts come without their pictures, so History asks for the small ones it is about to show.
+  async function loadThumbs(list) {
+    const want = list.filter((p) => p.pictures && !p.thumbs?.length && !thumbs.has(p.id)).map((p) => p.id);
+    if (!want.length) return;
+    want.forEach((id) => thumbs.set(id, null));
+    try {
+      const found = (await window.ACCOUNT.rpc("news_thumbs", { p_ids: want })) || {};
+      want.forEach((id) => thumbs.set(id, found[id] || ""));
+    } catch {
+      want.forEach((id) => thumbs.set(id, ""));
+    }
+    ctx.redraw(true);
+  }
+
   function buzz() {
-    const items = (posts || []).filter((p) => BUZZ.includes(p.kind)).sort((a, b) => b.at - a.at).slice(0, 5);
+    const items = split().front.filter((p) => BUZZ.includes(p.kind)).sort((a, b) => b.at - a.at).slice(0, 5);
     const rows = items.map((p) => `<a class="buzzrow nohelm" href="#news/${p.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[p.kind]}</svg>` +
       `<div>${tag(p.kind)}<p>${esc(p.title)}</p></div><time>${esc(ago(p.at))}</time></a>`).join("");
     return `<aside class="newsbuzz"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.500 5 13.500h6l-1 8 8-11h-6z"/></svg>League Buzz</h2>` +
@@ -133,7 +161,18 @@
     if (!posts) return masthead() + tools + `<section class="card"><p>${failed ? `The News could not load. ${esc(failed)}` : "Loading the News…"}</p></section>`;
     const kinds = FILTERS.find(([key]) => key === filter)?.[2];
     const words = search.trim().toLowerCase();
-    const shown = posts.filter((p) => (!kinds || kinds.includes(p.kind) || (filter === "photos" && p.pictures > 0)) && (!words || `${p.title} ${p.body}`.toLowerCase().includes(words)));
+    const matches = (p) => !words || `${p.title} ${p.body}`.toLowerCase().includes(words);
+    const { front: current, past } = split();
+    if (filter === "history") {
+      const found = past.filter(matches);
+      const page = found.slice(0, historyShown);
+      loadThumbs(page);
+      const more = found.length > page.length ? `<button type="button" class="newsmore" data-news="more">Show more (${found.length - page.length} older)</button>` : "";
+      return masthead() + tools + bar() + `<p class="newshistnote">Posts move here once they are a week old, or once newer posts take their place on the front page.</p>` +
+        (page.length ? `<div class="newscards">${page.map(card).join("")}</div>${more}`
+          : `<section class="card newsempty"><p>${words ? "Nothing in History matches that search." : "Nothing in History yet."}</p></section>`);
+    }
+    const shown = current.filter((p) => (!kinds || kinds.includes(p.kind) || (filter === "photos" && p.pictures > 0)) && matches(p));
     const [top, ...rest] = shown;
     const empty = !posts.length ? (canEdit() ? "No news yet. Write the first story with the button above." : "No news yet. Stories, photos and rumors from around the league show up here.")
       : words ? "Nothing matches that search." : "Nothing here yet.";
@@ -149,7 +188,7 @@
     if (!posts) return masthead() + '<section class="card"><p>Loading the News…</p></section>';
     if (!post) return masthead() + '<section class="card"><p>That post is not here any more. <a href="#news">Back to the News</a></p></section>';
     if (post.pictures) loadPictures(id);
-    const pictures = full.get(id) || post.thumbs || [];
+    const pictures = full.get(id) || (post.thumbs?.length ? post.thumbs : thumbs.get(id) ? [thumbs.get(id)] : []);
     const tools = canEdit() ? `<div class="newstools"><a class="button" href="#news/edit/${id}">Edit</a>` +
       `<button type="button" data-news="drop" data-id="${id}" class="${sure === id ? "danger" : ""}">${sure === id ? "Tap again to take it down" : "Take down"}</button></div>` : "";
     return `<article class="newspost nohelm"><a class="newsback" href="#news">‹ All the News</a>${tools}` +
@@ -301,7 +340,8 @@
       const button = event.target.closest("button[data-news]");
       if (!button) return;
       if (button.dataset.news === "drop") drop(Number(button.dataset.id));
-      else if (button.dataset.news === "filter") { filter = button.dataset.filter; ctx.redraw(true); }
+      else if (button.dataset.news === "filter") { filter = button.dataset.filter; historyShown = PAGE; ctx.redraw(true); }
+      else if (button.dataset.news === "more") { historyShown += PAGE; ctx.redraw(true); }
       else if (button.dataset.news === "unpicture" && draft) {
         draft.pictures.splice(Number(button.dataset.i), 1);
         ctx.redraw(true);

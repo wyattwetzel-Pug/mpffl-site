@@ -4895,3 +4895,6 @@ a.acctrow:hover, .acctrow summary:hover { color: var(--accent, var(--green)); te
 .acct h2::before { content: none; display: none; }
 .accttime span { text-transform: capitalize; }
 .acctbottom.solo { grid-template-columns: minmax(0, 1fr); }
+.newshistnote { margin: -8px 0 18px; color: var(--muted); font-size: 16px; }
+.news button.newsmore { display: block; min-height: 46px; margin: 22px auto 0; padding: 0 26px; border: 1px solid #2a4a38; border-radius: 99px; background: #0f2119; color: #f3ecdc; font: 600 17px var(--serif); cursor: pointer; }
+.news button.newsmore:hover { border-color: #c9a24a; }
