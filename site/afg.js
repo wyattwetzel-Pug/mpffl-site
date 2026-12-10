@@ -809,29 +809,70 @@
 
   /* ---------- ranking history ---------- */
 
+  // Ranking History, laid out like the owner's picture: latest movement bar, the table of ranks by season, a trend
+  // chart for the top three and key takeaways.
   function history(at) {
     const snaps = snapshots();
     const ids = at.order.map((r) => r.id);
-    const head = snaps.map((s) => `<th class="num">${esc(s.label)}</th>`).join("");
-    const rows = at.order.map((r) => {
-      const cells = snaps.map((s) => { const x = s.data[r.id]; return `<td class="num${x.rank <= 5 ? " top5" : ""}${x.rank === 1 ? " first" : ""}">${x.rank}</td>`; }).join("");
-      const inTop = snaps.filter((s) => s.data[r.id].rank <= 5).length;
-      return `<tr><td class="afgteam"><span class="dvteam nohelm">${face(byIdTeam(r.id))}<button type="button" class="afglink" data-afg="open:${r.id}">${esc(teamName(r.id))}</button></span></td>${cells}<td class="num">${inTop}</td></tr>`;
+    const now = snaps[snaps.length - 1], prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
+    const past = snaps.slice(0, -1);
+    const name = (id) => esc(teamName(id));
+    const move = (id) => (prev ? prev.data[id].rank - now.data[id].rank : 0);
+    const arrow = (d) => (d > 0 ? `<span class="rhup">▲ +${d}</span>` : d < 0 ? `<span class="rhdown">▼ −${-d}</span>` : '<span class="rhsame">—</span>');
+    const deltas = ids.map((id) => ({ id, d: move(id) }));
+    const up = [...deltas].sort((a, b) => b.d - a.d)[0], down = [...deltas].sort((a, b) => a.d - b.d)[0];
+    const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-6h4v6ZM10 20V9h4v11ZM16 20V4h4v16ZM3 21h18"/></svg>';
+    const bar = `<div class="rhbar">${LOGO}<b>Latest Movement</b>` +
+      `<span class="nohelm">${up && up.d > 0 ? `<i class="rhup">▲</i> Biggest Climb: ${name(up.id)} (+${up.d})` : "No team has climbed yet"}</span>` +
+      `<span class="nohelm">${down && down.d < 0 ? `<i class="rhdown">▼</i> Biggest Fall: ${name(down.id)} (−${-down.d})` : "No team has fallen yet"}</span></div>`;
+
+    const helm = (id) => (window.HELMETS?.has?.(id) ? `<img class="rhhelm" src="${esc(window.HELMETS.src(id))}" alt="">` : "");
+    const head = past.map((x) => `<th class="num">${esc(x.label)}</th>`).join("");
+    const rows = [...ids].sort((a, b) => now.data[a].rank - now.data[b].rank).map((id) => {
+      const r = now.data[id].rank;
+      const top5 = snaps.filter((x) => x.data[id].rank <= 5).length;
+      return `<tr class="${r <= 3 ? `rhtop rh${r}` : ""}"><td class="rhrank">${r}</td>` +
+        `<td><button type="button" class="rhteam nohelm" data-afg="open:${id}">${helm(id)}<span>${name(id)}</span></button></td>` +
+        past.map((x) => `<td class="num">${x.data[id].rank}</td>`).join("") +
+        `<td class="num rhnow">${r}</td><td class="num">${prev ? arrow(move(id)) : "—"}</td><td class="num">${top5}</td></tr>`;
     }).join("");
-    const lines = [];
-    for (let i = 0; i < snaps.length; i++) {
-      const top = ids.map((id) => ({ id, ...snaps[i].data[id] })).sort((a, b) => a.rank - b.rank)[0];
-      lines.push(`<li><b>${esc(snaps[i].label)}</b>: #1 is ${esc(teamName(top.id))} </li>`);
-    }
-    const movers = [];
-    for (let i = 1; i < snaps.length; i++) {
-      const delta = ids.map((id) => ({ id, d: snaps[i - 1].data[id].rank - snaps[i].data[id].rank }));
-      const up = delta.sort((a, b) => b.d - a.d)[0], down = [...delta].sort((a, b) => a.d - b.d)[0];
-      movers.push(`<li><b>${esc(snaps[i - 1].label)} → ${esc(snaps[i].label)}</b>: biggest climb ${up.d > 0 ? `${esc(teamName(up.id))} (+${up.d})` : "none"}, biggest fall ${down.d < 0 ? `${esc(teamName(down.id))} (${down.d})` : "none"}</li>`);
-    }
-    return `${banner(at)}<section class="card statcard afgcard"><div class="cardhead"><h2>Ranking History</h2></div><ul class="afgfacts">${lines.join("")}${movers.join("")}</ul>` +
-      `<div class="scroll"><table class="afgtable"><thead><tr><th>Franchise</th>${head}<th class="num">Seasons in top 5</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-      `<p class="note">Rank after each finished season, then now. Each past ranking is the same formula run on the results as they stood when that season ended, so it never changes. More columns appear with every season.</p></section>`;
+    const table = `<section class="rhpanel rhtablepanel"><div class="scroll"><table class="rhtable"><thead><tr><th>#</th><th>Franchise</th>${head}` +
+      `<th class="num">Now</th><th class="num">Change</th><th class="num">Top 5</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+
+    // Trend chart: rank (1 at the top) after each finished season and now, for the current top three.
+    const lead = [...ids].sort((a, b) => now.data[a].rank - now.data[b].rank).slice(0, 3);
+    const COLORS = ["#e3b24f", "#e8e4dc", "#5fae5f"];
+    const W = 520, H = 250, L = 52, R = 34, T = 14, B = 34, n = ids.length;
+    const xs = (i) => (snaps.length === 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (snaps.length - 1));
+    const ys = (rank) => T + ((rank - 1) * (H - T - B)) / Math.max(1, n - 1);
+    const ticks = [1, 4, 8, 12, 16].filter((t) => t <= n);
+    const grid = ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${ys(t)}" y2="${ys(t)}"/><text x="${L - 10}" y="${ys(t) + 4}" text-anchor="end">${t}</text>`).join("") +
+      snaps.map((x, i) => `<text x="${xs(i)}" y="${H - 10}" text-anchor="middle">${x.year ?? "Now"}</text>`).join("");
+    const lines = lead.map((id, k) => {
+      const pts = snaps.map((x, i) => [xs(i), ys(x.data[id].rank)]);
+      return `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" stroke="${COLORS[k]}"/>` +
+        pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${COLORS[k]}"/>`).join("");
+    }).join("");
+    const legend = lead.map((id, k) => `<span class="nohelm"><i style="background:${COLORS[k]}"></i>${name(id)}</span>`).join("");
+    const chart = `<section class="rhpanel"><h3>Ranking Trends</h3><svg class="rhchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rank after each season for the top three franchises">` +
+      `<g class="rhgrid">${grid}</g><g class="rhlines">${lines}</g></svg><p class="rhlegend">${legend}</p></section>`;
+
+    // Key takeaways in words.
+    const topNow = lead[0], topBefore = prev ? [...ids].sort((a, b) => prev.data[a].rank - prev.data[b].rank)[0] : null;
+    const notes = [];
+    if (prev && topNow !== topBefore) {
+      notes.push(`<b>${name(topNow)}</b> takes over the #1 ranking, moving up from #${prev.data[topNow].rank} ${esc(prev.label.toLowerCase())}.`);
+      notes.push(`<b>${name(topBefore)}</b> drops to #${now.data[topBefore].rank} after holding the top spot ${prev.year ? `in ${prev.year}` : esc(prev.label.toLowerCase())}.`);
+    } else notes.push(`<b>${name(topNow)}</b> holds the #1 ranking${prev ? `, as it did ${esc(prev.label.toLowerCase())}` : ""}.`);
+    if (up && up.d > 0) notes.push(`<b>${name(up.id)}</b> makes the largest jump, climbing ${up.d} spot${up.d === 1 ? "" : "s"} to #${now.data[up.id].rank}.`);
+    if (down && down.d < 0) notes.push(`<b>${name(down.id)}</b> falls ${-down.d} spot${down.d === -1 ? "" : "s"} to #${now.data[down.id].rank}.`);
+    if (!prev) notes.push("Movement shows once a season has finished.");
+    const CLIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9ZM8 10h1M11 10h5M8 14h1M11 14h5M8 18h1M11 18h5"/></svg>';
+    const takeaways = `<section class="rhpanel"><h3 class="rhtake">${CLIP}Key Takeaways</h3><ul class="rhnotes nohelm">${notes.map((x) => `<li>${x}</li>`).join("")}</ul></section>`;
+
+    return `${banner(at)}<div class="rh"><div class="cmphead"><div><h2>Ranking History</h2><p>How each franchise has moved in the league rankings over time.</p></div></div>` +
+      `${bar}<div class="rhgridwrap">${table}<div class="rhside">${chart}${takeaways}</div></div>` +
+      `<p class="prnote">Each past ranking is the same formula run on the results as they stood when that season ended, so it never changes. Change compares now with ${prev ? esc(prev.label.toLowerCase()) : "the last finished season"}. Top 5 counts how many of these rankings put the team in the top 5.</p></div>`;
   }
 
   /* ---------- the page ---------- */
