@@ -378,24 +378,38 @@
   const leading = (game, id) => ({ ...game, sides: [...game.sides].sort((a, b) => (b.team === id) - (a.team === id)) });
 
   // One game. "size" is "feature" for the two big cards, or "small"; "labels" is what its badge says.
-  function gameCard(game, size, labels = []) {
-    const half = (s, where) => {
-      const club = h.team(s.team);
-      const odds = [number(s.proj) ? `Proj ${s.proj.toFixed(1)}` : "",
-        number(s.win) ? `${Math.round(s.win * 100)}%${size === "feature" ? " to win" : ""}` : ""].filter(Boolean);
-      const pill = s.note ? h.esc(s.note) : odds.join(" <i>•</i> ");
-      return `<span class="mp-side ${where}">${h.avatar(club)}<img class="mp-helm" src="${window.HELMETS.src(s.team, s.away)}" alt="">` +
-        `<span class="mp-who nohelm"><b>${h.esc(club.name)}</b><small>${recordText(s.record)}</small></span>` +
-        `<b class="mp-score">${number(s.score) ? s.score.toFixed(2) : dash}</b>${pill ? `<span class="mp-pill">${pill}</span>` : ""}</span>`;
-    };
+  // One game, laid out like the owner's picture. "size" is "feature" for the two big gold-edged cards, or "small";
+  // "wide" stretches a small card across two columns; "labels" is what its badge says.
+  const ordinalOf = (n) => `${n}${[, "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th"}`;
+  function figure(s) {
+    // Before a game starts the big number is the projection; once it has points, the score.
+    const started = number(s.score) && (s.score > 0 || !number(s.proj));
+    if (started) return { big: s.score.toFixed(2), small: s.note ? h.esc(s.note) : number(s.proj) ? `Proj ${s.proj.toFixed(1)}` : "Score" };
+    if (number(s.proj)) return { big: s.proj.toFixed(1), small: "Proj" };
+    return { big: dash, small: s.note ? h.esc(s.note) : "Not played" };
+  }
+  function gameCard(game, size, labels = [], wide = false) {
     const [a, b] = game.sides;
-    const badge = labels.length ? `<span class="mp-badge${labels.includes("Game of the Week") ? " laurels" : ""}">${labels.join(" · ")}</span>` : "";
-    const classes = `mp-game ${size}${labels.includes("Game of the Week") ? " gotwgame" : ""}`;
-    const inside = `${badge}${half(a, "left")}<span class="mp-vs"><em>vs</em></span>${half(b, "right")}`;
+    const helm = (s) => `<img class="mt-helm" src="${window.HELMETS.src(s.team, s.away)}" alt="">`;
+    const num = (s) => { const f = figure(s); return `<span class="mt-num"><b>${f.big}</b><small>${f.small}</small></span>`; };
     const names = `${h.team(a.team).name} against ${h.team(b.team).name}`;
-    // Only the week being played has lineups to open.
-    return game.live ? `<a class="${classes}" href="#matchup/${a.team}" aria-label="${h.esc(names)}: see both lineups">${inside}</a>`
-      : `<div class="${classes}">${inside}</div>`;
+    let inside;
+    if (size === "feature") {
+      const gotw = labels.includes("Game of the Week");
+      const side = (s, where) => {
+        const club = h.team(s.team), rank = h.leagueRank?.(s.team);
+        return `<span class="mt-fside ${where}">${s.team === h.signedIn() || !gotw ? h.avatar(club) : ""}${helm(s)}` +
+          `<span class="mt-who nohelm"><b>${h.esc(club.name)}</b><span>${recordText(s.record)}</span>${rank ? `<small>${ordinalOf(rank)} in League</small>` : ""}</span></span>`;
+      };
+      const badge = `<span class="mt-badge${gotw ? " laurels" : ""}">${labels.join(" · ")}</span>`;
+      inside = `${badge}${side(a, "left")}<span class="mt-mid">${num(a)}<em class="mt-vs">VS</em>${num(b)}</span>${side(b, "right")}`;
+      const classes = `mt-feature${gotw ? " gotw" : ""}`;
+      return game.live ? `<a class="${classes}" href="#matchup/${a.team}" aria-label="${h.esc(names)}: see both lineups">${inside}</a>` : `<div class="${classes}">${inside}</div>`;
+    }
+    const side = (s, where) => `<span class="mt-side ${where}"><span class="mt-team nohelm">${helm(s)}<b>${h.esc(h.team(s.team).name)}</b><small>${recordText(s.record)}</small></span>${num(s)}</span>`;
+    inside = `${side(a, "left")}<em class="mt-vs">VS</em>${side(b, "right")}`;
+    const classes = `mt-card${wide ? " wide" : ""}`;
+    return game.live ? `<a class="${classes}" href="#matchup/${a.team}" aria-label="${h.esc(names)}: see both lineups">${inside}</a>` : `<div class="${classes}">${inside}</div>`;
   }
 
   // Both starting lineups of this week's matchup, the signed-in team's with its unsent moves.
@@ -429,7 +443,10 @@
     const featured = [];
     if (mine) featured.push(gameCard(mine, "feature", ["My Matchup", ...(gotw === found ? ["Game of the Week"] : [])]));
     if (!tab && gotw && gotw !== found) featured.push(gameCard(leading(gotw, pick[0]), "feature", ["Game of the Week"]));
-    const rest = games.filter((g) => g !== found && g !== gotw).map((g) => gameCard(g, "small"));
+    // Four to a row; a short last row stretches its cards to fill it.
+    const others = games.filter((g) => g !== found && g !== gotw);
+    const extra = others.length % 4;
+    const rest = others.map((g, i) => gameCard(g, "small", [], extra && i >= others.length - extra));
 
     let body;
     if (tab) {
@@ -439,7 +456,7 @@
       body = '<p class="sub">No matchups this week.</p>';
     } else {
       body = featured.join("") +
-        (rest.length ? `<h2 class="mp-heading">League Matchups</h2><div class="mp-grid">${rest.join("")}</div>` : "");
+        (rest.length ? `<h2 class="mt-heading">League Matchups</h2><div class="mt-grid rows${extra || 4}">${rest.join("")}</div>` : "");
     }
 
     const at = weeks.indexOf(week);
@@ -448,12 +465,12 @@
     const view = (value, label) => `<button type="button" data-mview="${value}" aria-pressed="${tab === (value === "mine")}">${label}</button>`;
     const note = games.some((g) => g.live) ? "Tap a matchup to view the lineups."
       : week < now ? "Final scores." : week > now ? "Not played yet." : "This week’s lineups have not loaded yet.";
-    return '<div class="mp-page"><header class="mp-head"><div><h1>Matchups</h1>' +
-      `<p class="sub">Week ${week}, ${h.league.season}. ${note}</p></div><div class="mp-controls">` +
+    return '<div class="mp-page mt-page"><header class="prtopbar"><p class="prkick"><img src="art/laurel.svg" alt="">MPFFL<img class="flip" src="art/laurel.svg" alt=""></p>' +
+      `<h1>Matchups</h1><p class="prweek"><span>Week ${week}, ${h.league.season}</span></p></header><div class="mp-controls mt-controls">` +
       `<div class="mp-weeks">${step(weeks[at - 1], "Week before", "‹")}<select class="yearpick" id="match-week" aria-label="Week">${options}</select>` +
       `${step(weeks[at + 1], "Week after", "›")}</div>` +
       (me ? `<div class="mp-tabs">${view("all", "All Matchups")}${view("mine", "My Matchup")}</div>` : "") +
-      `</div></header>${body}` + (live ? `<p class="sub updated" data-stamp>${h.esc(updatedText())}</p>` : "") + "</div>";
+      `</div><p class="mt-note">${note}</p>${body}` + (live ? `<p class="sub updated" data-stamp>${h.esc(updatedText())}</p>` : "") + "</div>";
   }
 
   /* ---------- one matchup, laid out like a box score ---------- */

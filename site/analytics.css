@@ -515,3 +515,99 @@ html:not([data-theme="dark"]) .pfkick { color: #16301f; text-shadow: none; }
   .pftile small { font-size: 11px; white-space: normal; }
   .pfkick { letter-spacing: .3em; font-size: 14px; }
 }
+
+/* ---------- Matchups page (lineup.js), like the owner's picture ---------- */
+/* The Standings mountains across the top, a centered title, then dark green and gold cards in both looks. */
+body[data-page="league"]::before { left: var(--side, 0px); width: auto; height: clamp(280px, calc((100vw - var(--side, 0px)) * .2), 360px); opacity: 1;
+  background: linear-gradient(rgba(6, 25, 15, .2), rgba(6, 25, 15, .35) 45%, rgba(8, 28, 17, .85) 80%, #081c11), url("art/team-mountains.jpg") center top / cover no-repeat;
+  -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+html[data-theme="dark"] body[data-page="league"] { background: #081c11; }
+html[data-theme="dark"] body[data-page="league"]::before { filter: none; }
+html:not([data-theme="dark"]) body[data-page="league"]::before {
+  background: linear-gradient(rgba(241, 236, 228, .3), rgba(241, 236, 228, .55) 50%, rgba(241, 236, 228, .92) 82%, #f1ece4), url("art/team-mountains.jpg") center top / cover no-repeat; }
+.mt-page { --mtgold: #d8b25a; position: relative; }
+.mt-page .prtopbar { padding-top: calc(10 * var(--u)); }
+.mt-page .prtopbar h1 { margin-left: 0; }
+.mt-controls { display: flex; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 0; margin: 4px 0 6px; }
+.mt-page .mp-weeks, .mt-page .mp-tabs { border: 1px solid rgba(216, 178, 90, .45); background: rgba(8, 28, 17, .75); box-shadow: none; }
+.mt-page .mp-weeks button { color: #f3ecdc; }
+.mt-page .mp-weeks .yearpick { border-radius: 99px; background-color: #10291c; color: #f6efe0; }
+.mt-page .mp-tabs { border-radius: 99px; }
+.mt-page .mp-tabs button { border-radius: 99px; color: #f3ecdc; }
+.mt-page .mp-tabs button[aria-pressed="true"] { background: #2e6b42; color: #fff; }
+.mt-note { margin: 0 0 22px; color: #c9d3cb; font: italic 500 15px var(--serif); text-align: center; }
+html:not([data-theme="dark"]) .mt-note { color: #4b5d51; }
+
+#page .mt-feature { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px;
+  margin: 0 0 30px; padding: 26px 26px 18px; border: 3px solid var(--mtgold); border-radius: 16px; background: linear-gradient(160deg, #143223, #0b1d14); color: #f6efe0; text-decoration: none;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35); }
+#page .mt-feature.gotw { border-color: #cfd3d6; background: linear-gradient(rgba(8, 28, 17, .55), rgba(8, 28, 17, .8)), url("art/team-mountains.jpg") center 70% / cover; }
+#page a.mt-feature:hover, #page a.mt-card:hover { filter: brightness(1.08); }
+.mt-badge { position: absolute; top: 0; left: 50%; display: flex; align-items: center; gap: 10px; transform: translate(-50%, -55%); padding: 5px 24px; border: 2px solid var(--mtgold); border-radius: 99px;
+  background: #0d1d15; color: var(--mtgold); font: 700 19px var(--serif); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.mt-badge.laurels::before, .mt-badge.laurels::after { content: ""; width: 20px; height: 20px; background: url("art/laurel.svg") center / contain no-repeat; }
+.mt-badge.laurels::after { transform: scaleX(-1); }
+.mt-fside { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.mt-fside.right { flex-direction: row-reverse; text-align: left; }
+.mt-fside.right .mt-who { margin-right: auto; }
+.mt-fside .team-face { flex: none; width: 104px; height: 104px; margin: 0; border: 3px solid var(--mtgold); font-size: 34px; }
+.mt-fside .mt-helm { flex: none; width: 118px; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+.mt-who { min-width: 0; }
+.mt-who b { display: block; overflow: hidden; color: #f6efe0; font: italic 700 calc(40 * var(--u))/1.1 var(--serif); text-overflow: ellipsis; white-space: nowrap; }
+.mt-who span { display: block; margin-top: 4px; color: #f3ecdc; font: 600 24px var(--serif); }
+.mt-who small { display: block; color: #e6dfcf; font: 500 18px var(--serif); }
+.mt-mid { display: flex; align-items: center; gap: 22px; padding: 0 22px; border-left: 2px solid rgba(216, 178, 90, .6); border-right: 2px solid rgba(216, 178, 90, .6); }
+.mt-num { display: grid; justify-items: center; min-width: 96px; }
+.mt-num b { color: #f6efe0; font: 700 calc(46 * var(--u))/1 var(--serif); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mt-num small { margin-top: 4px; color: #e6dfcf; font: 500 17px var(--serif); white-space: nowrap; }
+.mt-vs { display: grid; place-items: center; flex: none; width: 54px; height: 36px; border: 2px solid var(--mtgold); border-radius: 99px; color: var(--mtgold); font: 700 17px var(--serif); font-style: normal; }
+
+.mt-heading { display: flex; align-items: center; gap: 22px; margin: 0 0 14px; color: #f6efe0; font: 700 22px var(--serif); letter-spacing: .3em; text-transform: uppercase; }
+.mt-heading::before { content: none; }
+.mt-heading::after { content: ""; flex: 1; border-top: 1px solid rgba(216, 178, 90, .35); }
+html:not([data-theme="dark"]) .mt-heading { color: #16301f; }
+.mt-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+#page .mt-card { position: relative; grid-column: span 3; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px;
+  padding: 12px 10px 12px; border: 1px solid #3a5a48; border-radius: 12px; background: #0f2119; color: #f6efe0; text-decoration: none; }
+#page .mt-grid.rows1 .mt-card.wide { grid-column: span 12; }
+#page .mt-grid.rows2 .mt-card.wide { grid-column: span 6; }
+#page .mt-grid.rows3 .mt-card.wide { grid-column: span 4; }
+body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
+.mt-card .mt-vs { margin-top: 18px; width: 40px; height: 40px; border-radius: 50%; font-size: 14px; }
+.mt-side { display: grid; justify-items: center; gap: 6px; min-width: 0; text-align: center; }
+.mt-team { display: grid; justify-items: center; min-width: 0; }
+.mt-team .mt-helm { width: 76px; height: 60px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
+.mt-team b { max-width: 100%; overflow: hidden; color: #f6efe0; font: 700 18px/1.2 var(--serif); text-overflow: ellipsis; white-space: nowrap; }
+.mt-team small { color: #e6dfcf; font: 500 15px var(--serif); }
+.mt-card .mt-num { min-width: 0; }
+.mt-card .mt-num b { font-size: 25px; }
+.mt-card .mt-num small { font-size: 14px; }
+/* A wide card lays each side out in a row: helmet and name, then the number. */
+#page .mt-card.wide { align-items: center; padding: 14px 28px; }
+.mt-card.wide .mt-vs { margin-top: 0; }
+.mt-card.wide .mt-side { grid-auto-flow: column; justify-content: space-around; align-items: center; gap: 18px; }
+.mt-card.wide .mt-side.right .mt-num { order: -1; }
+@media (max-width: 1250px) {
+  #page .mt-card { grid-column: span 6; }
+  #page .mt-grid .mt-card.wide { grid-column: span 6; }
+  #page .mt-grid.rows1 .mt-card.wide, #page .mt-grid.rows3 .mt-card.wide:last-child:nth-child(odd) { grid-column: span 12; }
+  .mt-fside .team-face { display: none; }
+}
+@media (max-width: 900px) {
+  #page .mt-feature { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 30px 14px 14px; gap: 12px; }
+  .mt-fside, .mt-fside.right { flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+  .mt-fside.right .mt-who { margin-right: 0; }
+  .mt-fside .mt-helm { width: 84px; height: 68px; }
+  .mt-who b { font-size: 24px; }
+  .mt-who span { font-size: 18px; }
+  .mt-who small { font-size: 14px; }
+  .mt-mid { grid-column: 1 / -1; grid-row: 2; justify-content: center; gap: 14px; padding: 6px 0 0; border: 0; border-top: 1px solid rgba(216, 178, 90, .45); }
+  .mt-num b { font-size: 30px; }
+  .mt-badge { font-size: 14px; padding: 4px 14px; }
+}
+@media (max-width: 600px) {
+  #page .mt-card, #page .mt-grid .mt-card.wide { grid-column: span 12; }
+  .mt-card.wide .mt-side { grid-auto-flow: row; }
+  .mt-card.wide .mt-side.right .mt-num { order: 0; }
+  .mt-controls { justify-content: center; }
+}

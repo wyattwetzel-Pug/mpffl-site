@@ -1892,6 +1892,8 @@
     place: (id) => standings(allTeams().filter((t) => t.division === teams[id].division), L.season)
       .findIndex((row) => row.team.id === id) + 1,
     espn: () => ({ data: espn, live: espnLive }),
+    // Where a team stands in the whole league this season (1 = best record).
+    leagueRank: (id) => standings(allTeams(), L.season).findIndex((row) => row.team.id === id) + 1,
     redraw: render,
   });
   // Checked every minute while the site is being looked at; online, ESPN is asked at most every two.
