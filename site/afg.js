@@ -652,13 +652,18 @@
     const rival = rows.filter((x) => x.n === most && most > 0)
       .sort((a, b) => Math.abs(a.w - a.l) - Math.abs(b.w - b.l) || (b.last.year - a.last.year) || (b.last.week - a.last.week))[0];
     const w = games.filter((g) => g.pf > g.pa).length, l = games.filter((g) => g.pf < g.pa).length, t = games.length - w - l;
-    let streak = "—";
-    if (games.length) {
-      const last = games[games.length - 1], kind = last.pf > last.pa ? "W" : last.pf < last.pa ? "L" : "T";
+    // How much it wins (or loses) by against the rival on average, and its current streak against the rival
+    // (regular season and playoffs).
+    const vsRival = rival ? games.filter((g) => g.opponent === rival.id) : [];
+    let streak = "\u2014";
+    if (vsRival.length) {
+      const res = (g) => (g.pf > g.pa ? "W" : g.pf < g.pa ? "L" : "T"), kind = res(vsRival[vsRival.length - 1]);
       let n = 0;
-      for (let k = games.length - 1; k >= 0; k--) { const g = games[k]; if ((g.pf > g.pa ? "W" : g.pf < g.pa ? "L" : "T") !== kind) break; n++; }
+      for (let k = vsRival.length - 1; k >= 0 && res(vsRival[k]) === kind; k--) n++;
       streak = `${kind}${n}`;
     }
+    const avgMargin = vsRival.length ? sum(vsRival.map((g) => g.pf - g.pa)) / vsRival.length : null;
+    const margin = avgMargin === null ? "\u2014" : `${avgMargin >= 0 ? "+" : "\u2212"}${Math.abs(avgMargin).toFixed(1)}`;
     const face = (oid) => {
       const src = h.coachPhoto?.(oid);
       return src ? `<img class="h2face" src="${esc(src)}" alt="${esc(byIdTeam(oid)?.owner || "")}">` : helmOf(oid, "h2face helm");
@@ -667,9 +672,9 @@
     const bar = `<section class="h2bar">${picon("laurel")}<span class="h2label">Biggest Rival</span>` +
       (rival ? `<button type="button" class="h2rival nohelm" data-afg="open:${rival.id}">${face(rival.id)}<span><b>${esc(teamName(rival.id))}</b><small>${rec(rival.w, rival.l, rival.t)} head-to-head</small></span></button>`
         : '<span class="h2rival"><span><b>None yet</b><small>No games played</small></span></span>') +
-      `<div class="h2stats">${stat(rec(w, l, t), `(${games.length ? pct3((w + t / 2) / games.length) : "—"} Win %)`)}` +
+      `<div class="h2stats">${stat(margin, "Avg Margin vs Rival")}` +
       `${stat(games.length ? one(sum(games.map((g) => g.pf)) / games.length) : "—", "Avg For")}${stat(games.length ? one(sum(games.map((g) => g.pa)) / games.length) : "—", "Avg Against")}` +
-      `${stat(streak, "Current Streak")}</div></section>`;
+      `${stat(streak, "Streak vs Rival")}</div></section>`;
 
     const tone = (x) => (x.w > x.l ? "pfwin" : x.l > x.w ? "pfloss" : "");
     const body = rows.map((x) => `<tr><td><button type="button" class="rhteam nohelm" data-afg="open:${x.id}">${helmOf(x.id)}<span>${esc(teamName(x.id))}</span></button></td>` +
