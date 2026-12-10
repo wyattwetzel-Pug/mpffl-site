@@ -213,6 +213,7 @@
   /* The picture at the top. Its names, records, seeds and week are drawn over the places they hold in the art,
      whose own size is 1498 by 234. Phones show the title and each team's plate as separate pieces. */
   function banner(week, list, ids, current, other = false) {
+    if (!other) return plates(week, list, ids, current);
     const art = `<image href="art/${other ? "gotw-banner-other" : "gotw-banner"}.jpg" width="1498" height="234"/>`;
     // The Other Big Game's title is drawn over the art, where the Game of the Week's own is.
     const title = other ? '<text class="gother" x="706" y="99" textLength="568" lengthAdjust="spacingAndGlyphs">OTHER BIG GAME</text>' : "";
@@ -244,6 +245,23 @@
       `${piece("246 140 420 90", left, "gphone")}${piece("756 140 420 90", right, "gphone")}</div>`;
   }
 
+  /* The Game of the Week's top: the mountains, the title, the week and a plate for each team with its seed, name,
+     record and helmet, the helmets facing each other across the VS. */
+  function plates(week, list, ids, current) {
+    const options = [...list].reverse().map((w) => `<option value="${w}"${w === week ? " selected" : ""}>WEEK ${w}</option>`).join("");
+    const label = ids ? `Game of the Week, Week ${week}: ${ids.map(name).join(" against ")}` : `Game of the Week, Week ${week}`;
+    const plate = (id, i) => {
+      const seed = current ? seedText(id).toUpperCase() : "";
+      return `<a class="gplate${i ? " gright" : ""}" href="#teams/${id}">${seed ? `<span class="gseedchip">${seed}</span>` : ""}` +
+        `<span class="gpn nohelm"><b>${esc(name(id))}</b><span>${shortRecord(basis(id, week))}</span></span>${helmet(id, i)}</a>`;
+    };
+    return `<div class="gbanner gtop"><h1 class="sr-only">${esc(label)}</h1><div class="gtitles"><p class="gkick">${laurel}<span>MPFFL</span></p>` +
+      `<p class="gbig" aria-hidden="true">Game of the Week</p><div class="gweek"><i></i><select id="gotw-week" aria-label="Week">${options}</select><i></i></div></div>` +
+      (ids ? `<div class="gplates">${plate(ids[0], 0)}<span class="gvs">VS</span>${plate(ids[1], 1)}</div>` : "") + "</div>";
+  }
+  // A team's helmet; the second team's is turned to face the first.
+  const helmet = (id, i) => `<img class="ghelm${i ? " gturn" : ""}" src="${window.HELMETS.src(id, false, i === 1)}" alt="">`;
+
   // "BUF @ MIA" or "ARI vs SF".
   function gameText(p) {
     if (!p.game) return "Bye";
@@ -264,13 +282,13 @@
       `${p.injury ? `<i class="injury">${esc(p.injury)}</i>` : ""}<small>${esc(gameText(p))}</small></span>${number}</li>`;
   }
 
-  function rosterCard(id, week, data, match, end, current) {
+  function rosterCard(id, week, data, match, end, current, side = 0) {
     const espn = match?.sides.find((s) => s.team === id);
     const started = match?.sides.some((s) => s.score > 0);
     const pill = end ? `Final ${end.scores[id].toFixed(2)}` : !espn ? ""
       : started ? `Score ${espn.score.toFixed(1)}` : known(espn.proj) ? `Proj. ${espn.proj.toFixed(1)}` : "";
     const seed = current ? seedText(id) : "";
-    const head = `<header><a href="#teams/${id}">${laurel}</a><div><h2${name(id).length > 14 ? ' class="long"' : ""}><a href="#teams/${id}">${esc(name(id))}</a></h2>` +
+    const head = `<header><a class="gmark" href="#teams/${id}">${laurel}${helmet(id, side)}</a><div><h2 class="nohelm${name(id).length > 14 ? " long" : ""}"><a href="#teams/${id}">${esc(name(id))}</a></h2>` +
       `<p>${shortRecord(basis(id, week))}${seed ? `<span>|</span><em>${seed}</em>` : ""}</p></div>${pill ? `<b class="gproj">${pill}</b>` : ""}</header>`;
     if (!match) {
       const note = end ? "ESPN only gives the lineups of the week being played, so this week’s are no longer here."
@@ -324,7 +342,7 @@
       const on = b.selected === id;
       const extra = b.counts ? `<small>${b.counts[i]} ${b.counts[i] === 1 ? "pick" : "picks"}${end?.winner === id ? " · Winner" : ""}</small>` : "";
       return `<button type="button" role="radio" class="gpick" data-gotw="mark" data-pick="${id}" aria-checked="${on}"${b.open ? "" : " disabled"}>` +
-        `${laurel}<b>${esc(name(id))}</b><i aria-hidden="true"></i>${extra}</button>`;
+        `${helmet(id, i)}<b class="nohelm">${esc(name(id))}</b><i aria-hidden="true"></i>${extra}</button>`;
     }).join("");
     const big = b.link ? `<a class="gcast" href="${b.link}">${b.label}</a>`
       : `<button type="button" class="gcast" data-gotw="cast"${b.enabled ? "" : " disabled"}>${esc(b.label)}</button>`;
@@ -450,7 +468,7 @@
     return `<div class="gotw">${banner(week, list, ids, current, other)}<div class="gcols">` +
       `${rosterCard(ids[0], week, data, match, end, current)}` +
       `<div class="gmiddle">${other ? about : voteBox(week, ids, end)}${tracker(week, ids, match, end)}${preview(week, ids, match, end)}${trend(week, ids)}</div>` +
-      `${rosterCard(ids[1], week, data, match, end, current)}</div>` +
+      `${rosterCard(ids[1], week, data, match, end, current, 1)}</div>` +
       `<div class="gbelow">${admin ? `<section class="gextra">${admin}</section>` : ""}` +
       `<p class="gwhy">${why}It counts like any other game in the standings.${other ? "" : " Each team’s record of right and wrong picks is on its Stats tab."}${stamp}</p></div></div>`;
   }

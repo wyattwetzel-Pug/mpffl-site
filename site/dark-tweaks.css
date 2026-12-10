@@ -89,3 +89,20 @@ html[data-theme="dark"] .drtabs a:not([aria-current="page"]):hover,
 html[data-theme="dark"] .dvtabs button:not([aria-pressed="true"]):hover,
 html[data-theme="dark"] :is(#auction-page, #page) :is(.livehead, .rhead, .pasthead) .subtabs button[data-act]:not([aria-pressed="true"]):hover,
 html[data-theme="dark"] #auction-page .live .livetabs button[data-act]:not([aria-pressed="true"]):hover { background: rgba(53, 96, 63, .4); }
+
+/* Game of the Week in dark mode: dark cards with thin light borders, like the owner's picture. */
+html[data-theme="dark"] :is(body[data-page="gotw"], body[data-page="biggame"]) { background: #0e2117; }
+html[data-theme="dark"] .gotw :is(.groster, .gscore, .gpreview, .gtrend) { border: 1px solid rgba(233, 220, 190, .22); background: #10261b; }
+html[data-theme="dark"] .gotw .groster .face img { background: #10261b; }
+html[data-theme="dark"] .gotw .gpick { border-color: rgba(233, 220, 190, .28); background: #10261b; color: #e6efe9; }
+html[data-theme="dark"] .gotw .gpick[aria-checked="true"] { border-color: #d9b872; background: #10261b; color: #fbf6ea; box-shadow: 0 0 0 1px #d9b872; }
+html[data-theme="dark"] .gotw .gpick[aria-checked="true"] i { border-color: #d9b872; background: radial-gradient(circle, #d9b872 0 38%, transparent 44%); }
+html[data-theme="dark"] .gotw .gpick i { border-color: #e6efe9; }
+html[data-theme="dark"] .gotw .gcast { border: 1px solid rgba(233, 220, 190, .3); background: linear-gradient(#1f6a3f, #124a2c); }
+html[data-theme="dark"] .gotw .gproj { background: #0b1a12; }
+html[data-theme="dark"] .gotw .gtop { color: #f6efe0; }
+html[data-theme="dark"] .gotw .gseedchip { background: #f3e9d4; color: #12220f; }
+html[data-theme="dark"] .gotw .gplate { background: rgba(10, 30, 19, .62); color: #fbf6ea; }
+html[data-theme="dark"] .gotw .gplate { border: 1.5px solid rgba(233, 220, 190, .55); }
+html[data-theme="dark"] .gotw .gplate:hover, html[data-theme="dark"] .gotw .gvs { border-color: #d9b872; }
+html[data-theme="dark"] #page .gotw .gweek select:hover { background-color: rgba(255, 255, 255, .08); }
