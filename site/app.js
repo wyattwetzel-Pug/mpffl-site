@@ -939,6 +939,20 @@
   const COACHES = {
     robby: [["Robby", "photos/robby-full.jpg"], ["Noah", "photos/noah-full.jpg"]],
   };
+  // Teams whose coach photo has come in (League > Coaches). The others show an empty spot until theirs does.
+  const COACHED = ["wyatt", "trey", "adrian", "marco", "will-t", "diego", "dalton", "ludda", "xavier", "robby", "zane-x-charlie"];
+
+  // League > Coaches: every team's logo with its coach photos under it and each person's name under their photo.
+  function coachesPage() {
+    const cards = allTeams().sort((a, b) => (teamName(a.id) || a.owner).localeCompare(teamName(b.id) || b.owner)).map((t) => {
+      const people = COACHES[t.id] || [[t.owner, COACHED.includes(t.id) ? t.photoFull : ""]];
+      const photos = people.map(([who, src]) => `<figure>${src ? `<img src="${esc(src)}" alt="${esc(who)}" loading="lazy">` : '<span class="nophoto">Photo coming</span>'}` +
+        `<figcaption class="nohelm">${esc(who)}</figcaption></figure>`).join("");
+      return `<a class="coachcard${people.length > 1 ? " pair" : ""}" href="#teams/${t.id}" ${tone(t.division)}>` +
+        `<img class="coachlogo" src="${esc(window.HELMETS.logo(t.id))}" alt="${esc(teamName(t.id) || t.owner)} logo"><div class="coachphotos">${photos}</div></a>`;
+    }).join("");
+    return `<h1>Coaches</h1><p class="sub">The coaches of every MPFFL team.</p><div class="coachgrid">${cards}</div>`;
+  }
 
   // "mine" is the My Team page: the same layout, with a menu for choosing which team is yours.
   function teamPage(team, wanted, mine = false) {
@@ -1573,7 +1587,7 @@
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
     const known = name === "teams" && Object.hasOwn(teams, id || "");
     const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
-      : ["home", "start", "stats", "notebook", "biggame", "voting", "free", "transactions", "divisions", "playoffs", "bracket", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account"].includes(name) ? name : "my";
+      : ["home", "start", "stats", "notebook", "biggame", "voting", "free", "transactions", "divisions", "playoffs", "bracket", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account", "coaches"].includes(name) ? name : "my";
     const teamShown = current === "my" ? myTeam : known ? id : "";
     seasonMenu(current);
     const past = Object.hasOwn(EVENTS, current) && eventYear !== UPCOMING;
@@ -1609,6 +1623,7 @@
     else if (current === "rules") page.innerHTML = window.RULES;
     else if (current === "account") page.innerHTML = window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
+    else if (current === "coaches") page.innerHTML = coachesPage();
     else if (current === "stats") page.innerHTML = window.STATS.everyone(signedIn());
     else if (current === "notebook") page.innerHTML = window.NOTEBOOK.render();
     else if (current === "bracket") page.innerHTML = window.BRACKET.render();

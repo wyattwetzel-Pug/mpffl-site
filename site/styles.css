@@ -4555,3 +4555,22 @@ body[data-page="team"] .who h1.teamline.long .tlogo { height: 1.7em; max-width: 
 .fullslot.pair .coach .fullphoto { max-width: 100%; }
 .coach figcaption { max-width: 100%; margin-top: calc(5 * var(--u)); overflow: hidden; color: #f4ecd8; font: 600 calc(17 * var(--u))/1.2 var(--serif); text-align: center; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 @media (max-width: 1099px) { .coach figcaption { margin-top: 4px; font-size: 14px; } }
+
+/* League > Coaches: a card for each team, its logo on top, then its coach photos with each person's name under them. */
+.coachgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; margin: 18px calc(40 * var(--u)) 30px; }
+.coachcard { display: flex; flex-direction: column; align-items: center; gap: 10px; border: 1px solid var(--line); border-top: 4px solid var(--tone, var(--green)); border-radius: 16px; padding: 16px 14px 14px; background: var(--card); color: var(--text); box-shadow: var(--shadow); text-decoration: none; transition: transform .15s, border-color .15s; }
+.coachcard:hover { transform: translateY(-2px); text-decoration: none; }
+.coachcard.pair { grid-column: span 2; }
+.coachlogo { width: auto; height: 64px; max-width: 80%; object-fit: contain; }
+.coachphotos { display: flex; justify-content: center; gap: 12px; width: 100%; }
+.coachphotos figure { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; max-width: 190px; min-width: 0; margin: 0; }
+.coachphotos img, .coachphotos .nophoto { width: 100%; aspect-ratio: 5 / 7; border: 3px solid var(--tone, var(--green)); border-radius: 12px; object-fit: cover; object-position: center top; }
+.coachphotos .nophoto { display: grid; place-items: center; background: var(--beige); color: var(--muted); font-size: 14px; }
+.coachphotos figcaption { margin-top: 8px; font: 700 19px/1.2 var(--serif); text-align: center; }
+@media (max-width: 640px) {
+  .coachgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 12px 24px; }
+  .coachcard { gap: 8px; padding: 12px 8px 10px; border-radius: 12px; }
+  .coachlogo { height: 44px; }
+  .coachphotos { gap: 6px; }
+  .coachphotos figcaption { margin-top: 5px; font-size: 15px; }
+}
