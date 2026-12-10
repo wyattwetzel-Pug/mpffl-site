@@ -1091,7 +1091,7 @@
     const week = Math.max(0, ...teams.flatMap((t) => (t.seasons[year] || []).filter((g) => g.pf !== null).map((g) => g.week)));
     if (open) return `<header class="prtopbar pfbar"><p class="prkick"><img src="art/laurel.svg" alt="">MPFFL<img class="flip" src="art/laurel.svg" alt=""></p>` +
       `<p class="pfkick">Franchise Profile</p></header><div class="afgbody"><div class="afg pf">${body}</div></div>`;
-    const title = view === "rankings" ? "Franchise Power Rankings" : view === "records" ? "League Records" : "League Stats";
+    const title = view === "rankings" ? "Legacy Rankings" : view === "records" ? "League Records" : "League Stats";
     const line = !open && view === "records" ? "All-Time Records &amp; Historic Achievements" : week ? `Week ${week}, ${year}` : year;
     return `<header class="prtopbar"><p class="prkick"><img src="art/laurel.svg" alt="">MPFFL</p><h1>${title}</h1>` +
       `<p class="prweek${!open && view === "records" ? " long" : ""}"><span>${line}</span></p></header>` +
