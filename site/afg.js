@@ -592,10 +592,16 @@
     const src = h.coachPhoto?.(team.id);
     const photo = src ? `<img class="pfphoto" src="${esc(src)}" alt="${esc(team.owner || team.name)}">`
       : `<div class="pfphoto pfnologo">${window.HELMETS?.has?.(team.id) ? `<img src="${esc(window.HELMETS.src(team.id))}" alt="">` : ""}</div>`;
+    // The extra four: playoff trips and record, the highest single-game score and the best season by win %.
+    const games = gamesOf(team.id);
+    const high = games.length ? games.reduce((x, g) => (g.pf > x.pf ? g : x)) : null;
+    const bestYear = r.facts.list.filter((x) => x.r.played).sort((x, y) => (y.r.w + y.r.t / 2) / y.r.played - (x.r.w + x.r.t / 2) / x.r.played || y.r.pf - x.r.pf)[0];
     const tile = (icon, value, label) => `<div class="pftile">${picon(icon, icon === "star")}<div><b>${value}</b><small>${label}</small></div></div>`;
     const tiles = [tile("trophy", c.titles, "Championships"), tile("laurel", c.runnerUps, "Runner-ups"), tile("bars", `${c.w} – ${c.l}${c.t ? ` – ${c.t}` : ""}`, "Record"),
       tile("target", pct3(c.pct), "Win %"), tile("ball", c.pf.toLocaleString("en-US", { maximumFractionDigits: 0 }), "Points Scored"), tile("bars", one(c.ppg), "PPG"),
-      tile("star", c.mvps, "MVPs"), tile("calendar", c.winningSeasons, "Winning Seasons")].join("");
+      tile("star", c.mvps, "MVPs"), tile("calendar", c.winningSeasons, "Winning Seasons"),
+      tile("laurel", c.appearances, "Playoff Trips"), tile("check", c.poW + c.poL ? `${c.poW} \u2013 ${c.poL}` : "\u2014", "Playoff Record"),
+      tile("ball", high ? high.pf.toFixed(1) : "\u2014", "Highest Score"), tile("trophy", bestYear ? `${bestYear.r.w} \u2013 ${bestYear.r.l}` : "\u2014", bestYear ? `Best Season (${bestYear.year})` : "Best Season")].join("");
     const bullets = (items, empty) => `<ul class="pflist">${items.length ? items.map((x) => `<li>${esc(x)}</li>`).join("") : `<li>${esc(empty)}</li>`}</ul>`;
     return `<div class="pftop">${photo}<section class="pfpanel pflegacy"><h3 class="plain">Career Legacy</h3><div class="pftiles">${tiles}</div></section></div>` +
       `<div class="pfthree"><section class="pfpanel pfwhy"><h3 class="plain">Why #${r.rank}</h3><p>${esc(st.why)}</p></section>` +
