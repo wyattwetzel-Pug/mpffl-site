@@ -945,9 +945,14 @@
   // League > Coaches: every team's logo with its coach photos under it and each person's name under their photo.
   function coachesPage() {
     const club = (t) => teamName(t.id) || t.owner;
-    const hasPhoto = (t) => Boolean(COACHES[t.id] || COACHED.includes(t.id));
     const mountain = '<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 22 18l10 8 18-20 16 14 10-6 24 26z"/></svg>';
-    const cards = allTeams().sort((a, b) => hasPhoto(b) - hasPhoto(a) || club(a).localeCompare(club(b))).map((t) => {
+    // Best all-time record first: most regular season wins (the same count as the Most Career Wins record), then fewest losses.
+    const career = (t) => Object.keys(t.seasons).map(Number).reduce((sum, year) => {
+      const r = record(t, year);
+      return { w: sum.w + r.w, l: sum.l + r.l };
+    }, { w: 0, l: 0 });
+    const records = Object.fromEntries(allTeams().map((t) => [t.id, career(t)]));
+    const cards = allTeams().sort((a, b) => records[b.id].w - records[a.id].w || records[a.id].l - records[b.id].l || club(a).localeCompare(club(b))).map((t) => {
       const people = COACHES[t.id] || [[t.owner, COACHED.includes(t.id) ? t.photoFull : ""]];
       const photos = people.map(([who, src]) => src
         ? `<figure><img src="${esc(src)}" alt="${esc(who)}" loading="lazy"><figcaption class="nohelm">${esc(who)}</figcaption></figure>`
