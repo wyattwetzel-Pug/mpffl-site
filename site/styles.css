@@ -4639,61 +4639,101 @@ body > #season { width: auto; min-width: calc(192 * var(--u)); background: url("
 .sidebar nav > .me { margin-bottom: 0; }
 .sidebar .subitems { padding-bottom: calc(4 * var(--m)); }
 
-/* News: the league newsletter. A masthead over the mountains, the top story, the latest stories, and the Rumor Mill. */
-.news { --newsgold: #c9a24a; margin: 0 calc(40 * var(--u)) 30px; }
-.newstop { margin: 0 0 calc(26 * var(--u)); padding-top: calc(60 * var(--u)); color: #f6efe0; text-align: center; }
-.newskick { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0; font: 600 calc(26 * var(--u))/1 var(--serif); letter-spacing: .3em; text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 14px rgba(0, 0, 0, .55); }
-.newskick::before, .newskick::after { content: ""; width: calc(110 * var(--u)); height: 3px; background: var(--newsgold); }
-.newskick img { width: calc(54 * var(--u)); height: auto; }
-.newstop h1 { margin: calc(4 * var(--u)) 0 0; color: #f6efe0; font: italic 700 calc(96 * var(--u))/1 var(--serif); letter-spacing: .1em; text-transform: uppercase; text-shadow: 0 2px 4px rgba(0, 0, 0, .6), 0 4px 18px rgba(0, 0, 0, .5); }
+/* News: the league newsletter. A masthead over the mountains, tabs and a search box, the featured story with its
+   picture behind the headline, the League Buzz box, then a card for each story. */
+.news { --newsgold: #c9a24a; --newspanel: #0f2119; --newsedge: #2a4a38; --newsink: #f3ecdc; --newssoft: #b9c7bd;
+  margin: 0 calc(28 * var(--u)) 30px; }
+.newstop { margin: 0 0 calc(22 * var(--u)); padding-top: calc(44 * var(--u)); color: #f6efe0; text-align: center; }
+.newskick { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0; font: 600 calc(26 * var(--u))/1 var(--serif); letter-spacing: .12em; text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 14px rgba(0, 0, 0, .55); }
+.newskick::before, .newskick::after { content: ""; width: calc(70 * var(--u)); height: 3px; background: var(--newsgold); }
+.newskick img { width: calc(34 * var(--u)); height: auto; }
+.newstop h1 { margin: calc(2 * var(--u)) 0 0; color: #f6efe0; font: italic 700 calc(96 * var(--u))/1 var(--serif); letter-spacing: .1em; text-transform: uppercase; text-shadow: 0 2px 4px rgba(0, 0, 0, .6), 0 4px 18px rgba(0, 0, 0, .5); }
 .newstop h1::before { content: none; }
-.newssub { margin: calc(8 * var(--u)) 0 0; font: 600 calc(19 * var(--u))/1.3 var(--serif); letter-spacing: .3em; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 14px rgba(0, 0, 0, .55); }
-.newsdate { display: inline-block; margin: calc(14 * var(--u)) 0 0; padding: 4px 0; border-top: 1px solid rgba(201, 162, 74, .7); border-bottom: 1px solid rgba(201, 162, 74, .7); font: italic 500 calc(17 * var(--u))/1.3 var(--serif); letter-spacing: .06em; text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 14px rgba(0, 0, 0, .55); }
-.newstools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 18px; }
+.newssub { margin: calc(10 * var(--u)) 0 0; font: 600 calc(18 * var(--u))/1.3 var(--serif); letter-spacing: .3em; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 14px rgba(0, 0, 0, .55); }
+.newsdate { margin: calc(10 * var(--u)) 0 0; font: italic 500 calc(18 * var(--u))/1.3 var(--serif); text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 14px rgba(0, 0, 0, .55); }
+.newstools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 16px; }
 .newstools span { color: var(--muted); font-size: 15px; }
 .news a.button, .news button[data-news="drop"] { display: inline-flex; align-items: center; min-height: 42px; padding: 0 20px; border: 1px solid var(--green); border-radius: 99px; background: transparent; color: var(--green); font: 600 16px var(--serif); text-decoration: none; cursor: pointer; }
 .news a.button.primary { background: var(--green); color: var(--on-green); }
 .news button[data-news="drop"].danger { border-color: var(--bad); background: var(--bad); color: #fff; }
-.newstag { display: inline-block; margin: 0 8px 8px 0; padding: 3px 10px; border-radius: 99px; background: var(--green); color: var(--on-green); font: 700 11px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
-.newstag.hot { background: #b5462f; color: #fff; }
-.newstag.lead { background: var(--newsgold); color: #1d1606; }
-.newshead { display: flex; align-items: center; gap: 12px; margin: 26px 0 14px; color: var(--text); font: 700 calc(22 * var(--u))/1.2 var(--serif); letter-spacing: .2em; text-transform: uppercase; }
-.newshead::after { content: ""; flex: 1; height: 2px; background: var(--newsgold); opacity: .8; }
-.newsgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 28px; align-items: start; }
-.newsmain > .newshead:first-child { margin-top: 0; }
 .news h3 { letter-spacing: 0; text-transform: none; }
 .news h2::before, .news h3::before { content: none; }
-.newslead { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; border: 1px solid var(--line); border-top: 4px solid var(--newsgold); border-radius: 18px; background: var(--card); color: var(--text); box-shadow: var(--shadow); text-decoration: none; }
-.newslead:not(:has(img)) { grid-template-columns: 1fr; }
-.newslead img { width: 100%; height: 100%; min-height: 300px; max-height: 440px; object-fit: cover; }
-.newsleadtext { padding: 24px 26px; }
-.newslead h2 { margin: 2px 0 12px; font: 700 calc(40 * var(--u))/1.1 var(--serif); }
-.newslead p { margin: 0 0 14px; color: var(--muted); font-size: 17px; line-height: 1.55; }
-.news time { display: block; color: var(--muted); font: italic 500 14px var(--serif); }
-.newslead:hover, .newscard:hover, .newsrumor:hover { text-decoration: none; border-color: var(--newsgold); }
-.newscards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
-.newscard { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); box-shadow: var(--shadow); text-decoration: none; }
-.newscard img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
-.newscard > div { padding: 14px 16px 16px; }
-.newscard h3 { margin: 0 0 8px; font: 700 21px/1.2 var(--serif); }
-.newscard p { margin: 0 0 10px; color: var(--muted); font-size: 15px; line-height: 1.5; }
-.newsside { position: sticky; top: 16px; padding: 18px 18px 8px; border: 1px solid var(--line); border-top: 4px solid #b5462f; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
-.newsside .newshead { margin-top: 0; }
-.newsrumor { display: block; margin-bottom: 12px; padding: 0 0 12px; border-bottom: 1px dashed var(--line); color: var(--text); text-decoration: none; }
-.newsrumor:last-child { border-bottom: 0; }
-.newsrumor h3 { margin: 0 0 6px; font: 700 18px/1.25 var(--serif); }
-.newsrumor p { margin: 0 0 6px; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
-.newsempty { text-align: center; }
+
+/* The tags: Featured and Rumor in gold, Story and League in cream, Trade Rumor green, Injury red. */
+.newstag { display: inline-block; padding: 4px 11px; border-radius: 99px; background: #efe6cf; color: #1c1a12; font: 700 12px/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.newstag.k-featured, .newstag.k-rumor { background: #e8cf8e; color: #241a05; }
+.newstag.k-trade { background: #3f9a5c; color: #f2fbf4; }
+.newstag.k-injury { background: #c4473b; color: #fff; }
+.newstag.k-photo { background: #cfe0f0; color: #0f2233; }
+
+/* Tabs and search */
+.newsbar { display: flex; gap: 18px; align-items: center; margin: 0 0 22px; }
+.newstabs { display: flex; flex: 1; flex-wrap: wrap; gap: 4px; padding: 5px; border: 1px solid var(--newsedge); border-radius: 99px; background: rgba(9, 22, 16, .72); }
+.newstabs button { min-height: 40px; padding: 0 22px; border: 0; border-radius: 99px; background: transparent; color: var(--newsink); font: 600 17px var(--serif); cursor: pointer; }
+.newstabs button:hover { background: rgba(255, 255, 255, .06); }
+.newstabs button[aria-pressed="true"] { background: #2f6b45; color: #fff; }
+.newssearch { display: flex; flex: 0 1 270px; align-items: center; gap: 10px; min-height: 50px; padding: 0 18px; border: 1px solid var(--newsedge); border-radius: 99px; background: rgba(9, 22, 16, .72); }
+.newssearch svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--newssoft); stroke-width: 2; stroke-linecap: round; }
+.newssearch input { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; border: 0; background: transparent; color: var(--newsink); font: 500 17px var(--serif); outline: none; }
+.newssearch input::placeholder { color: var(--newssoft); }
+.newssearch:focus-within { border-color: var(--newsgold); }
+
+/* Featured story and League Buzz, side by side */
+.newsupper { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(280px, 1fr); gap: 22px; margin-bottom: 24px; }
+.newsfeature { position: relative; display: flex; align-items: center; min-height: 350px; overflow: hidden; border: 1px solid var(--newsedge); border-radius: 18px; background: var(--newspanel) url("art/team-scenery-dark.jpg") center / cover; color: var(--newsink); text-decoration: none; box-shadow: var(--shadow); }
+.newsfeature img { position: absolute; inset: 0 0 0 auto; width: 72%; height: 100%; object-fit: cover; object-position: center 25%; }
+.newsfeature::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 24, 17, .97) 0%, rgba(10, 24, 17, .9) 30%, rgba(10, 24, 17, .45) 58%, rgba(10, 24, 17, .05) 85%); }
+.newsfeature.plain::before { background: linear-gradient(90deg, rgba(10, 24, 17, .92), rgba(10, 24, 17, .5)); }
+.newsfeature::before { z-index: 1; }
+.newsfeaturetext { position: relative; z-index: 2; max-width: 62%; padding: 30px; }
+.newsfeature.plain .newsfeaturetext { max-width: 80%; }
+.newsfeature h2 { margin: 18px 0 14px; color: #fff; font: 700 calc(46 * var(--u))/1.08 var(--serif); text-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+.newsfeature.empty h2 { margin: 0; font-size: calc(30 * var(--u)); }
+.newsfeature p { margin: 0 0 22px; color: #dfe6df; font-size: 18px; line-height: 1.45; }
+.newsfeature:hover, .newscard:hover { border-color: var(--newsgold); text-decoration: none; }
+.newsby { margin: 0; color: #c7d0c8; font: 500 15px var(--serif); }
+.newsby span { margin: 0 10px; opacity: .6; }
+.newsbuzz { padding: 18px 20px 8px; border: 1px solid var(--newsedge); border-radius: 18px; background: var(--newspanel); color: var(--newsink); box-shadow: var(--shadow); }
+.newsbuzz h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; padding-bottom: 12px; border-bottom: 2px solid var(--newsgold); color: var(--newsink); font: 700 26px/1.2 var(--serif); }
+.newsbuzz h2 svg { width: 26px; height: 26px; fill: #e2b850; }
+.buzzrow { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--newsedge); color: var(--newsink); text-decoration: none; }
+.buzzrow:last-child { border-bottom: 0; }
+.buzzrow:hover { text-decoration: none; }
+.buzzrow:hover p { color: #fff; text-decoration: underline; }
+.buzzrow > svg { width: 30px; height: 30px; fill: none; stroke: var(--newsink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.buzzrow .newstag { padding: 2px 8px; font-size: 11px; }
+.buzzrow p { margin: 4px 0 0; font-size: 16px; line-height: 1.3; }
+.buzzrow time { align-self: start; color: var(--newssoft); font: 500 14px var(--serif); white-space: nowrap; }
+.newsnone { margin: 14px 0; color: var(--newssoft); font-size: 15px; }
+
+/* Story cards */
+.newscards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 22px; }
+.newscard { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--newsedge); border-radius: 18px; background: var(--newspanel); color: var(--newsink); text-decoration: none; box-shadow: var(--shadow); }
+.newscardpic { position: relative; height: 175px; background: url("art/team-scenery-dark.jpg") center 40% / cover; }
+.newscardpic img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.newscardpic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 33, 25, 0) 45%, var(--newspanel) 100%); }
+.newscardpic .newstag { position: absolute; left: 22px; bottom: 6px; z-index: 1; }
+.newscardpic::after { z-index: 0; }
+.newscardtext { display: flex; flex: 1; flex-direction: column; padding: 12px 24px 20px; }
+.newscard h3 { margin: 0 0 8px; color: var(--newsink); font: 700 27px/1.15 var(--serif); }
+.newscard p { margin: 0 0 14px; color: #d4ddd5; font-size: 17px; line-height: 1.4; }
+.newscard .newsby { margin-top: auto; }
+
+/* One post */
 .newsback { display: inline-block; margin: 0 0 14px; color: var(--text); font: 600 16px var(--serif); }
 .newspost { max-width: 860px; margin: 0 auto; padding: 26px 30px 30px; border: 1px solid var(--line); border-top: 4px solid var(--newsgold); border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
-.newspost .newstools { margin-bottom: 10px; }
-.newspost h1 { margin: 4px 0 8px; font: 700 calc(52 * var(--u))/1.1 var(--serif); }
+.newspost .newstools { margin-bottom: 14px; }
+.newspost header .newstag { margin-right: 8px; }
+.newspost h1 { margin: 14px 0 10px; font: 700 calc(52 * var(--u))/1.1 var(--serif); }
 .newspost h1::before { content: none; }
+.newspost .newsby { color: var(--muted); }
 .newspics { display: grid; gap: 10px; margin: 20px 0; }
 .newspics.many { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .newspics img { width: 100%; max-height: 620px; border-radius: 12px; object-fit: cover; }
 .newspics:not(.many) img { object-fit: contain; background: rgba(0, 0, 0, .15); }
 .newsbody p { margin: 0 0 16px; font-size: 19px; line-height: 1.7; }
+
+/* Writing a post */
 .newsform { max-width: 860px; margin: 0 auto; }
 .newsform .field textarea { max-width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(8 * var(--u)); background: #fbf9f4; color: var(--text); font: 500 17px/1.55 var(--serif); letter-spacing: 0; text-transform: none; resize: vertical; }
 .newsdrop { margin: 4px 0 12px; padding: 22px 16px; border: 2px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: 16px; text-align: center; }
@@ -4710,24 +4750,31 @@ body > #season { width: auto; min-width: calc(192 * var(--u)); background: url("
 .newsactions button:disabled { opacity: .5; cursor: wait; }
 .account button.editorpick { min-height: 32px; padding: 0 14px; font-size: 14px; }
 .account button.editorpick[aria-pressed="true"] { background: var(--green); color: var(--on-green); }
-@media (max-width: 900px) {
-  .newsgrid { grid-template-columns: 1fr; }
-  .newsside { position: static; }
-  .newslead { grid-template-columns: 1fr; }
-  .newslead img { min-height: 0; max-height: 300px; }
+
+@media (max-width: 1100px) {
+  .newsupper { grid-template-columns: 1fr; }
+  .newsbar { flex-direction: column; align-items: stretch; }
+  .newssearch { flex-basis: auto; }
 }
 @media (max-width: 640px) {
   .news { margin: 0 12px 24px; }
   .newstop { padding-top: 22px; }
   .newskick { gap: 8px; font-size: 16px; }
   .newskick::before, .newskick::after { width: 34px; }
-  .newskick img { width: 28px; }
+  .newskick img { width: 24px; }
   .newstop h1 { font-size: 52px; }
   .newssub { font-size: 11px; letter-spacing: .18em; }
   .newsdate { font-size: 13px; }
-  .newslead h2 { font-size: 26px; }
-  .newsleadtext { padding: 16px 18px; }
+  .newstabs { flex-wrap: nowrap; overflow-x: auto; border-radius: 16px; scrollbar-width: none; }
+  .newstabs button { flex: none; padding: 0 14px; font-size: 15px; }
+  .newsfeature { align-items: flex-end; min-height: 380px; }
+  .newsfeature img { width: 100%; }
+  .newsfeature::before { background: linear-gradient(180deg, rgba(10, 24, 17, .05) 20%, rgba(10, 24, 17, .85) 60%, rgba(10, 24, 17, .97)); }
+  .newsfeaturetext { max-width: none; padding: 20px; }
+  .newsfeature h2 { font-size: 30px; }
+  .newsfeature p { font-size: 16px; }
   .newscards { grid-template-columns: 1fr; }
+  .newscard h3 { font-size: 23px; }
   .newspost { padding: 18px 16px 20px; }
   .newspost h1 { font-size: 30px; }
   .newsbody p { font-size: 17px; }

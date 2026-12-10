@@ -115,3 +115,12 @@ html[data-theme="dark"] .news button[data-news="drop"]:not(.danger) { border-col
 html[data-theme="dark"] .news a.button.primary, html[data-theme="dark"] .newsactions button { background: #2f7a4f; color: #fff; }
 html[data-theme="dark"] .newsdrop .linkish { color: var(--accent); }
 html[data-theme="dark"] .newsform .field input { background: #0d1b14; color: var(--text); }
+/* The News page is already dark green in both modes, so Dark Mode keeps its own colors. */
+html[data-theme="dark"] .news { --newssoft: #b9c7bd; }
+html[data-theme="dark"] .newstag { background: #efe6cf; color: #1c1a12; }
+html[data-theme="dark"] .newstag.k-featured, html[data-theme="dark"] .newstag.k-rumor { background: #e8cf8e; color: #241a05; }
+html[data-theme="dark"] .newstag.k-trade { background: #3f9a5c; color: #f2fbf4; }
+html[data-theme="dark"] .newstag.k-injury { background: #c4473b; color: #fff; }
+html[data-theme="dark"] .newstag.k-photo { background: #cfe0f0; color: #0f2233; }
+html[data-theme="dark"] .newstabs button:hover { background: rgba(255, 255, 255, .06); }
+html[data-theme="dark"] .newssearch input { background: transparent; -webkit-appearance: none; appearance: none; }

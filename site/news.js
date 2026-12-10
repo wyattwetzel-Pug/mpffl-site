@@ -5,9 +5,22 @@
 (function () {
   "use strict";
 
-  const KINDS = [["article", "Article"], ["story", "Story"], ["photo", "Photo"], ["trade", "Trade Rumor"], ["rumor", "Rumor"]];
-  const kindName = (kind) => (KINDS.find(([k]) => k === kind) || [kind, "News"])[1];
-  const RUMORS = ["trade", "rumor"];
+  // The kinds of post the editor can pick. ("article" is an older name for a story.)
+  const KINDS = [["story", "Story"], ["photo", "Photo"], ["trade", "Trade Rumor"], ["rumor", "Rumor"], ["injury", "Injury"], ["league", "League Update"]];
+  const kindName = (kind) => (kind === "article" ? "Story" : kind === "league" ? "League" : (KINDS.find(([k]) => k === kind) || [kind, "News"])[1]);
+  // The tabs above the stories, and which kinds each one shows.
+  const FILTERS = [["all", "All News", null], ["stories", "Stories", ["story", "article"]], ["rumors", "Rumors", ["rumor"]],
+    ["trades", "Trades", ["trade"]], ["photos", "Photos", ["photo"]], ["league", "League Updates", ["league", "injury"]]];
+  // Short items for the League Buzz box.
+  const BUZZ = ["trade", "rumor", "injury", "league"];
+  const ICONS = {
+    trade: '<path d="M4 8h14l-3.500-3.500M20 16H6l3.500 3.500"/>',
+    injury: '<rect x="4" y="5" width="16" height="15" rx="2.500"/><path d="M12 9.500v6M9 12.500h6M9 5V3.500h6V5"/>',
+    rumor: '<path d="M4.500 11.500a7.500 6.500 0 1 1 3.800 5.700L4.500 19l1.300-3.600a6.300 6.300 0 0 1-1.300-3.900z"/>',
+    league: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.500 20h7M10 17h4v3h-4z"/>',
+  };
+  let filter = "all";
+  let search = "";
   const MOST_PICTURES = 6;
   const REFRESH = 2 * 60 * 1000;
 
@@ -62,7 +75,17 @@
     const text = String(body || "").replace(/\s+/g, " ").trim();
     return text.length > most ? `${text.slice(0, most).replace(/\s+\S*$/, "")}…` : text;
   };
-  const tag = (kind) => `<span class="newstag ${RUMORS.includes(kind) ? "hot" : ""}">${esc(kindName(kind))}</span>`;
+  const tag = (kind, extra = "") => `<span class="newstag k-${esc(kind)}${extra}">${esc(kindName(kind))}</span>`;
+  // "45m ago", "2h ago", "3d ago", then the date.
+  function ago(at) {
+    const minutes = Math.max(0, Math.floor((Date.now() - at) / 60000));
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return `${minutes}m ago`;
+    if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h ago`;
+    if (minutes < 7 * 24 * 60) return `${Math.floor(minutes / 1440)}d ago`;
+    return new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+  const byline = (post) => `<p class="newsby">By MPFFL News <span>|</span> ${esc(ago(post.at))}</p>`;
 
   /* ---------- the front page ---------- */
 
@@ -72,41 +95,51 @@
       `<p class="newssub">Stories, photos and rumors from around the league</p><p class="newsdate">${esc(today)}</p></header>`;
   }
 
-  function lead(post) {
-    const picture = post.thumbs?.[0];
-    return `<a class="newslead nohelm" href="#news/${post.id}">` +
+  function bar() {
+    const tabs = FILTERS.map(([key, name]) => `<button type="button" data-news="filter" data-filter="${key}" aria-pressed="${filter === key}">${name}</button>`).join("");
+    return `<div class="newsbar"><nav class="newstabs" aria-label="News sections">${tabs}</nav>` +
+      `<label class="newssearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg>` +
+      `<input id="news-search" type="search" placeholder="Search news..." aria-label="Search news" value="${esc(search)}"></label></div>`;
+  }
+
+  // The big story at the top, with its picture behind the headline.
+  function featured(post) {
+    if (post.pictures) loadPictures(post.id);
+    const picture = full.get(post.id)?.[0] || post.thumbs?.[0];
+    return `<a class="newsfeature nohelm${picture ? "" : " plain"}" href="#news/${post.id}">` +
       (picture ? `<img src="${esc(picture)}" alt="">` : "") +
-      `<div class="newsleadtext">${tag(post.kind)}${post.pinned ? '<span class="newstag lead">Top Story</span>' : ""}` +
-      `<h2>${esc(post.title)}</h2><p>${esc(excerpt(post.body, 320))}</p><time>${esc(when(post.at))}</time></div></a>`;
+      `<div class="newsfeaturetext"><span class="newstag k-featured">Featured</span><h2>${esc(post.title)}</h2>` +
+      `<p>${esc(excerpt(post.body, 200))}</p>${byline(post)}</div></a>`;
   }
 
-  function story(post) {
+  function card(post) {
     const picture = post.thumbs?.[0];
-    return `<a class="newscard nohelm" href="#news/${post.id}">` +
-      (picture ? `<img src="${esc(picture)}" alt="" loading="lazy">` : "") +
-      `<div>${tag(post.kind)}<h3>${esc(post.title)}</h3><p>${esc(excerpt(post.body, 150))}</p><time>${esc(when(post.at))}</time></div></a>`;
+    return `<a class="newscard nohelm" href="#news/${post.id}"><div class="newscardpic${picture ? "" : " plain"}">` +
+      (picture ? `<img src="${esc(picture)}" alt="" loading="lazy">` : "") + `${tag(post.kind)}</div>` +
+      `<div class="newscardtext"><h3>${esc(post.title)}</h3><p>${esc(excerpt(post.body, 130))}</p>${byline(post)}</div></a>`;
   }
 
-  function rumor(post) {
-    return `<a class="newsrumor nohelm" href="#news/${post.id}">${tag(post.kind)}<h3>${esc(post.title)}</h3>` +
-      `<p>${esc(excerpt(post.body, 140))}</p><time>${esc(when(post.at))}</time></a>`;
+  function buzz() {
+    const items = (posts || []).filter((p) => BUZZ.includes(p.kind)).sort((a, b) => b.at - a.at).slice(0, 5);
+    const rows = items.map((p) => `<a class="buzzrow nohelm" href="#news/${p.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[p.kind]}</svg>` +
+      `<div>${tag(p.kind)}<p>${esc(p.title)}</p></div><time>${esc(ago(p.at))}</time></a>`).join("");
+    return `<aside class="newsbuzz"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.500 5 13.500h6l-1 8 8-11h-6z"/></svg>League Buzz</h2>` +
+      (rows || '<p class="newsnone">Trade rumors, rumors, injuries and league updates show up here.</p>') + "</aside>";
   }
 
   function front() {
     const tools = canEdit() ? '<div class="newstools"><a class="button primary" href="#news/write">Write a post</a>' +
       '<span>Paste pictures straight into a post.</span></div>' : "";
     if (!posts) return masthead() + tools + `<section class="card"><p>${failed ? `The News could not load. ${esc(failed)}` : "Loading the News…"}</p></section>`;
-    const news = posts.filter((p) => !RUMORS.includes(p.kind));
-    const rumors = posts.filter((p) => RUMORS.includes(p.kind));
-    if (!posts.length) {
-      return masthead() + tools + `<section class="card newsempty"><h2>No news yet</h2><p>${canEdit()
-        ? "Write the first story with the button above." : "Stories, photos and rumors from around the league show up here."}</p></section>`;
-    }
-    const [top, ...rest] = news;
-    return masthead() + tools + '<div class="newsgrid"><div class="newsmain">' +
-      (top ? lead(top) : "") + (rest.length ? `<h2 class="newshead">Latest</h2><div class="newscards">${rest.map(story).join("")}</div>` : "") +
-      (!top ? '<section class="card"><p>No stories yet.</p></section>' : "") + "</div>" +
-      `<aside class="newsside"><h2 class="newshead">Rumor Mill</h2>${rumors.length ? rumors.map(rumor).join("") : '<p class="note">No rumors yet.</p>'}</aside></div>`;
+    const kinds = FILTERS.find(([key]) => key === filter)?.[2];
+    const words = search.trim().toLowerCase();
+    const shown = posts.filter((p) => (!kinds || kinds.includes(p.kind) || (filter === "photos" && p.pictures > 0)) && (!words || `${p.title} ${p.body}`.toLowerCase().includes(words)));
+    const [top, ...rest] = shown;
+    const empty = !posts.length ? (canEdit() ? "No news yet. Write the first story with the button above." : "No news yet. Stories, photos and rumors from around the league show up here.")
+      : words ? "Nothing matches that search." : "Nothing here yet.";
+    return masthead() + tools + bar() +
+      `<div class="newsupper">${top ? featured(top) : `<div class="newsfeature plain empty"><div class="newsfeaturetext"><h2>${esc(empty)}</h2></div></div>`}${buzz()}</div>` +
+      (rest.length ? `<div class="newscards">${rest.map(card).join("")}</div>` : "");
   }
 
   /* ---------- one post ---------- */
@@ -120,7 +153,7 @@
     const tools = canEdit() ? `<div class="newstools"><a class="button" href="#news/edit/${id}">Edit</a>` +
       `<button type="button" data-news="drop" data-id="${id}" class="${sure === id ? "danger" : ""}">${sure === id ? "Tap again to take it down" : "Take down"}</button></div>` : "";
     return `<article class="newspost nohelm"><a class="newsback" href="#news">‹ All the News</a>${tools}` +
-      `<header>${tag(post.kind)}${post.pinned ? '<span class="newstag lead">Top Story</span>' : ""}<h1>${esc(post.title)}</h1>` +
+      `<header>${tag(post.kind)}${post.pinned ? '<span class="newstag k-featured">Top Story</span>' : ""}<h1>${esc(post.title)}</h1>` +
       `<time>${esc(when(post.at))}</time></header>` +
       (pictures.length ? `<div class="newspics${pictures.length > 1 ? " many" : ""}">${pictures.map((src) => `<img src="${esc(src)}" alt="">`).join("")}</div>` : "") +
       `<div class="newsbody">${paragraphs(post.body)}</div></article>`;
@@ -132,7 +165,7 @@
     const post = id ? posts?.find((p) => p.id === id) : null;
     if (id && !post) return;
     const pictures = post ? (full.get(id) || []).map((src, i) => ({ full: src, thumb: post.thumbs[i] || src })) : [];
-    draft = { id: id || null, kind: post?.kind || "article", title: post?.title || "", body: post?.body || "", pictures, pinned: Boolean(post?.pinned) };
+    draft = { id: id || null, kind: post?.kind === "article" ? "story" : post?.kind || "story", title: post?.title || "", body: post?.body || "", pictures, pinned: Boolean(post?.pinned) };
     said = "";
   }
 
@@ -181,7 +214,7 @@
         canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
         canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
         const pen = canvas.getContext("2d");
-        pen.fillStyle = "#fff"; // see-through parts of a PNG become white, not black
+        pen.fillStyle = "#10231a"; // see-through parts of a cut-out picture become the News page's dark green
         pen.fillRect(0, 0, canvas.width, canvas.height);
         pen.drawImage(img, 0, 0, canvas.width, canvas.height);
         const out = canvas.toDataURL("image/jpeg", q);
@@ -203,7 +236,7 @@
     for (const file of images) {
       if (draft.pictures.length >= MOST_PICTURES) { said = `A post can have ${MOST_PICTURES} pictures at most.`; break; }
       try {
-        draft.pictures.push({ full: await shrink(file, 1600, 0.85, 880000), thumb: await shrink(file, 640, 0.78, 110000) });
+        draft.pictures.push({ full: await shrink(file, 1600, 0.85, 880000), thumb: await shrink(file, 960, 0.76, 115000) });
       } catch (error) {
         said = error.message;
       }
@@ -268,12 +301,20 @@
       const button = event.target.closest("button[data-news]");
       if (!button) return;
       if (button.dataset.news === "drop") drop(Number(button.dataset.id));
+      else if (button.dataset.news === "filter") { filter = button.dataset.filter; ctx.redraw(true); }
       else if (button.dataset.news === "unpicture" && draft) {
         draft.pictures.splice(Number(button.dataset.i), 1);
         ctx.redraw(true);
       }
     });
     document.addEventListener("input", (event) => {
+      if (event.target.id === "news-search") {
+        search = event.target.value;
+        ctx.redraw(true);
+        const box = document.getElementById("news-search");
+        box?.setSelectionRange(box.value.length, box.value.length);
+        return;
+      }
       const field = event.target.dataset?.newsField;
       if (!field || !draft) return;
       draft[field] = event.target.type === "checkbox" ? event.target.checked : event.target.value;

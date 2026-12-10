@@ -12,7 +12,7 @@ alter table public.profiles add column if not exists is_editor boolean not null 
 -- full pictures shown in the post, "thumbs" a small copy of each for the front page.
 create table if not exists public.news_posts (
   id bigint generated always as identity primary key,
-  kind text not null check (kind in ('article', 'story', 'photo', 'trade', 'rumor')),
+  kind text not null,
   title text not null check (length(title) between 1 and 200),
   body text not null default '' check (length(body) <= 20000),
   images jsonb not null default '[]'::jsonb,
@@ -22,6 +22,11 @@ create table if not exists public.news_posts (
   updated_at timestamptz not null default clock_timestamp(),
   author uuid
 );
+
+-- The kinds of post. (Running this again adds any new kinds to a table made by an earlier copy of this file.)
+alter table public.news_posts drop constraint if exists news_posts_kind_check;
+alter table public.news_posts add constraint news_posts_kind_check
+  check (kind in ('article', 'story', 'photo', 'trade', 'rumor', 'injury', 'league'));
 
 -- Nobody reads or writes this table directly. Only the functions below do.
 alter table public.news_posts enable row level security;
@@ -66,7 +71,7 @@ declare
 begin
   if (select auth.uid()) is null then raise exception 'Sign in first.'; end if;
   if not public.is_editor() then raise exception 'Only the News editor can write the News page.'; end if;
-  if p_kind is null or p_kind not in ('article', 'story', 'photo', 'trade', 'rumor') then raise exception 'Pick what kind of post this is.'; end if;
+  if p_kind is null or p_kind not in ('article', 'story', 'photo', 'trade', 'rumor', 'injury', 'league') then raise exception 'Pick what kind of post this is.'; end if;
   if length(trim(coalesce(p_title, ''))) = 0 or length(p_title) > 200 then raise exception 'Give the post a headline (up to 200 letters).'; end if;
   if length(coalesce(p_body, '')) > 20000 then raise exception 'The story is too long.'; end if;
   if not public.news_pictures_ok(coalesce(p_images, '[]'::jsonb), 900000)
@@ -181,9 +186,9 @@ begin
     tried := tried || 'The front page list leaves out the full pictures'::text;
     outcome := outcome || (case when public.news_list()->0 ? 'images' then 'PROBLEM' else 'OK' end)::text;
 
-    tried := tried || 'The Editor changes the post (should work)'::text;
+    tried := tried || 'The Editor changes the post into an Injury post (should work)'::text;
     begin
-      perform public.news_save(post, 'rumor', 'Changed', '', '[]'::jsonb, '[]'::jsonb, false);
+      perform public.news_save(post, 'injury', 'Changed', '', '[]'::jsonb, '[]'::jsonb, false);
       outcome := outcome || (case when public.news_list()->0->>'title' = 'Changed' then 'OK - changed' else 'PROBLEM' end)::text;
     exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
     end;
