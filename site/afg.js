@@ -39,7 +39,7 @@
     seasonsHalfLife: 10, // seasons competed: half of the full score after this many seasons
     // What the other official awards count for, in units. Awards are only counted if they are in the league's records.
     otherAwards: { "Coach of the Year": 1, "Super Bowl MVP": 1, "League Winner of the Year": 0.75, "Game of the Year": 0.5, "Comeback Team of the Year": 0.75 },
-    allLeague: { first: 2, second: 1 }, // points for a player on the All Pro 1st / 2nd Team
+    allLeague: { first: 2, second: 1, third: 0.5 }, // points for a player on the All Pro 1st / 2nd / 3rd Team
     // Official rivalries are named by the commissioner, never worked out. Each is a pair of team ids, for example
     // ["wyatt", "will-t"]. Until some are named, the rivalry figures say so instead of guessing.
     rivalries: [],
@@ -233,8 +233,8 @@
     m.allLeague = (f) => {
       if (!allPro) return none("The All Pro teams are not available.");
       const own = allPro(f.id);
-      const pts = own.first * cfg.allLeague.first + own.second * cfg.allLeague.second;
-      return direct(dim(pts, cfg.keep.allLeague) * 15 / 100, `${own.first} + ${own.second}`, "Players on the All Pro 1st Team (2 points) and 2nd Team (1 point) while with the franchise, each worth less than the last.", 15);
+      const pts = own.first * cfg.allLeague.first + own.second * cfg.allLeague.second + own.third * cfg.allLeague.third;
+      return direct(dim(pts, cfg.keep.allLeague) * 15 / 100, `${own.first} + ${own.second} + ${own.third}`, "Players on the All Pro 1st Team (2 points), 2nd Team (1 point) and 3rd Team (half a point) while with the franchise, each worth less than the last.", 15);
     };
     m.otherAwards = (f) => {
       const units = sum(Object.entries(cfg.otherAwards).map(([title, value]) => awardsOf(f.id, title) * value));
@@ -336,8 +336,8 @@
     const fs = teams.map((t) => facts(t, seasonsMap, cutoff));
     const rangeOfAwards = (id, title) => sum(allYears.map((y) => { const n = h.awardCount(id, title, y); return typeof n === "number" ? n : 0; }));
     const allProFor = h.allPro ? (id) => {
-      const own = { first: 0, second: 0 };
-      for (const y of allYears) for (const p of h.allPro(y) || []) if (p.team === id) own[p.which === 1 ? "first" : "second"]++;
+      const own = { first: 0, second: 0, third: 0 };
+      for (const y of allYears) for (const p of h.allPro(y) || []) if (p.team === id) own[["first", "second", "third"][p.which - 1]]++;
       return own;
     } : null;
     const ctx = { cfg: CONFIG, facts: fs, byId, awardsOf: rangeOfAwards, allPro: allProFor, rivals: CONFIG.rivalries };

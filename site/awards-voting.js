@@ -1,11 +1,12 @@
 /* Awards Voting: a page for each award with its three nominees. While voting is off the nominees are worked out from the
    season's stats and keep changing with it. The commissioner opens voting (which locks the nominees as they stand),
    each team votes once for each award, and the commissioner ends it to show the totals (database/award_voting.sql).
-   All Pro has two ballots, one on each of its tabs: each team picks 1 QB, 1 RB, 1 WR, 1 TE and 1 K on both (5 players a team). Picks can
-   be changed until the whole ballot is submitted. The 2nd Team ballot opens once the 1st is in, and offers the players
-   the team did not pick, with the next best by points taking the places of those it did. A 1st
-   Team pick counts 2, a 2nd Team pick 1 and no pick 0; the best averages over the teams that voted make the 1st Team
-   and the next best the 2nd. Each pick is kept as an award of its own ("All Pro RB", "All Pro 2nd RB"). */
+   All Pro has three ballots, one on each of its tabs: each team picks 1 QB, 1 RB, 1 WR, 1 TE and 1 K on each (5 players a
+   team). Picks can be changed until the whole ballot is submitted. The 2nd Team ballot opens once the 1st is in, and the 3rd
+   once the 2nd is in; each offers the players the team has not picked yet, with the next best by points taking the places of
+   those it has. A 1st Team pick counts 3, a 2nd Team pick 2, a 3rd Team pick 1 and no pick 0; the best averages over the
+   teams that voted make the 1st Team, the next best the 2nd and the next the 3rd. Each pick is kept as an award of its own
+   ("All Pro RB", "All Pro 2nd RB", "All Pro 3rd RB"). */
 (function () {
   "use strict";
 
@@ -20,17 +21,20 @@
     ["League Winner of the Year", "A player on a winning team who beat his draft position. ADP value 37.5%, production 27.5%, edge over a typical starter 17.5%, availability 7.5%, and how he plays in weeks 15 to 17, 10%. A traded player has to be with the new team for 75% of the regular season."],
     ["Game of the Year", "A high scoring, close game that mattered: at least one playoff team, and playoff games count the most."],
     ["Comeback Team of the Year", "The team that improved the most on last season’s record."],
-    ["All Pro 1st Team", "Pick 1 QB, 1 RB, 1 WR, 1 TE and 1 K, then press Submit. A pick here counts 2 and a 2nd Team pick counts 1; the best averages make the 1st Team."],
+    ["All Pro 1st Team", "Pick 1 QB, 1 RB, 1 WR, 1 TE and 1 K, then press Submit. A pick here counts 3, a 2nd Team pick 2 and a 3rd Team pick 1; the best averages make the 1st Team."],
     ["All Pro 2nd Team", "After your 1st Team is in, pick 1 QB, 1 RB, 1 WR, 1 TE and 1 K from the rest, then press Submit. The next best averages make the 2nd Team."],
+    ["All Pro 3rd Team", "After your 2nd Team is in, pick 1 QB, 1 RB, 1 WR, 1 TE and 1 K from the rest, then press Submit. The next best averages make the 3rd Team."],
   ];
   // The All Pro ballot: [position, picks a team makes, nominees, full name].
   const SPOTS = [["QB", 1, 6, "Quarterback"], ["RB", 1, 8, "Running back"], ["WR", 1, 8, "Wide receiver"], ["TE", 1, 5, "Tight end"], ["K", 1, 4, "Kicker"]];
-  const ALL_PRO = { "All Pro 1st Team": 0, "All Pro 2nd Team": 1 };
-  // The names the picks at a position are voted under, on the 1st (0) or 2nd (1) Team ballot.
-  const BALLOT = ["All Pro", "All Pro 2nd"];
+  const ALL_PRO = { "All Pro 1st Team": 0, "All Pro 2nd Team": 1, "All Pro 3rd Team": 2 };
+  const TEAMS = [0, 1, 2]; // the ballots, 1st Team first
+  const ORD = ["1st", "2nd", "3rd"];
+  // The names the picks at a position are voted under, on the 1st (0), 2nd (1) or 3rd (2) Team ballot.
+  const BALLOT = ["All Pro", "All Pro 2nd", "All Pro 3rd"];
   const slotsOf = (pos, picks, which) => (picks === 1 ? [`${BALLOT[which]} ${pos}`] : Array.from({ length: picks }, (_, i) => `${BALLOT[which]} ${pos} ${i + 1}`));
   const slotsOn = (which) => SPOTS.flatMap(([pos, picks]) => slotsOf(pos, picks, which));
-  const SLOTS = [...slotsOn(0), ...slotsOn(1)];
+  const SLOTS = TEAMS.flatMap(slotsOn);
   // To replace a nominee by hand: list the players’ names (or team ids for Coach and Comeback) to show for an award.
   const PICKS = {};
 
@@ -207,8 +211,8 @@
 
   const MAKERS = { MVP: mvp, "Coach of the Year": coach, "Super Bowl MVP": superBowl, "League Winner of the Year": leagueWinner,
     "Game of the Year": gameOfTheYear, "Comeback Team of the Year": comeback,
-    // The 2nd Team list is longer, so there is someone to take the place of each player already on a team's 1st.
-    ...Object.fromEntries(SPOTS.flatMap(([pos, picks, count]) => [0, 1].flatMap((which) => slotsOf(pos, picks, which)
+    // The 2nd and 3rd Team lists are longer, so there is someone to take the place of each player a team already picked.
+    ...Object.fromEntries(SPOTS.flatMap(([pos, picks, count]) => TEAMS.flatMap((which) => slotsOf(pos, picks, which)
       .map((slot) => [slot, () => allPro(pos, Math.min(count + which * picks, 8))])))) }; // the database keeps at most 8 nominees an award
 
   // A hand-picked list (PICKS) takes the place of the automatic one.
@@ -293,6 +297,7 @@
     "Comeback Team of the Year": ["Comeback Team", "M4 20h16M5 20v-4M10 20v-6M15 20v-8M4 12l6-5 4 2 6-6M15 3h5v5"],
     "All Pro 1st Team": ["All Pro 1st Team", "m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.6l6.3-.8Z"],
     "All Pro 2nd Team": ["All Pro 2nd Team", "M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"],
+    "All Pro 3rd Team": ["All Pro 3rd Team", "M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16ZM12 8l1.2 2.6 2.8.3-2.1 1.9.6 2.8L12 14.2l-2.5 1.4.6-2.8L8 10.9l2.8-.3Z"],
   };
   const CARD_COLOR = { HOU: "#a71930" }; // where a team's second colour makes the better card
 
@@ -415,12 +420,12 @@
   const stored = (slot) => remote?.mine?.[slot] || ""; // submitted, so it cannot change
   const chosenFor = (slot) => stored(slot) || draft[slot] || "";
 
-  // The players a team is offered at a position. The 2nd Team ballot leaves out the team's 1st Team picks.
+  // The players a team is offered at a position. The 2nd and 3rd Team ballots leave out the team's earlier picks.
   function offered(pos, picks, count, which) {
     const list = nomineesOf(slotsOf(pos, picks, which)[0]);
     if (!which) return list;
-    const first = slotsOf(pos, picks, 0).map(stored);
-    return list.filter((n) => !first.includes(n.key)).slice(0, count);
+    const earlier = TEAMS.slice(0, which).flatMap((w) => slotsOf(pos, picks, w).map(stored));
+    return list.filter((n) => !earlier.includes(n.key)).slice(0, count);
   }
   // How many picks a team can make at a position: fewer if too many of the players are its own.
   const possible = (pos, picks, count, which) => Math.min(picks, offered(pos, picks, count, which).filter((n) => n.team !== voter()).length);
@@ -439,7 +444,7 @@
 
   // The words and Submit button beside the position buttons.
   function submitBar(which) {
-    const team = which ? "2nd Team" : "1st Team";
+    const team = `${ORD[which]} Team`;
     if (!voter()) return "";
     if (submitted(which)) return `<p class="avsubmit done">✓ Your ${team} is in</p>`;
     const { need, have } = progress(which);
@@ -486,8 +491,8 @@
       // One at a time: if one is refused, those already in stay in and the rest are still marked.
       for (const slot of waiting) await window.ACCOUNT.rpc("award_vote", { p_season: ctx.season, p_award: slot, p_nominee: draft[slot] });
       waiting.forEach((slot) => delete draft[slot]);
-      said = { text: which ? "Your 2nd Team is in." : "Your 1st Team is in. Now pick your 2nd Team." };
-      if (!which) { tab = "All Pro 2nd Team"; spot = "QB"; }
+      said = { text: which === 2 ? "Your 3rd Team is in." : `Your ${ORD[which]} Team is in. Now pick your ${ORD[which + 1]} Team.` };
+      if (which < 2) { tab = `All Pro ${ORD[which + 1]} Team`; spot = "QB"; }
     } catch (error) {
       said = { text: error.message, bad: true };
     }
@@ -497,41 +502,43 @@
     ctx.redraw();
   }
 
-  // Who the two ballots put on a team at a position. A 1st Team pick counts 2 and a 2nd Team pick 1; level players
-  // go by 1st Team picks, then by points. The 2nd Team list holds everyone who was on either ballot.
+  // Who the three ballots put on a team at a position. A 1st Team pick counts 3, a 2nd Team pick 2 and a 3rd Team pick 1;
+  // level players go by 1st Team picks, then 2nd Team picks. The 3rd Team list holds everyone who was on any ballot.
   function madeTeam(pos, picks, which) {
-    const first = slotsOf(pos, picks, 0), second = slotsOf(pos, picks, 1);
-    const score = (n) => 2 * votesFor(first, n.key) + votesFor(second, n.key);
-    return [...nomineesOf(second[0])].sort((a, b) => score(b) - score(a) || votesFor(first, b.key) - votesFor(first, a.key))
+    const [first, second, third] = TEAMS.map((w) => slotsOf(pos, picks, w));
+    const score = (n) => 3 * votesFor(first, n.key) + 2 * votesFor(second, n.key) + votesFor(third, n.key);
+    return [...nomineesOf(third[0])].sort((a, b) => score(b) - score(a) || votesFor(first, b.key) - votesFor(first, a.key) ||
+      votesFor(second, b.key) - votesFor(second, a.key))
       .slice(which * picks, (which + 1) * picks)
-      .map((n) => ({ n, score: score(n), firsts: votesFor(first, n.key), seconds: votesFor(second, n.key), slots: [...first, ...second] }));
+      .map((n) => ({ n, score: score(n), firsts: votesFor(first, n.key), seconds: votesFor(second, n.key), thirds: votesFor(third, n.key),
+        slots: [...first, ...second, ...third] }));
   }
 
-  // The two teams for the Awards page, each [position, player or null] in order. Empty until voting is over.
+  // The three teams for the Awards page, each [position, player or null] in order. Empty until voting is over.
   function allProTeams(season) {
     const over = !!ctx && season === ctx.season && status() === "done";
-    return [0, 1].map((which) => SPOTS.flatMap(([pos, picks]) => {
+    return TEAMS.map((which) => SPOTS.flatMap(([pos, picks]) => {
       const made = over ? madeTeam(pos, picks, which).filter((m) => m.score > 0) : [];
       return Array.from({ length: picks }, (_, i) => [pos, made[i]?.n || null]);
     }));
   }
 
-  // An All Pro tab: its ballot until voting is over, then the team the two ballots made.
+  // An All Pro tab: its ballot until voting is over, then the team the three ballots made.
   function allProCards(which) {
     const none = '<p class="avnone">There are no nominees yet. They appear as the season goes on.</p>';
     if (status() === "done") {
       const voters = votersFor(SLOTS);
-      const cards = SPOTS.flatMap(([pos, picks]) => madeTeam(pos, picks, which).map(({ n, score, firsts, seconds, slots }) => {
+      const cards = SPOTS.flatMap(([pos, picks]) => madeTeam(pos, picks, which).map(({ n, score, firsts, seconds, thirds, slots }) => {
         const average = voters ? score / voters : 0;
-        const tally = `<div class="avtotal"><b>${average.toFixed(2)}</b> average · ${firsts} 1st, ${seconds} 2nd` +
-          `<span><i style="width:${Math.round(average * 50)}%"></i></span></div>`;
+        const tally = `<div class="avtotal"><b>${average.toFixed(2)}</b> average · ${firsts} 1st, ${seconds} 2nd, ${thirds} 3rd` +
+          `<span><i style="width:${Math.round((average / 3) * 100)}%"></i></span></div>`;
         return nomineeCard(slots[0], n, 0, slots, { tally });
       }));
       return cards.length ? `<div class="avgrid allpro">${cards.join("")}</div>` : none;
     }
-    if (which && !(voter() && submitted(0))) {
-      return '<p class="avnone">Submit your 1st Team first. Your 2nd Team choices appear here after that.<br>' +
-        '<button type="button" class="avvote" data-av-tab="All Pro 1st Team">Go to the 1st Team</button></p>';
+    if (which && !(voter() && submitted(which - 1))) {
+      return `<p class="avnone">Submit your ${ORD[which - 1]} Team first. Your ${ORD[which]} Team choices appear here after that.<br>` +
+        `<button type="button" class="avvote" data-av-tab="All Pro ${ORD[which - 1]} Team">Go to the ${ORD[which - 1]} Team</button></p>`;
     }
     if (voter() !== drafter) { draft = {}; drafter = voter(); } // another account's picks are not this one's
     // One position at a time, picked with the small buttons. Each says how many to pick, or how many are picked.

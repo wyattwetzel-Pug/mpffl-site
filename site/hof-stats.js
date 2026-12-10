@@ -68,7 +68,7 @@
     page.querySelectorAll("[data-hs]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hs === open)));
     page.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== open; });
   });
-  // allPro(name) lists the player's All Pro picks as { year, team: 1 or 2 }. field is everyone ESPN lists this season,
+  // allPro(name) lists the player's All Pro picks as { year, team: 1, 2 or 3 }. field is everyone ESPN lists this season,
   // rostered or free, as { name, pos, total }.
   function render(team, roster, face, allPro, field) {
     const hall = window.HALL;
@@ -82,8 +82,8 @@
     const rank = new Map(roster.map((p) => [same(p.name), p.rank]));
     const season = now.filter((p) => (!held.size || held.has(same(p.name))) && p.reg > 0)
       .map((p) => ({ ...p, place: rank.get(same(p.name)) || p.rank,
-        pro: allPro(p.name).find((a) => a.year === hall.season)?.team || 0 })); // 1 or 2 once voting is over
-    const proText = (p) => (p.pro ? `All Pro ${p.pro === 1 ? "1st" : "2nd"} Team` : "No All Pro pick yet");
+        pro: allPro(p.name).find((a) => a.year === hall.season)?.team || 0 })); // 1, 2 or 3 once voting is over
+    const proText = (p) => (p.pro ? `All Pro ${["1st", "2nd", "3rd"][p.pro - 1]} Team` : "No All Pro pick yet");
 
     // Every playoff game the team has played, each at the mark.
     const rounds = (p) => p.rounds || [];
@@ -95,7 +95,7 @@
     // The Champion: the most requirements met first, then nearest the points mark.
     const champion = season.map((p) => ({
       p,
-      met: [p.possible > 0 && p.starts >= p.possible, p.reg >= SEASON_MARK(p.pos), everyRound(p), HERO_MARK(p) !== null && p.title >= HERO_MARK(p), p.pro > 0],
+      met: [p.possible > 0 && p.starts >= p.possible, p.reg >= SEASON_MARK(p.pos), everyRound(p), HERO_MARK(p) !== null && p.title >= HERO_MARK(p), p.pro > 0], // a 1st, 2nd or 3rd Team pick
     }))
       .sort((a, b) => b.met.filter(Boolean).length - a.met.filter(Boolean).length || b.p.reg / SEASON_MARK(b.p.pos) - a.p.reg / SEASON_MARK(a.p.pos))
       .map(({ p, met }) => row(p, face, p.reg, SEASON_MARK(p.pos), [
@@ -141,7 +141,7 @@
     const career = [...careers.values()].filter((c) => CAREER[c.pos]) // everyone who has ever been on this franchise
       .sort((a, b) => total(b) / CAREER[b.pos] - total(a) / CAREER[a.pos])
       .map((c) => {
-        // All Pro picks count only for seasons the player was with this team.
+        // All Pro picks (1st, 2nd or 3rd Team) count only for seasons the player was with this team.
         const picks = allPro(c.name).filter((a) => c.seasons.some((s) => Number(s.year) === a.year)).length;
         const met = [total(c) >= CAREER[c.pos], c.full >= 4, bestTwo(c) >= TWO(c.pos), picks >= 3];
         return row(c, face, total(c), CAREER[c.pos], [
