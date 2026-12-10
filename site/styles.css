@@ -4575,3 +4575,18 @@ body[data-page="team"] .who h1.teamline.long .tlogo { height: 1.7em; max-width: 
   .coachphotos figcaption { margin-top: 5px; font-size: 15px; }
 }
 body[data-page="coaches"] h1::before { content: "MPFFL"; }
+
+/* Every coach photo the same size: on the Coaches page, and at the top of a team's page whether it has one owner or two. */
+.coachgrid { --pw: 170px; }
+.coachphotos figure { flex: 0 0 var(--pw); width: var(--pw); max-width: none; }
+.fullslot.pair { width: calc(254 * var(--u)); }
+.fullslot.pair .coach { flex: 0 0 calc(123 * var(--u)); }
+.fullslot .fullphoto { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; object-position: center top; }
+.fullslot .coach { width: 100%; }
+.fullslot.pair .coach { width: auto; }
+@media (max-width: 1099px) { .fullslot.pair { width: 206px; } .fullslot.pair .coach { flex-basis: 100px; } }
+@media (max-width: 640px) {
+  .coachgrid { --pw: calc((100vw - 34px) / 2 - 18px); }
+  .fullslot.pair { width: 206px; }
+}
+@media (max-width: 640px) { body[data-page="team"] .teamhero:has(.fullslot.pair) .who h1.teamline { font-size: 27px; } .teamhero:has(.fullslot.pair) .who { margin-left: 12px; } }
