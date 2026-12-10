@@ -4556,37 +4556,52 @@ body[data-page="team"] .who h1.teamline.long .tlogo { height: 1.7em; max-width: 
 .coach figcaption { max-width: 100%; margin-top: calc(5 * var(--u)); overflow: hidden; color: #f4ecd8; font: 600 calc(17 * var(--u))/1.2 var(--serif); text-align: center; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 @media (max-width: 1099px) { .coach figcaption { margin-top: 4px; font-size: 14px; } }
 
-/* League > Coaches: a card for each team, its logo on top, then its coach photos with each person's name under them. */
-.coachgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; margin: 18px calc(40 * var(--u)) 30px; }
-.coachcard { display: flex; flex-direction: column; align-items: center; gap: 10px; border: 1px solid var(--line); border-top: 4px solid var(--tone, var(--green)); border-radius: 16px; padding: 16px 14px 14px; background: var(--card); color: var(--text); box-shadow: var(--shadow); text-decoration: none; transition: transform .15s, border-color .15s; }
-.coachcard:hover { transform: translateY(-2px); text-decoration: none; }
-.coachcard.pair { grid-column: span 2; }
-.coachlogo { width: auto; height: 64px; max-width: 80%; object-fit: contain; }
-.coachphotos { display: flex; justify-content: center; gap: 12px; width: 100%; }
-.coachphotos figure { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; max-width: 190px; min-width: 0; margin: 0; }
-.coachphotos img, .coachphotos .nophoto { width: 100%; aspect-ratio: 5 / 7; border: 3px solid var(--tone, var(--green)); border-radius: 12px; object-fit: cover; object-position: center top; }
-.coachphotos .nophoto { display: grid; place-items: center; background: var(--beige); color: var(--muted); font-size: 14px; }
-.coachphotos figcaption { margin-top: 8px; font: 700 19px/1.2 var(--serif); text-align: center; }
-@media (max-width: 640px) {
-  .coachgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 12px 24px; }
-  .coachcard { gap: 8px; padding: 12px 8px 10px; border-radius: 12px; }
-  .coachlogo { height: 44px; }
-  .coachphotos { gap: 6px; }
-  .coachphotos figcaption { margin-top: 5px; font-size: 15px; }
-}
-body[data-page="coaches"] h1::before { content: "MPFFL"; }
-
 /* Every coach photo the same size: on the Coaches page, and at the top of a team's page whether it has one owner or two. */
-.coachgrid { --pw: 170px; }
-.coachphotos figure { flex: 0 0 var(--pw); width: var(--pw); max-width: none; }
 .fullslot.pair { width: calc(254 * var(--u)); }
 .fullslot.pair .coach { flex: 0 0 calc(123 * var(--u)); }
 .fullslot .fullphoto { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; object-position: center top; }
 .fullslot .coach { width: 100%; }
 .fullslot.pair .coach { width: auto; }
 @media (max-width: 1099px) { .fullslot.pair { width: 206px; } .fullslot.pair .coach { flex-basis: 100px; } }
-@media (max-width: 640px) {
-  .coachgrid { --pw: calc((100vw - 34px) / 2 - 18px); }
-  .fullslot.pair { width: 206px; }
-}
+@media (max-width: 640px) { .fullslot.pair { width: 206px; } }
 @media (max-width: 640px) { body[data-page="team"] .teamhero:has(.fullslot.pair) .who h1.teamline { font-size: 27px; } .teamhero:has(.fullslot.pair) .who { margin-left: 12px; } }
+
+/* Coaches page (Coaches tab): a centered title over the mountains, then a card per team: logo, team name, a line in the
+   division color, and each coach photo with the person's name on a band under it. Every photo is the same size. */
+.coachtop { margin: 0 0 calc(34 * var(--u)); padding-top: calc(44 * var(--u)); color: #f6efe0; text-align: center; }
+.coachkick { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0; font: 600 calc(26 * var(--u))/1 var(--serif); letter-spacing: .3em; }
+.coachkick::before, .coachkick::after { content: ""; width: calc(110 * var(--u)); height: 3px; background: #c9a24a; }
+.coachkick img { width: calc(54 * var(--u)); height: auto; margin-right: -.2em; }
+.coachtop h1 { margin: calc(4 * var(--u)) 0 0; color: #f6efe0; font: italic 700 calc(84 * var(--u))/1.05 var(--serif); letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 3px 12px rgba(0, 0, 0, .45); }
+.coachtop h1::before { content: none; }
+.coachsub { margin: calc(8 * var(--u)) 0 0; font: 600 calc(19 * var(--u))/1.3 var(--serif); letter-spacing: .32em; text-transform: uppercase; }
+.coachgrid { --pw: 196px; --cap: 43px; display: grid; grid-template-columns: repeat(auto-fill, minmax(224px, 1fr)); gap: 18px; margin: 0 calc(40 * var(--u)) 30px; }
+.coachcard { display: flex; flex-direction: column; align-items: center; border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); border-top: 3px solid var(--tone, var(--green)); border-radius: 18px; padding: 14px 12px 12px; background: linear-gradient(#173626, #0f2619); color: #f4ecd8; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); text-decoration: none; transition: transform .15s; }
+.coachcard:hover { transform: translateY(-3px); text-decoration: none; }
+.coachcard.pair { grid-column: span 2; }
+.coachlogo { width: auto; height: 62px; max-width: 75%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .4)); }
+.coachteam { margin: 8px 0 0; padding-bottom: 8px; border-bottom: 3px solid var(--tone, var(--green)); min-width: 70%; font: 700 15px/1.2 var(--serif); letter-spacing: .2em; text-align: center; text-transform: uppercase; }
+.coachphotos { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+.coachphotos figure { display: flex; flex: 0 0 var(--pw); flex-direction: column; overflow: hidden; width: var(--pw); margin: 0; border: 1px solid rgba(244, 236, 216, .22); border-radius: 12px; background: #10281b; }
+.coachphotos img { display: block; width: 100%; aspect-ratio: 5 / 6; object-fit: cover; object-position: center 18%; }
+.coachphotos figcaption { box-sizing: border-box; height: var(--cap); padding: 8px 4px 9px; border-top: 1px solid rgba(244, 236, 216, .18); background: #0d2117; font: 600 21px/1.2 var(--serif); text-align: center; }
+.coachphotos .tbd { position: relative; display: grid; place-items: center; height: calc(var(--pw) * 1.2 + var(--cap)); background: linear-gradient(#1d4330, #143222); }
+.coachphotos .tbd svg { position: absolute; inset: auto 0 0; width: 100%; height: 45%; fill: rgba(0, 0, 0, .2); }
+.coachphotos .tbd span { position: relative; color: rgba(244, 236, 216, .75); font: 600 20px/1 var(--serif); letter-spacing: .06em; }
+@media (max-width: 640px) {
+  .coachtop { margin: 0 0 22px; padding-top: 22px; }
+  .coachkick { gap: 8px; font-size: 16px; }
+  .coachkick::before, .coachkick::after { width: 34px; }
+  .coachkick img { width: 28px; }
+  .coachtop h1 { font-size: 44px; }
+  .coachsub { font-size: 11px; letter-spacing: .2em; }
+  .coachgrid { --pw: calc((100vw - 34px) / 2 - 18px); --cap: 30px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 12px 24px; }
+  .coachcard { padding: 10px 8px 8px; border-radius: 14px; }
+  .coachlogo { height: 42px; }
+  .coachteam { font-size: 11px; letter-spacing: .12em; }
+  .coachphotos { gap: 6px; margin-top: 8px; }
+  .coachphotos figcaption { padding: 5px 2px 6px; font-size: 16px; }
+  .coachphotos .tbd span { font-size: 16px; }
+}
+.coachkick, .coachsub { text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 14px rgba(0, 0, 0, .55); }
+.coachtop h1 { text-shadow: 0 2px 4px rgba(0, 0, 0, .6), 0 4px 18px rgba(0, 0, 0, .5); }

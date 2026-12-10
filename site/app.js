@@ -944,15 +944,21 @@
 
   // League > Coaches: every team's logo with its coach photos under it and each person's name under their photo.
   function coachesPage() {
-    const cards = allTeams().sort((a, b) => (teamName(a.id) || a.owner).localeCompare(teamName(b.id) || b.owner)).map((t) => {
+    const club = (t) => teamName(t.id) || t.owner;
+    const hasPhoto = (t) => Boolean(COACHES[t.id] || COACHED.includes(t.id));
+    const mountain = '<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 22 18l10 8 18-20 16 14 10-6 24 26z"/></svg>';
+    const cards = allTeams().sort((a, b) => hasPhoto(b) - hasPhoto(a) || club(a).localeCompare(club(b))).map((t) => {
       const people = COACHES[t.id] || [[t.owner, COACHED.includes(t.id) ? t.photoFull : ""]];
-      const photos = people.map(([who, src]) => `<figure>${src ? `<img src="${esc(src)}" alt="${esc(who)}" loading="lazy">` : '<span class="nophoto">Photo coming</span>'}` +
-        `<figcaption class="nohelm">${esc(who)}</figcaption></figure>`).join("");
+      const photos = people.map(([who, src]) => src
+        ? `<figure><img src="${esc(src)}" alt="${esc(who)}" loading="lazy"><figcaption class="nohelm">${esc(who)}</figcaption></figure>`
+        : `<figure class="tbd">${mountain}<span>TBD</span></figure>`).join("");
       return `<a class="coachcard${people.length > 1 ? " pair" : ""}" href="#teams/${t.id}" ${tone(t.division)}>` +
-        `<img class="coachlogo" src="${esc(window.HELMETS.logo(t.id))}" alt="${esc(teamName(t.id) || t.owner)} logo"><div class="coachphotos">${photos}</div></a>`;
+        `<img class="coachlogo" src="${esc(window.HELMETS.logo(t.id))}" alt=""><p class="coachteam nohelm">${esc(club(t))}</p><div class="coachphotos">${photos}</div></a>`;
     }).join("");
-    return `<h1>Coaches</h1><p class="sub">The coaches of every MPFFL team.</p><div class="coachgrid">${cards}</div>`;
+    return `<header class="coachtop"><p class="coachkick"><img src="art/laurel.svg" alt="">MPFFL</p><h1>Coaches</h1>` +
+      `<p class="coachsub">The coaches of every MPFFL team</p></header><div class="coachgrid">${cards}</div>`;
   }
+
 
   // "mine" is the My Team page: the same layout, with a menu for choosing which team is yours.
   function teamPage(team, wanted, mine = false) {
