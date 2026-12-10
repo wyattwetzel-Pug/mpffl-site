@@ -946,20 +946,24 @@
   function coachesPage() {
     const club = (t) => teamName(t.id) || t.owner;
     const mountain = '<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 22 18l10 8 18-20 16 14 10-6 24 26z"/></svg>';
-    // Best all-time record first: most regular season wins (the same count as the Most Career Wins record), then fewest losses.
+    // Best all-time record first within a division: most regular season wins (the same count as the Most Career Wins record), then fewest losses.
     const career = (t) => Object.keys(t.seasons).map(Number).reduce((sum, year) => {
       const r = record(t, year);
       return { w: sum.w + r.w, l: sum.l + r.l };
     }, { w: 0, l: 0 });
     const records = Object.fromEntries(allTeams().map((t) => [t.id, career(t)]));
-    const cards = allTeams().sort((a, b) => records[b.id].w - records[a.id].w || records[a.id].l - records[b.id].l || club(a).localeCompare(club(b))).map((t) => {
+    const best = (a, b) => records[b.id].w - records[a.id].w || records[a.id].l - records[b.id].l || club(a).localeCompare(club(b));
+    const card = (t) => {
       const people = COACHES[t.id] || [[t.owner, COACHED.includes(t.id) ? t.photoFull : ""]];
       const photos = people.map(([who, src]) => src
         ? `<figure><img src="${esc(src)}" alt="${esc(who)}" loading="lazy"><figcaption class="nohelm">${esc(who)}</figcaption></figure>`
         : `<figure class="tbd">${mountain}<span>TBD</span></figure>`).join("");
       return `<a class="coachcard${people.length > 1 ? " pair" : ""}" href="#teams/${t.id}" ${tone(t.division)}>` +
         `<img class="coachlogo" src="${esc(window.HELMETS.logo(t.id))}" alt=""><p class="coachteam nohelm">${esc(club(t))}</p><div class="coachphotos">${photos}</div></a>`;
-    }).join("");
+    };
+    // One row per division, each in its best all-time record order.
+    const cards = L.divisions.map((d) => `<section class="coachdiv" ${tone(d)}><h2 class="nohelm">${esc(d)} Division</h2>` +
+      `<div class="coachrow">${allTeams().filter((t) => t.division === d).sort(best).map(card).join("")}</div></section>`).join("");
     return `<header class="coachtop"><p class="coachkick"><img src="art/laurel.svg" alt="">MPFFL</p><h1>Coaches</h1>` +
       `<p class="coachsub">The coaches of every MPFFL team</p></header><div class="coachgrid">${cards}</div>`;
   }

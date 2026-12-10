@@ -4605,3 +4605,23 @@ body[data-page="team"] .who h1.teamline.long .tlogo { height: 1.7em; max-width: 
 }
 .coachkick, .coachsub { text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 14px rgba(0, 0, 0, .55); }
 .coachtop h1 { text-shadow: 0 2px 4px rgba(0, 0, 0, .6), 0 4px 18px rgba(0, 0, 0, .5); }
+
+/* Coaches page grouped by division: a heading in the division color, then that division's cards in one row. */
+.coachgrid { display: block; --pad: 12px; }
+.coachdiv { margin-bottom: 30px; }
+.coachdiv h2 { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; color: #f4ecd8; font: 700 calc(24 * var(--u))/1.2 var(--serif); letter-spacing: .22em; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.coachdiv h2::after { content: ""; flex: 1; height: 3px; border-radius: 2px; background: var(--tone); opacity: .85; }
+.coachrow { display: flex; flex-wrap: wrap; gap: 18px; }
+.coachcard { flex: none; box-sizing: border-box; width: calc(var(--pw) + 2 * var(--pad) + 2px); padding-left: var(--pad); padding-right: var(--pad); }
+.coachcard.pair { width: calc(2 * var(--pw) + 10px + 2 * var(--pad) + 2px); }
+@media (max-width: 640px) {
+  .coachgrid { --pad: 8px; }
+  .coachdiv { margin-bottom: 22px; }
+  .coachdiv h2 { gap: 10px; margin-bottom: 10px; font-size: 16px; }
+  .coachrow { gap: 10px; }
+  .coachcard.pair { width: calc(2 * var(--pw) + 6px + 2 * var(--pad) + 2px); }
+}
+/* Size the photos so a whole division (Crimson has a two-photo card, so 5 photos) fits on one line when the screen allows. */
+.coachgrid { container-type: inline-size; }
+.coachdiv { --pw: clamp(150px, (100cqw - 168px) / 5, 196px); }
+@media (max-width: 640px) { .coachdiv { --pw: calc((100vw - 34px) / 2 - 18px); } }
