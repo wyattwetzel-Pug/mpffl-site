@@ -973,7 +973,7 @@
     if (!club) return `<h1${team.name.length > 9 ? ' class="long"' : ""}>${esc(team.name)}${book}</h1><p>${helmet}${esc(subtitle(team))}</p>`;
     // The big line shows the team's logo; a team without one shows its helmet.
     const mark = window.HELMETS.hasLogo(team.id) ? `<img class="tlogo" src="${window.HELMETS.logo(team.id)}" alt="${esc(club)} logo">` : helmet;
-    return `<h1 class="teamline nohelm${club.length > 16 ? " long" : ""}">${mark}<span>${esc(club)}</span>${book}</h1><p class="nohelm">${esc(COACHES[team.id] ? COACHES[team.id].map(([who]) => who).join(", ") : team.name)}</p>`;
+    return `<h1 class="teamline nohelm${club.length > 16 ? " long" : ""}">${mark}<span>${esc(club)}</span>${book}</h1>${COACHES[team.id] || team.photoFull ? "" : `<p class="nohelm">${esc(team.name)}</p>`}`; // a coach photo has the name under it
   }
 
   // The notebook icon beside the name on My Team, with how many players are flagged.
