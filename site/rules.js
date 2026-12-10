@@ -163,7 +163,9 @@ window.RULES = `
 <section class="card"><h2>Rookie draft order</h2><ul>
 <li>The 7 worst teams play a consolation bracket in Weeks 15–17. The worst team is the #1 seed and gets a bye, and teams are reseeded each round.</li>
 <li>Bracket winner picks 1st, runner-up 2nd, Week 16 losers 3rd–4th, Week 15 losers 5th–7th.</li>
-<li>The 2 teams in neither bracket play each other in Week 15. The winner picks 8th and the loser picks 9th.</li>
+<li>The 8/9 Classic: the 2 teams in neither bracket play each other for the 8th pick. The winner picks 8th and the loser picks 9th.</li>
+<li>2026: one game in Week 15.</li>
+<li>Starting in 2027: a 3-game series in Weeks 15, 16 and 17. The team that wins 2 of the 3 games wins the series. All 3 games are played even if one team wins the first 2. If the games are split because of a tie, total points across the 3 games decide it.</li>
 <li>Playoff teams: Week 15 losers pick 10th–12th, Week 16 losers 13th–14th, championship loser 15th, champion 16th.</li>
 <li>Within the same group, the worse regular season record picks first.</li>
 </ul></section>

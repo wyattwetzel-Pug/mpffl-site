@@ -1037,7 +1037,8 @@
   // Not boxes on Award Winners any more: the runner up is a figure on the champion's banner. Award History still lists them.
   const NOT_BOXED = ["Runner Up", "The 8/9 Classic"];
   // Awards that need explaining, and the first season of those that did not exist from the start.
-  const AWARD_NOTES = { "The 8/9 Classic": "Winner of the Week 15 game between the 8th and 9th pick teams" };
+  // The 8/9 Classic was one Week 15 game in 2026, and is a 3-game series in Weeks 15–17 from 2027.
+  const AWARD_NOTES = { "The 8/9 Classic": "Winner of the 8/9 Classic between the 8th and 9th pick teams (Week 15 in 2026, a 3-game series in Weeks 15–17 from 2027)" };
   const AWARD_STARTS = { "The 8/9 Classic": 2026 };
   const noWinner = (title, year) => (year < AWARD_STARTS[title] ? "No game played" : "Not yet awarded");
   const AWARD_VIEWS = [
@@ -1447,7 +1448,7 @@
     const options = draftYears.map((y) => `<option value="${y}"${y === draftYear ? " selected" : ""}>${y} Draft</option>`).join("");
     const how = '<ul class="facts-list"><li>The slow draft starts 2 weeks before the auction, with 12 hours per pick.</li>' +
       "<li>Round 2 goes in the same order as round 1.</li>" +
-      "<li>Picks 1–7 come from the consolation bracket: its winner picks 1st.</li><li>The two teams in neither bracket play each other in Week 15: the winner picks 8th and the loser 9th.</li>" +
+      "<li>Picks 1–7 come from the consolation bracket: its winner picks 1st.</li><li>The two teams in neither bracket play the 8/9 Classic: the winner picks 8th and the loser 9th. In 2026 it was one game in Week 15; from 2027 it is a 3-game series in Weeks 15–17, best of 3.</li>" +
       "<li>Playoff teams pick 10th to 16th, and the champion picks last.</li><li>Rookies get no topper. Any not held over go to the auction.</li></ul>" +
       '<p><a href="#rules">Read the full rules</a></p>';
     return '<p class="sub">Who holds each rookie pick, and what it costs to hold a rookie over.</p>' +
