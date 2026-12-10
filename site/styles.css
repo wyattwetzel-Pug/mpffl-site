@@ -4894,3 +4894,4 @@ a.acctrow:hover, .acctrow summary:hover { color: var(--accent, var(--green)); te
 }
 .acct h2::before { content: none; display: none; }
 .accttime span { text-transform: capitalize; }
+.acctbottom.solo { grid-template-columns: minmax(0, 1fr); }

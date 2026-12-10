@@ -453,10 +453,13 @@
     }
     const team = ctx.teams().find((t) => t.id === profile?.team_id);
     const left = adminCard() + editorCard() + timesCard();
-    const right = peopleTable();
+    // Dark Mode fills the space under League Accounts when that column is there; otherwise it sits beside the helmet.
+    const theme = `<div id="acct-theme">${window.THEME?.card() || ""}</div>`;
+    const table = peopleTable();
+    const right = table ? table + theme : "";
     const columns = left || right ? `<div class="acctgrid${right ? "" : " one"}"><div class="acctcol">${left}</div>${right ? `<div class="acctcol">${right}</div>` : ""}</div>` : "";
     return `<div class="acct">${masthead("Manage your profile, team, league settings, and administration.")}${profileBar(team)}${tiles()}${columns}` +
-      `<div class="acctbottom"><div id="acct-helmet">${window.HELMETS?.card() || ""}</div><div id="acct-theme">${window.THEME?.card() || ""}</div></div></div>`;
+      `<div class="acctbottom${right ? " solo" : ""}"><div id="acct-helmet">${window.HELMETS?.card() || ""}</div>${right ? "" : theme}</div></div>`;
   }
 
   function attach(helpers) {
