@@ -1026,29 +1026,6 @@
       `${n ? `<b>${n}</b>` : ""}</a>`;
   }
 
-  function capSection() {
-    const lastYear = Math.max(...allTeams().flatMap((t) => t.players.map((p) => p.through)));
-    const years = [];
-    for (let y = L.season; y <= lastYear; y++) years.push(y);
-    const rows = allTeams()
-      .sort((a, b) => committed(b, L.season + 1) - committed(a, L.season + 1))
-      .map((t) => {
-        const cells = years.map((y) => {
-          const total = committed(t, y);
-          const flag = y > L.season && total > capFor(t, y);
-          return `<td class="num${flag ? " over" : ""}">${amount(total)}${flag ? "<small>over</small>" : ""}</td>`;
-        }).join("");
-        const room = capFor(t, L.season + 1) - committed(t, L.season + 1);
-        return `<tr><td><div class="playercell">${avatar(t)}${link(t.id)}</div></td>${cells}` +
-          `<td class="num${room < 0 ? " over" : ""}">${amount(room)}</td></tr>`;
-      });
-    const headings = [["Team"], ...years.map((y) => [y, 1]), [`${L.season + 1} room`, 1]];
-    return `<p class="sub">Contracts, cut-player charges and declared holdovers, against a ${money(L.cap)} cap ` +
-      `adjusted for traded cap money. ` +
-      `Starting with ${L.season + 1}, teams must be at or under the cap before the auction.</p>` +
-      `<section class="card">${table(headings, rows)}</section>` +
-      `<p class="sub">Not included yet: players without contracts, free agent pickups, and cuts or cap trades that have not been recorded on the Moves page.</p>`;
-  }
 
   /* ---------- awards page ---------- */
 
@@ -1413,31 +1390,9 @@
       `<div class="awbody">${view === "history" ? awardHistory() : view === "records" ? leagueRecords() : awardWinners()}</div></div></div>`;
   }
 
-  function picksSection() {
-    const sections = Object.entries(built.state.picks).map(([year, list]) => {
-      const rows = allTeams().sort((a, b) => a.name.localeCompare(b.name)).map((t) => {
-        const cell = (round) => {
-          const p = list.find((x) => x.from === t.id && x.round === round);
-          return p.holder === t.id ? '<span class="tag">own</span>' : `→ ${link(p.holder)}`;
-        };
-        return `<tr><td>${link(t.id)}</td><td>${cell(1)}</td><td>${cell(2)}</td></tr>`;
-      });
-      const traded = list.filter((p) => p.from !== p.holder).length;
-      return `<section class="card"><h2>${year} <span class="tag">${traded} traded</span></h2>` +
-        table([["Original team"], ["1st round"], ["2nd round"]], rows) + "</section>";
-    });
-    return `<p class="sub">Who holds each team's rookie draft picks. An arrow shows a pick that was traded away.</p>` +
-      `<div class="grid">${sections.join("")}</div>`;
-  }
 
-  const ANALYTICS_TABS = [["cap", "Salary Cap"], ["picks", "Draft Picks"]];
-
-  function analyticsPage(wanted) {
-    const tab = wanted === "picks" ? "picks" : "cap";
-    const tabs = ANALYTICS_TABS.map(([key, label]) =>
-      `<a href="#analytics${key === "cap" ? "" : "/" + key}"${key === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("");
-    return `<h1>Analytics</h1><div class="tabs">${tabs}</div>${tab === "picks" ? picksSection() : capSection()}`;
-  }
+  // The Analytics page is drawn by analytics.js.
+  const analyticsPage = (wanted) => window.ANALYTICS.render(wanted);
 
   let draftYear; // the Draft page's year menu; starts on the next rookie draft
 
@@ -2090,6 +2045,10 @@
     redraw: () => { if (location.hash.startsWith("#account") && !typingTime()) render(); },
     // The start times arrived or changed: redraw the pages that show them.
     dated: () => { if (/^#(auction|draft|account)/.test(location.hash) && !typingTime()) render(); },
+  });
+  window.ANALYTICS.attach({
+    league: L, esc, link, record, committed, capFor, teams: allTeams, picks: () => built.state.picks,
+    redraw: () => { if (location.hash.startsWith("#analytics")) render(); },
   });
   // The News page redraws itself when posts arrive, unless a box on it is being typed in.
   window.NEWS.attach({
