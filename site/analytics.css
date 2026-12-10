@@ -716,3 +716,8 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
   .frgrid.four, .frgrid.three { grid-template-columns: minmax(0, 1fr); }
   .frcard b { font-size: 34px; }
 }
+
+/* Rankings list: a team with two coaches shows both photos side by side. */
+.prduo { display: flex; gap: 4px; }
+#page .prlist button.duo { grid-template-columns: 56px 148px 14px minmax(0, 1fr) 96px; }
+@media (max-width: 700px) { #page .prlist button.duo { grid-template-columns: 34px 116px 10px minmax(0, 1fr) 64px; } }

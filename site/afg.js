@@ -519,8 +519,11 @@
     const [first, second, third, ...rest] = at.order;
     const rows = rest.map((r) => {
       const team = byIdTeam(r.id);
-      return `<li><button type="button" data-afg="open:${r.id}" style="--tone: var(--${esc(team.division)})"><b class="prrank">${r.rank}</b>` +
-        `${photo(team, "prthumb")}<i class="prbar"></i><span class="prteam nohelm">${esc(team.name)}</span><span class="prlist-rec">${rec(r)}</span></button></li>`;
+      // A team with two coaches shows both photos side by side (the first coach on the left).
+      const duo = h.coCoaches?.(r.id) || [];
+      const pics = duo.length > 1 ? `<span class="prduo">${duo.map(([who, src]) => `<img class="prthumb" src="${esc(src)}" alt="${esc(who)}" loading="lazy">`).join("")}</span>` : photo(team, "prthumb");
+      return `<li><button type="button" data-afg="open:${r.id}"${duo.length > 1 ? ' class="duo"' : ""} style="--tone: var(--${esc(team.division)})"><b class="prrank">${r.rank}</b>` +
+        `${pics}<i class="prbar"></i><span class="prteam nohelm">${esc(team.name)}</span><span class="prlist-rec">${rec(r)}</span></button></li>`;
     }).join("");
     return `<div class="prgrid"><div class="prtop">${first ? card(first, "big") : ""}<div class="prpair">${second ? card(second, "small") : ""}${third ? card(third, "small") : ""}</div></div>` +
       `<section class="prlist"><div class="prhead"><span>#</span><span>Franchise</span><span>Record</span></div><ol>${rows}</ol></section></div>` +
