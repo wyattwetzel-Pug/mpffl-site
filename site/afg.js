@@ -55,6 +55,7 @@
   let open = ""; // a franchise's legacy profile
   let pair = ["", ""]; // the two franchises being compared
   let showMethod = false;
+  let showAllMeetings = false; // Compare lists every game the two franchises have played
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const sum = (list) => list.reduce((n, x) => n + x, 0);
@@ -585,36 +586,91 @@
       `<p class="note">All-time rank after is where the franchise stood in the all-time ranking when that season ended. Past seasons keep their results permanently.</p>`;
   }
 
+  // Compare, laid out like the owner's picture: the two franchises as cards, then takeaways, the figures side by
+  // side and their head-to-head games.
   function compare(at) {
     const ids = at.order.map((r) => r.id);
     if (!ids.includes(pair[0])) pair[0] = ids[0];
     if (!ids.includes(pair[1]) || pair[1] === pair[0]) pair[1] = ids.find((id) => id !== pair[0]);
     const [a, b] = pair.map((id) => at.results[id]);
     const [ca, cb] = [career(a, at), career(b, at)];
-    const select = (n) => `<select class="yearpick" id="afg-${n}" aria-label="Franchise ${n === "a" ? 1 : 2}">${at.order.map((r) => `<option value="${r.id}"${pair[n === "a" ? 0 : 1] === r.id ? " selected" : ""}>${esc(teamName(r.id))}</option>`).join("")}</select>`;
-    const line = (label, va, vb, best = "high", fmt = (x) => x) => {
-      const lead = va === vb || va === null || vb === null ? 0 : (best === "high" ? va > vb : va < vb) ? 1 : 2;
-      return `<tr><th scope="row">${label}</th><td class="num${lead === 1 ? " afglead" : ""}">${va === null ? "—" : fmt(va)}</td><td class="num${lead === 2 ? " afglead" : ""}">${vb === null ? "—" : fmt(vb)}</td></tr>`;
+    const [ta, tb] = [byIdTeam(a.id), byIdTeam(b.id)];
+    const select = (n) => `<select class="yearpick cmpselect" id="afg-${n}" aria-label="Franchise ${n === "a" ? 1 : 2}">${at.order.map((r) => `<option value="${r.id}"${pair[n === "a" ? 0 : 1] === r.id ? " selected" : ""}>${esc(teamName(r.id))}</option>`).join("")}</select>`;
+    const ICON = {
+      trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4c0 3 1.500 4.500 3.500 4.500M17 6h3c0 3-1.500 4.500-3.500 4.500M12 14v4M8 20h8"/>',
+      laurel: '<path d="M8 20c-4-2-5-7-3-13M16 20c4-2 5-7 3-13M4 10l3 1M4 14l3.500.5M6 18l3-1M20 10l-3 1M20 14l-3.500.5M18 18l-3-1"/>',
+      crown: '<path d="M4 18 3 7l5 4 4-7 4 7 5-4-1 11ZM5 21h14"/>',
+      bars: '<path d="M5 20v-6M10 20V9M15 20v-8M20 20V4"/>',
+      target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.200"/>',
+      scale: '<path d="M12 4v16M7 20h10M5 7h14M5 7l-3 7c0 1.700 1.300 2.500 3 2.500S8 15.700 8 14ZM19 7l-3 7c0 1.700 1.300 2.500 3 2.500s3-.800 3-2.500Z"/>',
     };
-    // Which franchise has the edge in each area of the ranking (names only, never numbers).
-    const edges = a.cats.map((cat, i) => {
-      const x = cat.points === null ? null : cat.points / cat.max, y = b.cats[i].points === null ? null : b.cats[i].points / b.cats[i].max;
-      const lead = x === null || y === null || Math.abs(x - y) < 0.02 ? 0 : x > y ? 1 : 2;
-      return `<tr><th scope="row">${esc(SHORT[cat.key][0].toUpperCase() + SHORT[cat.key].slice(1))}</th><td class="num${lead === 1 ? " afglead" : ""}">${lead === 1 ? "Edge" : lead === 0 ? "Even" : ""}</td><td class="num${lead === 2 ? " afglead" : ""}">${lead === 2 ? "Edge" : lead === 0 ? "Even" : ""}</td></tr>`;
+    const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
+    const photo = (team) => {
+      const src = h.coachPhoto?.(team.id);
+      return src ? `<img class="cmpphoto" src="${esc(src)}" alt="${esc(team.owner || team.name)}">`
+        : `<span class="cmpphoto cmpnone"><img src="${esc(window.HELMETS?.logo?.(team.id) || "")}" alt="" onerror="this.remove()"></span>`;
+    };
+    const rec = (c) => `${c.w} – ${c.l}${c.t ? ` – ${c.t}` : ""}`;
+    const card = (r, c, team, side) => `<div class="cmpcard ${side}">${photo(team)}<div class="cmpinfo">` +
+      `<div class="cmptop"><div><span class="cmprank">${svg("laurel")}<b>#${r.rank}</b></span><h3 class="nohelm">${esc(team.name)}</h3><p class="cmprec">${rec(c)}</p></div>` +
+      (window.HELMETS?.has?.(team.id) ? `<img class="cmphelm" src="${esc(window.HELMETS.src(team.id))}" alt="">` : "") + `</div>` +
+      `<dl class="cmpfig"><div>${svg("trophy")}<dd>${c.titles}</dd><dt>Titles</dt></div><div>${svg("laurel")}<dd>${c.appearances}</dd><dt>Playoffs</dt></div>` +
+      `<div>${svg("crown")}<dd>${c.mvps}</dd><dt>MVPs</dt></div></dl></div></div>`;
+
+    // Key takeaways: who leads in each part, in words.
+    const nameA = esc(ta.name), nameB = esc(tb.name);
+    const who = (x, y, high = true) => (x === null || y === null || x === y ? null : (high ? x > y : x < y) ? [nameA, nameB] : [nameB, nameA]);
+    const playoffCat = (r) => { const c = r.cats.find((k) => k.key === "playoffs"); return c && c.points !== null ? c.points : null; };
+    const rank = who(a.rank, b.rank, false);
+    const regular = who(ca.pct, cb.pct);
+    const post = who(ca.titles * 100 + ca.poW, cb.titles * 100 + cb.poW) || who(playoffCat(a), playoffCat(b));
+    const postBy = post && post[0] === nameA ? ca : cb;
+    const items = [
+      ["trophy", `All-Time Edge: ${rank[0]}`, `Ranks #${Math.min(a.rank, b.rank)} all-time, ahead of ${rank[1]} at #${Math.max(a.rank, b.rank)}.`],
+      ["bars", regular ? `Regular Season Edge: ${regular[0]}` : "Regular Season: Even", regular
+        ? `Better win percentage: ${pct3(regular[0] === nameA ? ca.pct : cb.pct)} to ${pct3(regular[0] === nameA ? cb.pct : ca.pct)}.` : "The same regular-season win percentage."],
+      ["target", post ? `Playoff Edge: ${post[0]}` : "Playoffs: Even", post
+        ? `More playoff success: ${postBy.poW}-${postBy.poL} in the playoffs${postBy.titles ? `, with ${postBy.titles} title${postBy.titles === 1 ? "" : "s"}` : ""}.` : "Neither has the better playoff record."],
+      ["scale", `Overall: ${rank[0]}`, `Holds the overall advantage across league history (${Math.round(rank[0] === nameA ? a.score : b.score)} to ${Math.round(rank[0] === nameA ? b.score : a.score)} of ${CONFIG.total} franchise points).`],
+    ];
+    const takeaways = `<section class="cmppanel"><h3>Key Takeaways</h3><ul class="cmptake">${items.map(([i, t, p]) =>
+      `<li>${svg(i)}<div><b class="nohelm">${t}</b><p class="nohelm">${p}</p></div></li>`).join("")}</ul></section>`;
+
+    // The figures side by side, each with a bar split by share.
+    const meet = series(ta, b.id, a.facts.years);
+    const seasons = (r) => Math.max(1, r.facts.list.filter((x) => x.r.played).length);
+    const rows = [
+      ["All-Time Rank", `#${a.rank}`, `#${b.rank}`, 1 / a.rank, 1 / b.rank],
+      ["Win Percentage", pct3(ca.pct), pct3(cb.pct), ca.pct || 0, cb.pct || 0],
+      ["Playoff Appearances", ca.appearances, cb.appearances, ca.appearances, cb.appearances],
+      ["Championships", ca.titles, cb.titles, ca.titles, cb.titles],
+      ["Average Season Wins", one(ca.w / seasons(a)), one(cb.w / seasons(b)), ca.w / seasons(a), cb.w / seasons(b)],
+      ["Points per Game", one(ca.ppg), one(cb.ppg), ca.ppg || 0, cb.ppg || 0],
+      ["Head-to-Head", `${meet.w} – ${meet.l}`, `${meet.l} – ${meet.w}`, meet.w, meet.l],
+    ].map(([label, x, y, vx, vy]) => {
+      const share = vx + vy > 0 ? (vx / (vx + vy)) * 100 : 50;
+      return `<li><b class="${vx > vy ? "lead" : ""}">${x}</b><span class="cmpbar" style="--share:${share.toFixed(1)}%"><i>${label}</i></span><b class="${vy > vx ? "lead" : ""}">${y}</b></li>`;
     }).join("");
-    const meet = series(byIdTeam(a.id), b.id, a.facts.years);
-    const upper = a.rank < b.rank ? a : b, lower = upper === a ? b : a;
-    return `${banner(at)}<section class="card statcard afgcard"><div class="cardhead"><h2>Franchise Comparison</h2></div>` +
-      `<div class="afgpick">${select("a")}<span>vs</span>${select("b")}</div>` +
-      `<p class="afgverdict"><b>${esc(teamName(upper.id))}</b> ranks higher all-time (#${upper.rank}, ahead of ${esc(teamName(lower.id))} at #${lower.rank}).</p>` +
-      `<div class="scroll"><table class="afgtable afgcompare"><thead><tr><th></th><th class="num">${esc(teamName(a.id))}</th><th class="num">${esc(teamName(b.id))}</th></tr></thead><tbody>` +
-      line("All-time rank", a.rank, b.rank, "low", (x) => `#${x}`) + edges +
-      line("Championships", ca.titles, cb.titles) + line("Win %", ca.pct, cb.pct, "high", pct3) +
-      line("Regular-season wins", ca.w, cb.w) + line("Playoff wins", ca.poW, cb.poW) + line("Playoff appearances", ca.appearances, cb.appearances) +
-      line("Points per game", ca.ppg, cb.ppg, "high", one) + line("MVP awards", ca.mvps, cb.mvps) + line("Winning seasons", ca.winningSeasons, cb.winningSeasons) +
-      `<tr><th scope="row">Best season</th><td>${esc(ca.best)}</td><td>${esc(cb.best)}</td></tr>` +
-      `<tr><th scope="row">Head to head (${esc(teamName(a.id))}'s record)</th><td class="num" colspan="2">${meet.w + meet.l + meet.t ? `${meet.w}-${meet.l}${meet.t ? `-${meet.t}` : ""}` : "Have not met yet"}</td></tr>` +
-      `</tbody></table></div><p class="note">The gold figure leads that line (for rank, the lower number leads). "Edge" marks the franchise that is stronger in that area of the all-time ranking.</p></section>`;
+    const figures = `<section class="cmppanel"><h3 class="center">Franchise Comparison</h3><p class="cmpnames nohelm"><span>${nameA}</span><span>${nameB}</span></p><ul class="cmprows">${rows}</ul></section>`;
+
+    // Their games against each other, newest first.
+    const ROUNDS = { "Round 1": "Wild Card", "Round 2": "Conference Championship", Title: "Super Bowl" };
+    const met = Object.entries(ta.seasons).flatMap(([y, list]) => list.filter((g) => g.opponent === b.id && g.pf !== null && g.round !== "Consolation")
+      .map((g) => ({ ...g, year: Number(y) }))).sort((x, y) => y.year - x.year || y.week - x.week);
+    const shown = showAllMeetings ? met : met.slice(0, 5);
+    const games = shown.map((g) => {
+      const won = g.pf > g.pa, tied = g.pf === g.pa;
+      const score = won ? `${nameA} ${g.pf.toFixed(1)} – ${g.pa.toFixed(1)} ${nameB}` : `${nameB} ${g.pa.toFixed(1)} – ${g.pf.toFixed(1)} ${nameA}`;
+      return `<li><span>${g.year} ${g.round ? ROUNDS[g.round] || g.round : `Week ${g.week}`}</span><span class="nohelm">${score}</span><i class="${won ? "w" : tied ? "t" : "l"}">${won ? "W" : tied ? "T" : "L"}</i></li>`;
+    }).join("");
+    const more = met.length > 5 ? `<button type="button" class="cmpmore" data-afg="meetings">${showAllMeetings ? "Show Fewer" : `View Full Head-to-Head (${met.length})`} →</button>` : "";
+    const h2h = `<section class="cmppanel"><h3>Head-to-Head Results</h3>${met.length ? `<ul class="cmpgames">${games}</ul>${more}` : '<p class="cmpempty">They have not played each other yet.</p>'}` +
+      `<p class="cmpkey nohelm">W and L are from ${nameA}'s side.</p></section>`;
+
+    return `${banner(at)}<div class="cmp"><div class="cmphead"><div><h2>Franchise Comparison</h2><p>Head-to-head, accolades and performance breakdown between two franchises.</p></div>` +
+      `<div class="afgpick cmppick">${select("a")}<span>vs</span>${select("b")}</div></div>` +
+      `<div class="cmpcards">${card(a, ca, ta, "gold")}<span class="cmpvs">VS</span>${card(b, cb, tb, "silver")}</div>` +
+      `<div class="cmpgrid">${takeaways}${figures}${h2h}</div></div>`;
   }
 
   /* ---------- records ---------- */
@@ -763,6 +819,7 @@
         const [what, value] = button.dataset.afg.split(":");
         if (what === "view") { view = value; open = ""; } else if (what === "open") open = value; else if (what === "back") open = "";
         else if (what === "method") showMethod = !showMethod;
+        else if (what === "meetings") { showAllMeetings = !showAllMeetings; h.redraw(); return; }
         h.redraw();
         window.scrollTo({ top: 0 });
       });
