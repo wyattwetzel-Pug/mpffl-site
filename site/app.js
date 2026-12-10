@@ -1616,7 +1616,7 @@
     // Team pages (#teams/<id>) open from the standings; a team address with no real team shows the standings.
     const known = name === "teams" && Object.hasOwn(teams, id || "");
     const current = old ? "analytics" : name === "teams" ? (known ? "teams" : "home")
-      : ["home", "start", "stats", "notebook", "biggame", "voting", "free", "transactions", "divisions", "playoffs", "bracket", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account", "coaches"].includes(name) ? name : "my";
+      : ["home", "start", "stats", "notebook", "biggame", "voting", "free", "transactions", "divisions", "playoffs", "bracket", "gotw", "league", "matchup", "analytics", "awards", "moves", "auction", "draft", "rules", "account", "coaches", "news"].includes(name) ? name : "my";
     const teamShown = current === "my" ? myTeam : known ? id : "";
     seasonMenu(current);
     const past = Object.hasOwn(EVENTS, current) && eventYear !== UPCOMING;
@@ -1653,6 +1653,7 @@
     else if (current === "account") page.innerHTML = window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "coaches") page.innerHTML = coachesPage();
+    else if (current === "news") page.innerHTML = window.NEWS.render();
     else if (current === "stats") page.innerHTML = window.STATS.everyone(signedIn());
     else if (current === "notebook") page.innerHTML = window.NOTEBOOK.render();
     else if (current === "bracket") page.innerHTML = window.BRACKET.render();
@@ -2089,6 +2090,17 @@
     redraw: () => { if (location.hash.startsWith("#account") && !typingTime()) render(); },
     // The start times arrived or changed: redraw the pages that show them.
     dated: () => { if (/^#(auction|draft|account)/.test(location.hash) && !typingTime()) render(); },
+  });
+  // The News page redraws itself when posts arrive, unless a box on it is being typed in.
+  window.NEWS.attach({
+    esc,
+    redraw: (force) => {
+      if (page.hidden || !location.hash.startsWith("#news")) return;
+      if (!force && page.querySelector(":is(input, select, textarea):focus")) return;
+      const typed = document.activeElement?.id; // keep the cursor in the box it was in
+      render();
+      if (typed) document.getElementById(typed)?.focus({ preventScroll: true });
+    },
   });
   window.GOTW.attach({
     season: L.season, league: L, esc, face, badge, team: (id) => teams[id], teams: allTeams, online: ONLINE, signedIn, isAdmin,

@@ -30,6 +30,11 @@
   // The commissioner's Admin switch, remembered on this device. Off, the site treats them like any owner.
   let adminOn = false;
   try { adminOn = localStorage.getItem(ADMIN_KEY) === "on"; } catch { adminOn = false; }
+  // The News editor's Editor switch, remembered on this device. On, they can write the News page (nothing else).
+  const EDITOR_KEY = "mpffl.editor";
+  let editorOn = false;
+  try { editorOn = localStorage.getItem(EDITOR_KEY) === "on"; } catch { editorOn = false; }
+  let editorMessage = "";
   function switchAdmin(next) {
     adminOn = next;
     try { localStorage.setItem(ADMIN_KEY, next ? "on" : "off"); } catch { /* the switch lasts until reload */ }
@@ -114,10 +119,11 @@
         const user = await send("/auth/v1/user", { token: await token() });
         keep({ ...session, user });
       }
-      const rows = await rest(`profiles?select=id,email,team_id,is_admin&id=eq.${session.user.id}`);
+      // Every column, so the Editor setting comes along once database/news.sql has been run (and nothing breaks before).
+      const rows = await rest(`profiles?select=*&id=eq.${session.user.id}`);
       profile = rows[0] || { email: session.user.email, team_id: null, is_admin: false };
       keep({ ...session, profile });
-      people = profile.is_admin ? await rest("profiles?select=id,email,team_id,is_admin&order=created_at") : null;
+      people = profile.is_admin ? await rest("profiles?select=*&order=created_at") : null;
       if (message.startsWith("Could not")) message = "";
     } catch (error) {
       if (error.status === 401) { keep(null); profile = null; }
@@ -163,6 +169,8 @@
     mode = "in"; // the next person on this device starts at a blank sign-in
     email = "";
     switchAdmin(false);
+    editorOn = false;
+    try { localStorage.setItem(EDITOR_KEY, "off"); } catch { /* nothing to undo */ }
     timesTyped = {};
     timesMessage = "";
     window.PICTURE?.leave();
@@ -298,6 +306,27 @@
         : "The website treats you like any other owner. Turn this on to manage other teams, start times, the team ranks and accounts."}</p>`);
   }
 
+  // Only an account the commissioner made the News editor has this switch. It opens the News page's writing tools.
+  function editorCard() {
+    if (!profile?.is_editor || profile?.is_admin) return "";
+    return card(`<h2>News Editor</h2><button type="button" data-account="editor" aria-pressed="${editorOn}">Editor: ${editorOn ? "On" : "Off"}</button>` +
+      `<p class="note">${editorOn ? 'You can write, change and take down posts on the <a href="#news">News</a> page, and paste pictures into them. This switch changes nothing else on the website.'
+        : 'Turn this on to write posts and paste pictures on the <a href="#news">News</a> page.'}</p>`);
+  }
+
+  // The commissioner makes an account the News editor, or stops it being one.
+  async function setEditor(id, next) {
+    editorMessage = "";
+    try {
+      await rpc("news_set_editor", { p_user: id, p_on: next });
+      editorMessage = next ? "Saved. That account can now turn on its Editor switch." : "Saved.";
+    } catch (error) {
+      editorMessage = `Not saved. ${error.message}`;
+    }
+    await loadProfile();
+    ctx.redraw(true);
+  }
+
   function timesCard() {
     if (!profile?.is_admin || !adminOn) return "";
     const fields = EVENTS.map(([kind, label]) => {
@@ -314,16 +343,22 @@
   function peopleTable() {
     if (!people || !adminOn) return "";
     const teams = ctx.teams().map((t) => [t.id, t.name]).sort((a, b) => a[1].localeCompare(b[1]));
+    const editors = people.some((p) => "is_editor" in p);
     const rows = people.map((p) => {
       const options = [["", "No team"], ...teams].map(([id, label]) =>
         `<option value="${id}"${(p.team_id || "") === id ? " selected" : ""}>${ctx.esc(label)}</option>`).join("");
-      return `<tr><td class="player">${ctx.esc(p.email)}${p.is_admin ? ' <span class="tag">Commissioner</span>' : ""}</td>` +
-        `<td class="num"><select class="yearpick" id="assign-${ctx.esc(p.id)}" data-assign="${ctx.esc(p.id)}" aria-label="Team for ${ctx.esc(p.email)}">${options}</select></td></tr>`;
+      // The Editor column appears once database/news.sql has been run.
+      const editor = !editors ? "" : p.is_admin ? '<td class="num note">Always</td>'
+        : `<td class="num"><button type="button" class="editorpick" data-editor="${ctx.esc(p.id)}" data-on="${p.is_editor ? "" : "1"}" aria-pressed="${Boolean(p.is_editor)}" ` +
+          `aria-label="News editor for ${ctx.esc(p.email)}">${p.is_editor ? "Editor" : "No"}</button></td>`;
+      return `<tr><td class="player">${ctx.esc(p.email)}${p.is_admin ? ' <span class="tag">Commissioner</span>' : ""}${p.is_editor && !p.is_admin ? ' <span class="tag">News Editor</span>' : ""}</td>` +
+        `<td class="num"><select class="yearpick" id="assign-${ctx.esc(p.id)}" data-assign="${ctx.esc(p.id)}" aria-label="Team for ${ctx.esc(p.email)}">${options}</select></td>${editor}</tr>`;
     }).join("");
     const waiting = people.filter((p) => !p.team_id).length;
+    const editorNote = editors ? ` The News editor can write the News page and nothing else; press their Editor button to change it.${editorMessage ? ` <b>${ctx.esc(editorMessage)}</b>` : ""}` : "";
     return card(`<h2>Accounts</h2><p class="note">Give each account its team. A team can have more than one account. ` +
-      `${waiting ? `<b>${waiting} waiting for a team.</b>` : ""} Check with the person before you assign an email you do not recognize.</p>` +
-      `<div class="scroll"><table><thead><tr><th>Email</th><th class="num">Team</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+      `${waiting ? `<b>${waiting} waiting for a team.</b>` : ""} Check with the person before you assign an email you do not recognize.${editorNote}</p>` +
+      `<div class="scroll"><table><thead><tr><th>Email</th><th class="num">Team</th>${editors ? '<th class="num">News</th>' : ""}</tr></thead><tbody>${rows}</tbody></table></div>`);
   }
 
   function render() {
@@ -335,7 +370,7 @@
       : team ? `<p>Your team: <a href="#my"><b>${ctx.esc(team.name)}</b></a></p><p class="note">My Team opens on it. Make holdover and BUK Token choices on its Finances tab.</p>`
         : '<p><b>Waiting for the commissioner to give you a team.</b></p><button type="button" data-account="check">Check again</button>';
     return `<h1>Account</h1><p class="sub">Signed in as ${ctx.esc(profile?.email || session.user?.email || "")}.</p>` +
-      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + (window.HELMETS?.card() || "") + (window.THEME?.card() || "") + adminCard() + timesCard() +
+      card(`${note()}${status}<button type="button" data-account="out">Sign out</button>`) + (window.HELMETS?.card() || "") + (window.THEME?.card() || "") + adminCard() + editorCard() + timesCard() +
       (window.GOTW?.adminCard() || "") + peopleTable();
   }
 
@@ -364,6 +399,8 @@
       if (event.target.dataset.assign) assign(event.target.dataset.assign, event.target.value);
     });
     page.addEventListener("click", (event) => {
+      const pick = event.target.closest("button[data-editor]");
+      if (pick) { setEditor(pick.dataset.editor, Boolean(pick.dataset.on)); return; }
       const button = event.target.closest("button[data-account], button[data-account-mode]");
       if (!button) return;
       if (button.dataset.accountMode) {
@@ -379,6 +416,11 @@
         timesTyped = {};
         ctx.changed();
         if (adminOn) loadProfile(); // the newest list of accounts
+      }
+      else if (button.dataset.account === "editor") {
+        editorOn = !editorOn;
+        try { localStorage.setItem(EDITOR_KEY, editorOn ? "on" : "off"); } catch { /* the switch lasts until reload */ }
+        ctx.changed();
       }
       else if (button.dataset.account === "google") {
         location.href = `${config.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(home())}`;
@@ -405,6 +447,8 @@
     user: () => (on && session ? session.user?.id || "" : ""),
     // The commissioner with the Admin switch on.
     isAdmin: () => on && Boolean(session && profile?.is_admin && adminOn),
+    // Who may write the News page: the News editor with the Editor switch on, or the commissioner with Admin on.
+    isEditor: () => on && Boolean(session && ((profile?.is_editor && editorOn) || (profile?.is_admin && adminOn))),
     // League members (an account with a team, or the commissioner) can see and save team choices.
     member: () => on && Boolean(session && (profile?.team_id || profile?.is_admin)),
     choices, putChoice, dropChoice, state, saveState, startText, startTime, rpc,
