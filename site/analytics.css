@@ -657,3 +657,35 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
   .h2stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .h2stat b { font-size: 24px; }
 }
+
+/* Franchise profile, Awards tab: a header with the season picker, a card for each honor, then the award history. */
+.awhead { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding: 14px 22px; border: 1px solid #3a5a48; border-radius: 14px; background: #0f2119; }
+.awhead > svg { flex: none; width: 40px; height: 40px; fill: none; stroke: var(--pfgold); stroke-width: 1.7; stroke-linecap: round; }
+#page .awhead h3 { flex: 1; margin: 0; padding: 0; border: 0; color: #f6efe0; font: 700 28px/1.2 var(--serif); letter-spacing: .12em; text-transform: uppercase; }
+#page .awhead h3::before { content: none; }
+#page .awpick select { min-width: 170px; padding: 10px 16px; border: 1px solid #3a5a48; border-radius: 10px; background: #0b1a13; color: #f6efe0; font: 700 17px var(--serif); cursor: pointer; }
+.awcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; margin-bottom: 20px; }
+.awcard { position: relative; display: grid; justify-items: center; align-content: center; min-height: 176px; padding: 18px 20px 20px; overflow: hidden; border: 2px solid var(--pfgold); border-radius: 12px;
+  background: linear-gradient(rgba(10, 26, 18, .55), rgba(10, 26, 18, .88)), url("art/team-mountains.jpg") center 60% / cover; text-align: center; }
+.awicon { display: grid; place-items: center; width: 104px; height: 74px; background: url("art/laurel.svg") center / contain no-repeat; }
+.awicon svg { width: 40px; height: 40px; margin-top: -6px; fill: var(--pfgold); stroke: #f0d48a; stroke-width: 1; stroke-linejoin: round; }
+.awcard small { position: relative; margin-top: 4px; color: #f6efe0; font: 600 17px var(--serif); }
+.awcard b { position: relative; margin-top: 2px; color: #f6efe0; font: 700 24px/1.15 var(--serif); letter-spacing: .06em; text-transform: uppercase; }
+.awtable { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-family: var(--serif); }
+.awtable th { padding: 4px 16px; color: #e6dfcf; font: 700 14px var(--serif); letter-spacing: .1em; text-align: left; text-transform: uppercase; }
+.awtable th:first-child, .awtable td:first-child { width: 190px; text-align: center; }
+.awtable th:last-child, .awtable td:last-child { width: 200px; text-align: center; }
+.awtable td { padding: 9px 16px; background: #13271d; color: #f6efe0; font-size: 19px; font-weight: 600; }
+.awtable td.awyear { background: #5c4f27; font-size: 22px; font-weight: 700; }
+@media (max-width: 700px) {
+  .awhead { flex-wrap: wrap; padding: 12px 14px; }
+  #page .awhead h3 { font-size: 20px; }
+  .awpick, #page .awpick select { width: 100%; }
+  .awcard b { font-size: 20px; }
+  .awtable th:first-child, .awtable td:first-child { width: 56px; }
+  .awtable th:last-child, .awtable td:last-child { width: 82px; }
+  .awtable th, .awtable td { padding: 8px 6px; }
+  .awtable th { font-size: 11px; }
+  .awtable td { font-size: 15px; }
+  .awtable td.awyear { font-size: 17px; }
+}

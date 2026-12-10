@@ -54,6 +54,7 @@
   let view = "rankings"; // rankings, compare, records, history, table
   let open = ""; // a franchise's legacy profile
   let ptab = "overview"; // which tab of the profile is shown
+  let awardYear = ""; // the season the Awards tab is narrowed to ("" = every season)
   let pair = ["", ""]; // the two franchises being compared
   let showMethod = false;
   let atNow = null; // the ranking the Records view was drawn from
@@ -455,6 +456,38 @@
   }
 
   // The notable things a franchise has done, most important first.
+  // Every honor a franchise has, one entry each: the season, the award, the result and the icon on its card.
+  function honors(r) {
+    const f = r.facts, out = [];
+    const add = (year, title, result, icon) => out.push({ year, title, result, icon });
+    for (const s of f.list) {
+      if (s.champion) add(s.year, "League Champions", "Champion", "trophy");
+      if (s.runnerUp) add(s.year, "Title-Game Runner-Up", "Runner-Up", "trophy");
+      if (h.awardCount(f.id, "MVP", s.year) > 0) add(s.year, "MVP", "Winner", "star");
+      for (const title of Object.keys(CONFIG.otherAwards)) if (h.awardCount(f.id, title, s.year) > 0) add(s.year, title, "Winner", "trophy");
+      if (s.highScorer) add(s.year, "Regular-Season Scoring Leader", "Winner", "bars");
+      if (s.complete && s.r.finish === 1) add(s.year, "#1 Regular-Season Finish", "Winner", "bars");
+    }
+    return out.sort((a, b) => b.year - a.year);
+  }
+
+  // The Awards tab, laid out like the owner's picture: a header with a season picker, a card for each honor, then the
+  // award history as a table.
+  function awardsTab(r) {
+    const all = honors(r), years = [...new Set(all.map((x) => x.year))];
+    if (awardYear && !years.includes(Number(awardYear))) awardYear = "";
+    const shown = awardYear ? all.filter((x) => x.year === Number(awardYear)) : all;
+    const pick = `<label class="awpick"><span class="sr-only">Season</span><select id="afg-ay"><option value="">All Seasons</option>` +
+      years.map((y) => `<option value="${y}"${String(y) === awardYear ? " selected" : ""}>${y} Season</option>`).join("") + "</select></label>";
+    const head = `<section class="awhead">${picon("laurel")}<h3>Awards &amp; Achievements</h3>${years.length ? pick : ""}</section>`;
+    if (!all.length) return `${head}<section class="pfpanel"><p class="pfnone">No major honors yet.</p></section>`;
+    const cards = `<div class="awcards">${shown.map((x) => `<div class="awcard"><span class="awicon">${picon(x.icon, true)}</span>` +
+      `<small>${x.year}</small><b class="nohelm">${esc(x.title)}</b></div>`).join("")}</div>`;
+    const rows = shown.map((x) => `<tr><td class="awyear">${x.year}</td><td class="nohelm">${esc(x.title)}</td><td>${x.result}</td></tr>`).join("");
+    const table = `<section class="pfpanel"><h3>${picon("clock")}Award History</h3><div class="scroll"><table class="awtable"><thead><tr><th>Season</th><th>Award</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    return head + cards + table;
+  }
+
   function accomplishments(r, at) {
     const f = r.facts, out = [];
     for (const s of f.list) if (s.champion) out.push(`${s.year} champions`);
@@ -560,6 +593,7 @@
     ball: '<ellipse cx="12" cy="12" rx="9.500" ry="5.500" transform="rotate(-40 12 12)"/><path d="m9 15 6-6M10 11l1 1M12 9l1 1M11 13l1 1"/>',
     star: '<path d="m12 3 2.700 5.800 6.300.700-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.700Z"/>',
     calendar: '<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h1M11.500 14h1M15 14h1M8 17h1M11.500 17h1M15 17h1"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 3 3 5-6"/>',
     cross: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
   };
@@ -578,7 +612,7 @@
     const back = `<p class="pfback"><button type="button" data-afg="back">← All franchises</button><a href="#teams/${esc(id)}/stats">Team page →</a></p>`;
     const body = ptab === "seasons" ? panel("calendar", "Season History", seasonTable(r, at, true))
       : ptab === "h2h" ? headToHead(id, at)
-      : ptab === "awards" ? panel("laurel", "Awards &amp; Achievements", achieve(st.achievements, true))
+      : ptab === "awards" ? awardsTab(r)
       : ptab === "records" ? franchiseRecords(id)
       : overview(r, c, st, team, at);
     return `${back}${head}${body}`;
@@ -1055,7 +1089,7 @@
         const button = event.target.closest("button[data-afg]");
         if (!button) return;
         const [what, value] = button.dataset.afg.split(":");
-        if (what === "view") { view = value; open = ""; } else if (what === "open") { open = value; ptab = "overview"; } else if (what === "back") open = "";
+        if (what === "view") { view = value; open = ""; } else if (what === "open") { open = value; ptab = "overview"; awardYear = ""; } else if (what === "back") open = "";
         else if (what === "ptab") ptab = value;
         else if (what === "method") showMethod = !showMethod;
         else if (what === "meetings") { showAllMeetings = !showAllMeetings; h.redraw(); return; }
@@ -1065,6 +1099,7 @@
       root.addEventListener("change", (event) => {
         if (event.target.id === "afg-a") pair[0] = event.target.value;
         else if (event.target.id === "afg-b") pair[1] = event.target.value;
+        else if (event.target.id === "afg-ay") awardYear = event.target.value;
         else return;
         h.redraw();
         document.getElementById(event.target.id)?.focus({ preventScroll: true });
