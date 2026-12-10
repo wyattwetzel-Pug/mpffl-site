@@ -612,6 +612,10 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
   .mt-controls { justify-content: center; }
 }
 
-/* GOTW: the manager's photo at the top corner of each lineup, in place of the laurel. */
-.gotw .groster header .gcoach { flex: none; width: calc(62 * var(--c)); height: calc(62 * var(--c)); border: 2px solid #d8b25a; border-radius: 50%; object-fit: cover; object-position: center 18%; background: #24382c; }
-@media (max-width: 700px) { .gotw .groster header .gcoach { width: 44px; height: 44px; } }
+/* GOTW: each manager's photo in the banner's top corners, framed in gold, the first team's on the left. */
+.gotw .gtop .gcoach { position: absolute; top: calc(30 * var(--g)); left: calc(30 * var(--g)); z-index: 1; width: calc(190 * var(--g)); height: calc(250 * var(--g));
+  overflow: hidden; border: calc(3 * var(--g)) solid #d8b25a; border-radius: calc(14 * var(--g)); background: #24382c; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }
+.gotw .gtop .gcoach.gright { left: auto; right: calc(30 * var(--g)); }
+.gotw .gtop .gcoach img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+.gotw .gtop .gcoach:hover { filter: brightness(1.08); }
+@container gotw (max-width: 899px) { .gotw .gtop .gcoach { display: none; } }
