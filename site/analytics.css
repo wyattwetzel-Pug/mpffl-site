@@ -444,11 +444,13 @@ html:not([data-theme="dark"]) .pfkick { color: #16301f; text-shadow: none; }
 .pftabs { display: flex; flex-wrap: wrap; gap: 14px; }
 #page .pftabs button { padding: 9px 24px; border: 1px solid rgba(243, 236, 220, .45); border-radius: 99px; background: rgba(8, 28, 17, .55); color: #f6efe0; font: 700 17px var(--serif); cursor: pointer; }
 #page .pftabs button.on { border-color: #3f8a55; background: #2e6b42; }
-.pfbadge { position: relative; display: grid; justify-items: center; width: 136px; padding: 16px 10px 42px; border: 3px solid var(--pfgold); border-bottom: 0; background: #0d1d15;
-  clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%); text-align: center; }
-.pfbadge small { color: #f3ecdc; font: 700 14px/1.3 var(--serif); letter-spacing: .14em; text-transform: uppercase; }
-.pfbadge b { color: #f6efe0; font: 700 58px/1.1 var(--serif); }
-.pfbadge svg { width: 40px; height: 28px; fill: none; stroke: var(--pfgold); stroke-width: 1.8; }
+.pfbadge { position: relative; display: grid; justify-items: center; align-content: start; width: 150px; height: 200px; padding: 22px 10px 0; text-align: center; }
+.pfshield { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pfshield path { fill: #0d1d15; fill-opacity: .94; stroke: var(--pfgold); stroke-width: 4; stroke-linejoin: miter; vector-effect: non-scaling-stroke; }
+.pfbadge small, .pfbadge b, .pfsprig { position: relative; }
+.pfbadge small { color: #f3ecdc; font: 700 17px/1.25 var(--serif); letter-spacing: .1em; text-transform: uppercase; }
+.pfbadge b { margin-top: 2px; color: #f6efe0; font: 700 66px/1 var(--serif); }
+.pfsprig { width: 92px; height: 26px; margin-top: 12px; color: var(--pfgold); fill: var(--pfgold); }
 .pfpanel { min-width: 0; padding: 16px 22px 18px; border: 1px solid #3a5a48; border-radius: 14px; background: #0f2119; }
 .pfpanel h3 { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid #2c4c3a; color: #f6efe0; font: 700 24px/1.2 var(--serif); letter-spacing: .14em; text-transform: uppercase; }
 .pfpanel h3::before { content: none; }
@@ -501,9 +503,10 @@ html:not([data-theme="dark"]) .pfkick { color: #16301f; text-shadow: none; }
   .pfname h2 { font-size: 42px; }
   .pfname > p { font-size: 13px; letter-spacing: .25em; }
   #page .pftabs button { padding: 7px 14px; font-size: 15px; }
-  .pfbadge { width: 92px; padding: 10px 6px 30px; }
-  .pfbadge b { font-size: 36px; }
-  .pfbadge small { font-size: 11px; }
+  .pfbadge { width: 100px; height: 136px; padding-top: 14px; }
+  .pfbadge b { font-size: 42px; }
+  .pfbadge small { font-size: 11.5px; }
+  .pfsprig { width: 64px; height: 18px; margin-top: 6px; }
   .pftop, .pfthree { grid-template-columns: minmax(0, 1fr); }
   .pfphoto { max-height: 320px; }
   .pftile { padding: 10px; gap: 10px; }
