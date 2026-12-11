@@ -806,6 +806,11 @@
     "Puka Nacua|robby": "photos/trophy/puka-nacua-robby.webp",
     "Josh Allen|ludda": "photos/trophy/josh-allen-ludda.webp",
     "Trey McBride|will-t": "photos/trophy/trey-mcbride-will-t.webp",
+    "Drake Maye|dalton": "photos/trophy/drake-maye-dalton.webp",
+    "Bijan Robinson|ludda": "photos/trophy/bijan-robinson-ludda.webp",
+    "Jaxon Smith-Njigba|wyatt": "photos/trophy/jaxon-smith-njigba-wyatt.webp",
+    "Kyle Pitts Sr.|dalton": "photos/trophy/kyle-pitts-dalton.webp",
+    "Ka'imi Fairbairn|diego": "photos/trophy/kaimi-fairbairn-diego.webp",
   };
   // A player's picture: in the team's jersey if there is one, else the headshot (no helmet, in the NFL jersey), else the
   // first action photo.
