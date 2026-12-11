@@ -801,3 +801,9 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 .avduo .avowner { width: auto !important; height: 100% !important; aspect-ratio: 1; }
 .avduo .avowner + .avowner { margin-left: -14%; }
 .avgame .avduo { height: min(70%, calc(128 * var(--v))); }
+/* A Game of the Year card with a two-coach team: three faces plus VS must fit, so every circle in that card shrinks together and never gets cut off. */
+.avgame:has(.avduo) { gap: calc(12 * var(--v)); padding-left: 3%; }
+.avgame:has(.avduo) .avowner { width: auto !important; height: min(44%, calc(86 * var(--v))) !important; aspect-ratio: 1; flex: none; }
+.avgame:has(.avduo) .avduo { height: min(44%, calc(86 * var(--v))); flex: none; }
+.avgame:has(.avduo) .avduo .avowner { height: 100% !important; }
+.avgame:has(.avduo) i { font-size: calc(24 * var(--v)); }
