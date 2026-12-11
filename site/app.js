@@ -786,9 +786,6 @@
       "photos/awards/derrick-henry-buuls-black.png"],
   };
   // The Trophy Case: one block per season, each award a tile with a picture over a bar naming it.
-  const TROPHY_KINDS = [["all", "All Awards"], ["champ", "Championships"], ["league", "League Awards"], ["team", "Team Awards"]];
-  const KIND_OF = { Champion: "champ", "Super Bowl MVP": "champ", MVP: "league", "League Winner of the Year": "league", "All Pro": "league",
-    "Coach of the Year": "team", "Game of the Year": "team", "Comeback Team of the Year": "team" };
   const TILE_ORDER = ["Champion", "Super Bowl MVP", "MVP", "League Winner of the Year", "Coach of the Year", "Game of the Year",
     "Comeback Team of the Year", "All Pro"];
   const TILE_ICONS = {
@@ -815,7 +812,9 @@
     `data-sleeper="${esc(sleeper || sleeperIds[name] || "")}">${esc(SPELLING[name] || name)}</button>`;
 
   // One season's awards for a team, as tiles: { kind, season, html }.
+  let mvpPoints = 0;
   function trophyTiles(team) {
+    mvpPoints = 0;
     const tiles = awardsWon(team).map(({ title, row }) => {
       const season = Number(row.Year);
       let picture = coachPicture(team), name = esc(row.Coach || row.Team || row.Winner || team.owner), note = "";
@@ -827,6 +826,7 @@
         picture = playerPicture(row.Player) || picture;
         name = tilePlayer(row.Player);
         const points = row["Fantasy Points"] || row["Points Scored"];
+        if (title === "MVP" && points) mvpPoints = Math.max(mvpPoints, Number(points));
         note = points ? `${esc(points)} Points` : row.Preseason ? `Preseason #${esc(row.Preseason)} → #${esc(row["End of season"])}` : "";
       } else if (title === "Game of the Year") {
         note = `${esc(row.Game || "")}${row.Loser ? ` · beat ${esc(row.Loser)}` : ""}`;
@@ -839,34 +839,36 @@
           name: tilePlayer(p.name, p.sleeper), note: `${pos} · ${ORDINALS[which]} Team`, label: `All-Pro ${ORDINALS[which]} Team` });
       }));
     }
-    return tiles.map((t) => ({ ...t, kind: KIND_OF[t.title] || "league" }));
+    return tiles;
   }
 
   function accolades(team) {
     const year = trophyYear;
-    const kind = trophyKind;
-    const tiles = trophyTiles(team).filter((t) => (year === "all" || t.season === year) && (kind === "all" || t.kind === kind));
-    const shownSeasons = [...new Set(tiles.map((t) => t.season))].sort((a, b) => b - a);
-    const blocks = shownSeasons.map((season) => {
-      const mine = tiles.filter((t) => t.season === season).sort((a, b) => TILE_ORDER.indexOf(a.title) - TILE_ORDER.indexOf(b.title));
-      const r = record(team, season);
-      const cards = mine.map((t) => `<li class="tctile"><div class="tcpic">${t.picture}</div><div class="tcbar">` +
-        `<svg viewBox="0 0 24 24" aria-hidden="true">${TILE_ICONS[t.title] || TILE_ICONS.MVP}</svg><div>` +
-        `<h4>${esc(t.label || TILE_TITLES[t.title] || t.title)}</h4><p class="nohelm">${t.name}</p>${t.note ? `<small>${t.note}</small>` : ""}</div></div></li>`).join("");
-      return `<section class="tcseason"><header><h3>${season} Season</h3><p>Record: <b>${recordText(r)}</b></p></header><ul class="tctiles">${cards}</ul></section>`;
-    }).join("");
+    const all = trophyTiles(team);
+    const tiles = all.filter((t) => year === "all" || t.season === year)
+      .sort((a, b) => b.season - a.season || TILE_ORDER.indexOf(a.title) - TILE_ORDER.indexOf(b.title));
+    const laurel = (side) => `<img class="tclaurel ${side}" src="art/laurel.svg" alt="">`;
+    const cards = tiles.map((t) => `<li class="tccard"><p class="tcyear">${t.season}</p>` +
+      `<h4>${laurel("left")}<span>${esc(t.label || TILE_TITLES[t.title] || t.title)}</span>${laurel("right")}</h4>` +
+      `<div class="tcpic">${t.picture}</div><div class="tcname"><p class="nohelm">${t.name}</p>${t.note ? `<small>${t.note}</small>` : ""}</div></li>`).join("");
     const waiting = year === L.season;
-    const empty = `<section class="tcseason tcempty"><p><b>${waiting ? "Still to be won" : "No awards yet"}</b>` +
-      `<span>${waiting ? `${year} awards come after the season` : kind !== "all" ? "Nothing in this group yet" : `Nothing for ${esc(teamName(team.id) || team.name)} or its players so far`}</span></p></section>`;
-    const years = [...seasons].sort((a, b) => b - a);
-    const pills = TROPHY_KINDS.map(([value, label]) => `<button type="button" data-trophy-kind="${value}" aria-pressed="${value === kind}">${label}</button>`).join("");
-    const options = [["all", "All Years"], ...years.map((s) => [s, String(s)])]
-      .map(([value, label]) => `<option value="${value}"${value === year ? " selected" : ""}>${label}</option>`).join("");
-    const list = [...years.map((s) => [s, String(s)]), ["all", "All Years"]]
+    const empty = `<div class="tcempty"><b>${waiting ? "Still to be won" : "No awards yet"}</b>` +
+      `<span>${waiting ? `${year} awards come after the season` : `Nothing for ${esc(teamName(team.id) || team.name)} or its players so far`}</span></div>`;
+    // The bottom bar covers every season, whichever one is picked.
+    const played = seasons.map((s) => record(team, s)).filter((r) => r.w + r.l + (r.t || 0) > 0);
+    const pct = (r) => (r.w + (r.t || 0) / 2) / (r.w + r.l + (r.t || 0));
+    const best = played.sort((a, b) => pct(b) - pct(a) || b.w - a.w)[0];
+    const stat = (icon, value, label) => `<div><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><b>${value}</b><span>${label}</span></div>`;
+    const bar = `<div class="tcsummary">` +
+      stat(TILE_ICONS.Champion, all.filter((t) => t.title === "Champion").length, "Championships") +
+      stat(TILE_ICONS["Game of the Year"], all.filter((t) => t.title !== "All Pro").length, "Major Awards") +
+      stat('<path d="M4 20h16M6 20v-6h3v6M10.5 20V9h3v11M15 20V5h3v15"/>', mvpPoints ? mvpPoints.toFixed(1) : "—", "League-High Points") +
+      stat(TILE_ICONS["League Winner of the Year"], best ? recordText(best) : "—", "Best Record") +
+      `<p class="tclegacy">${laurel("left")}<span>A Legacy<br>Built to Last</span>${laurel("right")}</p></div>`;
+    const years = [["all", "All Years"], ...[...seasons].sort((a, b) => b - a).map((s) => [s, String(s)])]
       .map(([value, label]) => `<button type="button" data-trophy-year="${value}" aria-pressed="${value === year}">${label}</button>`).join("");
-    return `<div class="tcase"><div class="tctools"><div class="tcpills" role="group" aria-label="Award groups">${pills}</div>` +
-      `<select class="yearpick" id="trophy-year" aria-label="Trophy Case years">${options}</select></div>` +
-      `<div class="tcbody"><nav class="tcyears" aria-label="Seasons">${list}</nav><div class="tcseasons">${blocks || empty}</div></div></div>`;
+    return `<div class="tcase"><div class="tcbody"><nav class="tcyears" aria-label="Seasons">${years}</nav>` +
+      `${cards ? `<ul class="tccards">${cards}</ul>` : empty}</div>${bar}</div>`;
   }
 
   // The rookie draft picks a team holds and, beside them, its cuts: two cards on its Finances tab.
@@ -1501,7 +1503,6 @@
   const EVENTS = { auction: "auction", draft: "rookie draft" };
   let eventYear = UPCOMING;
   let trophyYear = "all"; // the Trophy Case shows all time or one season
-  let trophyKind = "all"; // and all awards or one group of them
   let eventPage = ""; // the page eventYear was chosen on
   let seasonChoices = "";
   function seasonMenu(current) {
@@ -1709,14 +1710,13 @@
   page.addEventListener("click", (event) => {
     if (event.target.closest("button[data-resave]")) window.AUCTION.retry();
   });
-  // The Trophy Case's award groups and its list of seasons.
+  // The Trophy Case's list of seasons.
   page.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-trophy-kind], button[data-trophy-year]");
+    const button = event.target.closest("button[data-trophy-year]");
     if (!button) return;
-    if (button.dataset.trophyKind) trophyKind = button.dataset.trophyKind;
-    else trophyYear = button.dataset.trophyYear === "all" ? "all" : Number(button.dataset.trophyYear);
+    trophyYear = button.dataset.trophyYear === "all" ? "all" : Number(button.dataset.trophyYear);
     render();
-    page.querySelector(`button[data-trophy-${button.dataset.trophyKind ? "kind" : "year"}="${button.dataset.trophyKind || button.dataset.trophyYear}"]`)?.focus();
+    page.querySelector(`button[data-trophy-year="${button.dataset.trophyYear}"]`)?.focus();
   });
   // The Standings page's tabs move down the page; All Time puts every season into the full table.
   page.addEventListener("click", (event) => {
@@ -1775,7 +1775,6 @@
     const viewing = !name || name === "my" ? myTeam : name === "teams" ? id : "";
     if (viewing !== chosen.team) chosen = { team: "", year: L.season };
     trophyYear = "all";
-    trophyKind = "all";
     // Online, a co-owner may have changed the team's choices since they were last read.
     if (ONLINE && /\/(finances|contracts)$/.test(location.hash)) window.AUCTION.load();
     render();

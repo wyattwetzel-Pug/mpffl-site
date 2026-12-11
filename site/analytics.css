@@ -732,54 +732,51 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 /* Account sits at the bottom of the sidebar, under a thin line. */
 .sidebar nav > .me { order: 99; padding: calc(11 * var(--m)) 0 0; border-bottom: 0; border-top: 1px solid rgba(255, 255, 255, .14); }
 
-/* ---------- Trophy Case: award groups, a list of seasons, and one block of photo tiles per season ---------- */
-#page .tcase { --tcgold: #d9b871; display: grid; gap: calc(18 * var(--v, 1px)); margin-top: calc(10 * var(--v, 1px)); color: #f4ecdc; }
-#page .tctools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-#page .tcpills { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid rgba(217, 184, 113, .45); border-radius: 999px; background: #0d2418; }
-#page .tcpills button { min-height: 40px; padding: 0 22px; border: 0; border-radius: 999px; background: none; color: #f4ecdc; font: 500 17px/1 var(--serif); cursor: pointer; }
-#page .tcpills button[aria-pressed="true"] { background: #efe2c2; color: #14261b; font-weight: 700; }
-#page .tctools .yearpick { min-height: 46px; min-width: 160px; border: 1px solid rgba(217, 184, 113, .45); border-radius: 999px; background-color: #0d2418; color: #f4ecdc; font: 500 17px var(--serif); }
-#page .tcbody { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 18px; align-items: start; }
-#page .tcyears { position: sticky; top: 16px; display: grid; gap: 4px; padding: 10px; border: 1px solid rgba(217, 184, 113, .35); border-radius: 14px; background: #0d2418; }
-#page .tcyears button { min-height: 40px; border: 0; border-radius: 9px; background: none; color: #f4ecdc; font: 500 20px/1 var(--serif); cursor: pointer; }
-#page .tcyears button:last-child { margin-top: 6px; border-top: 1px solid rgba(255, 255, 255, .14); border-radius: 0 0 9px 9px; font-size: 17px; }
+/* ---------- Trophy Case: a list of seasons, a card per award, and a bar of totals ---------- */
+#page .tcase { --tcgold: #d9b871; --tcline: rgba(217, 184, 113, .55); display: grid; gap: 18px; margin-top: 14px; color: #f4ecdc; }
+#page .tcbody { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 18px; align-items: start; }
+#page .tcyears { position: sticky; top: 16px; display: grid; gap: 4px; padding: 10px; border: 1px solid var(--tcline); border-radius: 12px; background: #0d2418; }
+#page .tcyears button { min-height: 42px; border: 0; border-radius: 8px; background: none; color: #f4ecdc; font: 500 19px/1 var(--serif); cursor: pointer; }
 #page .tcyears button[aria-pressed="true"] { background: #efe2c2; color: #14261b; font-weight: 700; }
-#page .tcseasons { display: grid; gap: 18px; }
-#page .tcseason { padding: 0 14px 14px; border: 1px solid rgba(217, 184, 113, .45); border-radius: 16px; background: linear-gradient(#123222, #0c2217); }
-#page .tcseason > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 12px; margin: 0 -14px 14px; border-bottom: 1px solid rgba(217, 184, 113, .3); }
-#page .tcseason h3 { margin: 0; color: #f4ecdc; font: 700 26px/1 var(--serif); letter-spacing: .14em; text-transform: uppercase; }
-#page .tcseason > header p { margin: 0; color: #e6dcc6; font: 500 19px var(--serif); text-transform: uppercase; letter-spacing: .04em; }
-#page .tcseason > header b { margin-left: 8px; color: #fff; font-size: 23px; }
-#page .tctiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
-#page .tctile { display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(217, 184, 113, .4); border-radius: 10px; background: #0b1f15; }
-#page .tcpic { position: relative; height: 200px; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #3a4a3c, #142419 70%); }
+#page .tccards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+#page .tccard { display: flex; flex-direction: column; overflow: hidden; border: 1.5px solid var(--tcline); border-radius: 10px; background: #0b1f15; box-shadow: inset 0 0 0 3px #0b1f15, inset 0 0 0 4px rgba(217, 184, 113, .25); }
+#page .tcyear { margin: 0; padding: 6px 0 4px; background: #0e2619; color: #fff; font: 700 19px/1 var(--serif); text-align: center; }
+#page .tccard h4 { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 10px; padding: 5px 0 6px; border-top: 1px solid rgba(217, 184, 113, .35); color: #f4ecdc; font: 600 17px/1.1 var(--serif); text-align: center; }
+#page .tclaurel { flex: none; width: 15px; height: 26px; object-fit: cover; }
+#page .tclaurel.left { object-position: left center; }
+#page .tclaurel.right { object-position: right center; }
+#page .tcpic { position: relative; height: 170px; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #3d4b40, #13231a 72%); }
 #page .tcpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
 #page .tcpic img.action { inset: auto 0 0; height: 112%; object-fit: contain; object-position: center bottom; }
 #page .tcpic img.head { inset: auto 0 0; height: 100%; object-fit: contain; object-position: center bottom; }
-#page .tcbar { display: flex; align-items: center; gap: 12px; flex: 1; padding: 10px 14px 12px; border-top: 1px solid rgba(217, 184, 113, .4); background: #10291c; }
-#page .tcbar svg { flex: none; width: 34px; height: 34px; fill: none; stroke: var(--tcgold); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-#page .tcbar > div { flex: 1; min-width: 0; text-align: center; }
-#page .tcbar h4 { margin: 0; color: #f4ecdc; font: 600 17px/1.15 var(--serif); letter-spacing: .03em; text-transform: uppercase; }
-#page .tcbar p { margin: 3px 0 0; color: #f4ecdc; font: 500 16px/1.2 var(--serif); }
-#page .tcbar p .playerlink { color: inherit; font: inherit; }
-#page .tcbar small { display: block; margin-top: 2px; color: var(--tcgold); font: 600 14px/1.2 var(--serif); }
-#page .tcempty p { display: grid; gap: 6px; margin: 0; padding: 40px 10px; text-align: center; }
+#page .tcname { padding: 7px 8px 9px; border-top: 1.5px solid var(--tcline); background: #0e2619; text-align: center; }
+#page .tcname p { margin: 0; color: #fff; font: 600 18px/1.15 var(--serif); }
+#page .tcname p { text-align: center; }
+#page .tcname p .playerlink { display: inline; padding: 0; color: inherit; font: inherit; text-align: center; }
+#page .tcname small { display: block; margin-top: 2px; color: var(--tcgold); font: 600 15px/1.2 var(--serif); }
+#page .tcempty { display: grid; gap: 6px; padding: 50px 10px; border: 1px solid var(--tcline); border-radius: 12px; background: #0d2418; text-align: center; }
 #page .tcempty b { color: #f4ecdc; font: 700 26px var(--serif); }
 #page .tcempty span { color: #d8ceb8; font: 500 17px var(--serif); }
+#page .tcsummary { display: grid; grid-template-columns: repeat(4, 1fr) 1.2fr; align-items: center; padding: 12px 10px; border: 1.5px solid var(--tcline); border-radius: 12px; background: #0d2418; }
+#page .tcsummary > div { display: grid; justify-items: center; gap: 2px; padding: 0 8px; border-right: 1px solid rgba(217, 184, 113, .35); }
+#page .tcsummary svg { width: 26px; height: 26px; fill: var(--tcgold); stroke: var(--tcgold); stroke-width: 1.2; stroke-linejoin: round; }
+#page .tcsummary b { color: #fff; font: 700 24px/1 var(--serif); }
+#page .tcsummary span { color: #f4ecdc; font: 500 17px/1.1 var(--serif); }
+#page .tclegacy { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; color: #f4ecdc; font: 600 15px/1.25 var(--serif); letter-spacing: .06em; text-align: center; text-transform: uppercase; }
+#page .tclegacy .tclaurel { width: 22px; height: 40px; }
 @media (max-width: 760px) {
   #page .tcbody { grid-template-columns: 1fr; }
-  #page .tcyears { display: none; }
-  #page .tctools { gap: 8px; }
-  #page .tcpills { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: 18px; }
-  #page .tcpills button { min-height: 36px; padding: 0 8px; font-size: 15px; }
-  #page .tctools .yearpick { width: 100%; min-height: 40px; margin: 0; }
-  #page .tcbar { flex-direction: column; gap: 4px; padding: 8px 8px 10px; }
-  #page .tcbar svg { width: 24px; height: 24px; }
-  #page .tcbar h4 { font-size: 14px; }
-  #page .tcbar p { font-size: 14px; }
-  #page .tcbar small { font-size: 12px; }
-  #page .tcseason h3 { font-size: 20px; }
-  #page .tcseason > header p { font-size: 15px; }
-  #page .tctiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-  #page .tcpic { height: 160px; }
+  #page .tcyears { position: static; display: flex; overflow-x: auto; }
+  #page .tcyears button { flex: none; padding: 0 14px; }
+  #page .tccards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #page .tccard h4 { margin: 0 4px; font-size: 14px; }
+  #page .tclaurel { width: 11px; height: 20px; }
+  #page .tcpic { height: 140px; }
+  #page .tcname p { font-size: 15px; }
+  #page .tcname small { font-size: 13px; }
+  #page .tcsummary { grid-template-columns: 1fr 1fr; row-gap: 14px; }
+  #page .tcsummary > div:nth-child(2n) { border-right: 0; }
+  #page .tcsummary b { font-size: 20px; }
+  #page .tcsummary span { font-size: 14px; }
+  #page .tclegacy { grid-column: 1 / -1; }
 }
