@@ -490,7 +490,7 @@
                        from the rookie scale in the Rules) turned into points the same way, halved because nobody is drafted
                        yet and 10% less for each year further out.
      Value = points so far + points to come + picks - contract cost. The side with more value won. The pick moves come from who
-     holds each pick now, matched to the trade that sent it (picks-only returns first). Cap money, FAB money, toppers,
+     holds each pick now, matched to a trade between the pick's original owner and its holder (picks-only returns first; unsure ones are left out). Cap money, FAB money, toppers,
      holdovers and BUK Tokens are not tracked anywhere on the site, so they are not counted. */
   const TRADE_CALLS = [[10, "Even"], [30, "Edge"], [60, "Win"], [100, "Big win"], [Infinity, "Steal"]];
   const callFor = (margin) => TRADE_CALLS.find(([most]) => Math.abs(margin) < most)[1];
@@ -501,6 +501,36 @@
   const FADE = 0.85, PICK_SHARE = 0.5, PICK_FADE = 0.9;
   const PICK_PRICE = { 1: 35, 2: 11 };
   const ordinal = (n) => `R${n}`;
+
+  /* What the ESPN records got wrong, put right by hand. Each fix names the entries it covers (the start of each id):
+       - Trades with three teams went through the ESPN app as separate deals. A fix with "from" joins them into one trade: from says
+         who gave up each player.
+       - Rookie picks never show up in the records. "picks" adds them: to is the team that got it, from the team the pick belongs
+         to, giver the team that handed it over (the same as from unless it was passed along first).
+       "extra" notes something a team got that nobody wrote down. */
+  const FIXES = [{
+    // Week 1: Pug, Ludda and Swift.
+    ids: ["1238d8d7", "d44f2756", "e50ea484"],
+    from: { "Josh Allen": "ludda", "D'Andre Swift": "marco", "Malik Washington": "marco", "Sam Darnold": "wyatt", "Bucky Irving": "wyatt",
+      "Mike Washington Jr.": "marco", "Derrick Henry": "ludda" },
+    picks: [{ to: "ludda", year: 2027, round: 1, from: "wyatt", giver: "wyatt" }, { to: "ludda", year: 2027, round: 1, from: "ludda", giver: "wyatt" },
+      { to: "marco", year: 2029, round: 2, from: "wyatt", giver: "wyatt" }], // Swift's "something else" (my guess: the pick Swift holds today)
+  }, {
+    // Week 1: Bukkak Boys got Swift's first round pick for Jordan Addison.
+    ids: ["044b24fd"],
+    picks: [{ to: "robby", year: 2027, round: 1, from: "marco", giver: "marco" }],
+  }, {
+    // Week 2: Bukkak Boys got Swift's second round pick for Rachaad White.
+    ids: ["7122b1f4"],
+    picks: [{ to: "robby", year: 2027, round: 2, from: "marco", giver: "marco" }],
+  }, {
+    // Week 7: Cero Fears, Bukkak Boys and Dalt and Pep.
+    ids: ["dde3b3d0", "7a010911", "13398869"],
+    from: { "Dak Prescott": "ludda", "Mike Washington Jr.": "ludda", "Tucker Kraft": "dalton", "Daniel Jones": "dalton",
+      "Jalon Daniels": "robby", "Zachariah Branch": "robby", "Kenyon Sadiq": "robby" },
+    picks: [{ to: "ludda", year: 2027, round: 2, from: "robby", giver: "robby" }],
+    skip: { ludda: ["Tucker Kraft"] }, // the records show him going to Ludda and on to Bukkak Boys
+  }];
 
   function tradeBook(years) {
     const L = h.league;
@@ -520,45 +550,90 @@
     const mx = mean(dots.map((d) => d[0])), my = mean(dots.map((d) => d[1]));
     const sxx = sum(dots.map((d) => (d[0] - mx) ** 2));
     const rate = sxx ? Math.max(0, sum(dots.map((d) => (d[0] - mx) * (d[1] - my))) / sxx) : 0;
+    const pickValue = (year, round) => (PICK_PRICE[round] || 10) * rate * PICK_SHARE * PICK_FADE ** Math.max(0, year - 2027);
 
-    const list = trades().filter((e) => years.includes(seasonOf(e.at))).sort((a, b) => b.at - a.at).map((e) => {
+    const asPlayer = (p, team, since, from) => {
+      const r = stats[p.sleeper];
+      const c = contracts.get(p.sleeper) || contracts.get(p.name);
+      const salary = c?.salary || 0, left = c ? Math.max(0, c.through - L.season) : 0, avg = r ? r[1] : 0;
+      const pts = r ? Math.min(r[0], avg * since) : 0;
+      let fut = 0, cost = rate * salary * Math.min(1, since / Math.max(1, L.regularWeeks));
+      for (let k = 1; k <= left; k++) { fut += avg * L.regularWeeks * FADE ** k; cost += rate * salary * FADE ** k; }
+      return { ...p, from, pts, fut, cost, salary, through: c?.through || 0, value: pts + fut - cost, still: Boolean(now[team]?.has(p.name)) };
+    };
+    const inYears = (e) => years.includes(seasonOf(e.at));
+    const entries = trades().filter(inYears);
+    const joined = new Set();
+    const make = (e) => {
       const since = Math.max(0, done - e.week + 1);
-      const sides = e.sides.map((side) => {
-        const players = side.got.map((p) => {
-          const r = stats[p.sleeper];
-          const c = contracts.get(p.sleeper) || contracts.get(p.name);
-          const salary = c?.salary || 0, left = c ? Math.max(0, c.through - L.season) : 0, avg = r ? r[1] : 0;
-          const pts = r ? Math.min(r[0], avg * since) : 0;
-          let fut = 0, cost = rate * salary * Math.min(1, since / Math.max(1, L.regularWeeks));
-          for (let k = 1; k <= left; k++) { fut += avg * L.regularWeeks * FADE ** k; cost += rate * salary * FADE ** k; }
-          return { ...p, pts, fut, cost, salary, through: c?.through || 0, value: pts + fut - cost, still: Boolean(now[side.team]?.has(p.name)) };
-        });
-        return { team: side.team, players, picks: [], pts: sum(players.map((p) => p.pts)), fut: sum(players.map((p) => p.fut)), cost: sum(players.map((p) => p.cost)),
-          salary: sum(players.map((p) => p.salary)) };
-      });
+      const two = e.sides.length === 2;
+      const sides = e.sides.map((side, k) => ({ team: side.team, picks: [],
+        players: side.got.map((p) => asPlayer(p, side.team, since, two ? e.sides[1 - k].team : "")) }));
       return { id: e.id, week: e.week, at: e.at, sides, since };
+    };
+    const list = [];
+    for (const fix of FIXES.filter((f) => f.from)) {
+      const parts = entries.filter((e) => fix.ids.some((id) => e.id.startsWith(id)));
+      if (parts.length !== fix.ids.length) continue;
+      parts.forEach((e) => joined.add(e.id));
+      const last = parts.reduce((a, b) => (a.at > b.at ? a : b));
+      const since = Math.max(0, done - last.week + 1);
+      const sides = {};
+      parts.forEach((e) => e.sides.forEach((side) => {
+        const mine = (sides[side.team] ||= { team: side.team, picks: [], players: [], extra: fix.extra?.[side.team] || "" });
+        side.got.filter((p) => !fix.skip?.[side.team]?.includes(p.name)).forEach((p) => mine.players.push(asPlayer(p, side.team, since, fix.from[p.name] || "")));
+      }));
+      fix.picks.forEach((p) => {
+        (sides[p.to] ||= { team: p.to, picks: [], players: [] }).picks.push({ year: p.year, round: p.round, from: p.from, giver: p.giver, holder: p.to, value: pickValue(p.year, p.round), known: true });
+      });
+      list.push({ id: last.id, week: last.week, at: last.at, sides: Object.values(sides), since, merged: true });
+    }
+    entries.filter((e) => !joined.has(e.id)).forEach((e) => {
+      const trade = make(e);
+      const fix = FIXES.find((f) => !f.from && f.ids.some((id) => e.id.startsWith(id)));
+      if (fix) {
+        trade.fixed = true;
+        fix.picks.forEach((p) => trade.sides.find((x) => x.team === p.to)?.picks.push({ year: p.year, round: p.round, from: p.from, giver: p.giver, holder: p.to, value: pickValue(p.year, p.round), known: true }));
+      }
+      list.push(trade);
     });
+    list.sort((a, b) => b.at - a.at);
 
     // Picks: who holds each moved pick now, matched to the trade that sent it to him.
     const loose = [];
-    Object.entries(h.picks()).forEach(([py, list2]) => list2.filter((p) => p.holder !== p.from).forEach((p) => {
-      const pick = { year: Number(py), round: p.round, from: p.from, holder: p.holder };
-      pick.value = (PICK_PRICE[p.round] || 10) * rate * PICK_SHARE * PICK_FADE ** Math.max(0, pick.year - 2027);
-      const mine = list.filter((t) => t.sides.some((s) => s.team === p.holder));
-      const bare = mine.filter((t) => t.sides.find((s) => s.team === p.holder).players.length === 0);
-      const pool = bare.length ? bare : mine.filter((t) => t.sides.some((s) => s.team === p.from));
-      const best = pool.find((t) => t.sides.some((s) => s.team === p.from)) || pool[0];
-      if (best) best.sides.find((s) => s.team === p.holder).picks.push(pick); else loose.push(pick);
+    // A pick a fix already covers (same year, round and original owner) is not matched again.
+    const covered = new Set(FIXES.flatMap((f) => f.picks.map((p) => `${p.year}|${p.round}|${p.from}`)));
+    Object.entries(h.picks()).forEach(([py, list2]) => list2.filter((p) => p.holder !== p.from && !covered.has(`${py}|${p.round}|${p.from}`)).forEach((p) => {
+      const pick = { year: Number(py), round: p.round, from: p.from, holder: p.holder, value: pickValue(Number(py), p.round) };
+      // Only a trade between the pick's original owner and its holder can have sent it. A picks-only return wins; with no such
+      // trade, a single trade between the two teams is taken; anything less sure stays unmatched.
+      const between = list.filter((t) => !t.merged && !t.fixed && t.sides.some((s) => s.team === p.holder) && t.sides.some((s) => s.team === p.from));
+      const bare = between.filter((t) => t.sides.find((s) => s.team === p.holder).players.length === 0);
+      const best = bare.length ? bare[0] : between.length === 1 ? between[0] : null;
+      if (best) { pick.from = p.from; best.sides.find((s) => s.team === p.holder).picks.push(pick); } else loose.push(pick);
     }));
     list.forEach((t) => {
-      t.sides.forEach((side) => {
+      const two = t.sides.length === 2;
+      t.sides.forEach((side, k) => {
+        if (two) side.picks.forEach((p) => { p.from = p.from || t.sides[1 - k].team; });
+        side.pts = sum(side.players.map((p) => p.pts)); side.fut = sum(side.players.map((p) => p.fut)); side.cost = sum(side.players.map((p) => p.cost));
+        side.salary = sum(side.players.map((p) => p.salary));
         side.pickValue = sum(side.picks.map((p) => p.value));
         side.value = sum(side.players.map((p) => p.value)) + side.pickValue;
       });
-      t.scored = t.sides.length === 2 && t.sides.every((x) => x.players.length > 0 || x.picks.length > 0);
-      if (t.scored) { t.sides[0].net = t.sides[0].value - t.sides[1].value; t.sides[1].net = -t.sides[0].net; }
-      t.margin = t.scored ? Math.abs(t.sides[0].net) : 0;
-      t.winner = t.scored && t.margin >= TRADE_CALLS[0][0] ? (t.sides[0].net > 0 ? t.sides[0] : t.sides[1]) : null;
+      // What each side gave up is whatever the others received from it.
+      const items = t.sides.flatMap((x) => [...x.players, ...x.picks]);
+      t.sides.forEach((side) => {
+        const gave = items.filter((p) => (p.giver || p.from) === side.team);
+        side.gave = gave;
+        side.gaveValue = sum(gave.map((p) => p.value));
+        side.gavePts = sum(gave.map((p) => p.pts || 0));
+        side.net = side.value - side.gaveValue;
+      });
+      t.scored = t.sides.every((x) => x.players.length > 0 || x.picks.length > 0) && items.every((p) => p.giver || p.from);
+      t.margin = t.scored ? Math.max(...t.sides.map((x) => Math.abs(x.net))) : 0;
+      const top = t.scored ? [...t.sides].sort((a, b) => b.net - a.net)[0] : null;
+      t.winner = top && top.net >= TRADE_CALLS[0][0] ? top : null;
       t.call = t.scored ? callFor(t.margin) : "Not scored";
     });
 
@@ -567,19 +642,18 @@
     for (const t of list) {
       for (const side of t.sides) {
         const l = (lines[side.team] ||= { id: side.team, trades: 0, scored: 0, won: 0, lost: 0, even: 0, net: 0, ptsNet: 0, cashIn: 0, cashOut: 0, pIn: 0, pOut: 0, kIn: 0, kOut: 0 });
-        const other = t.sides.find((x) => x !== side);
         l.trades++;
         l.pIn += side.players.length;
-        l.pOut += other ? other.players.length : 0;
+        l.pOut += side.gave.filter((p) => !("round" in p)).length;
         l.kIn += side.picks.length;
-        l.kOut += other ? other.picks.length : 0;
+        l.kOut += side.gave.filter((p) => "round" in p).length;
         l.cashIn += side.salary;
-        l.cashOut += other ? other.salary : 0;
+        l.cashOut += sum(side.gave.map((p) => p.salary || 0));
         if (t.scored) {
           l.scored++;
           l.net += side.net;
-          l.ptsNet += side.pts - other.pts;
-          if (t.winner === side) l.won++; else if (t.winner) l.lost++; else l.even++;
+          l.ptsNet += side.pts - side.gavePts;
+          if (side.net >= TRADE_CALLS[0][0]) l.won++; else if (side.net <= -TRADE_CALLS[0][0]) l.lost++; else l.even++;
         }
       }
     }
@@ -613,7 +687,7 @@
       tile("person", "Players & Picks Moved", `${movedPlayers} + ${sum(list.map((t) => sum(t.sides.map((s) => s.picks.length))))}`, `players + picks · ${lines.length} of ${teams().length} teams traded`) +
       tile("trophy", "Trade Winner", best[0] ? name(best[0].id) : "–", best[0] ? `${signedPts(best[0].net)} value from trades` : "Not enough yet") +
       tile("shield", "Trade Loser", best.length ? name(best[best.length - 1].id) : "–", best.length ? `${signedPts(best[best.length - 1].net)} value from trades` : "Not enough yet") +
-      tile("flame", "Most Lopsided", lopsided[0] ? `${lopsided[0].margin.toFixed(0)} value` : "–", lopsided[0] ? `Week ${lopsided[0].week}: ${h.esc(teams().find((t) => t.id === lopsided[0].winner?.team)?.name || "")}` : "No scored trades") + "</div>";
+      tile("flame", "Most Lopsided", lopsided[0] ? `${lopsided[0].margin.toFixed(0)} value` : "–", lopsided[0] ? `Week ${lopsided[0].week}: ${h.esc(teams().find((t) => t.id === lopsided[0].winner?.team)?.name || "even")}` : "No scored trades") + "</div>";
 
     // The scoreboard: every team that traded, best result first.
     const board = [...lines].sort((a, b) => b.net - a.net || b.trades - a.trades);
@@ -628,10 +702,11 @@
 
     // The biggest verdicts, side by side.
     const card = (t) => {
-      const sides = t.sides.map((s) => `<div class="anside${t.winner === s ? " won" : ""}"><p class="nohelm">${name(s.team)}<span>${t.winner === s ? "Won" : t.winner ? "Lost" : ""}</span></p>` +
-        `<ul>${s.players.map(playerChip).join("")}${s.picks.map(pickChip).join("")}</ul><p class="antotal">${sideSum(s)}${s.salary ? ` · ${cash(s.salary)} salary taken on` : ""}</p></div>`).join("");
+      const verdictOf = (s) => (!t.scored ? "" : s.net >= TRADE_CALLS[0][0] ? "Won" : s.net <= -TRADE_CALLS[0][0] ? "Lost" : "");
+      const sides = t.sides.map((s) => `<div class="anside${verdictOf(s) === "Won" ? " won" : ""}"><p class="nohelm">${name(s.team)}<span>${verdictOf(s)}</span></p>` +
+        `<ul>${s.players.map(playerChip).join("")}${s.picks.map(pickChip).join("")}</ul>${s.extra ? `<p class="anextra">${h.esc(s.extra)}</p>` : ""}<p class="antotal">${sideSum(s)}${s.salary ? ` · ${cash(s.salary)} salary taken on` : ""}${t.merged ? ` · gave up ${s.gaveValue.toFixed(1)} value` : ""}</p></div>`).join("");
       return `<div class="anverdict"><header><b>${t.call}</b><span>Week ${t.week} · ${new Date(t.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` +
-        `${t.scored ? ` · ${t.margin.toFixed(1)} value gap` : ""}</span></header><div class="anverdictsides">${sides}</div></div>`;
+        `${t.scored ? ` · ${t.margin.toFixed(1)} value gap` : ""}</span></header><div class="anverdictsides" style="--n:${t.sides.length}">${sides}</div></div>`;
     };
     const verdicts = panel("flame", "Biggest Verdicts", lopsided.length
       ? `<div class="anverdicts">${lopsided.slice(0, 3).map(card).join("")}</div>` : empty("No scored trades yet."));
@@ -715,25 +790,31 @@
       : empty("A team needs games before and after its first trade."));
 
     // Every trade.
+    const wide = Math.max(2, ...list.map((t) => t.sides.length));
     const shown = tradeLog ? list : list.slice(0, 6);
     const rows = shown.map((t) => {
       const cells = t.sides.map((s) => `<td class="nohelm anlogside${t.winner === s ? " won" : ""}"><b class="anteam">${name(s.team)}</b> got<ul>` +
         `${s.players.length || s.picks.length ? s.players.map(playerChip).join("") + s.picks.map(pickChip).join("") : '<li class="annone">nothing tracked (cap or FAB money?)</li>'}</ul>` +
-        `${s.players.length || s.picks.length ? `<p class="antotal">${sideSum(s)}</p>` : ""}</td>`).join("");
-      const verdict = t.scored ? `${t.winner ? `${name(t.winner.team)} ${gain(t.margin)}` : "Even"}<small>${t.call}</small>` : `<small>Not scored</small>`;
-      return `<tr><td class="num">Wk ${t.week}<small>${new Date(t.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></td>${cells}<td class="anverd nohelm">${verdict}</td></tr>`;
+        `${s.extra ? `<p class="anextra">${h.esc(s.extra)}</p>` : ""}${s.players.length || s.picks.length ? `<p class="antotal">${sideSum(s)}</p>` : ""}</td>`);
+      while (cells.length < wide) cells.push(cells.length === wide - 1 && t.sides.length < wide ? "<td></td>" : "");
+      const verdict = t.scored ? `${t.winner ? `${name(t.winner.team)} ${gain(t.winner.net)}` : "Even"}<small>${t.call}${t.merged ? ` · ${t.sides.length}-team trade` : ""}</small>` : `<small>Not scored</small>`;
+      return `<tr><td class="num">Wk ${t.week}<small>${new Date(t.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></td>${cells.join("")}<td class="anverd nohelm">${verdict}</td></tr>`;
     });
     const more = list.length > 6 ? `<button type="button" class="anmore" data-an="tradelog">${tradeLog ? "Show the latest 6" : `Show all ${list.length} trades`}${icon("down")}</button>` : "";
-    const log = panel("calendar", "Every Trade, in Hindsight", `<div class="anscroll"><table class="antable anlog"><thead><tr><th class="num">When</th><th>Side 1 got</th><th>Side 2 got</th><th>Winner</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>${more}` +
+    const log = panel("calendar", "Every Trade, in Hindsight", `<div class="anscroll"><table class="antable anlog"><thead><tr><th class="num">When</th>${Array.from({ length: wide }, (_, k) => `<th>Side ${k + 1} got</th>`).join("")}<th>Winner</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>${more}` +
       `<p class="annote">The number beside each player is the points he is estimated to have scored for his new team since the trade, with his salary and contract end. Picks show their value in points.</p>`, " wide");
 
     // Picks that changed hands, and how everything is counted.
-    const pickRows = list.flatMap((t) => t.sides.flatMap((s) => s.picks.map((p) => ({ ...p, week: t.week })))).concat(book.loose.map((p) => ({ ...p, week: 0 })))
-      .sort((a, b) => a.year - b.year || a.round - b.round).map((p) => `<tr><td class="num">${p.year} R${p.round}</td><td class="anteam nohelm">${name(p.from)} → ${name(p.holder)}</td>` +
-        `<td class="num">${p.week ? `Wk ${p.week}` : "–"}</td><td class="num">${p.value.toFixed(1)}</td></tr>`);
+    const pickRows = list.flatMap((t) => t.sides.flatMap((x) => x.picks.map((p) => ({ ...p, week: t.week })))).concat(book.loose.map((p) => ({ ...p, week: 0 })))
+      .sort((p, q) => p.year - q.year || p.round - q.round).map((p) => {
+        const giver = p.giver || p.from;
+        const own = p.from !== giver ? ` <small>(${h.esc(teams().find((t) => t.id === p.from)?.name || p.from)}'s pick)</small>` : "";
+        return `<tr><td class="num">${p.year} R${p.round}</td><td class="anteam nohelm">${name(giver)} → ${name(p.holder)}${own}</td>` +
+          `<td class="num">${p.week ? `Wk ${p.week}` : "–"}</td><td class="num">${p.value.toFixed(1)}</td></tr>`;
+      });
     const pickPanel = panel("calendar", "Picks That Changed Hands", pickRows.length
-      ? table([["Pick", 1], ["Original Owner → Holder"], ["Trade", 1], ["Value", 1]], pickRows, " tight") +
-        `<p class="annote">Every rookie pick not held by its original team. A pick is matched to the trade that sent it to its holder; a week of "–" means the trade could not be told for sure.</p>`
+      ? table([["Pick", 1], ["Passed From → To"], ["Trade", 1], ["Value", 1]], pickRows, " tight") +
+        `<p class="annote">Rookie picks that changed hands: the ones you told me about, and every other pick not held by its original team. A pick is matched to a trade between its original owner and its holder; a week of "–" means that could not be told for sure, so it is not counted in any trade.</p>`
       : empty("No rookie picks have been traded."));
     const how = panel("bulb", "How a Trade Is Scored", `<ul class="anhow">` +
       `<li><b>Points so far</b> Points each player has scored for his new team since the trade, from his season average (the weekly scores of traded players are not saved).</li>` +
