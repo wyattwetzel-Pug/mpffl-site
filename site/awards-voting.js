@@ -272,8 +272,8 @@
     "League Winner of the Year": ["League Winner", "M4 17 3 7l5 4 4-6 4 6 5-4-1 10ZM4 20h16"],
     "Game of the Year": ["Game of the Year", "M4 10h16v10H4ZM4 10 3.4 6.5l15.4-3 .8 3.6ZM8 5.6l3 2.8M13 4.6l3 2.8M7 14h10M7 17h6"],
     "Comeback Team of the Year": ["Comeback Team", "M4 20h16M5 20v-4M10 20v-6M15 20v-8M4 12l6-5 4 2 6-6M15 3h5v5"],
-    "All Pro 1st Team": ["All Pro 1st Team", "m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.6l6.3-.8Z"],
-    "All Pro 2nd Team": ["All Pro 2nd Team", "M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"],
+    "All Pro 1st Team": ["All-Pro 1st Team", "m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.6l6.3-.8Z"],
+    "All Pro 2nd Team": ["All-Pro 2nd Team", "M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"],
   };
   const CARD_COLOR = { HOU: "#a71930" }; // where a team's second colour makes the better card
 
@@ -546,7 +546,7 @@
       : "";
     requestAnimationFrame(place);
     return `<div class="votingpage"><div class="avpage">${banner()}<nav class="avtabs" aria-label="Awards">${tabs}</nav>` +
-      `<section class="avpanel"><header class="avhead"><img src="art/laurel.svg" alt=""><h2${tab.length > 16 ? ' class="long"' : ""}>${esc(tab)}</h2><p class="avabout">${esc(about)}</p>${pill(tab)}</header>` +
+      `<section class="avpanel"><header class="avhead"><img src="art/laurel.svg" alt=""><h2${tab.length > 16 ? ' class="long"' : ""}>${esc(tab.replace(/^All Pro\b/, "All-Pro"))}</h2><p class="avabout">${esc(about)}</p>${pill(tab)}</header>` +
       `${adminPanel()}${message}${tab in ALL_PRO ? allProCards(ALL_PRO[tab]) : `<div class="avgrid">${cards}</div>`}${helper}${ballots(tab)}</section></div></div>`;
   }
 

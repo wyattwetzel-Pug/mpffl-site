@@ -55,8 +55,9 @@
       text(823, 721, "PLAYOFF FORMAT", { size: 23, fill: PALE, anchor: "middle", spacing: 4 }) +
       text(711, 806, data.seeds.length, { size: 56, anchor: "middle" }) + text(711, 843, "TEAMS", { size: 18, anchor: "middle", spacing: 3 }) +
       line(798, 770, 798, 846, "#b9b2a1") +
-      text(910, 801, `TOP ${data.byes}`, { size: 40, anchor: "middle" }) +
-      text(910, 836, data.byes === 1 ? "RECEIVES A BYE" : "RECEIVE A BYE", { size: 18, anchor: "middle", spacing: 1 });
+      // "#1 / SEED GETS A BYE", or "TOP 2 / SEEDS GET BYES".
+      text(910, 801, data.byes === 1 ? "#1" : `TOP ${data.byes}`, { size: 40, anchor: "middle" }) +
+      text(910, 836, data.byes === 1 ? "SEED GETS A BYE" : "SEEDS GET BYES", { size: 18, anchor: "middle", spacing: 1 });
   }
 
   // "In the Hunt" over "Eliminated". The rows share the height, however the teams are split.

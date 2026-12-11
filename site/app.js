@@ -503,11 +503,11 @@
     const holder = seasons.includes(shownSeason - 1) ? champion(shownSeason - 1) : undefined;
     // This season's teams carry their clinch letters.
     const letters = current ? seasonLetters(L.season) : {};
-    // The letter and two dashes go before the team's helmet. A team without one keeps the room, so helmets line up.
+    // The letter goes before the team's helmet. A team without one keeps the room, so helmets line up.
     const letter = (id) => {
       const mark = letters[id];
       return `<span class="lead${mark ? "" : " none"}"${mark ? ` title="${LETTERS[mark]}"` : ""}><span class="clinch${mark === "*" ? " star" : ""}">${mark || "Z"}</span>` +
-        `<span class="dashes" aria-hidden="true">--</span>${mark ? `<span class="sr-only"> ${LETTERS[mark]} </span>` : ""}</span>`;
+        `${mark ? `<span class="sr-only"> ${LETTERS[mark]} </span>` : ""}</span>`;
     };
     // A team's logo beside its name (its helmet until it has sent one).
     const named = (id) => `<a href="#teams/${id}"${teams[id].name.length > 15 ? ' class="long"' : ""}><img class="stlogo" src="${window.HELMETS.logo(id)}" alt="">` +
@@ -560,7 +560,7 @@
       `<option value=""${full.season === "all" ? " selected" : ""} disabled>By Season</option>${years}</select>` +
       `<select class="yearpick" id="full-kind" aria-label="Which games to count">${kinds}</select></div></div>` +
       '<div class="scroll"><table class="standings full"><thead><tr>' +
-      '<th>#</th><th>Team</th><th class="wide">Division</th><th>W-L</th><th class="wide">Division rec</th><th class="wide">Win %</th>' +
+      '<th>#</th><th>Team</th><th class="wide">Division</th><th>W-L</th><th class="wide">Division record</th><th class="wide">Win %</th>' +
       `<th>For</th><th>Against</th></tr></thead><tbody>${everyone.join("")}</tbody></table></div>` +
       `<p class="note">${order}</p>` +
       (lettered ? `<p class="note clinchkey">${Object.entries(LETTERS).map(([mark, meaning]) =>
@@ -613,7 +613,7 @@
     `<button type="button" class="playerlink" data-player="${esc(name)}">${face(name)}<span><span class="pname">${esc(name)}</span>${extra}</span></button>`;
   // In the order shown. A team page opens on the first one.
   const TEAM_TABS = [["lineup", "Lineup"], ["matchup", "Matchup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
-    ["stats", "Team Analytics"], ["history", "History"], ["goats", "Hall Of Fame"], ["hofstats", "HOF Stats"], ["kits", "Kits"]];
+    ["stats", "Team Analytics"], ["history", "History"], ["goats", "Hall of Fame"], ["hofstats", "HOF Stats"], ["kits", "Kits"]];
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
   const sorted = (players) => [...players].sort((a, b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || b.salary - a.salary);
   const position = (pos) => `<span class="pos pos-${esc(pos)}">${esc(pos)}</span>`;
@@ -1159,7 +1159,7 @@
     const named = row.Player ? "Player" : OWNER_COLUMNS.find((c) => row[c]);
     return Object.entries(row).filter(([c, v]) => v && c !== "Year" && c !== named)
       .map(([c, v]) => OWNER_COLUMNS.includes(c) ? ownerLink(v) : c === "Points Scored" ? `${esc(v)} points`
-        : c === "Fantasy Points" ? `${esc(v)} fantasy points` : c === "Record" ? `${esc(v)} record` : `${esc(c)}: ${esc(v)}`);
+        : c === "Fantasy Points" ? `${esc(v)} points` : c === "Record" ? `${esc(v)} record` : `${esc(c)}: ${esc(v)}`);
   }
 
   // Everyone who won an award in a season: their picture, name and facts.
@@ -1191,8 +1191,10 @@
     "Game of the Year": "#c8962e", "Comeback Team of the Year": "#7a5a2e", "Runner Up": "#8c8c8c", "The 8/9 Classic": "#a5552a",
     shield: "#4a8bd8", flame: "#c4572b", slide: "#8e2b2b" };
   // kind picks the picture and colour.
+  // How an award's name is written on the page (the sheet and the votes keep "Runner Up" and "All Pro").
+  const shownTitle = (title) => String(title).replace(/^Runner Up$/, "Runner-up").replace(/^All Pro\b/, "All-Pro");
   const awardTile = (title, body, kind = title) => `<section class="awardcard" style="--tone: ${AWARD_TONES[kind] || "#c8962e"}">` +
-    `<header><span class="awardicon">${AWARD_ICONS[kind] || AWARD_ICONS.other}</span><h2>${esc(title)}</h2></header>${body}</section>`;
+    `<header><span class="awardicon">${AWARD_ICONS[kind] || AWARD_ICONS.other}</span><h2>${esc(shownTitle(title))}</h2></header>${body}</section>`;
   function awardEntry(picture, name, season, facts = []) {
     const beside = facts.filter((f) => f && !f.under).map((f) => `<em class="fact">${f}</em>`).join('<i class="sep">|</i>');
     const under = facts.filter((f) => f?.under).map((f) => `<p>${f.under}</p>`).join("");
@@ -1208,7 +1210,7 @@
     const stats = row ? [["Record", "Record"], ["Points Scored", "Points For"], ["Points Against", "Points Against"]]
       .filter(([column]) => row[column])
       .map(([column, label]) => `<div><dt>${label}</dt><dd>${esc(grouped(row[column]))}</dd></div>`).join("") +
-      (second ? `<div><dt>Runner Up</dt><dd>${link(second.team.id)}</dd></div>` : "") : "";
+      (second ? `<div><dt>Runner-up</dt><dd>${link(second.team.id)}</dd></div>` : "") : "";
     // The champion's photo sits in the gold ring; their initial shows if there is no photo.
     const shot = team ? `<span class="champshot">${esc(team.name[0])}${ownerPhoto(team) ? `<img src="${esc(ownerPhoto(team))}" alt="" onerror="this.remove()">` : ""}</span>`
       : '<span class="champshot">?</span>';
@@ -1266,7 +1268,7 @@
           `<b><button type="button" class="playerlink nohelm" data-player="${esc(p.name)}" data-sleeper="${esc(p.sleeper)}">${esc(p.name)}</button></b>` +
           `${owner ? `<em>${link(owner.id)}</em>` : ""}${p.rank ? "" : `<small>${esc(p.stats[0][0])} points</small>`}</li>`;
       }).join("");
-      return awardTile(`All Pro ${ORDINALS[which]} Team`, `<ol class="allprolist">${spots}</ol>`, which ? "shield" : "Super Bowl MVP")
+      return awardTile(`All-Pro ${ORDINALS[which]} Team`, `<ol class="allprolist">${spots}</ol>`, which ? "shield" : "Super Bowl MVP")
         .replace('class="awardcard"', 'class="awardcard allproteam"');
     }).join("");
   }
@@ -1275,7 +1277,7 @@
   function awardHistory() {
     const titles = ["Champion", ...awardTitles()];
     const rows = titles.map((title) => `<tr><th scope="row"><span class="awardicon">` +
-      `${AWARD_ICONS[title] || AWARD_ICONS.other}</span>${esc(title)}</th>` +
+      `${AWARD_ICONS[title] || AWARD_ICONS.other}</span>${esc(shownTitle(title))}</th>` +
       seasons.map((year) => {
         const found = winners(title, year);
         return `<td>${found.length ? found.map((w) => `<div class="pastwinner">${w.picture}${w.name}</div>`).join("") : `<span class="none">${noWinner(title, year)}</span>`}</td>`;
@@ -1872,7 +1874,7 @@
       (ranked || window.AWARD_VOTING.allProTeams(year)).forEach((squad, which) => {
         for (const [pos, p] of squad) {
           if (!p || !same(p.name)) continue;
-          won.push({ year, icon: "⭐", title: `All Pro ${ORDINALS[which]} Team`, team: p.team,
+          won.push({ year, icon: "⭐", title: `All-Pro ${ORDINALS[which]} Team`, team: p.team,
             facts: [["Position", pos], ...(p.rank ? [["Position rank", p.rank], ["Picked by", "Season points"]]
               : [["Season points", p.stats[0][0]], ["Picked by", "League vote"]])] });
         }
@@ -1924,10 +1926,13 @@
       if (games && games.length >= L.regularWeeks) L.teams[i].seasons[L.season] = games;
     });
     rebuild();
+    // "2026-11-25" reads as "Nov 25, 2026", the way the rest of the site writes dates.
+    const day = new Date(`${L.updated}T12:00:00`);
+    const asOf = isNaN(day) ? L.updated : day.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     document.getElementById("footer").textContent = (schedulesIn(espn)[0]
       ? `${L.season} standings, schedules and lineups come from ESPN. Contracts, picks and ${L.season - 1} results come from ` +
-        `the league sheet as of ${L.updated}, plus recorded moves.`
-      : `Data from the league sheet as of ${L.updated}, plus recorded moves.`);
+        `the league sheet as of ${asOf}, plus recorded moves.`
+      : `Data from the league sheet as of ${asOf}, plus recorded moves.`);
   }
   // The pages that show this week's ESPN data.
   const lineupShown = () => !page.hidden && Boolean(page.querySelector(".lineup, .matchup, .mp-page, .boxscore, .freeagents, .gotw, .hub, .votingpage, .mu-page"));

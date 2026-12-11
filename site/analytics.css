@@ -577,16 +577,20 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 .mt-side { display: grid; justify-items: center; gap: 6px; min-width: 0; text-align: center; }
 .mt-team { display: grid; justify-items: center; min-width: 0; }
 .mt-team .mt-helm { width: 76px; height: 60px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
-.mt-team b { max-width: 100%; overflow: hidden; color: #f6efe0; font: 700 18px/1.2 var(--serif); text-overflow: ellipsis; white-space: nowrap; }
+.mt-team b { display: -webkit-box; max-width: 100%; min-height: 2.4em; overflow: hidden; color: #f6efe0; font: 700 18px/1.2 var(--serif); overflow-wrap: anywhere; text-wrap: balance; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .mt-team small { color: #e6dfcf; font: 500 15px var(--serif); }
 .mt-card .mt-num { min-width: 0; }
 .mt-card .mt-num b { font-size: 25px; }
 .mt-card .mt-num small { font-size: 14px; }
-/* A wide card lays each side out in a row: helmet and name, then the number. */
-#page .mt-card.wide { align-items: center; padding: 14px 28px; }
-.mt-card.wide .mt-vs { margin-top: 0; }
-.mt-card.wide .mt-side { grid-auto-flow: column; justify-content: space-around; align-items: center; gap: 18px; }
-.mt-card.wide .mt-side.right .mt-num { order: -1; }
+/* A wide card lays each side out in a row: helmet and name, then the number.
+   Only a card a whole or half row wide has room for that; a third of a row keeps the stacked layout. */
+@media (min-width: 1251px) {
+  #page .mt-grid.rows1 .mt-card.wide, #page .mt-grid.rows2 .mt-card.wide { align-items: center; padding: 14px 28px; }
+  .mt-grid.rows1 .mt-card.wide .mt-vs, .mt-grid.rows2 .mt-card.wide .mt-vs { margin-top: 0; }
+  .mt-grid.rows1 .mt-card.wide .mt-side, .mt-grid.rows2 .mt-card.wide .mt-side { grid-auto-flow: column; justify-content: space-around; align-items: center; gap: 18px; }
+  .mt-grid.rows1 .mt-card.wide .mt-side.right .mt-num, .mt-grid.rows2 .mt-card.wide .mt-side.right .mt-num { order: -1; }
+  .mt-grid.rows1 .mt-card.wide .mt-team b, .mt-grid.rows2 .mt-card.wide .mt-team b { min-height: 0; }
+}
 @media (max-width: 1250px) {
   #page .mt-card { grid-column: span 6; }
   #page .mt-grid .mt-card.wide { grid-column: span 6; }
@@ -607,8 +611,6 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 }
 @media (max-width: 600px) {
   #page .mt-card, #page .mt-grid .mt-card.wide { grid-column: span 12; }
-  .mt-card.wide .mt-side { grid-auto-flow: row; }
-  .mt-card.wide .mt-side.right .mt-num { order: 0; }
   .mt-controls { justify-content: center; }
 }
 

@@ -621,7 +621,7 @@
       const scored = total ? `<span class="pts"><b>${total.toFixed(1)}</b> Pts<i>|</i><b>${average.toFixed(1)}</b> Avg</span>` : "";
       return `<li><button type="button" class="playerlink" data-player="${esc(p.name)}" data-sleeper="${esc(p.sleeper || "")}">` +
         `<b class="rank">${rank || "–"}</b>${face(p)}` +
-        `<span><span class="pname">${esc(p.name)}</span><small>${esc(p.nfl || "FA")} • ${esc(p.pos)}</small>${scored}` +
+        `<span><span class="pname" title="${esc(p.name)}">${esc(p.name)}</span><small>${esc(p.nfl || "FA")} • ${esc(p.pos)}</small>${scored}` +
         `${found.text ? `<em>${esc(found.text)}</em>` : ""}</span></button></li>`;
     }).join("");
     if (!items) return `<p class="sub">No free ${position} matches.</p>`;
