@@ -2409,7 +2409,7 @@ body[data-page="voting"] footer { color: #cfc8b4; }
 .avbanner .avseason { fill: #e9c980; font: 600 24px var(--serif); letter-spacing: .42em; text-anchor: middle; }
 .avbanner .avwords { fill: #f4ecd9; font: 500 17.5px var(--serif); text-anchor: middle; }
 
-.avtabs { position: relative; display: grid; grid-template-columns: repeat(8, auto); gap: calc(8 * var(--v)); margin: calc(1 * var(--v)) calc(27 * var(--v)) 0; }
+.avtabs { position: relative; display: grid; grid-template-columns: repeat(7, auto); gap: calc(8 * var(--v)); margin: calc(1 * var(--v)) calc(27 * var(--v)) 0; }
 .avtabs button { display: flex; align-items: center; justify-content: center; gap: calc(11 * var(--v)); min-width: 0; height: calc(52 * var(--v)); border: 1px solid #a8873f; border-radius: calc(13 * var(--v)); padding: 0 calc(6 * var(--v)); background: #0a2013; color: #f4ecd9; font: 700 calc(14.5 * var(--v))/1.2 var(--serif); white-space: nowrap; cursor: pointer; }
 .avtabs button:hover { background: #15331f; }
 .avtabs button[aria-pressed="true"] { border-color: #f6dd9c; background: linear-gradient(#f8dc97, #d9ac55); color: #17210f; box-shadow: 0 0 calc(14 * var(--v)) rgba(246, 214, 140, .45); }

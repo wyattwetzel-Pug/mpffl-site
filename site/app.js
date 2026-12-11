@@ -1201,7 +1201,7 @@
     return `${championBanner(awardYear)}<div class="awardgrid">${[...cards, ...open].join("")}</div>${allProSections(awardYear)}`;
   }
 
-  const ORDINALS = ["1st", "2nd", "3rd"]; // the All Pro teams
+  const ORDINALS = ["1st", "2nd"]; // the All Pro teams
   // Seasons with no All Pro vote: the teams are the best at each position by that season's points, from past.js.
   const ALL_PRO_BY_RANK = [2025];
   function rankedAllPro(year) {
@@ -1209,13 +1209,13 @@
     if (!pool) return null;
     const plain = (name) => name.replace(/ (Sr\.|Jr\.|II|III|IV)$/, "");
     const owners = new Map(Object.entries(window.HALL?.past?.[year] || {}).flatMap(([team, players]) => players.map((p) => [plain(p.name), team])));
-    return [0, 1, 2].map((which) => [["QB", 1], ["RB", 1], ["WR", 1], ["TE", 1], ["K", 1]].flatMap(([pos, picks]) =>
+    return [0, 1].map((which) => [["QB", 1], ["RB", 1], ["WR", 1], ["TE", 1], ["K", 1]].flatMap(([pos, picks]) =>
       pool.filter((p) => p.pos === pos).sort((a, b) => b.points - a.points).slice(which * picks, (which + 1) * picks)
         .map((p, i) => [pos, { name: p.name, team: owners.get(plain(p.name)), rank: `${pos}${which * picks + i + 1}`,
           sleeper: sleeperIds[p.name] || window.PLAYERS?.find((x) => x[1] === pos && plain(x[0]) === plain(p.name))?.[3] || "" }])));
   }
 
-  // Looks up a player's All Pro picks, as { year, team: 1, 2 or 3 }.
+  // Looks up a player's All Pro picks, as { year, team: 1 or 2 }.
   function allProPicks() {
     const plain = (name) => name.toLowerCase().replace(/ (sr\.?|jr\.?|ii|iii|iv)$/, "");
     const picks = new Map();
@@ -1227,7 +1227,7 @@
     return (name) => picks.get(plain(name)) || [];
   }
 
-  // The All Pro 1st Team under the awards, then the 2nd and the 3rd. They fill in when Awards Voting is over.
+  // The All Pro 1st Team under the awards, and the 2nd under that. They fill in when Awards Voting is over.
   function allProSections(year) {
     return (rankedAllPro(year) || window.AWARD_VOTING.allProTeams(year)).map((team, which) => {
       const spots = team.map(([pos, p]) => {
@@ -2012,7 +2012,7 @@
       return rows.filter((a) => OWNER_COLUMNS.some((c) => a.row[c] && namesTeam(a.row[c], teams[id]))).length;
     },
     picks: (id, season) => window.GOTW.record(id, season), // Game of the Week picks made on this site
-    // The All Pro teams shown on the Awards page for a season, as [{ team: id, which: 1, 2 or 3 }] (for the AFG ranking).
+    // The All Pro teams shown on the Awards page for a season, as [{ team: id, which: 1 or 2 }] (for the AFG ranking).
     allPro: (year) => (rankedAllPro(year) || window.AWARD_VOTING.allProTeams(year))
       .flatMap((squad, which) => squad.filter(([, p]) => p?.team).map(([, p]) => ({ team: p.team, which: which + 1 }))),
   });
