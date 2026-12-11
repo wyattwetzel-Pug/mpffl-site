@@ -784,3 +784,6 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 
 /* Awards page faces in a team jersey: the photo is wide, so frame the face. */
 #page .face.jerseyface img { object-fit: cover; object-position: center 22%; }
+
+/* Round team photos on Awards Voting are the coaches' tall portraits: keep the face in the circle. */
+.avowner img { object-position: center 18%; }

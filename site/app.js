@@ -2015,6 +2015,8 @@
     profile: () => window.PLAYER_PROFILE.redraw(),
   });
   window.AWARD_VOTING.attach({
+    // The coach's photo from League > Coaches (the first coach of a team with two).
+    coachPhoto: (id) => (COACHES[id] ? COACHES[id][0][1] : COACHED.includes(id) ? teams[id].photoFull : ""),
     season: L.season, league: L, esc, face, avatar, team: (id) => teams[id], teams: allTeams, record, find: findPlayer, online: ONLINE,
     espn: () => espn, isAdmin, nflColors: NFL_COLORS, photoId: (name) => sleeperIds[name], playoffs: () => playoffSeeds(L.season), trades: () => window.TRANSACTIONS_PAGE.latest().rows, redraw: () => { if (!page.hidden && document.body.dataset.page === "voting") render(); },
   });

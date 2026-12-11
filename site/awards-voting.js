@@ -298,7 +298,7 @@
     return `<p class="avpill ${cls}"><b>${words}</b><span>${under}</span></p>`;
   }
 
-  const photoOf = (t) => `<span class="avowner">${esc(t.name[0])}${t.photo ? `<img src="${esc(t.photo)}" alt="" onerror="this.remove()">` : ""}</span>`;
+  const photoOf = (t) => { const src = ctx.coachPhoto?.(t.id) || t.photo; return `<span class="avowner">${esc(t.name[0])}${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ""}</span>`; };
 
   // The top of a card: the player over his NFL team's colour and logo, or team photos over their division colours
   // (a game is split between its two teams).
