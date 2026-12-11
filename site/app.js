@@ -814,6 +814,13 @@
     "Jonathan Taylor|will-t": "photos/trophy/jonathan-taylor-will-t.webp",
     "Derrick Henry|ludda": "photos/trophy/derrick-henry-ludda.webp",
   };
+  // A small round face for the Awards page: the player in the team's jersey if there is a photo, otherwise the headshot.
+  const jerseyFace = (name, teamId) => {
+    const jersey = TROPHY_PHOTOS[`${SPELLING[name] || name}|${teamId}`];
+    if (!jersey) return null;
+    const initials = name.split(" ").slice(0, 2).map((word) => word[0]).join("");
+    return `<span class="face jerseyface" aria-hidden="true">${esc(initials)}<img src="${jersey}" alt=""></span>`;
+  };
   // A player's picture: in the team's jersey if there is one, else the headshot (no helmet, in the NFL jersey), else the
   // first action photo.
   function playerPicture(name, sleeper, teamId) {
@@ -1165,7 +1172,8 @@
     }
     return rows.map(({ row }) => {
       if (row.Player) {
-        return { picture: `<span class="awardface">${face(row.Player)}</span>`, name: awardPlayer(row.Player),
+        const team = ownerNamed(row.Team || row.Owner || row.Coach || "");
+        return { picture: `<span class="awardface">${(team && jerseyFace(row.Player, team.id)) || face(row.Player)}</span>`, name: awardPlayer(row.Player),
           plain: SPELLING[row.Player] || row.Player, facts: awardDetail(row) };
       }
       const who = row.Team || row.Coach || row.Winner || row.Owner || "";
@@ -1251,9 +1259,10 @@
         if (!p) return `<li><i>${pos}</i>${NOBODY}<b>Not yet awarded</b></li>`;
         const photo = /^\d+$/.test(p.sleeper) ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${p.sleeper}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
         const owner = allTeams().find((t) => t.id === p.team);
-        return `<li><i>${pos}</i><span class="awardface"><span class="face" aria-hidden="true">${esc(p.name.split(" ").slice(0, 2).map((word) => word[0]).join(""))}${photo}</span></span>` +
+        const initials = esc(p.name.split(" ").slice(0, 2).map((word) => word[0]).join(""));
+        return `<li><i>${pos}</i><span class="awardface">${jerseyFace(p.name, p.team) || `<span class="face" aria-hidden="true">${initials}${photo}</span>`}</span>` +
           `<b><button type="button" class="playerlink nohelm" data-player="${esc(p.name)}" data-sleeper="${esc(p.sleeper)}">${esc(p.name)}</button></b>` +
-          `${owner ? `<em>${link(owner.id)}</em>` : ""}<small>${p.rank || `${esc(p.stats[0][0])} points`}</small></li>`;
+          `${owner ? `<em>${link(owner.id)}</em>` : ""}${p.rank ? "" : `<small>${esc(p.stats[0][0])} points</small>`}</li>`;
       }).join("");
       return awardTile(`All Pro ${ORDINALS[which]} Team`, `<ol class="allprolist">${spots}</ol>`, which ? "shield" : "Super Bowl MVP")
         .replace('class="awardcard"', 'class="awardcard allproteam"');

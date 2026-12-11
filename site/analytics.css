@@ -781,3 +781,6 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
   #page .tcsummary span { font-size: 14px; }
   #page .tclegacy { grid-column: 1 / -1; }
 }
+
+/* Awards page faces in a team jersey: the photo is wide, so frame the face. */
+#page .face.jerseyface img { object-fit: cover; object-position: center 22%; }
