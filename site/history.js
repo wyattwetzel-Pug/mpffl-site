@@ -44,6 +44,9 @@
     adrian: [{ from: 2025, to: 2025, name: "Strib Club", city: "San Diego", abbr: "SC", logo: "art/logos/adrian-2026.png", helmet: "art/helmets/strib.png" }, { from: 2026, to: 2026, name: "Strib Club", city: "San Diego", abbr: "SC", logo: "art/logos/adrian-2026.png", helmet: "art/helmets/strib.png" }, next("Dick N Delly", "San Diego", "adrian", "dnd", "SSC")],
     diego: [{ from: 2025, to: 2025, name: "Cero", city: "Cicero", abbr: "CC" }, { from: 2026, to: 2026, name: "Cero Fears", city: "Cicero", abbr: "CCF", logo: "art/logos/diego.png", helmet: "art/helmets/cero.png" }, next("Cero Fears", "Cicero", "diego", "cero", "CCF")],
     dalton: [{ from: 2025, to: 2025, name: "Dalton" }, { from: 2026, to: 2026, city: "Detroit", abbr: "DAP", logo: "art/logos/dalton.png", helmet: "art/helmets/dalt.png" }, next("Dalt and Pep", "Detroit", "dalton", "dalt", "DAP")],
+    "griff-x-lucca": [{ from: 2025, to: 2025, name: "Griff x Lucca" },
+      { from: 2026, to: 2026, name: "LG Monarchs", city: "Milwaukee", abbr: "MLM", logo: "art/logos/griff-x-lucca.png", helmet: "art/helmets/monarchs.png" },
+      next("LG Monarchs", "Milwaukee", "griff-x-lucca", "monarchs", "MLM")],
     "zane-x-charlie": [{ from: 2025, to: 2026, name: "Zane x Charlie" }, next("Elite", "New England", "zane-x-charlie", "elite", "NEE")],
   };
 
