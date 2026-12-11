@@ -749,6 +749,7 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 #page .tcpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
 #page .tcpic img.action { inset: auto 0 0; height: 112%; object-fit: contain; object-position: center bottom; }
 #page .tcpic img.head { inset: auto 0 0; height: 100%; object-fit: contain; object-position: center bottom; }
+#page .tcpic img.jersey { object-fit: cover; object-position: center 30%; }
 #page .tcname { padding: 7px 8px 9px; border-top: 1.5px solid var(--tcline); background: #0e2619; text-align: center; }
 #page .tcname p { margin: 0; color: #fff; font: 600 18px/1.15 var(--serif); }
 #page .tcname p { text-align: center; }

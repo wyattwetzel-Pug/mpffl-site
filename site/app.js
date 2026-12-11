@@ -800,8 +800,18 @@
   };
   const TILE_TITLES = { Champion: "League Champions", "League Winner of the Year": "League Winner", "Comeback Team of the Year": "Comeback Team" };
 
-  // A player's picture: the headshot (no helmet, in the NFL jersey), or the first action photo if there is no headshot.
-  function playerPicture(name, sleeper) {
+  // Award winners in their MPFFL team's jersey, by player and the team they won it with.
+  const TROPHY_PHOTOS = {
+    "Jason Myers|robby": "photos/trophy/jason-myers-robby.webp",
+    "Puka Nacua|robby": "photos/trophy/puka-nacua-robby.webp",
+    "Josh Allen|ludda": "photos/trophy/josh-allen-ludda.webp",
+    "Trey McBride|will-t": "photos/trophy/trey-mcbride-will-t.webp",
+  };
+  // A player's picture: in the team's jersey if there is one, else the headshot (no helmet, in the NFL jersey), else the
+  // first action photo.
+  function playerPicture(name, sleeper, teamId) {
+    const jersey = TROPHY_PHOTOS[`${SPELLING[name] || name}|${teamId}`];
+    if (jersey) return `<img class="jersey" src="${jersey}" alt="">`;
     const id = sleeper || sleeperIds[name] || "";
     if (/^\d+$/.test(id)) return `<img class="head" src="https://sleepercdn.com/content/nfl/players/${id}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`;
     const action = ACTION_PHOTOS[name]?.[0];
@@ -819,11 +829,11 @@
       const season = Number(row.Year);
       let picture = coachPicture(team), name = esc(row.Coach || row.Team || row.Winner || team.owner), note = "";
       if (title === "Champion") {
-        picture = row["Best Player"] ? playerPicture(row["Best Player"]) || picture : picture;
+        picture = row["Best Player"] ? playerPicture(row["Best Player"], "", team.id) || picture : picture;
         name = esc(teamName(team.id) || team.name);
         note = row.Record ? `${esc(row.Record)} record` : "";
       } else if (row.Player) {
-        picture = playerPicture(row.Player) || picture;
+        picture = playerPicture(row.Player, "", team.id) || picture;
         name = tilePlayer(row.Player);
         const points = row["Fantasy Points"] || row["Points Scored"];
         if (title === "MVP" && points) mvpPoints = Math.max(mvpPoints, Number(points));
@@ -835,7 +845,7 @@
     });
     for (const s of seasons) {
       (rankedAllPro(s) || window.AWARD_VOTING.allProTeams(s)).forEach((squad, which) => squad.forEach(([pos, p]) => {
-        if (p && p.team === team.id) tiles.push({ title: "All Pro", season: s, picture: playerPicture(p.name, p.sleeper),
+        if (p && p.team === team.id) tiles.push({ title: "All Pro", season: s, picture: playerPicture(p.name, p.sleeper, team.id),
           name: tilePlayer(p.name, p.sleeper), note: `${pos} · ${ORDINALS[which]} Team`, label: `All-Pro ${ORDINALS[which]} Team` });
       }));
     }
