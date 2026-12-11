@@ -728,3 +728,6 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 /* Awards Voting: eight award tabs share one row on a wide screen, so their insides are a little tighter. */
 @media (min-width: 761px) { .avtabs button { gap: calc(6 * var(--v)); padding: 0 calc(3 * var(--v)); white-space: nowrap; } }
 @media (min-width: 761px) and (max-width: 1350px) { .avtabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Account sits at the bottom of the sidebar, under a thin line. */
+.sidebar nav > .me { order: 99; padding: calc(11 * var(--m)) 0 0; border-bottom: 0; border-top: 1px solid rgba(255, 255, 255, .14); }
