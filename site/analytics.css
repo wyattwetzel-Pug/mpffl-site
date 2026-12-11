@@ -809,3 +809,6 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 .avgame .avduo, .avteam .avduo { flex: none; }
 .avduo .avowner { height: 100% !important; }
 .avgame i { font-size: calc(24 * var(--v)); }
+
+/* Legacy list: the two-coach thumbnails sit a little lower so the whole face fits, chin included. */
+.prduo .prthumb { object-position: center 27%; }
