@@ -1003,7 +1003,7 @@
   };
   // Teams whose coach photo has come in (League > Coaches). The others show an empty spot until theirs does.
   const COACHED = ["wyatt", "trey", "adrian", "marco", "will-t", "diego", "dalton", "ludda", "xavier", "robby", "zane-x-charlie",
-    "dylan", "qasim", "rob-t", "griff-x-lucca"];
+    "dylan", "qasim", "rob-t", "griff-x-lucca", "leif"];
 
   // League > Coaches: every team's logo with its coach photos under it and each person's name under their photo.
   function coachesPage() {
