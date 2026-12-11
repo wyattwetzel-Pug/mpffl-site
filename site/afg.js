@@ -21,21 +21,22 @@
 
   const CONFIG = {
     total: 1000,
-    // The eight categories and what each metric inside is worth. Each category's metrics add up to its maximum.
+    // The nine categories and what each metric inside is worth. Each category's metrics add up to its maximum.
     categories: [
-      { key: "titles", name: "Championships & Titles", max: 175, metrics: [["titles", "Championship titles", 125], ["runnerUps", "Runner-up finishes", 25], ["appearances", "Championship appearances", 25]] },
-      { key: "regular", name: "Regular-Season Dominance", max: 150, metrics: [["winPct", "All-time regular-season win %", 40], ["finish", "Average season finish percentile", 40], ["ppg", "Era-adjusted points per game", 30], ["diff", "Average points differential per game", 25], ["firsts", "Regular-season first-place finishes", 15]] },
-      { key: "playoffs", name: "Playoff Dominance", max: 150, metrics: [["poWinPct", "Playoff win %", 40], ["poAdvance", "Playoff advancement rate", 35], ["poQualify", "Playoff qualification rate", 25], ["poPpg", "Era-adjusted playoff points per game", 25], ["poLate", "Win % in later playoff rounds", 25]] },
-      { key: "consistency", name: "Consistency", max: 125, metrics: [["winSeasons", "Winning seasons", 35], ["qualify", "Playoff qualification", 35], ["topThree", "Top-three finishes", 25], ["aboveAvg", "Seasons scoring above the league average", 15], ["winStreak", "Longest streak of winning seasons", 15]] },
+      { key: "titles", name: "Championships & Titles", max: 200, metrics: [["titles", "Championship titles", 150], ["runnerUps", "Runner-up finishes", 25], ["appearances", "Championship appearances", 25]] },
+      { key: "regular", name: "Regular-Season Dominance", max: 130, metrics: [["winPct", "All-time regular-season win %", 35], ["finish", "Average season finish percentile", 35], ["ppg", "Era-adjusted points per game", 25], ["diff", "Average points differential per game", 20], ["firsts", "Regular-season first-place finishes", 15]] },
+      { key: "playoffs", name: "Playoff Dominance", max: 130, metrics: [["poWinPct", "Playoff win %", 35], ["poAdvance", "Playoff advancement rate", 30], ["poQualify", "Playoff qualification rate", 20], ["poPpg", "Era-adjusted playoff points per game", 20], ["poLate", "Win % in later playoff rounds", 25]] },
+      { key: "consistency", name: "Consistency", max: 105, metrics: [["winSeasons", "Winning seasons", 30], ["qualify", "Playoff qualification", 30], ["topThree", "Top-three finishes", 20], ["aboveAvg", "Seasons scoring above the league average", 15], ["winStreak", "Longest streak of winning seasons", 10]] },
       { key: "peak", name: "Peak Seasons", max: 125, metrics: [["bestRecord", "Best regular-season record", 25], ["bestScoring", "Best single-season scoring", 25], ["topFiveScoring", "Top-five scoring seasons", 25], ["topFiveWins", "Top-five win-total seasons", 25], ["dominance", "Greatest single-season dominance", 25]] },
-      { key: "awards", name: "Awards & Honors", max: 75, metrics: [["mvp", "Fantasy MVP awards", 25], ["scoringTitles", "Regular-season scoring titles", 15], ["allLeague", "All-League (All Pro) selections", 15], ["otherAwards", "Other official league awards", 20]] },
-      { key: "h2h", name: "Head-to-Head Legacy", max: 75, metrics: [["h2hPct", "All-time head-to-head win %", 35], ["rivalry", "Rivalry records", 20], ["h2hPlayoff", "Head-to-head playoff win %", 20]] },
-      { key: "longevity", name: "Longevity & Sustained Success", max: 125, metrics: [["seasons", "Seasons competed", 25], ["gamesPlayed", "Games played per season", 15], ["winsPerSeason", "Average wins per season", 20], ["sustained", "Sustained winning success", 35], ["dynasty", "Multi-year dynasty stretches", 30]] },
+      { key: "awards", name: "Player Awards", max: 55, metrics: [["mvp", "Fantasy MVP awards", 20], ["scoringTitles", "Regular-season scoring titles", 10], ["allLeague", "All-League (All Pro) selections", 15], ["playerHonors", "Super Bowl MVP and League Winner awards", 10]] },
+      { key: "coach", name: "Coach Awards", max: 90, metrics: [["coachOfYear", "Coach of the Year awards", 50], ["comeback", "Comeback Team of the Year awards", 20], ["gameOfYear", "Game of the Year awards", 20]] },
+      { key: "h2h", name: "Head-to-Head Legacy", max: 65, metrics: [["h2hPct", "All-time head-to-head win %", 30], ["rivalry", "Rivalry records", 15], ["h2hPlayoff", "Head-to-head playoff win %", 20]] },
+      { key: "longevity", name: "Longevity & Sustained Success", max: 100, metrics: [["seasons", "Seasons competed", 20], ["gamesPlayed", "Games played per season", 10], ["winsPerSeason", "Average wins per season", 15], ["sustained", "Sustained winning success", 30], ["dynasty", "Multi-year dynasty stretches", 25]] },
     ],
-    // Points for the nth title: 35, 25, 20, 15, 10, then 5 each. Capped at the metric's weight.
-    titlePoints: [35, 25, 20, 15, 10], titleExtra: 5, runnerUpEach: 5, appearanceEach: 2.5,
+    // Points for the nth title: 42, 30, 24, 18, 12, then 6 each. Capped at the metric's weight.
+    titlePoints: [42, 30, 24, 18, 12], titleExtra: 6, runnerUpEach: 5, appearanceEach: 2.5,
     // How fast repeated achievements level off: score = 100 x (1 - keep ^ n). A lower number levels off sooner.
-    keep: { mvp: 0.6, scoringTitles: 0.6, allLeague: 0.8, otherAwards: 0.75, topFive: 0.75, dynasty: 0.7 },
+    keep: { mvp: 0.6, scoringTitles: 0.6, allLeague: 0.8, otherAwards: 0.75, coachOfYear: 0.7, coachOther: 0.75, topFive: 0.75, dynasty: 0.7 },
     seasonsHalfLife: 10, // seasons competed: half of the full score after this many seasons
     // What the other official awards count for, in units. Awards are only counted if they are in the league's records.
     otherAwards: { "Coach of the Year": 1, "Super Bowl MVP": 1, "League Winner of the Year": 0.75, "Game of the Year": 0.5, "Comeback Team of the Year": 0.75 },
@@ -180,7 +181,7 @@
     m.titles = (f) => {
       const n = f.list.filter((s) => s.champion).length;
       const p = sum(Array.from({ length: n }, (_, i) => cfg.titlePoints[i] ?? cfg.titleExtra));
-      return direct(Math.min(125, p), `${n} title${n === 1 ? "" : "s"}`, "1st title 35 points, then 25, 20, 15, 10 and 5 for each more, up to 125.", 125);
+      return direct(Math.min(150, p), `${n} title${n === 1 ? "" : "s"}`, "1st title 42 points, then 30, 24, 18, 12 and 6 for each more, up to 150.", 150);
     };
     m.runnerUps = (f) => { const n = f.list.filter((s) => s.runnerUp).length; return direct(Math.min(25, n * cfg.runnerUpEach), `${n}`, "5 points for each runner-up finish, up to 25.", 25); };
     m.appearances = (f) => { const n = f.list.filter((s) => s.champion || s.runnerUp).length; return direct(Math.min(25, n * cfg.appearanceEach), `${n}`, "2.5 points for each title-game appearance, up to 25. Titles and runner-ups are counted above; this only credits getting there.", 25); };
@@ -228,19 +229,23 @@
     m.topFiveWins = (f) => { const s = done(f); return s.length ? direct(dim(s.filter((x) => x.r.winsRank <= 5).length, cfg.keep.topFive) * 25 / 100, `${s.filter((x) => x.r.winsRank <= 5).length}`, "Finished seasons with a top-five win total (ties share a place). Each one adds less than the last.", 25) : none(noSeason); };
     m.dominance = (f) => { const s = done(f); return s.length ? rate(Math.max(...s.map((x) => x.r.dominance)), `${Math.max(...s.map((x) => x.r.dominance)).toFixed(2)}`, "Best single season, measured against its own league: win %, points per game and point margin, each in standard deviations above that season's average.") : none(noSeason); };
 
-    m.mvp = (f) => { const n = awardsOf(f.id, "MVP"); return direct(dim(n, cfg.keep.mvp) * 25 / 100, `${n}`, "Fantasy MVP awards, each worth less than the last.", 25); };
-    m.scoringTitles = (f) => { const n = f.list.filter((s) => s.highScorer).length; return direct(dim(n, cfg.keep.scoringTitles) * 15 / 100, `${n}`, "Seasons with the most regular-season points, each worth less than the last.", 15); };
+    m.mvp = (f) => { const n = awardsOf(f.id, "MVP"); return direct(dim(n, cfg.keep.mvp) * 20 / 100, `${n}`, "Fantasy MVP awards, each worth less than the last.", 20); };
+    m.scoringTitles = (f) => { const n = f.list.filter((s) => s.highScorer).length; return direct(dim(n, cfg.keep.scoringTitles) * 10 / 100, `${n}`, "Seasons with the most regular-season points, each worth less than the last.", 10); };
     m.allLeague = (f) => {
       if (!allPro) return none("The All Pro teams are not available.");
       const own = allPro(f.id);
       const pts = own.first * cfg.allLeague.first + own.second * cfg.allLeague.second;
       return direct(dim(pts, cfg.keep.allLeague) * 15 / 100, `${own.first} + ${own.second}`, "Players on the All Pro 1st Team (2 points) and 2nd Team (1 point) while with the franchise, each worth less than the last.", 15);
     };
-    m.otherAwards = (f) => {
-      const units = sum(Object.entries(cfg.otherAwards).map(([title, value]) => awardsOf(f.id, title) * value));
-      const n = sum(Object.keys(cfg.otherAwards).map((title) => awardsOf(f.id, title)));
-      return direct(dim(units, cfg.keep.otherAwards) * 20 / 100, `${n}`, "Coach of the Year, Super Bowl MVP, League Winner, Game of the Year and Comeback Team of the Year, valued in CONFIG.otherAwards, each worth less than the last.", 20);
+    m.playerHonors = (f) => {
+      const units = awardsOf(f.id, "Super Bowl MVP") * cfg.otherAwards["Super Bowl MVP"] + awardsOf(f.id, "League Winner of the Year") * cfg.otherAwards["League Winner of the Year"];
+      const n = awardsOf(f.id, "Super Bowl MVP") + awardsOf(f.id, "League Winner of the Year");
+      return direct(dim(units, cfg.keep.otherAwards) * 10 / 100, `${n}`, "Super Bowl MVP and League Winner of the Year awards, each worth less than the last.", 10);
     };
+    // Coach awards are worth the most of the awards: the coach's own skill, not a player's season.
+    m.coachOfYear = (f) => { const n = awardsOf(f.id, "Coach of the Year"); return direct(dim(n, cfg.keep.coachOfYear) * 50 / 100, `${n}`, "Coach of the Year awards, each worth less than the last.", 50); };
+    m.comeback = (f) => { const n = awardsOf(f.id, "Comeback Team of the Year"); return direct(dim(n, cfg.keep.coachOther) * 20 / 100, `${n}`, "Comeback Team of the Year awards, each worth less than the last.", 20); };
+    m.gameOfYear = (f) => { const n = awardsOf(f.id, "Game of the Year"); return direct(dim(n, cfg.keep.coachOther) * 20 / 100, `${n}`, "Game of the Year awards, each worth less than the last.", 20); };
 
     const meetings = (f) => { // every game against each opponent, regular season and playoffs
       const by = {};
@@ -272,7 +277,7 @@
     };
 
     const withGames = (f) => f.list.filter((s) => s.r.played > 0);
-    m.seasons = (f) => direct(100 * (1 - Math.pow(0.5, withGames(f).length / cfg.seasonsHalfLife)) * 25 / 100, `${withGames(f).length}`, `Seasons played, with returns that level off: ${cfg.seasonsHalfLife} seasons earns half, so age alone cannot win it.`, 25);
+    m.seasons = (f) => direct(100 * (1 - Math.pow(0.5, withGames(f).length / cfg.seasonsHalfLife)) * 20 / 100, `${withGames(f).length}`, `Seasons played, with returns that level off: ${cfg.seasonsHalfLife} seasons earns half, so age alone cannot win it.`, 20);
     m.gamesPlayed = (f) => { const s = withGames(f); const sched = sum(s.map((x) => x.r.scheduled)); return sched ? rate(sum(s.map((x) => x.r.played)) / sched, `${Math.round((100 * sum(s.map((x) => x.r.played))) / sched)}%`, "Games played over games scheduled. Everyone plays the same schedule, so this separates teams only if one ever misses games.") : none(noSeason); };
     m.winsPerSeason = (f) => games(f) >= cfg.minGames ? rate((winsAll(f) / games(f)) * h.league.regularWeeks, one((winsAll(f) / games(f)) * h.league.regularWeeks), `Wins in a ${h.league.regularWeeks}-game season, from the whole record.`) : none(`Needs ${cfg.minGames} games.`);
     m.sustained = (f) => {
@@ -291,7 +296,7 @@
       const close = () => { if (run.length >= 2) inStretch += run.length; run = []; };
       for (const x of s) { if (good(x)) run.push(x); else close(); }
       close();
-      return direct(dim(inStretch, cfg.keep.dynasty) * 30 / 100, `${inStretch}`, "Seasons inside a stretch of 2 or more in a row that reached the playoffs and finished top three. Each adds less than the last.", 30);
+      return direct(dim(inStretch, cfg.keep.dynasty) * 25 / 100, `${inStretch}`, "Seasons inside a stretch of 2 or more in a row that reached the playoffs and finished top three. Each adds less than the last.", 25);
     };
     return m;
   }
@@ -442,7 +447,7 @@
   const teamName = (id) => h.teams().find((t) => t.id === id)?.name || id;
   const byIdTeam = (id) => h.teams().find((t) => t.id === id);
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  const SHORT = { titles: "its championship résumé", regular: "regular-season dominance", playoffs: "playoff success", consistency: "consistency", peak: "peak seasons", awards: "awards and honors", h2h: "head-to-head history", longevity: "longevity" };
+  const SHORT = { titles: "its championship résumé", regular: "regular-season dominance", playoffs: "playoff success", consistency: "consistency", peak: "peak seasons", awards: "player awards", coach: "coach awards", h2h: "head-to-head history", longevity: "longevity" };
   const listOf = (items) => (items.length < 2 ? items.join("") : items.length === 2 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 
   function banner(at) {
@@ -554,7 +559,7 @@
     // Up to the four areas where it ranks best, and up to three where it ranks worst.
     const rated = r.cats.map((cat) => ({ key: cat.key, ...r.catRank[cat.key] })).filter((x) => x.rank);
     // A strength needs something real behind it, so teams level at zero are not praised.
-    const real = { titles: c.titles + c.runnerUps > 0, playoffs: c.poW > 0, awards: c.mvps > 0 || accomplishments(r, at).some((a) => /MVP|Coach|Winner|Game of the Year|Comeback/.test(a)), consistency: c.winningSeasons > 0 };
+    const real = { titles: c.titles + c.runnerUps > 0, playoffs: c.poW > 0, awards: c.mvps > 0 || accomplishments(r, at).some((a) => /MVP|Winner/.test(a)), consistency: c.winningSeasons > 0, coach: accomplishments(r, at).some((a) => /Coach of the Year|Game of the Year|Comeback/.test(a)) };
     const strong = rated.filter((x) => x.rank <= 4 && real[x.key] !== false).sort((a, b) => a.rank - b.rank).slice(0, 4).map((x) => x.key);
     const weak = rated.filter((x) => x.n >= 8 && x.rank > x.n - 4 && !strong.includes(x.key)).sort((a, b) => b.rank - a.rank).slice(0, 3).map((x) => x.key);
     const S = {
@@ -563,7 +568,8 @@
       playoffs: () => (c.poW + c.poL ? `Delivers when it matters: ${c.poW}-${c.poL} in the playoffs.` : "Strong playoff results for what has been played."),
       consistency: () => (finished ? `Reliable: ${c.winningSeasons} of ${finished} finished ${finished === 1 ? "season" : "seasons"} with a winning record.` : "Steady results from season to season."),
       peak: () => `Has produced a season among the league's best (${c.best}).`,
-      awards: () => (c.mvps ? `Honored by the league, including ${plural(c.mvps, "MVP award")}.` : "Recognized with league awards and All Pro selections."),
+      awards: () => (c.mvps ? `Honored by the league, including ${plural(c.mvps, "MVP award")}.` : "Recognized with player awards and All Pro selections."),
+      coach: () => "Recognized for its coaching with league awards.",
       h2h: () => "Holds the edge in head-to-head matchups.",
       longevity: () => `Sustained success across ${plural(f.list.filter((s) => s.r.played).length, "season")}.`,
     };
@@ -573,7 +579,8 @@
       playoffs: () => (c.poW + c.poL ? `A ${c.poW}-${c.poL} playoff record lags the contenders.` : "Little playoff success so far."),
       consistency: () => "Results have swung from one season to the next.",
       peak: () => "Has not yet had a standout season.",
-      awards: () => "Few league awards so far.",
+      awards: () => "Few player awards so far.",
+      coach: () => "Few coach awards so far.",
       h2h: () => "Struggles in head-to-head matchups.",
       longevity: () => "A shorter track record so far.",
     };
