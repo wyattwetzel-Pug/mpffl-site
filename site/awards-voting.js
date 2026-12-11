@@ -298,7 +298,13 @@
     return `<p class="avpill ${cls}"><b>${words}</b><span>${under}</span></p>`;
   }
 
-  const photoOf = (t) => { const src = ctx.coachPhoto?.(t.id) || t.photo; return `<span class="avowner">${esc(t.name[0])}${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ""}</span>`; };
+  const photoOf = (t) => {
+    const circle = (src) => `<span class="avowner">${esc(t.name[0])}${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ""}</span>`;
+    // A team with two coaches shows both circles side by side.
+    const duo = ctx.coCoaches?.(t.id) || [];
+    if (duo.length > 1) return `<span class="avduo">${duo.map(([, src]) => circle(src)).join("")}</span>`;
+    return circle(ctx.coachPhoto?.(t.id) || t.photo);
+  };
 
   // The top of a card: the player over his NFL team's colour and logo, or team photos over their division colours
   // (a game is split between its two teams).

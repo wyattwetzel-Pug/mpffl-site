@@ -787,3 +787,17 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 
 /* Round team photos on Awards Voting are the coaches' tall portraits: keep the face in the circle. */
 .avowner img { object-position: center 18%; }
+
+/* A team with two coaches (Bukkak Boys, LG Monarchs): both photos side by side, wherever the team's photo shows. */
+.duopic { display: flex; overflow: hidden; }
+.duopic img { flex: 1 1 0; min-width: 0; width: 50%; height: 100%; object-fit: cover; object-position: center 18%; border: 0; border-radius: 0; }
+.champshot .duopic { position: absolute; inset: 0; }
+#page .tcpic .duopic { width: 100%; height: 100%; }
+.h2face.duopic { width: 96px; border-radius: 12px; }
+@media (max-width: 760px) { .h2face.duopic { width: 72px; } }
+.gotw .gtop .gcoach.duo { width: calc(300 * var(--g)); display: flex; }
+.gotw .gtop .gcoach.duo img { flex: 1 1 0; min-width: 0; width: 50%; }
+.avduo { display: flex; align-items: center; justify-content: center; height: min(80%, calc(176 * var(--v))); }
+.avduo .avowner { width: auto !important; height: 100% !important; aspect-ratio: 1; }
+.avduo .avowner + .avowner { margin-left: -14%; }
+.avgame .avduo { height: min(70%, calc(128 * var(--v))); }

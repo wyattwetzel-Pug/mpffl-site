@@ -831,7 +831,9 @@
     const action = ACTION_PHOTOS[name]?.[0];
     return action ? `<img class="action" src="${action}" alt="">` : "";
   }
-  const coachPicture = (team) => ownerPhoto(team) ? `<img class="coach" src="${esc(ownerPhoto(team))}" alt="">` : "";
+  // A team with two coaches shows both faces side by side (the first coach on the left).
+  const duoPhotos = (team) => (COACHES[team.id]?.length > 1 ? `<span class="duopic">${COACHES[team.id].map(([who, src]) => `<img src="${esc(src)}" alt="${esc(who)}">`).join("")}</span>` : "");
+  const coachPicture = (team) => duoPhotos(team) || (ownerPhoto(team) ? `<img class="coach" src="${esc(ownerPhoto(team))}" alt="">` : "");
   const tilePlayer = (name, sleeper = "") => `<button type="button" class="playerlink nohelm" data-player="${esc(SPELLING[name] || name)}" ` +
     `data-sleeper="${esc(sleeper || sleeperIds[name] || "")}">${esc(SPELLING[name] || name)}</button>`;
 
@@ -1210,7 +1212,7 @@
       .map(([column, label]) => `<div><dt>${label}</dt><dd>${esc(grouped(row[column]))}</dd></div>`).join("") +
       (second ? `<div><dt>Runner Up</dt><dd>${link(second.team.id)}</dd></div>` : "") : "";
     // The champion's photo sits in the gold ring; their initial shows if there is no photo.
-    const shot = team ? `<span class="champshot">${esc(team.name[0])}${ownerPhoto(team) ? `<img src="${esc(ownerPhoto(team))}" alt="" onerror="this.remove()">` : ""}</span>`
+    const shot = team ? `<span class="champshot">${esc(team.name[0])}${duoPhotos(team) || (ownerPhoto(team) ? `<img src="${esc(ownerPhoto(team))}" alt="" onerror="this.remove()">` : "")}</span>`
       : '<span class="champshot">?</span>';
     return `<section class="champbox"><span class="champcup" aria-hidden="true"></span>${shot}<p class="kicker">League Champion</p>` +
       `<h2>${row ? ownerLink(row.Team) : "Not Yet Awarded"}</h2><p class="year">${year} Season</p>${stats ? `<dl>${stats}</dl>` : ""}</section>`;
@@ -2015,8 +2017,9 @@
     profile: () => window.PLAYER_PROFILE.redraw(),
   });
   window.AWARD_VOTING.attach({
-    // The coach's photo from League > Coaches (the first coach of a team with two).
+    // The coach's photo from League > Coaches (the first coach of a team with two), and every coach of a team with more than one.
     coachPhoto: (id) => (COACHES[id] ? COACHES[id][0][1] : COACHED.includes(id) ? teams[id].photoFull : ""),
+    coCoaches: (id) => COACHES[id] || [],
     season: L.season, league: L, esc, face, avatar, team: (id) => teams[id], teams: allTeams, record, find: findPlayer, online: ONLINE,
     espn: () => espn, isAdmin, nflColors: NFL_COLORS, photoId: (name) => sleeperIds[name], playoffs: () => playoffSeeds(L.season), trades: () => window.TRANSACTIONS_PAGE.latest().rows, redraw: () => { if (!page.hidden && document.body.dataset.page === "voting") render(); },
   });
@@ -2147,8 +2150,9 @@
   });
   window.GOTW.attach({
     season: L.season, league: L, esc, face, badge, team: (id) => teams[id], teams: allTeams, online: ONLINE, signedIn, isAdmin,
-    // The manager's photo for each team panel (empty when none is on file).
+    // The manager's photo for each team panel (empty when none is on file), and every coach of a team with more than one.
     coachPhoto: (id) => (COACHES[id] ? COACHES[id][0][1] : COACHED.includes(id) ? teams[id].photoFull : ""),
+    coCoaches: (id) => COACHES[id] || [],
     espn: () => espn, roster: (id) => window.LINEUP.roster(id), updated: () => window.LINEUP.updated(),
     // A team's place in today's playoff order.
     seed: (id) => {

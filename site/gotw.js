@@ -203,7 +203,11 @@
   const known = (n) => n !== null && n !== undefined;
   const laurel = '<img class="glaurel" src="art/laurel.svg" alt="">';
   // Each manager's photo in the banner's top corners, the first team's on the left (none when no photo is on file).
-  const coach = (id, i) => { const src = ctx.coachPhoto?.(id); return src ? `<a class="gcoach${i ? " gright" : ""}" href="#teams/${id}"><img src="${esc(src)}" alt="${esc(ctx.team(id).owner || "")}"></a>` : ""; };
+  const coach = (id, i) => {
+    const duo = ctx.coCoaches?.(id) || [];
+    if (duo.length > 1) return `<a class="gcoach duo${i ? " gright" : ""}" href="#teams/${id}">${duo.map(([who, src]) => `<img src="${esc(src)}" alt="${esc(who)}">`).join("")}</a>`;
+    const src = ctx.coachPhoto?.(id); return src ? `<a class="gcoach${i ? " gright" : ""}" href="#teams/${id}"><img src="${esc(src)}" alt="${esc(ctx.team(id).owner || "")}"></a>` : "";
+  };
   const ordinal = (n) => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
   // A playoff seed for the seven who would be in, and a place in the standings for everyone else.
   const seedText = (id) => {

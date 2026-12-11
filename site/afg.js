@@ -63,6 +63,11 @@
   let showAllMeetings = false; // Compare lists every game the two franchises have played
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // A team with two coaches shows both photos side by side (the first on the left); "" for a team with one.
+  const duoPic = (id, cls, extra = "") => {
+    const duo = h.coCoaches?.(id) || [];
+    return duo.length > 1 ? `<span class="duopic ${cls}"${extra}>${duo.map(([who, src]) => `<img src="${esc(src)}" alt="${esc(who)}" loading="lazy">`).join("")}</span>` : "";
+  };
   const sum = (list) => list.reduce((n, x) => n + x, 0);
   const mean = (list) => (list.length ? sum(list) / list.length : null);
   const dim = (n, keep) => 100 * (1 - Math.pow(keep, n)); // levels off
@@ -511,8 +516,8 @@
   function powerRankings(at) {
     const photo = (team, cls) => {
       const src = h.coachPhoto?.(team.id);
-      return src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(team.owner || team.name)}" loading="lazy">`
-        : `<span class="${cls} prnone"><img src="${esc(window.HELMETS?.logo?.(team.id) || "")}" alt="" onerror="this.remove()"></span>`;
+      return duoPic(team.id, cls) || (src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(team.owner || team.name)}" loading="lazy">`
+        : `<span class="${cls} prnone"><img src="${esc(window.HELMETS?.logo?.(team.id) || "")}" alt="" onerror="this.remove()"></span>`);
     };
     const rec = (r) => { const c = career(r, at); return `${c.w} \u2013 ${c.l}${c.t ? ` \u2013 ${c.t}` : ""}`; };
     const card = (r, size) => {
@@ -640,8 +645,8 @@
 
   function overview(r, c, st, team, at) {
     const src = h.coachPhoto?.(team.id);
-    const photo = src ? `<img class="pfphoto" src="${esc(src)}" alt="${esc(team.owner || team.name)}">`
-      : `<div class="pfphoto pfnologo">${window.HELMETS?.has?.(team.id) ? `<img src="${esc(window.HELMETS.src(team.id))}" alt="">` : ""}</div>`;
+    const photo = duoPic(team.id, "pfphoto") || (src ? `<img class="pfphoto" src="${esc(src)}" alt="${esc(team.owner || team.name)}">`
+      : `<div class="pfphoto pfnologo">${window.HELMETS?.has?.(team.id) ? `<img src="${esc(window.HELMETS.src(team.id))}" alt="">` : ""}</div>`);
     // The extra four: playoff trips and record, the highest single-game score and the best season by win %.
     const games = gamesOf(team.id);
     const high = games.length ? games.reduce((x, g) => (g.pf > x.pf ? g : x)) : null;
@@ -715,7 +720,7 @@
     const margin = avgMargin === null ? "\u2014" : `${avgMargin >= 0 ? "+" : "\u2212"}${Math.abs(avgMargin).toFixed(1)}`;
     const face = (oid) => {
       const src = h.coachPhoto?.(oid);
-      return src ? `<img class="h2face" src="${esc(src)}" alt="${esc(byIdTeam(oid)?.owner || "")}">` : helmOf(oid, "h2face helm");
+      return duoPic(oid, "h2face") || (src ? `<img class="h2face" src="${esc(src)}" alt="${esc(byIdTeam(oid)?.owner || "")}">` : helmOf(oid, "h2face helm"));
     };
     const stat = (big, label) => `<div class="h2stat"><b>${big}</b><small>${label}</small></div>`;
     const bar = `<section class="h2bar">${picon("laurel")}<span class="h2label">Biggest Rival</span>` +
@@ -813,8 +818,8 @@
     const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
     const photo = (team) => {
       const src = h.coachPhoto?.(team.id);
-      return src ? `<img class="cmpphoto" src="${esc(src)}" alt="${esc(team.owner || team.name)}">`
-        : `<span class="cmpphoto cmpnone"><img src="${esc(window.HELMETS?.logo?.(team.id) || "")}" alt="" onerror="this.remove()"></span>`;
+      return duoPic(team.id, "cmpphoto") || (src ? `<img class="cmpphoto" src="${esc(src)}" alt="${esc(team.owner || team.name)}">`
+        : `<span class="cmpphoto cmpnone"><img src="${esc(window.HELMETS?.logo?.(team.id) || "")}" alt="" onerror="this.remove()"></span>`);
     };
     const rec = (c) => `${c.w} – ${c.l}${c.t ? ` – ${c.t}` : ""}`;
     const card = (r, c, team, side) => `<div class="cmpcard ${side}">${photo(team)}<div class="cmpinfo">` +
@@ -1012,7 +1017,7 @@
       return `<div class="rccard ${tone}"><div class="rctext"><p class="rclabel">${label}</p>` +
         `<p class="rcvalue">${svg("laurel")}<b>${r.value === null ? "\u2013" : r.value}</b>${svg("laurel")}</p>` +
         `<p class="rcwho nohelm">${r.value === null ? esc(r.extra || "Not set yet") : named(r.who)}</p>${r.when ? `<p class="rcwhen">${esc(r.when)}</p>` : ""}${helm}</div>` +
-        (src ? `<img class="rcphoto" src="${esc(src)}" alt="${esc(team.owner || team.name)}">` : "") + "</div>";
+        (team && duoPic(team.id, "rcphoto") || (src ? `<img class="rcphoto" src="${esc(src)}" alt="${esc(team.owner || team.name)}">` : "")) + "</div>";
     };
     const heroes = `<div class="rccards">${hero("Most<br>Championships", titles, "gold")}${hero("Highest<br>Win Percentage", winPct, "green")}` +
       `${hero("Most<br>All-Time Wins", wins, "green")}${hero("Greatest<br>Single Season", bestSeason, "green")}</div>`;
