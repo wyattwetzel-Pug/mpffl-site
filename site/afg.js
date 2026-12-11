@@ -922,6 +922,19 @@
     const poStreak = top((f) => (f.list.some((s) => s.final) ? streak(f.list.filter((s) => s.final), (s) => s.qualified) : null));
     const winStreak = top((f) => (f.list.some((s) => s.complete) ? streak(f.list.filter((s) => s.complete), (s) => s.winning) : null));
     const mvps = top((f) => sum(at.years.map((y) => { const n = h.awardCount(f.id, "MVP", y); return typeof n === "number" ? n : 0; })));
+    // Scoring records: season points from finished seasons, and single games from every played game but consolation.
+    const seasonPts = top((f) => { const d = f.list.filter((x) => x.complete); return d.length ? Math.max(...d.map((x) => x.r.pf)) : null; });
+    const allPts = top((f) => sum(f.list.map((x) => x.r.pf)));
+    const games = h.teams().flatMap((t) => at.years.flatMap((y) => (t.seasons[y] || [])
+      .filter((g) => g.pf !== null && g.pa !== null && g.round !== "Consolation").map((g) => ({ id: t.id, y, g }))));
+    const gameCard = (title, score, label) => {
+      const best = games.reduce((b, x) => (score(x.g) > (b ? score(b.g) : -Infinity) ? x : b), null);
+      if (!best) return card(title, null, null, "No game has been played yet.");
+      const when = best.g.round ? ({ "Round 1": "Wild Card", "Round 2": "Conference Championship", Title: "Super Bowl" }[best.g.round] || best.g.round) : `Week ${best.g.week}`;
+      return card(title, label(best.g), [best.id], `${when}, ${best.y}.`);
+    };
+    const highGame = gameCard("Highest Single-Game Score", (g) => g.pf, (g) => g.pf.toFixed(2));
+    const blowout = gameCard("Biggest Blowout", (g) => g.pf - g.pa, (g) => `+${(g.pf - g.pa).toFixed(2)}`);
     const rival = !CONFIG.rivalries.length;
     const rivalNote = "No official rivalries have been named yet. The commissioner names them in CONFIG.rivalries (site/afg.js); they are never guessed.";
     const items = [dyn, bestSeason,
@@ -935,7 +948,10 @@
       stretch(3), stretch(5), stretch(10),
       card("Most MVP Awards", mvps && mvps.v > 0 ? mvps.v : null, mvps?.who, mvps && mvps.v > 0 ? "" : "No MVP has been awarded yet."),
       card("Greatest Rivalry", null, null, rival ? rivalNote : "Worked out from the named rivalries."),
-      card("Biggest Historical Rivalry Victory", null, null, rival ? rivalNote : "Worked out from the named rivalries.")];
+      card("Biggest Historical Rivalry Victory", null, null, rival ? rivalNote : "Worked out from the named rivalries."),
+      card("Most Points in a Season", seasonPts ? seasonPts.v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null, seasonPts?.who, "Regular-season points in one finished season."),
+      card("Most All-Time Points", allPts ? Math.round(allPts.v).toLocaleString("en-US") : null, allPts?.who, "Regular-season points over every season."),
+      highGame, blowout];
     if (!rival) {
       // Fill the two rivalry cards from the named pairs' actual games.
       let best = null, big = null;
@@ -950,8 +966,8 @@
         }
         if (!best || wx + wy > best.n) best = { x, y, wx, wy, n: wx + wy };
       }
-      items[items.length - 2] = best && best.n ? card("Greatest Rivalry", `${best.wx}-${best.wy}`, [best.x, best.y], "The named rivalry with the most games played.") : card("Greatest Rivalry", null, null, "The named rivals have not met yet.");
-      items[items.length - 1] = big ? card("Biggest Historical Rivalry Victory", `${big.margin.toFixed(2)} points`, [big.winner], `Over ${esc(teamName(big.loser))}, ${big.year}.`) : card("Biggest Historical Rivalry Victory", null, null, "The named rivals have not met yet.");
+      items[13] = best && best.n ? card("Greatest Rivalry", `${best.wx}-${best.wy}`, [best.x, best.y], "The named rivalry with the most games played.") : card("Greatest Rivalry", null, null, "The named rivals have not met yet.");
+      items[14] = big ? card("Biggest Historical Rivalry Victory", `${big.margin.toFixed(2)} points`, [big.winner], `Over ${esc(teamName(big.loser))}, ${big.year}.`) : card("Biggest Historical Rivalry Victory", null, null, "The named rivals have not met yet.");
     }
     atNow = at;
     return recordsLook(items);
@@ -960,7 +976,7 @@
   // Records, laid out like the owner's picture: four record holders as photo cards, the all-time table, then streaks
   // and dynasties. items is the list made in records(), in its order.
   function recordsLook(items) {
-    const [dyn, bestSeason, titles, consecutive, winPct, wins, poWins, poStreak, winStreak, three, five, ten, mvps, rivalry, rivalWin] = items;
+    const [dyn, bestSeason, titles, consecutive, winPct, wins, poWins, poStreak, winStreak, three, five, ten, mvps, rivalry, rivalWin, seasonPts, allPts, highGame, blowout] = items;
     const named = (who) => (!who ? "" : who.length > 3 ? `${who.length} franchises` : who.map((i) => esc(teamName(i))).join(", "));
     const ICON = {
       trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4c0 3 1.500 4.500 3.500 4.500M17 6h3c0 3-1.500 4.500-3.500 4.500M12 14v4M8 20h8"/>',
@@ -974,6 +990,10 @@
       medal: '<circle cx="12" cy="15" r="5"/><path d="M8.500 3h7l-2 7M8.500 3l2 7"/>',
       laurel: '<path d="M8 20c-4-2-5-7-3-13M16 20c4-2 5-7 3-13M4 10l3 1M4 14l3.500.5M6 18l3-1M20 10l-3 1M20 14l-3.500.5M18 18l-3-1"/>',
       trend: '<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>',
+      flame: '<path d="M12 21c-4 0-6.500-2.700-6.500-6.200 0-3.300 2.300-5.300 3.500-8.300 1.200 1.600 1.400 3 1.200 4.300C11.700 9 13 6 12.500 3c3.800 2.500 6 6.700 6 10.800C18.500 18.300 16 21 12 21Z"/>',
+      sum: '<path d="M18 4H6l7 8-7 8h12"/>',
+      rocket: '<path d="M5 15c-1.500 1-2 3.500-2 6 2.500 0 5-.500 6-2M9 15l-3-3c1.500-4.500 5.500-9 13-9 0 7.500-4.500 11.500-9 13ZM14.500 9.500h0"/><circle cx="14.500" cy="9.500" r="1.500"/>',
+      hammer: '<path d="m14 6 4 4M3 21l9-9M11 5l3-3 8 8-3 3ZM9 7l8 8"/>',
       swords: '<path d="M4 4l9 9M20 4l-9 9M6 16l-2 2 2 2 2-2M18 16l2 2-2 2-2-2M8 14l2 2M16 14l-2 2"/>',
     };
     const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
@@ -995,6 +1015,8 @@
       row("trophy", "Most Championships", titles) + row("crown", "Most All-Time Wins", wins) + row("bars", "Best All-Time Win %", winPct) +
       row("star", "Greatest Single Season", bestSeason) + row("people", "Most Playoff Wins", poWins) + row("target", "Most Consecutive Championships", consecutive) +
       row("bolt", "Longest Playoff Streak", poStreak) + row("calendar", "Longest Winning-Season Streak", winStreak) + row("medal", "Most MVP Awards", mvps) +
+      row("flame", "Most Points in a Season", seasonPts) + row("sum", "Most All-Time Points", allPts) +
+      row("rocket", "Highest Single-Game Score", highGame) + row("hammer", "Biggest Blowout", blowout) +
       `</tbody></table></div></section>`;
     const streak = (icon, r, art) => `<li class="${art}">${svg(icon)}<div><b>${esc(r.title.replace(" Ever", ""))}</b>` +
       `<p class="nohelm">${r.value === null ? esc(r.extra || "Not set yet.") : `${r.value} \u00b7 ${named(r.who)}`}</p></div></li>`;
