@@ -479,63 +479,120 @@
 
   /* ---------- Trade Hindsight ---------- */
 
-  /* How a trade looks in hindsight. The weekly scores of every traded player are not saved, so each player's points
-     since the trade are estimated: his average points a game this season times the weeks played since the trade
-     (never more than his season total). A side is what a team received. The side that got more points since the trade
-     "won" it. A trade where one side received no players (draft picks or cash probably went the other way, and those
-     are not tracked) is shown but not scored. */
+  /* How a trade looks in hindsight. Each side is everything a team received, counted in fantasy points:
+       Points so far   the points the players have scored since the trade (his average a game this season times the
+                       weeks played since; the weekly scores of traded players are not saved).
+       Points to come  what his contract still has to give: his average times a season's weeks for each season he is signed
+                       past this one, a little less each year (15% off per year).
+       Contract cost   what the contract costs at the league's going rate (about how many points each extra $1 of salary buys): the salary (the rest of this season's share, then each
+                       season to come) times the points a dollar buys across the league's rosters.
+       Picks           each rookie pick a team ended up with, at its draft slot's price (round 1 about $35, round 2 about $11,
+                       from the rookie scale in the Rules) turned into points the same way, halved because nobody is drafted
+                       yet and 10% less for each year further out.
+     Value = points so far + points to come + picks - contract cost. The side with more value won. The pick moves come from who
+     holds each pick now, matched to the trade that sent it (picks-only returns first). Cap money, FAB money, toppers,
+     holdovers and BUK Tokens are not tracked anywhere on the site, so they are not counted. */
   const TRADE_CALLS = [[10, "Even"], [30, "Edge"], [60, "Win"], [100, "Big win"], [Infinity, "Steal"]];
   const callFor = (margin) => TRADE_CALLS.find(([most]) => Math.abs(margin) < most)[1];
   const playedWeeks = () => Math.max(0, ...teams().flatMap((t) => (t.seasons[latest()] || [])
     .filter((g) => g.pf !== null && !g.round && g.week <= h.league.regularWeeks).map((g) => g.week)));
   const signedPts = (n) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(1)}`;
   const gain = (n) => `<span class="${n >= 0 ? "anup" : "andown"}">${signedPts(n)}</span>`;
+  const FADE = 0.85, PICK_SHARE = 0.5, PICK_FADE = 0.9;
+  const PICK_PRICE = { 1: 35, 2: 11 };
+  const ordinal = (n) => `R${n}`;
 
   function tradeBook(years) {
+    const L = h.league;
     const done = playedWeeks();
     const stats = window.ESPN?.rankings || {};
     const contracts = new Map();
-    teams().forEach((t) => t.players.forEach((p) => { if (p.through >= h.league.season) { contracts.set(p.sleeper || p.name, p); contracts.set(p.name, p); } }));
+    teams().forEach((t) => t.players.forEach((p) => { if (p.through >= L.season) { contracts.set(p.sleeper || p.name, p); contracts.set(p.name, p); } }));
     const now = {};
     Object.entries(window.ESPN?.teams || {}).forEach(([id, t]) => { now[id] = new Set((t.players || []).map((p) => p.name)); });
+    // What an extra dollar of salary buys in a full season: how fast a player's points (his average a game times the season's games)
+    // grow with his salary, across every contracted player with a score (a best-fit line through them).
+    const dots = [];
+    teams().forEach((t) => t.players.forEach((p) => {
+      const r = stats[p.sleeper];
+      if (r && p.salary > 0 && p.through >= L.season) dots.push([p.salary, r[1] * L.regularWeeks]);
+    }));
+    const mx = mean(dots.map((d) => d[0])), my = mean(dots.map((d) => d[1]));
+    const sxx = sum(dots.map((d) => (d[0] - mx) ** 2));
+    const rate = sxx ? Math.max(0, sum(dots.map((d) => (d[0] - mx) * (d[1] - my))) / sxx) : 0;
+
     const list = trades().filter((e) => years.includes(seasonOf(e.at))).sort((a, b) => b.at - a.at).map((e) => {
       const since = Math.max(0, done - e.week + 1);
       const sides = e.sides.map((side) => {
         const players = side.got.map((p) => {
           const r = stats[p.sleeper];
           const c = contracts.get(p.sleeper) || contracts.get(p.name);
-          return { ...p, pts: r ? Math.min(r[0], r[1] * since) : 0, salary: c?.salary || 0, still: Boolean(now[side.team]?.has(p.name)) };
+          const salary = c?.salary || 0, left = c ? Math.max(0, c.through - L.season) : 0, avg = r ? r[1] : 0;
+          const pts = r ? Math.min(r[0], avg * since) : 0;
+          let fut = 0, cost = rate * salary * Math.min(1, since / Math.max(1, L.regularWeeks));
+          for (let k = 1; k <= left; k++) { fut += avg * L.regularWeeks * FADE ** k; cost += rate * salary * FADE ** k; }
+          return { ...p, pts, fut, cost, salary, through: c?.through || 0, value: pts + fut - cost, still: Boolean(now[side.team]?.has(p.name)) };
         });
-        return { team: side.team, players, pts: sum(players.map((p) => p.pts)), salary: sum(players.map((p) => p.salary)) };
+        return { team: side.team, players, picks: [], pts: sum(players.map((p) => p.pts)), fut: sum(players.map((p) => p.fut)), cost: sum(players.map((p) => p.cost)),
+          salary: sum(players.map((p) => p.salary)) };
       });
-      const scored = sides.length === 2 && sides.every((x) => x.players.length > 0);
-      if (scored) { sides[0].net = sides[0].pts - sides[1].pts; sides[1].net = -sides[0].net; }
-      const margin = scored ? Math.abs(sides[0].net) : 0;
-      const winner = scored && margin >= TRADE_CALLS[0][0] ? (sides[0].net > 0 ? sides[0] : sides[1]) : null;
-      return { id: e.id, week: e.week, at: e.at, sides, scored, margin, winner, call: scored ? callFor(margin) : "Not scored", since };
+      return { id: e.id, week: e.week, at: e.at, sides, since };
     });
+
+    // Picks: who holds each moved pick now, matched to the trade that sent it to him.
+    const loose = [];
+    Object.entries(h.picks()).forEach(([py, list2]) => list2.filter((p) => p.holder !== p.from).forEach((p) => {
+      const pick = { year: Number(py), round: p.round, from: p.from, holder: p.holder };
+      pick.value = (PICK_PRICE[p.round] || 10) * rate * PICK_SHARE * PICK_FADE ** Math.max(0, pick.year - 2027);
+      const mine = list.filter((t) => t.sides.some((s) => s.team === p.holder));
+      const bare = mine.filter((t) => t.sides.find((s) => s.team === p.holder).players.length === 0);
+      const pool = bare.length ? bare : mine.filter((t) => t.sides.some((s) => s.team === p.from));
+      const best = pool.find((t) => t.sides.some((s) => s.team === p.from)) || pool[0];
+      if (best) best.sides.find((s) => s.team === p.holder).picks.push(pick); else loose.push(pick);
+    }));
+    list.forEach((t) => {
+      t.sides.forEach((side) => {
+        side.pickValue = sum(side.picks.map((p) => p.value));
+        side.value = sum(side.players.map((p) => p.value)) + side.pickValue;
+      });
+      t.scored = t.sides.length === 2 && t.sides.every((x) => x.players.length > 0 || x.picks.length > 0);
+      if (t.scored) { t.sides[0].net = t.sides[0].value - t.sides[1].value; t.sides[1].net = -t.sides[0].net; }
+      t.margin = t.scored ? Math.abs(t.sides[0].net) : 0;
+      t.winner = t.scored && t.margin >= TRADE_CALLS[0][0] ? (t.sides[0].net > 0 ? t.sides[0] : t.sides[1]) : null;
+      t.call = t.scored ? callFor(t.margin) : "Not scored";
+    });
+
     // One line for each team that traded.
     const lines = {};
     for (const t of list) {
       for (const side of t.sides) {
-        const l = (lines[side.team] ||= { id: side.team, trades: 0, scored: 0, won: 0, lost: 0, even: 0, net: 0, cashIn: 0, cashOut: 0, pIn: 0, pOut: 0 });
+        const l = (lines[side.team] ||= { id: side.team, trades: 0, scored: 0, won: 0, lost: 0, even: 0, net: 0, ptsNet: 0, cashIn: 0, cashOut: 0, pIn: 0, pOut: 0, kIn: 0, kOut: 0 });
         const other = t.sides.find((x) => x !== side);
         l.trades++;
         l.pIn += side.players.length;
         l.pOut += other ? other.players.length : 0;
+        l.kIn += side.picks.length;
+        l.kOut += other ? other.picks.length : 0;
         l.cashIn += side.salary;
         l.cashOut += other ? other.salary : 0;
         if (t.scored) {
           l.scored++;
           l.net += side.net;
+          l.ptsNet += side.pts - other.pts;
           if (t.winner === side) l.won++; else if (t.winner) l.lost++; else l.even++;
         }
       }
     }
-    return { list, lines: Object.values(lines), done };
+    return { list, lines: Object.values(lines), done, rate, loose };
   }
 
-  const playerChip = (p) => `<li class="nohelm"><strong>${h.esc(p.name)}</strong> <small>${p.pos}${p.nfl ? ` · ${p.nfl}` : ""}</small><b>${p.pts.toFixed(1)}</b></li>`;
+  const money = (n) => (n < 0 ? "−" : "") + cash(Math.abs(n));
+  const playerChip = (p) => `<li class="nohelm"><strong>${h.esc(p.name)}</strong> <small>${p.pos}${p.nfl ? ` · ${p.nfl}` : ""}` +
+    `${p.salary ? ` · ${cash(p.salary)} thru ${p.through}` : ""}</small><b>${p.pts.toFixed(1)}</b></li>`;
+  const pickChip = (p) => `<li class="nohelm anpick"><strong>${p.year} round ${p.round} pick</strong> <small>from ${h.esc(teams().find((t) => t.id === p.from)?.name || p.from)}</small><b>+${p.value.toFixed(1)}</b></li>`;
+  // What one side of a trade added up to.
+  const sideSum = (s) => `${s.pts.toFixed(1)} pts so far${s.fut ? ` + ${s.fut.toFixed(1)} to come` : ""}${s.pickValue ? ` + ${s.pickValue.toFixed(1)} picks` : ""}` +
+    `${s.cost ? ` − ${s.cost.toFixed(1)} contract cost` : ""} = <b>${signedPts(s.value)} value</b>`;
 
   function tradeHindsight() {
     const years = chosen();
@@ -553,28 +610,28 @@
 
     const tiles = `<div class="antiles">` +
       tile("swap", "Total Trades", list.length, `${scored.length} scored · ${list.length - scored.length} not scored`) +
-      tile("person", "Players Moved", movedPlayers, `${lines.length} of ${teams().length} teams traded`) +
-      tile("trophy", "Trade Winner", best[0] ? name(best[0].id) : "–", best[0] ? `${signedPts(best[0].net)} pts since trades` : "Not enough yet") +
-      tile("shield", "Trade Loser", best.length ? name(best[best.length - 1].id) : "–", best.length ? `${signedPts(best[best.length - 1].net)} pts since trades` : "Not enough yet") +
-      tile("flame", "Most Lopsided", lopsided[0] ? `${lopsided[0].margin.toFixed(0)} pts` : "–", lopsided[0] ? `Week ${lopsided[0].week}: ${h.esc(teams().find((t) => t.id === lopsided[0].winner?.team)?.name || "")}` : "No scored trades") + "</div>";
+      tile("person", "Players & Picks Moved", `${movedPlayers} + ${sum(list.map((t) => sum(t.sides.map((s) => s.picks.length))))}`, `players + picks · ${lines.length} of ${teams().length} teams traded`) +
+      tile("trophy", "Trade Winner", best[0] ? name(best[0].id) : "–", best[0] ? `${signedPts(best[0].net)} value from trades` : "Not enough yet") +
+      tile("shield", "Trade Loser", best.length ? name(best[best.length - 1].id) : "–", best.length ? `${signedPts(best[best.length - 1].net)} value from trades` : "Not enough yet") +
+      tile("flame", "Most Lopsided", lopsided[0] ? `${lopsided[0].margin.toFixed(0)} value` : "–", lopsided[0] ? `Week ${lopsided[0].week}: ${h.esc(teams().find((t) => t.id === lopsided[0].winner?.team)?.name || "")}` : "No scored trades") + "</div>";
 
     // The scoreboard: every team that traded, best result first.
     const board = [...lines].sort((a, b) => b.net - a.net || b.trades - a.trades);
     const boardRows = board.map((l) => `<tr>${teamCell(teams().find((t) => t.id === l.id))}<td class="num">${l.trades}</td>` +
       `<td class="num">${l.won}-${l.lost}${l.even ? `-${l.even}` : ""}</td><td class="num">${l.scored ? `${Math.round(l.won / Math.max(1, l.scored) * 100)}%` : "–"}</td>` +
-      `<td class="num">${l.scored ? gain(l.net) : "–"}</td><td class="num">${l.pIn}-${l.pOut}</td>` +
-      `<td class="num">${cash(l.cashIn - l.cashOut).replace("$-", "−$")}</td></tr>`);
-    const scoreboard = panel("trophy", `Trade Scoreboard (${label()})`, table([["Team"], ["Trades", 1], ["W-L-E", 1], ["Win %", 1], ["Net Pts", 1], ["Players In-Out", 1], ["Salary Taken On", 1]], boardRows) +
-      `<p class="annote">W-L-E counts the scored trades a team won, lost or called even (within ${TRADE_CALLS[0][0]} points). Net Pts is the points the team got ` +
-      `minus the points it gave up, since each trade. Salary Taken On is the contracts received minus the contracts sent out. ` +
-      `Points since each trade are estimated from season averages (weekly scores of traded players are not saved).</p>`, " wide");
+      `<td class="num">${l.scored ? gain(l.net) : "–"}</td><td class="num">${l.scored ? gain(l.ptsNet) : "–"}</td><td class="num">${l.pIn}-${l.pOut}</td>` +
+      `<td class="num">${l.kIn}-${l.kOut}</td><td class="num">${money(l.cashIn - l.cashOut)}</td></tr>`);
+    const scoreboard = panel("trophy", `Trade Scoreboard (${label()})`, table([["Team"], ["Trades", 1], ["W-L-E", 1], ["Win %", 1], ["Net Value", 1], ["Pts So Far", 1], ["Players In-Out", 1], ["Picks In-Out", 1], ["Salary Taken On", 1]], boardRows) +
+      `<p class="annote">Net Value is everything a team got minus everything it gave up: points scored so far, points still to come on the contracts, rookie picks, ` +
+      `minus what the contracts cost. W-L-E counts the scored trades a team won, lost or called even (within ${TRADE_CALLS[0][0]} value). Pts So Far is just the points since ` +
+      `each trade. Salary Taken On is the contracts received minus the contracts sent out. How it all adds up is explained at the bottom of the page.</p>`, " wide");
 
     // The biggest verdicts, side by side.
     const card = (t) => {
       const sides = t.sides.map((s) => `<div class="anside${t.winner === s ? " won" : ""}"><p class="nohelm">${name(s.team)}<span>${t.winner === s ? "Won" : t.winner ? "Lost" : ""}</span></p>` +
-        `<ul>${s.players.map(playerChip).join("")}</ul><p class="antotal">${s.pts.toFixed(1)} pts since${s.salary ? ` · ${cash(s.salary)} salary` : ""}</p></div>`).join("");
+        `<ul>${s.players.map(playerChip).join("")}${s.picks.map(pickChip).join("")}</ul><p class="antotal">${sideSum(s)}${s.salary ? ` · ${cash(s.salary)} salary taken on` : ""}</p></div>`).join("");
       return `<div class="anverdict"><header><b>${t.call}</b><span>Week ${t.week} · ${new Date(t.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` +
-        `${t.scored ? ` · ${t.margin.toFixed(1)} pt gap` : ""}</span></header><div class="anverdictsides">${sides}</div></div>`;
+        `${t.scored ? ` · ${t.margin.toFixed(1)} value gap` : ""}</span></header><div class="anverdictsides">${sides}</div></div>`;
     };
     const verdicts = panel("flame", "Biggest Verdicts", lopsided.length
       ? `<div class="anverdicts">${lopsided.slice(0, 3).map(card).join("")}</div>` : empty("No scored trades yet."));
@@ -583,14 +640,14 @@
     const items = [];
     if (best.length > 1) {
       items.push(["trophy", `${h.esc(teams().find((t) => t.id === best[0].id).name)} is winning the trade market`,
-        `${signedPts(best[0].net)} pts since its trades, ${best[0].won} won and ${best[0].lost} lost.`]);
+        `${signedPts(best[0].net)} value from its trades, ${best[0].won} won and ${best[0].lost} lost.`]);
       const last = best[best.length - 1];
       items.push(["shield", `${h.esc(teams().find((t) => t.id === last.id).name)} has lost the most in trades`,
-        `${signedPts(last.net)} pts since its trades, ${last.won} won and ${last.lost} lost.`]);
+        `${signedPts(last.net)} value from its trades, ${last.won} won and ${last.lost} lost.`]);
     }
     const busy = [...lines].sort((a, b) => b.trades - a.trades)[0];
     items.push(["swap", `${h.esc(teams().find((t) => t.id === busy.id).name)} is the busiest trader`,
-      `${busy.trades} trade${busy.trades === 1 ? "" : "s"}, ${busy.pIn} player${busy.pIn === 1 ? "" : "s"} in and ${busy.pOut} out.`]);
+      `${busy.trades} trade${busy.trades === 1 ? "" : "s"}, ${busy.pIn} player${busy.pIn === 1 ? "" : "s"} and ${busy.kIn} pick${busy.kIn === 1 ? "" : "s"} in, ${busy.pOut} and ${busy.kOut} out.`]);
     const moved = list.flatMap((t) => t.sides.flatMap((s) => s.players.map((p) => ({ ...p, to: s.team, from: t.sides.find((x) => x !== s)?.team, week: t.week })))).sort((a, b) => b.pts - a.pts);
     if (moved[0] && moved[0].pts > 0) items.push(["flame", `${h.esc(moved[0].name)} is the best player moved`,
       `About ${moved[0].pts.toFixed(0)} pts for ${h.esc(teams().find((t) => t.id === moved[0].to).name)} since Week ${moved[0].week}.`]);
@@ -632,10 +689,10 @@
       `<p class="annote">Players traded at each position, and the average points each has scored since his trade.</p>`);
 
     // Best players moved.
-    const topMoved = panel("flame", "Top Players Moved", table([["Player"], ["From → To"], ["Pts Since", 1], ["Salary", 1]],
+    const topMoved = panel("flame", "Top Players Moved", table([["Player"], ["From → To"], ["Pts Since", 1], ["Value", 1], ["Salary", 1]],
       moved.slice(0, 8).map((p) => `<tr><td class="nohelm"><strong>${h.esc(p.name)}</strong> <small>${p.pos}</small></td>` +
-        `<td class="anteam nohelm">${p.from ? `${name(p.from)} → ` : ""}${name(p.to)}</td><td class="num">${p.pts.toFixed(1)}</td><td class="num">${p.salary ? cash(p.salary) : "–"}</td></tr>`)) +
-      `<p class="annote">The players who scored the most for their new team since being traded.</p>`);
+        `<td class="anteam nohelm">${p.from ? `${name(p.from)} → ` : ""}${name(p.to)}</td><td class="num">${p.pts.toFixed(1)}</td><td class="num">${gain(p.value)}</td><td class="num">${p.salary ? cash(p.salary) : "–"}</td></tr>`)) +
+      `<p class="annote">The players who scored the most for their new team since being traded. Value adds the points still to come and takes off the contract cost.</p>`);
 
     // Did trading help? Results before and after a team's first trade.
     const around = lines.map((l) => {
@@ -661,16 +718,33 @@
     const shown = tradeLog ? list : list.slice(0, 6);
     const rows = shown.map((t) => {
       const cells = t.sides.map((s) => `<td class="nohelm anlogside${t.winner === s ? " won" : ""}"><b class="anteam">${name(s.team)}</b> got<ul>` +
-        `${s.players.length ? s.players.map(playerChip).join("") : '<li class="annone">no players (picks or cash)</li>'}</ul></td>`).join("");
+        `${s.players.length || s.picks.length ? s.players.map(playerChip).join("") + s.picks.map(pickChip).join("") : '<li class="annone">nothing tracked (cap or FAB money?)</li>'}</ul>` +
+        `${s.players.length || s.picks.length ? `<p class="antotal">${sideSum(s)}</p>` : ""}</td>`).join("");
       const verdict = t.scored ? `${t.winner ? `${name(t.winner.team)} ${gain(t.margin)}` : "Even"}<small>${t.call}</small>` : `<small>Not scored</small>`;
       return `<tr><td class="num">Wk ${t.week}<small>${new Date(t.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small></td>${cells}<td class="anverd nohelm">${verdict}</td></tr>`;
     });
     const more = list.length > 6 ? `<button type="button" class="anmore" data-an="tradelog">${tradeLog ? "Show the latest 6" : `Show all ${list.length} trades`}${icon("down")}</button>` : "";
     const log = panel("calendar", "Every Trade, in Hindsight", `<div class="anscroll"><table class="antable anlog"><thead><tr><th class="num">When</th><th>Side 1 got</th><th>Side 2 got</th><th>Winner</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>${more}` +
-      `<p class="annote">The number beside each player is the points he is estimated to have scored for his new team since the trade.</p>`, " wide");
+      `<p class="annote">The number beside each player is the points he is estimated to have scored for his new team since the trade, with his salary and contract end. Picks show their value in points.</p>`, " wide");
+
+    // Picks that changed hands, and how everything is counted.
+    const pickRows = list.flatMap((t) => t.sides.flatMap((s) => s.picks.map((p) => ({ ...p, week: t.week })))).concat(book.loose.map((p) => ({ ...p, week: 0 })))
+      .sort((a, b) => a.year - b.year || a.round - b.round).map((p) => `<tr><td class="num">${p.year} R${p.round}</td><td class="anteam nohelm">${name(p.from)} → ${name(p.holder)}</td>` +
+        `<td class="num">${p.week ? `Wk ${p.week}` : "–"}</td><td class="num">${p.value.toFixed(1)}</td></tr>`);
+    const pickPanel = panel("calendar", "Picks That Changed Hands", pickRows.length
+      ? table([["Pick", 1], ["Original Owner → Holder"], ["Trade", 1], ["Value", 1]], pickRows, " tight") +
+        `<p class="annote">Every rookie pick not held by its original team. A pick is matched to the trade that sent it to its holder; a week of "–" means the trade could not be told for sure.</p>`
+      : empty("No rookie picks have been traded."));
+    const how = panel("bulb", "How a Trade Is Scored", `<ul class="anhow">` +
+      `<li><b>Points so far</b> Points each player has scored for his new team since the trade, from his season average (the weekly scores of traded players are not saved).</li>` +
+      `<li><b>Points to come</b> What his contract still has to give: his average over a season's games for each season he is signed past this one, 15% less each year.</li>` +
+      `<li><b>Contract cost</b> The salary (the rest of this season, then each season to come) turned into points at the league's going rate: each extra $1 of salary has bought about <b>${book.rate.toFixed(2)} points a season</b> (a best-fit line through every contracted player).</li>` +
+      `<li><b>Picks</b> A round 1 pick is priced at about $35 and a round 2 pick about $11 from the rookie scale, turned into points at the same rate, halved because the player is not picked yet, and 10% less for every year further out.</li>` +
+      `<li><b>Value</b> = points so far + points to come + picks − contract cost. The side with more value wins. Under ${TRADE_CALLS[0][0]} is called Even.</li>` +
+      `<li><b>Not counted</b> Cap money, FAB money, toppers, holdovers, practice squad spots, cuts and BUK Tokens: the site does not record them, so a trade that was only about those shows as not scored.</li></ul>`, " wide");
 
     return tiles + scoreboard + `<div class="anrow an2">${verdicts}${insight}</div><div class="anrow an3">${timeline}${partners}${posPanel}</div>` +
-      `<div class="anrow an2">${topMoved}${results}</div>${log}`;
+      `<div class="anrow an2">${topMoved}${results}</div>${log}<div class="anrow an2">${pickPanel}${how}</div>`;
   }
 
   /* ---------- one team's Team Analytics tab ---------- */
