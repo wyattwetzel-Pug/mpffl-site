@@ -999,9 +999,11 @@
   // Teams with co-owners: each owner's coach photo, shown side by side at the top of the team's page.
   const COACHES = {
     robby: [["Robby", "photos/robby-full.jpg"], ["Noah", "photos/noah-full.jpg"]],
+    "griff-x-lucca": [["Griff", "photos/griff-full.jpg"], ["Lucca", "photos/lucca-full.jpg"]],
   };
   // Teams whose coach photo has come in (League > Coaches). The others show an empty spot until theirs does.
-  const COACHED = ["wyatt", "trey", "adrian", "marco", "will-t", "diego", "dalton", "ludda", "xavier", "robby", "zane-x-charlie"];
+  const COACHED = ["wyatt", "trey", "adrian", "marco", "will-t", "diego", "dalton", "ludda", "xavier", "robby", "zane-x-charlie",
+    "dylan", "qasim", "rob-t", "griff-x-lucca"];
 
   // League > Coaches: every team's logo with its coach photos under it and each person's name under their photo.
   function coachesPage() {
