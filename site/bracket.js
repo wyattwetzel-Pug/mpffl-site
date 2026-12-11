@@ -23,8 +23,9 @@
   const NAME_WIDTH = 9;
   function fit(w, value, scored) {
     const wide = value.length * NAME_WIDTH;
-    // Once the game is played, the score takes the helmet's place.
-    if (scored) return { helmet: 0, room: w - 63 - 72 };
+    // Once the game is played, the score takes the helmet's place. A long name keeps the full width,
+    // and the score drops to the record's line instead.
+    if (scored) return wide <= w - 63 - 72 ? { helmet: 0, room: w - 63 - 72 } : { helmet: 0, room: w - 63 - 12, low: true };
     for (const size of [50, 38]) if (wide <= w - 63 - size - 8) return { helmet: size, room: w - 63 - size - 8 };
     return { helmet: 0, room: w - 63 - 12 };
   }
@@ -36,14 +37,14 @@
   // One team's box: its seed, name, record, helmet, and its score once that game is played.
   function entry(x, y, w, t, score, won) {
     const scored = score !== undefined && score !== null;
-    const { helmet: size, room } = t ? fit(w, t.name, scored) : {};
+    const { helmet: size, room, low } = t ? fit(w, t.name, scored) : {};
     if (!t) return `<rect class="bk-box" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>`;
     return `<a href="#teams/${h.esc(t.id)}"><rect class="bk-box${t.clinched ? " clinched" : ""}${won ? " won" : ""}" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>` +
       `<rect x="${x + 9}" y="${y + 9}" width="42" height="36" rx="6" fill="${t.clinched ? "url(#bk-gold)" : "#e9e2cf"}"/>${text(x + 30, y + 35, t.seed, "bk-seed", "middle")}` +
       `${named(x + 63, y, t.name, room)}${text(x + 63, y + 45, record(t), "bk-record")}` +
       (!scored
         ? (size ? `<image href="${helmet(t.id)}" x="${x + w - size - 6}" y="${y + 6}" width="${size}" height="42"/>` : "")
-        : text(x + w - 12, y + 35, score.toFixed(2), "bk-score", "end")) +
+        : text(x + w - 12, y + (low ? 46 : 35), score.toFixed(2), "bk-score", "end")) +
       (t.clinched ? `<title>${h.esc(t.name)} has clinched a playoff spot</title>` : "") + "</a>";
   }
 
