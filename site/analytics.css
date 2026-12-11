@@ -980,3 +980,10 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 .anhbar:has(.anx) .anhname { grid-column: 1 / -1; white-space: normal; overflow: visible; }
 .anhbar:has(.anx) .anhtrack { grid-row: 2; }
 .anhbar:has(.anx) b { grid-row: 2; }
+
+/* Awards Voting: player cards like the picture (a dark photo area, a big team logo, no team colour behind the face) */
+html[data-theme] #page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not(.avgame) { background: radial-gradient(ellipse at 50% 85%, #2b3a31 0%, #18241d 55%, #0f1914 100%); }
+#page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not(.avgame) img.avlogo { top: calc(26 * var(--v)); right: calc(22 * var(--v)); width: calc(112 * var(--v)); height: calc(104 * var(--v)); filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .45)); }
+#page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not(.avgame)::after { content: ""; position: absolute; inset: auto 0 0 0; height: 22%; background: linear-gradient(transparent, rgba(13, 25, 20, .9)); pointer-events: none; }
+#page .avgrid:not(.allpro):not(.ballot) .avstats dd { font-size: calc(26 * var(--v)); }
+#page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not(.avgame) img.avplayer { height: 190%; transform: translateX(-50%); }

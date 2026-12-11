@@ -87,10 +87,10 @@
   const eligible = () => { const out = traded(); return everyPlayer().filter((p) => !out.has(plain(p.name))); };
 
   // A nominee: info is the line under the name; stats are the figures on the card, each [figure, what it is].
-  const player = (p, stats) => ({ key: p.sleeper ? `s${p.sleeper}` : p.name, name: p.name, info: [p.pos, p.nfl, name(p.club)], stats, kind: "player", sleeper: p.sleeper || "", nfl: p.nfl, team: p.club });
+  const player = (p, stats) => ({ key: p.sleeper ? `s${p.sleeper}` : p.name, name: p.name, info: [p.pos, p.nfl], stats, kind: "player", sleeper: p.sleeper || "", nfl: p.nfl, team: p.club });
   const team = (id, stats) => ({ key: id, name: name(id), info: [ctx.team(id).division], stats, kind: "team", team: id });
   const standing = (id) => { const r = ctx.record(ctx.team(id), ctx.season); return `${r.w} – ${r.l}${r.t ? " – " + r.t : ""}`; };
-  const scoring = (p) => [[points(p.total || 0), "Points"], [points(p.average || 0), "PPG"], [standing(p.club), "Team Record"]];
+  const scoring = (p) => [[points(p.total || 0), "Points"], [points(p.average || 0), "PPG"], [standing(p.club), "Record"]];
 
   // Teams in the playoff places as things stand.
   const inPlayoffs = () => new Set(ctx.playoffs().map((t) => t.id));
