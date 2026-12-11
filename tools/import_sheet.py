@@ -79,8 +79,8 @@ ALIASES = {
 }
 
 
-# How the site spells a name the sheet writes differently: Will's tab is "Will T", and the site says "Will".
-SHOWN_AS = {"Will T": "Will"}
+# How the site spells a name the sheet writes differently: Will's tab is "Will T" and Rob's "Rob T"; the site says "Will" and "Rob".
+SHOWN_AS = {"Will T": "Will", "Rob T": "Rob"}
 
 
 def shown(value):

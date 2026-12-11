@@ -3945,7 +3945,7 @@ window.LEAGUE = {
   },
   {
    "id": "rob-t",
-   "name": "Rob T",
+   "name": "Rob",
    "division": "Opal",
    "players": [
     {
@@ -6478,7 +6478,7 @@ window.LEAGUE = {
      "2025",
      "Marco",
      "Week 6, 143.27\u2013143.00",
-     "Rob T"
+     "Rob"
     ]
    ]
   },
