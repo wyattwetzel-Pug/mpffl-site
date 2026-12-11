@@ -811,6 +811,8 @@
     "Jaxon Smith-Njigba|wyatt": "photos/trophy/jaxon-smith-njigba-wyatt.webp",
     "Kyle Pitts Sr.|dalton": "photos/trophy/kyle-pitts-dalton.webp",
     "Ka'imi Fairbairn|diego": "photos/trophy/kaimi-fairbairn-diego.webp",
+    "Jonathan Taylor|will-t": "photos/trophy/jonathan-taylor-will-t.webp",
+    "Derrick Henry|ludda": "photos/trophy/derrick-henry-ludda.webp",
   };
   // A player's picture: in the team's jersey if there is one, else the headshot (no helmet, in the NFL jersey), else the
   // first action photo.
