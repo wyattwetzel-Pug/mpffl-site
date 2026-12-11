@@ -18,26 +18,31 @@
   const text = (x, y, value, cls, anchor = "start") => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${value}</text>`;
   const path = (d) => `<path class="bk-line" d="${d}"/>`;
 
-  // A long team name takes two lines, squeezed only if it still does not fit in "room".
+  /* Every team name is drawn in one size, on one line. A long name makes room by taking a smaller helmet, or none,
+     and is squeezed a little only if it still does not fit. NAME_WIDTH is about how wide one letter is drawn. */
+  const NAME_WIDTH = 9;
+  function fit(w, value, scored) {
+    const wide = value.length * NAME_WIDTH;
+    // Once the game is played, the score takes the helmet's place.
+    if (scored) return { helmet: 0, room: w - 63 - 72 };
+    for (const size of [50, 38]) if (wide <= w - 63 - size - 8) return { helmet: size, room: w - 63 - size - 8 };
+    return { helmet: 0, room: w - 63 - 12 };
+  }
   function named(x, y, value, room) {
-    if (value.length <= 9) return text(x, y + 25, h.esc(value), "bk-name");
-    const words = value.split(" ");
-    let cut = 0;
-    const longest = (n) => Math.max(words.slice(0, n).join(" ").length, words.slice(n).join(" ").length);
-    for (let n = 1; n < words.length; n++) if (!cut || longest(n) < longest(cut)) cut = n;
-    const lines = value.length > 13 && cut ? [words.slice(0, cut).join(" "), words.slice(cut).join(" ")] : [value];
-    return lines.map((line, i) => `<text class="bk-name long" x="${x}" y="${y + (lines.length > 1 ? 18 + i * 14 : 25)}"` +
-      `${line.length * 7.2 > room ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : ""}>${h.esc(line)}</text>`).join("");
+    const squeeze = value.length * NAME_WIDTH > room ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : "";
+    return `<text class="bk-name" x="${x}" y="${y + 25}"${squeeze}>${h.esc(value)}</text>`;
   }
 
   // One team's box: its seed, name, record, helmet, and its score once that game is played.
   function entry(x, y, w, t, score, won) {
+    const scored = score !== undefined && score !== null;
+    const { helmet: size, room } = t ? fit(w, t.name, scored) : {};
     if (!t) return `<rect class="bk-box" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>`;
     return `<a href="#teams/${h.esc(t.id)}"><rect class="bk-box${t.clinched ? " clinched" : ""}${won ? " won" : ""}" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>` +
       `<rect x="${x + 9}" y="${y + 9}" width="42" height="36" rx="6" fill="${t.clinched ? "url(#bk-gold)" : "#e9e2cf"}"/>${text(x + 30, y + 35, t.seed, "bk-seed", "middle")}` +
-      `${named(x + 63, y, t.name, w - 63 - (t.name.length > 9 ? 46 : 58))}${text(x + 63, y + (t.name.length > 13 ? 48 : 45), record(t), "bk-record")}` +
-      (score === undefined || score === null
-        ? `<image href="${helmet(t.id)}" x="${x + w - (t.name.length > 9 ? 44 : 56)}" y="${y + 6}" width="${t.name.length > 9 ? 38 : 50}" height="42"/>`
+      `${named(x + 63, y, t.name, room)}${text(x + 63, y + 45, record(t), "bk-record")}` +
+      (!scored
+        ? (size ? `<image href="${helmet(t.id)}" x="${x + w - size - 6}" y="${y + 6}" width="${size}" height="42"/>` : "")
         : text(x + w - 12, y + 35, score.toFixed(2), "bk-score", "end")) +
       (t.clinched ? `<title>${h.esc(t.name)} has clinched a playoff spot</title>` : "") + "</a>";
   }
@@ -70,10 +75,11 @@
       entry(586, 356, 190, finals.teams[1], finals.scores?.[1], finals.winner && finals.winner === finals.teams[1]);
 
     const champ = finals.winner;
-    return '<div class="bk-scroll"><svg class="bk-art" viewBox="0 0 972 526" role="group" aria-label="Playoff bracket">' +
+    // On a phone the bracket scrolls sideways, so its title is written above it instead.
+    return '<p class="bk-phonetitle">MPFFL Playoffs</p><div class="bk-scroll"><svg class="bk-art" viewBox="0 0 972 526" role="group" aria-label="Playoff bracket">' +
       '<defs><linearGradient id="bk-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4dc97"/><stop offset=".55" stop-color="#d4ae5c"/>' +
       '<stop offset="1" stop-color="#b08a3c"/></linearGradient></defs>' +
-      '<image href="art/laurel.svg" x="348" y="20" width="48" height="44"/>' + text(410, 55, "MPFFL PLAYOFFS", "bk-title") +
+      '<image class="bk-laurel" href="art/laurel.svg" x="348" y="20" width="48" height="44"/>' + text(410, 55, "MPFFL PLAYOFFS", "bk-title") +
       text(132, 97, "WILD CARD", "bk-head", "middle") + text(132, 116, "ROUND", "bk-round", "middle") +
       text(423, 97, "CONFERENCE", "bk-head", "middle") + text(423, 116, "CHAMPIONSHIP", "bk-round", "middle") +
       text(689, 104, "SUPER BOWL", "bk-head", "middle") +
@@ -107,8 +113,8 @@
   function glance(d) {
     const item = (big, small, cls = "") => `<li class="${cls}"><b>${big}</b><span>${small}</span></li>`;
     return `<section class="card bk-glance"><h2>${BARS}Playoffs at a glance</h2><ul>` +
-      item(d.seeds.length, "<strong>Teams</strong> make the playoffs") + item(1, "First round<br>bye") + item(3, "Wild card<br>matchups") +
-      item(CUP, `<strong>Week ${d.lastWeek}</strong> Super Bowl`, "cup") + "</ul></section>";
+      item(d.seeds.length, "Teams make<br>the playoffs") + item(1, "First round<br>bye") + item(3, "Wild card<br>matchups") +
+      item(CUP, `Week ${d.lastWeek}<br>Super Bowl`, "cup") + "</ul></section>";
   }
 
   /* ---------- the other two tabs ---------- */

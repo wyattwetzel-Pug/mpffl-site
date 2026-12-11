@@ -733,6 +733,8 @@ details.setup > summary { width: max-content; margin-bottom: calc(16 * var(--u))
 :is(#auction-page, #page) .poolview .poolgrid .face { width: calc(62 * var(--u)); height: calc(62 * var(--u)); margin-right: calc(15 * var(--u)); }
 :is(#auction-page, #page) .poolview .playerlink > span:last-child { flex: 1; min-width: 0; }
 :is(#auction-page, #page) .poolview .pname { font-size: calc(20 * var(--u)); line-height: 1.2; }
+/* One line per name, so a long name like Anthony Richardson Sr. keeps its card the same height as the rest. */
+:is(#auction-page, #page) .poolview .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :is(#auction-page, #page) .poolview .poolgrid small { display: block; margin: 0; font-size: calc(15 * var(--u)); line-height: 1.35; }
 .poolview .poolgrid em { display: block; color: var(--accent); font-size: calc(13 * var(--u)); font-style: normal; font-weight: 700; line-height: 1.2; }
 :is(#auction-page, #page) .poolview button[data-act="more"] { margin-top: calc(18 * var(--u)); }
@@ -1258,7 +1260,8 @@ body .boxside h1::before { content: none; }
   .matchup h2, .lineup h2 { font-size: 24px; }
   .lineup th, .lineup td { padding: 0 3px; font-size: 14px; }
   .lineup th { font-size: 9.5px; letter-spacing: .03em; }
-  .lineup td.player { white-space: normal; font-size: 13px; }
+  .lineup td.player { white-space: normal; font-size: 13px; line-height: 1.25; }
+  .lineup td { padding-top: 7px; padding-bottom: 7px; }
   .lineup .divide { border-left: 0; }
   .lineup .face { width: 26px; height: 26px; margin-right: 5px; }
   .slot { min-width: 36px; font-size: 10px; line-height: 20px; }
@@ -1274,6 +1277,7 @@ body .boxside h1::before { content: none; }
   #page .withlineup .matchup, #page .withlineup .lineup, #page .withlineup .schedule { padding-left: 12px; padding-right: 12px; }
   .withlineup .slot { min-width: 36px; }
   .withlineup .lineup th, .withlineup .lineup td { padding-left: 3px; padding-right: 3px; }
+  .withlineup .lineup td { padding-top: 7px; padding-bottom: 7px; }
   .withlineup .lineup th:first-child, .withlineup .lineup td:first-child { padding-left: 0; }
   .withlineup .lineup th:last-child, .withlineup .lineup td:last-child { padding-right: 0; }
   .withlineup .lineup .face { width: 26px; height: 26px; margin-right: 5px; }
@@ -1972,13 +1976,12 @@ body[data-page="playoffs"] main { max-width: 1672px; }
 
 /* Clinch letters beside a team's name on the standings, and their key. */
 .clinch { flex: none; color: #000; font-weight: 700; }
-/* Before a team's picture: the letter in a slot of one width, then two dashes. */
+/* Before a team's picture: the letter in a slot of one width. */
 .lead { display: inline-flex; flex: none; align-items: center; margin-right: calc(10 * var(--u)); color: #000; font-weight: 700; white-space: nowrap; }
 .lead .clinch { display: inline-block; width: 1em; text-align: center; }
-.lead .dashes { margin-left: .3em; }
 .lead.none { visibility: hidden; }
 /* On a phone it takes less room, so that long team names stay on one line. */
-@media (max-width: 640px) { .lead { margin-right: 2px; font-size: .82em; letter-spacing: -.03em; } .lead .clinch { width: .72em; } .lead .dashes { margin-left: .08em; }
+@media (max-width: 640px) { .lead { margin-right: 2px; font-size: .82em; letter-spacing: -.03em; } .lead .clinch { width: .72em; }
   .standings.full td.team a { white-space: nowrap; font-size: .9em; } }
 /* The asterisk is a small, high character, so it is drawn a little larger. */
 .clinch.star { font-size: 1.3em; line-height: 1; }
@@ -3302,8 +3305,7 @@ body[data-page="bracket"]::before { left: var(--side, 0px); width: auto; height:
 .bk-art .bk-title { font-size: 34px; font-style: italic; }
 .bk-art .bk-head { font-size: 18px; letter-spacing: .02em; }
 .bk-art .bk-round { fill: #e8c562; font-size: 14px; letter-spacing: .06em; }
-.bk-art .bk-name { font-size: 21px; }
-.bk-art .bk-name.long { font-size: 13.5px; }
+.bk-art .bk-name { font-size: 17px; }
 .bk-art .bk-record { font-size: 15px; }
 .bk-art .bk-score { fill: #e8c562; font-size: 18px; }
 .bk-art .bk-seed { fill: #1a1d10; font-size: 22px; }
@@ -3315,6 +3317,12 @@ body[data-page="bracket"]::before { left: var(--side, 0px); width: auto; height:
 .bk-ribbon { fill: url(#bk-gold); }
 .bk-line { fill: none; stroke: #e9e2cf; stroke-width: 1.5; opacity: .75; }
 .bk-art a:hover .bk-name, .bk-art a:focus-visible .bk-name { text-decoration: underline; }
+/* The title written above the bracket, for screens too narrow to show the bracket's own title without scrolling. */
+.bk-phonetitle { display: none; }
+@media (max-width: 760px) {
+  .bk-phonetitle { display: block; margin: 14px 0 0; color: #fbf5e8; font: italic 700 24px/1.2 var(--serif); text-align: center; }
+  .bk-art .bk-title, .bk-art .bk-laurel { display: none; }
+}
 .bk-note { margin: calc(10 * var(--u)) calc(10 * var(--u)); color: var(--muted); font-size: calc(15 * var(--u)); }
 
 #page .bk-glance { margin: 0 calc(10 * var(--u)) calc(14 * var(--u)); padding: calc(16 * var(--u)) calc(24 * var(--u)); border-radius: calc(22 * var(--u)); background: #fbf7f0; }
@@ -4624,6 +4632,8 @@ body[data-page="team"] .who h1.teamline.long .tlogo { height: 1.7em; max-width: 
 .coachgrid { container-type: inline-size; }
 .coachdiv { --pw: clamp(150px, (100cqw - 168px) / 5, 196px); }
 @media (max-width: 640px) { .coachdiv { --pw: calc((100vw - 34px) / 2 - 18px); } }
+/* Each division's cards widen to fill its row, so every row ends at the same right edge. The photos keep their size. */
+@media (min-width: 641px) { .coachcard { flex: 1 0 auto; } }
 
 /* The season menu sits at the top right of Standings, Auction and Draft, the pages that can show another season. */
 body > #season { position: absolute; top: calc(22 * var(--u)); right: calc(28 * var(--u)); z-index: 5; margin: 0; border-color: rgba(255, 255, 255, .4); background-color: rgba(7, 28, 18, .72); color: #f4ecdc; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
@@ -4760,10 +4770,11 @@ body > #season { width: auto; min-width: calc(192 * var(--u)); background: url("
   .newskick::before, .newskick::after { width: 34px; }
   .newskick img { width: 24px; }
   .newstop h1 { font-size: 52px; }
-  .newssub { font-size: 11px; letter-spacing: .18em; }
+  .newssub { font-size: 11px; letter-spacing: .18em; text-wrap: balance; }
   .newsdate { font-size: 13px; }
-  .newstabs { flex-wrap: nowrap; overflow-x: auto; border-radius: 16px; scrollbar-width: none; }
-  .newstabs button { flex: none; padding: 0 14px; font-size: 15px; }
+  /* All seven tabs show, in two rows, so none is hidden off the right edge. */
+  .newstabs { justify-content: center; border-radius: 16px; }
+  .newstabs button { flex: none; min-height: 36px; padding: 0 12px; font-size: 15px; }
   .newsfeature { align-items: flex-end; min-height: 380px; }
   .newsfeature img { width: 100%; }
   .newsfeature::before { background: linear-gradient(180deg, rgba(10, 24, 17, .05) 20%, rgba(10, 24, 17, .85) 60%, rgba(10, 24, 17, .97)); }

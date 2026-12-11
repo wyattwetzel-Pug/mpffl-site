@@ -288,7 +288,7 @@
     const espn = match?.sides.find((s) => s.team === id);
     const started = match?.sides.some((s) => s.score > 0);
     const pill = end ? `Final ${end.scores[id].toFixed(2)}` : !espn ? ""
-      : started ? `Score ${espn.score.toFixed(1)}` : known(espn.proj) ? `Proj. ${espn.proj.toFixed(1)}` : "";
+      : started ? `Score ${espn.score.toFixed(1)}` : known(espn.proj) ? `Proj ${espn.proj.toFixed(1)}` : "";
     const seed = current ? seedText(id) : "";
     const head = `<header><a class="gmark" href="#teams/${id}">${laurel}${helmet(id, side)}</a><div><h2 class="nohelm${name(id).length > 14 ? " long" : ""}"><a href="#teams/${id}">${esc(name(id))}</a></h2>` +
       `<p>${shortRecord(basis(id, week))}${seed ? `<span>|</span><em>${seed}</em>` : ""}</p></div>${pill ? `<b class="gproj">${pill}</b>` : ""}</header>`;
@@ -371,7 +371,7 @@
     else if (match) line = "The score moves once the first starter kicks off.";
     const odds = !final && sides.every((s) => s && known(s.win)) ? Math.round(sides[0].win * 100) : null;
     const side = (id, i) => {
-      const proj = !final && known(sides[i]?.proj) ? `<small>Proj. ${sides[i].proj.toFixed(1)}</small>` : "";
+      const proj = !final && known(sides[i]?.proj) ? `<small>Proj ${sides[i].proj.toFixed(1)}</small>` : "";
       const now = players[i].filter((p) => p.game.state === "in").length;
       const left = players[i].filter((p) => p.game.state === "pre").length;
       return `<div class="gsc-side"><img src="${window.HELMETS.src(id, match?.sides.indexOf(sides[i]) === 1, i === 1)}" alt=""><a class="gsc-name" href="#teams/${id}">${esc(name(id))}</a>` +

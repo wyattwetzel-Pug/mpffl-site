@@ -28,7 +28,7 @@
       { key: "playoffs", name: "Playoff Dominance", max: 130, metrics: [["poWinPct", "Playoff win %", 35], ["poAdvance", "Playoff advancement rate", 30], ["poQualify", "Playoff qualification rate", 20], ["poPpg", "Era-adjusted playoff points per game", 20], ["poLate", "Win % in later playoff rounds", 25]] },
       { key: "consistency", name: "Consistency", max: 105, metrics: [["winSeasons", "Winning seasons", 30], ["qualify", "Playoff qualification", 30], ["topThree", "Top-three finishes", 20], ["aboveAvg", "Seasons scoring above the league average", 15], ["winStreak", "Longest streak of winning seasons", 10]] },
       { key: "peak", name: "Peak Seasons", max: 125, metrics: [["bestRecord", "Best regular-season record", 25], ["bestScoring", "Best single-season scoring", 25], ["topFiveScoring", "Top-five scoring seasons", 25], ["topFiveWins", "Top-five win-total seasons", 25], ["dominance", "Greatest single-season dominance", 25]] },
-      { key: "awards", name: "Player Awards", max: 55, metrics: [["mvp", "Fantasy MVP awards", 20], ["scoringTitles", "Regular-season scoring titles", 10], ["allLeague", "All-League (All Pro) selections", 15], ["playerHonors", "Super Bowl MVP and League Winner awards", 10]] },
+      { key: "awards", name: "Player Awards", max: 55, metrics: [["mvp", "Fantasy MVP awards", 20], ["scoringTitles", "Regular-season scoring titles", 10], ["allLeague", "All-League (All-Pro) selections", 15], ["playerHonors", "Super Bowl MVP and League Winner awards", 10]] },
       { key: "coach", name: "Coach Awards", max: 90, metrics: [["coachOfYear", "Coach of the Year awards", 50], ["comeback", "Comeback Team of the Year awards", 20], ["gameOfYear", "Game of the Year awards", 20]] },
       { key: "h2h", name: "Head-to-Head Legacy", max: 65, metrics: [["h2hPct", "All-time head-to-head win %", 30], ["rivalry", "Rivalry records", 15], ["h2hPlayoff", "Head-to-head playoff win %", 20]] },
       { key: "longevity", name: "Longevity & Sustained Success", max: 100, metrics: [["seasons", "Seasons competed", 20], ["gamesPlayed", "Games played per season", 10], ["winsPerSeason", "Average wins per season", 15], ["sustained", "Sustained winning success", 30], ["dynasty", "Multi-year dynasty stretches", 25]] },
@@ -232,10 +232,10 @@
     m.mvp = (f) => { const n = awardsOf(f.id, "MVP"); return direct(dim(n, cfg.keep.mvp) * 20 / 100, `${n}`, "Fantasy MVP awards, each worth less than the last.", 20); };
     m.scoringTitles = (f) => { const n = f.list.filter((s) => s.highScorer).length; return direct(dim(n, cfg.keep.scoringTitles) * 10 / 100, `${n}`, "Seasons with the most regular-season points, each worth less than the last.", 10); };
     m.allLeague = (f) => {
-      if (!allPro) return none("The All Pro teams are not available.");
+      if (!allPro) return none("The All-Pro teams are not available.");
       const own = allPro(f.id);
       const pts = own.first * cfg.allLeague.first + own.second * cfg.allLeague.second;
-      return direct(dim(pts, cfg.keep.allLeague) * 15 / 100, `${own.first} + ${own.second}`, "Players on the All Pro 1st Team (2 points) and 2nd Team (1 point) while with the franchise, each worth less than the last.", 15);
+      return direct(dim(pts, cfg.keep.allLeague) * 15 / 100, `${own.first} + ${own.second}`, "Players on the All-Pro 1st Team (2 points) and 2nd Team (1 point) while with the franchise, each worth less than the last.", 15);
     };
     m.playerHonors = (f) => {
       const units = awardsOf(f.id, "Super Bowl MVP") * cfg.otherAwards["Super Bowl MVP"] + awardsOf(f.id, "League Winner of the Year") * cfg.otherAwards["League Winner of the Year"];
@@ -568,7 +568,7 @@
       playoffs: () => (c.poW + c.poL ? `Delivers when it matters: ${c.poW}-${c.poL} in the playoffs.` : "Strong playoff results for what has been played."),
       consistency: () => (finished ? `Reliable: ${c.winningSeasons} of ${finished} finished ${finished === 1 ? "season" : "seasons"} with a winning record.` : "Steady results from season to season."),
       peak: () => `Has produced a season among the league's best (${c.best}).`,
-      awards: () => (c.mvps ? `Honored by the league, including ${plural(c.mvps, "MVP award")}.` : "Recognized with player awards and All Pro selections."),
+      awards: () => (c.mvps ? `Honored by the league, including ${plural(c.mvps, "MVP award")}.` : "Recognized with player awards and All-Pro selections."),
       coach: () => "Recognized for its coaching with league awards.",
       h2h: () => "Holds the edge in head-to-head matchups.",
       longevity: () => `Sustained success across ${plural(f.list.filter((s) => s.r.played).length, "season")}.`,
