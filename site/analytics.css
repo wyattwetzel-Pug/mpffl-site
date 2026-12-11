@@ -812,3 +812,80 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 
 /* Legacy list: the two-coach thumbnails sit a little lower so the whole face fits, chin included. */
 .prduo .prthumb { object-position: center 27%; }
+
+/* ---------- Awards Voting, new look: sunset banner, plain tabs, the award on the dark page, dark outlined cards ---------- */
+.avpage { --v: clamp(.6px, min(calc(100cqw / 1376), calc(100vh / 860)), 1.15px); }
+#page .avtabs { margin-top: calc(4 * var(--v)); }
+#page .avtabs button { height: calc(46 * var(--v)); border: 1px solid #2d4a3b; border-radius: calc(11 * var(--v)); background: rgba(8, 24, 16, .55); color: #ece4d0; font: 500 calc(16 * var(--v))/1.2 var(--serif); box-shadow: none; }
+#page .avtabs button:hover { background: #15291f; }
+#page .avtabs button svg { display: none; }
+#page .avtabs button[aria-pressed="true"] { border-color: #e9e0cc; background: #e9e0cc; color: #12251a; font-weight: 600; box-shadow: none; }
+#page .avposbar button { border: 1px solid #2d4a3b; border-radius: calc(10 * var(--v)); background: rgba(8, 24, 16, .55); color: #ece4d0; font-weight: 500; }
+#page .avposbar button[aria-pressed="true"], #page .avsubmit button.go, #page .avvote.marked { border-color: #e9e0cc; background: #e9e0cc; color: #12251a; box-shadow: none; }
+#page .avsubmit button { border: 1px solid #2d4a3b; border-radius: calc(10 * var(--v)); background: rgba(8, 24, 16, .55); color: #ece4d0; }
+
+#page .avpanel { margin: calc(14 * var(--v)) calc(27 * var(--v)) 0; border: 0; border-top: 1px solid rgba(233, 224, 204, .12); border-radius: 0; padding: 0; background: transparent; color: #ece4d0; box-shadow: none; }
+#page .avhead { gap: calc(18 * var(--v)); min-height: calc(86 * var(--v)); border-bottom: 0; padding: calc(14 * var(--v)) 0 0; }
+#page .avhead img { display: none; }
+#page .avpanel .avhead h2 { position: relative; padding-right: calc(22 * var(--v)); color: #f1eadb; font: italic 700 calc(56 * var(--v))/1.1 var(--serif); }
+#page .avpanel .avhead h2::after { content: ""; position: absolute; top: 50%; right: 0; width: 2px; height: calc(46 * var(--v)); transform: translateY(-50%); background: #4c8a60; }
+#page .avpanel .avhead h2.long { flex: 0 1 auto; max-width: calc(520 * var(--v)); font-size: calc(36 * var(--v)); }
+#page .avabout { margin: 0; color: #e3dbc6; font-size: calc(15.5 * var(--v)); line-height: 1.45; }
+#page .avpill { border: 1px solid #2d4a3b; border-radius: calc(14 * var(--v)); padding: calc(8 * var(--v)) calc(24 * var(--v)) calc(8 * var(--v)) calc(52 * var(--v)); background: rgba(8, 24, 16, .55); }
+#page .avpill b { color: #f1eadb; font-size: calc(18 * var(--v)); text-transform: none; }
+#page .avpill span { color: #b9b4a2; font-size: calc(13.5 * var(--v)); }
+#page .avpill b::before { left: calc(-34 * var(--v)); width: calc(18 * var(--v)); height: calc(18 * var(--v)); margin-top: calc(-9 * var(--v)); border-radius: 0; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e6dec9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E"); }
+#page .avpill.open b::before, #page .avpill.done b::before { width: calc(14 * var(--v)); height: calc(14 * var(--v)); margin-top: calc(-7 * var(--v)); left: calc(-28 * var(--v)); border-radius: 50%; background: #12a13f; }
+#page .avpill.done b::before { background: #a8873f; }
+
+#page .avcard { border: 1px solid #2f4b3c; border-radius: calc(16 * var(--v)); background: linear-gradient(#12241b, #0d1914); box-shadow: none; }
+#page .avcard.picked { outline: 0; border-color: #e9c980; box-shadow: 0 0 0 1px #e9c980; }
+#page .avart { height: calc(150 * var(--v)); border-radius: calc(15 * var(--v)) calc(15 * var(--v)) 0 0; }
+#page .avart img.avplayer { height: calc(100% + 6 * var(--v)); width: calc(210 * var(--v)); }
+#page .avart.avteam, #page .avart.avgame { height: calc(150 * var(--v)); }
+#page .avplate { border-top: 0; border-radius: 0; background: transparent; color: #f1eadb; }
+#page .avpanel .avplate h3 { font: 600 calc(28 * var(--v))/1.25 var(--serif); text-transform: none; }
+#page .avpanel .avplate h3.long { font-size: calc(24 * var(--v)); }
+#page .avplate p { color: #c9c3b1; font-size: calc(14 * var(--v)); letter-spacing: .06em; text-transform: uppercase; }
+#page .avplate p span + span { border-left: 1px solid rgba(201, 195, 177, .5); }
+#page .avstats div + div { border-left: 1px solid #2f4b3c; }
+#page .avstats { border-top: 1px solid #243a2f; padding-top: calc(8 * var(--v)); }
+#page .avstats dt { color: #bdb8a6; }
+#page .avstats dd { color: #f1eadb; }
+#page .avtotal { color: #ece4d0; }
+#page .avtotal span { background: #223a2e; }
+#page .avtotal i { background: #4c8a60; }
+#page .avvote { width: calc(250 * var(--v)); height: calc(42 * var(--v)); border: 1px solid #35654a; border-radius: 99px; background: #123422; color: #f1eadb; font: 600 calc(19 * var(--v))/1 var(--serif); text-transform: none; }
+#page .avvote:hover:enabled { background: #1a4a31; }
+#page .avpicked, #page .avsure { color: #ece4d0; }
+#page .avbuttons button { border: 1px solid #35654a; border-radius: 99px; color: #ece4d0; }
+#page .avbuttons button.primary { background: #123422; color: #f1eadb; }
+#page .avadmin { background: rgba(8, 24, 16, .55); border: 1px solid #2d4a3b; }
+#page .avballots { border-top: 1px solid #243a2f; }
+#page .avnone, #page .avpanel > .note { color: #d9d2bd; }
+@container voting (max-width: 840px) {
+  #page .avpanel { margin: 12px 10px 0; padding: 0; }
+  #page .avtabs button { height: 44px; font-size: 15px; }
+  #page .avpanel .avhead h2 { font-size: 40px; }
+  #page .avpanel .avhead h2::after { display: none; }
+  #page .avpanel .avhead h2.long { font-size: 27px; }
+  #page .avpill { padding: 7px 16px 7px 42px; }
+  #page .avpill b { font-size: 15px; }
+  #page .avpill b::before { left: -28px; width: 16px; height: 16px; margin-top: -8px; }
+  #page .avpill span { font-size: 12.5px; }
+  #page .avart, #page .avart.avteam, #page .avart.avgame { height: 150px; }
+  #page .avpanel .avplate h3 { font-size: 24px; }
+  #page .avpanel .avplate h3.long { font-size: 20px; }
+  #page .avvote { width: 220px; height: 42px; font-size: 17px; }
+}
+/* Voting cards: the player fills the taller picture area, head near the top, and the name is plain. */
+#page .avart { overflow: hidden; }
+#page .avart img.avplayer { left: 50%; width: auto; max-width: none; height: calc(172% ); object-fit: contain; object-position: center bottom; transform: translateX(-56%); }
+#page .avpanel .avplate h3 { letter-spacing: 0; }
+#page .avpill b { text-transform: capitalize; }
+/* The taller picture area gives the face circles a little more room. */
+#page .avgame .avowner, #page .avgame .avduo { height: min(54%, calc(94 * var(--v))) !important; }
+#page .avteam .avowner, #page .avteam .avduo { height: min(70%, calc(150 * var(--v))) !important; }
+#page .avduo .avowner { height: 100% !important; }
+#page .avart img.avplayer { height: 162%; }
+@container voting (max-width: 840px) { #page .avart img.avplayer { height: 124%; } }

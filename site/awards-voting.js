@@ -280,12 +280,12 @@
   let slide = 0; // the card in view where the cards are side by side on a narrow screen
 
   function banner() {
-    const art = '<image href="art/awards-banner.jpg" width="1376" height="259"/>';
-    const season = `<text class="avseason" x="509" y="179">${ctx.season} SEASON</text>`;
-    const words = "Cast your votes for the league’s biggest awards. Nominees update throughout the season.";
+    // The title, season and sentence are part of the picture (the season is 2026 for now).
+    const art = '<image href="art/awards-banner-2.jpg" width="1328" height="288"/>';
+    const words = "Cast your votes for the league’s biggest awards. Nominees are updated throughout the season.";
     return `<header class="avbanner"><h1 class="sr-only">Awards Voting, ${ctx.season} season</h1>` +
-      `<svg class="avwide" viewBox="0 0 1376 232" aria-hidden="true">${art}${season}<text class="avwords" x="505" y="214">${words}</text></svg>` +
-      `<svg class="avnarrow" viewBox="170 0 676 192" aria-hidden="true">${art}${season}</svg><p class="avnarrow">${words}</p></header>`;
+      `<svg class="avwide" viewBox="0 0 1328 288" aria-hidden="true">${art}</svg>` +
+      `<svg class="avnarrow" viewBox="250 0 830 238" aria-hidden="true">${art}</svg><p class="avnarrow">${words}</p></header>`;
   }
 
   // The dot, words and second line at the top right of the panel.
