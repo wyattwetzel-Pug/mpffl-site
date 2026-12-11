@@ -800,12 +800,12 @@
   };
   const TILE_TITLES = { Champion: "League Champions", "League Winner of the Year": "League Winner", "Comeback Team of the Year": "Comeback Team" };
 
-  // A player's picture: the first action photo if there is one, otherwise the headshot.
+  // A player's picture: the headshot (no helmet, in the NFL jersey), or the first action photo if there is no headshot.
   function playerPicture(name, sleeper) {
-    const action = ACTION_PHOTOS[name]?.[0];
-    if (action) return `<img class="action" src="${action}" alt="">`;
     const id = sleeper || sleeperIds[name] || "";
-    return /^\d+$/.test(id) ? `<img class="head" src="https://sleepercdn.com/content/nfl/players/${id}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+    if (/^\d+$/.test(id)) return `<img class="head" src="https://sleepercdn.com/content/nfl/players/${id}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`;
+    const action = ACTION_PHOTOS[name]?.[0];
+    return action ? `<img class="action" src="${action}" alt="">` : "";
   }
   const coachPicture = (team) => ownerPhoto(team) ? `<img class="coach" src="${esc(ownerPhoto(team))}" alt="">` : "";
   const tilePlayer = (name, sleeper = "") => `<button type="button" class="playerlink nohelm" data-player="${esc(SPELLING[name] || name)}" ` +
