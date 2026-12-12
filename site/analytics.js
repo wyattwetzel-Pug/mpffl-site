@@ -530,6 +530,17 @@
       "Jalon Daniels": "robby", "Zachariah Branch": "robby", "Kenyon Sadiq": "robby" },
     picks: [{ to: "ludda", year: 2027, round: 2, from: "robby", giver: "robby" }],
     skip: { ludda: ["Tucker Kraft"] }, // the records show him going to Ludda and on to Bukkak Boys
+  }, {
+    // Week 10: Dalt and Pep sent Jaylen Wright to Cero Fears only to keep the roster legal and got him straight back, so he does not count.
+    ids: ["957b1e78", "7d6c2dc3"],
+    from: { "Tony Pollard": "diego", "Sam LaPorta": "diego", "Kyle Pitts Sr.": "dalton", "Omarion Hampton": "dalton" },
+    picks: [],
+    skip: { diego: ["Jaylen Wright"], dalton: ["Jaylen Wright"] },
+  }, {
+    // Week 1, Sep 7: Pug got a practice squad spot for Germie Bernard. A spot is not given a value here.
+    ids: ["a651587a"],
+    picks: [],
+    extra: { wyatt: "a practice squad spot (not valued)" },
   }];
 
   function tradeBook(years) {
@@ -593,6 +604,7 @@
       const fix = FIXES.find((f) => !f.from && f.ids.some((id) => e.id.startsWith(id)));
       if (fix) {
         trade.fixed = true;
+        trade.sides.forEach((x) => { if (fix.extra?.[x.team]) x.extra = fix.extra[x.team]; });
         fix.picks.forEach((p) => trade.sides.find((x) => x.team === p.to)?.picks.push({ year: p.year, round: p.round, from: p.from, giver: p.giver, holder: p.to, value: pickValue(p.year, p.round), known: true }));
       }
       list.push(trade);
@@ -630,7 +642,7 @@
         side.gavePts = sum(gave.map((p) => p.pts || 0));
         side.net = side.value - side.gaveValue;
       });
-      t.scored = t.sides.every((x) => x.players.length > 0 || x.picks.length > 0) && items.every((p) => p.giver || p.from);
+      t.scored = t.sides.every((x) => x.players.length > 0 || x.picks.length > 0 || x.extra) && items.every((p) => p.giver || p.from);
       t.margin = t.scored ? Math.max(...t.sides.map((x) => Math.abs(x.net))) : 0;
       const top = t.scored ? [...t.sides].sort((a, b) => b.net - a.net)[0] : null;
       t.winner = top && top.net >= TRADE_CALLS[0][0] ? top : null;
@@ -794,7 +806,7 @@
     const shown = tradeLog ? list : list.slice(0, 6);
     const rows = shown.map((t) => {
       const cells = t.sides.map((s) => `<td class="nohelm anlogside${t.winner === s ? " won" : ""}"><b class="anteam">${name(s.team)}</b> got<ul>` +
-        `${s.players.length || s.picks.length ? s.players.map(playerChip).join("") + s.picks.map(pickChip).join("") : '<li class="annone">nothing tracked (cap or FAB money?)</li>'}</ul>` +
+        `${s.players.length || s.picks.length ? s.players.map(playerChip).join("") + s.picks.map(pickChip).join("") : (s.extra ? '' : '<li class="annone">nothing tracked (cap or FAB money?)</li>')}</ul>` +
         `${s.extra ? `<p class="anextra">${h.esc(s.extra)}</p>` : ""}${s.players.length || s.picks.length ? `<p class="antotal">${sideSum(s)}</p>` : ""}</td>`);
       while (cells.length < wide) cells.push(cells.length === wide - 1 && t.sides.length < wide ? "<td></td>" : "");
       const verdict = t.scored ? `${t.winner ? `${name(t.winner.team)} ${gain(t.winner.net)}` : "Even"}<small>${t.call}${t.merged ? ` · ${t.sides.length}-team trade` : ""}</small>` : `<small>Not scored</small>`;
