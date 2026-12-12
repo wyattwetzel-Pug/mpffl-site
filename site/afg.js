@@ -806,7 +806,15 @@
     const [a, b] = pair.map((id) => at.results[id]);
     const [ca, cb] = [career(a, at), career(b, at)];
     const [ta, tb] = [byIdTeam(a.id), byIdTeam(b.id)];
-    const select = (n) => `<select class="yearpick cmpselect" id="afg-${n}" aria-label="Franchise ${n === "a" ? 1 : 2}">${at.order.map((r) => `<option value="${r.id}"${pair[n === "a" ? 0 : 1] === r.id ? " selected" : ""}>${esc(teamName(r.id))}</option>`).join("")}</select>`;
+    // Over each card, the Kits tab's button: the team's logo and name. It opens every franchise to pick from.
+    const logo = (id) => esc(window.HELMETS?.logo?.(id) || "art/laurel.svg");
+    const choose = (n, team) => {
+      const all = at.order.map((r) => ({ id: r.id, name: teamName(r.id) })).sort((x, y) => x.name.localeCompare(y.name));
+      return `<div class="cmpteam ${n}"><button type="button" class="cmpwho nohelm" data-afg="who:${n}" aria-expanded="false" aria-haspopup="true" aria-controls="cmp-menu-${n}">` +
+        `<img src="${logo(team.id)}" alt=""><span>${esc(team.name)}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500 6 6.500 11 1.500"/></svg></button>` +
+        `<div class="cmpmenu nohelm" id="cmp-menu-${n}" hidden>${all.map((t) => `<button type="button" data-afg="pick:${n}:${esc(t.id)}"${t.id === team.id ? ' aria-current="true"' : ""}>` +
+          `<img src="${logo(t.id)}" alt=""><span>${esc(t.name)}</span></button>`).join("")}</div></div>`;
+    };
     const ICON = {
       trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4c0 3 1.500 4.500 3.500 4.500M17 6h3c0 3-1.500 4.500-3.500 4.500M12 14v4M8 20h8"/>',
       laurel: '<path d="M8 20c-4-2-5-7-3-13M16 20c4-2 5-7 3-13M4 10l3 1M4 14l3.500.5M6 18l3-1M20 10l-3 1M20 14l-3.500.5M18 18l-3-1"/>',
@@ -823,7 +831,7 @@
     };
     const rec = (c) => `${c.w} – ${c.l}${c.t ? ` – ${c.t}` : ""}`;
     const card = (r, c, team, side) => `<div class="cmpcard ${side}">${photo(team)}<div class="cmpinfo">` +
-      `<div class="cmptop"><div><span class="cmprank">${svg("laurel")}<b>#${r.rank}</b></span><h3 class="nohelm">${esc(team.name)}</h3><p class="cmprec">${rec(c)}</p></div>` +
+      `<div class="cmptop"><div><span class="cmprank">${svg("laurel")}<b>#${r.rank}</b></span><h3 class="nohelm${team.name.length > 7 ? " long" : ""}">${esc(team.name)}</h3><p class="cmprec">${rec(c)}</p></div>` +
       (window.HELMETS?.has?.(team.id) ? `<img class="cmphelm" src="${esc(window.HELMETS.src(team.id))}" alt="">` : "") + `</div>` +
       `<dl class="cmpfig"><div>${svg("trophy")}<dd>${c.titles}</dd><dt>Titles</dt></div><div>${svg("laurel")}<dd>${c.appearances}</dd><dt>Playoffs</dt></div>` +
       `<div>${svg("crown")}<dd>${c.mvps}</dd><dt>MVPs</dt></div></dl></div></div>`;
@@ -878,9 +886,9 @@
     const h2h = `<section class="cmppanel"><h3>Head-to-Head Results</h3>${met.length ? `<ul class="cmpgames">${games}</ul>${more}` : '<p class="cmpempty">They have not played each other yet.</p>'}` +
       `<p class="cmpkey nohelm">W and L are from ${nameA}'s side.</p></section>`;
 
-    return `${banner(at)}<div class="cmp"><div class="cmphead"><div><h2>Franchise Comparison</h2><p>Head-to-head, accolades and performance breakdown between two franchises.</p></div>` +
-      `<div class="afgpick cmppick">${select("a")}<span>vs</span>${select("b")}</div></div>` +
-      `<div class="cmpcards">${card(a, ca, ta, "gold")}<span class="cmpvs">VS</span>${card(b, cb, tb, "silver")}</div>` +
+    return `${banner(at)}<div class="cmp"><div class="cmphead"><div><h2>Franchise Comparison</h2><p>Head-to-head, accolades and performance breakdown between two franchises.</p></div></div>` +
+      `<div class="cmpcards"><div class="cmpside">${choose("a", ta)}${card(a, ca, ta, "gold")}</div><span class="cmpvs">VS</span>` +
+      `<div class="cmpside">${choose("b", tb)}${card(b, cb, tb, "silver")}</div></div>` +
       `<div class="cmpgrid">${takeaways}${figures}${h2h}</div></div>`;
   }
 
@@ -1132,15 +1140,39 @@
       `<div class="afgbody">${tabs()}<div class="afg">${body}</div></div>`;
   }
 
+  // Shuts the list of franchises on the Compare page.
+  function closeTeams() {
+    document.querySelectorAll(".cmpmenu").forEach((menu) => { menu.hidden = true; });
+    document.querySelectorAll(".cmpwho").forEach((button) => button.setAttribute("aria-expanded", "false"));
+  }
+
   window.AFG = {
     page, compute, config: CONFIG,
     attach(helpers) {
       h = helpers;
       const root = document.getElementById("page");
+      document.addEventListener("click", (event) => { if (!event.target.closest?.(".cmpteam")) closeTeams(); });
+      document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeTeams(); });
       root.addEventListener("click", (event) => {
         const button = event.target.closest("button[data-afg]");
         if (!button) return;
-        const [what, value] = button.dataset.afg.split(":");
+        const [what, value, team] = button.dataset.afg.split(":");
+        if (what === "who") {
+          const menu = button.nextElementSibling;
+          const show = menu.hidden;
+          closeTeams();
+          menu.hidden = !show;
+          button.setAttribute("aria-expanded", String(show));
+          return;
+        }
+        if (what === "pick") {
+          const mine = value === "a" ? 0 : 1;
+          if (pair[1 - mine] === team) pair[1 - mine] = pair[mine]; // picking the other side's team trades places
+          pair[mine] = team;
+          h.redraw();
+          document.querySelector(`.cmpteam.${value} .cmpwho`)?.focus({ preventScroll: true });
+          return;
+        }
         if (what === "view") { view = value; open = ""; } else if (what === "open") { open = value; ptab = "overview"; awardYear = ""; recKind = "all"; } else if (what === "back") open = "";
         else if (what === "ptab") ptab = value;
         else if (what === "rec") { recKind = value; h.redraw(); return; }
@@ -1150,9 +1182,7 @@
         window.scrollTo({ top: 0 });
       });
       root.addEventListener("change", (event) => {
-        if (event.target.id === "afg-a") pair[0] = event.target.value;
-        else if (event.target.id === "afg-b") pair[1] = event.target.value;
-        else if (event.target.id === "afg-ay") awardYear = event.target.value;
+        if (event.target.id === "afg-ay") awardYear = event.target.value;
         else return;
         h.redraw();
         document.getElementById(event.target.id)?.focus({ preventScroll: true });
