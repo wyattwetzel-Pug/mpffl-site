@@ -205,7 +205,7 @@ html:not([data-theme="dark"]) .prkick, html:not([data-theme="dark"]) .prweek { t
 .prteam { overflow: hidden; font: 700 22px var(--serif); letter-spacing: .02em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .prlist-rec { font: 700 22px var(--serif); text-align: center; white-space: nowrap; }
 .prnote { margin: 16px 2px 0; color: var(--muted); font-size: 15px; }
-.afgbody .afgtabs { justify-content: center; }
+.afgbody .afgtabs { justify-content: center; margin-bottom: 34px; }
 @media (max-width: 1100px) { .prgrid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
   .prtopbar h1 { font-size: 28px; letter-spacing: .02em; }
@@ -225,7 +225,7 @@ html:not([data-theme="dark"]) .prkick, html:not([data-theme="dark"]) .prweek { t
 
 /* ---------- Stats page: Compare (afg.js) ---------- */
 .cmp { --cmpgold: #d8b25a; color: #f3ecdc; }
-.cmphead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px; margin: 8px 0 20px; padding-left: 20px; border-left: 3px solid var(--cmpgold); }
+.cmphead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px; margin: 0 0 30px; padding-left: 20px; border-left: 3px solid var(--cmpgold); }
 .cmphead h2 { margin: 0; color: #f6efe0; font: italic 700 calc(46 * var(--u))/1.1 var(--serif); letter-spacing: 0; text-transform: none; }
 .cmphead h2::before { content: none; }
 .cmphead p { margin: 6px 0 0; color: #c9d3cb; font: 500 calc(18 * var(--u)) var(--serif); }

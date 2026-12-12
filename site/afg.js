@@ -47,7 +47,6 @@
     shrink: { playoffWins: 4, laterRounds: 2, playoffPoints: 2, h2hPlayoff: 2 }, // pseudo-games at an even record so a few games do not decide a ranking
     minGames: 7,          // fewest games before a win % counts
     minMeetings: 2,       // fewest games against one opponent before that series counts
-    provisionalBelow: 5,  // rankings are marked provisional until this many seasons are complete
     window: 3,            // years in the "sustained success" window
   };
 
@@ -404,7 +403,7 @@
     });
     order.forEach((r, i) => { r.rank = i + 1; });
     const completed = allYears.filter((y) => seasonsMap[y].playoffsDone);
-    const out = { cutoff, results, order, seasonsMap, completed, years: allYears, teams, provisional: completed.length < CONFIG.provisionalBelow };
+    const out = { cutoff, results, order, seasonsMap, completed, years: allYears, teams };
     if (memo.size > 12) memo.clear();
     memo.set(key, out);
     return out;
@@ -454,12 +453,6 @@
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const SHORT = { titles: "its championship résumé", regular: "regular-season dominance", playoffs: "playoff success", consistency: "consistency", peak: "peak seasons", awards: "player awards", coach: "coach awards", h2h: "head-to-head history", longevity: "longevity" };
   const listOf = (items) => (items.length < 2 ? items.join("") : items.length === 2 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
-
-  function banner(at) {
-    const done = at.completed.length;
-    if (!at.provisional) return "";
-    return `<p class="afgnote warn"><b>Early ranking.</b> Only ${plural(done, "season")} of league history ${done === 1 ? "is" : "are"} complete, so the order can still change a great deal. It re-ranks itself automatically as every season finishes.</p>`;
-  }
 
   function tabs() {
     const items = [["rankings", "Rankings"], ["compare", "Compare"], ["records", "Records"], ["history", "Ranking History"], ["table", "League Table"]];
@@ -537,7 +530,7 @@
     }).join("");
     return `<div class="prgrid"><div class="prtop">${first ? card(first, "big") : ""}<div class="prpair">${second ? card(second, "small") : ""}${third ? card(third, "small") : ""}</div></div>` +
       `<section class="prlist"><div class="prhead"><span>#</span><span>Franchise</span><span>Record</span></div><ol>${rows}</ol></section></div>` +
-      `<p class="prnote">${at.provisional ? "Early ranking: only a few seasons are complete, so the order can still move a lot. " : ""}` +
+      `<p class="prnote">` +
       `The order is the All-Time Franchise Greatness score. Records are all-time regular season. Click a franchise to see its story.</p>`;
   }
 
@@ -551,7 +544,7 @@
         `<td class="num">${c.titles}</td><td class="num">${c.w}-${c.l}${c.t ? `-${c.t}` : ""}</td><td class="num">${c.poW}-${c.poL}</td>` +
         `<td class="num">${pct3(c.pct)}</td><td class="num">${c.appearances}</td><td class="num">${c.mvps}</td><td class="afgacc">${esc(shown)}</td></tr>`;
     }).join("");
-    return `${banner(at)}<section class="card statcard afgcard"><div class="cardhead"><h2>All-Time Franchise Rankings</h2></div>` +
+    return `<section class="card statcard afgcard"><div class="cardhead"><h2>All-Time Franchise Rankings</h2></div>` +
       `<div class="scroll"><table class="afgtable"><thead><tr><th class="afgrank">Rank</th><th>Franchise</th><th class="num">Championships</th><th class="num">All-time record</th>` +
       `<th class="num">Playoff record</th><th class="num">Win %</th><th class="num">Playoff appearances</th><th class="num">MVP awards</th><th>Greatest accomplishments</th></tr></thead><tbody>${rows}</tbody></table></div>` +
       `<p class="note">The official order of the league's 16 franchises, greatest first. Click a franchise to see its story. Records are regular season; playoffs have their own column.</p></section>`;
@@ -594,8 +587,7 @@
     const place = i === 0 ? `Sits atop the all-time ranking, ahead of ${teamName(below.id)}.`
       : i === at.order.length - 1 ? `Sits at the bottom of the all-time ranking, just behind ${teamName(above.id)}.`
       : `Sits just behind ${teamName(above.id)} and just ahead of ${teamName(below.id)}.`;
-    const why = `${strong.length ? `Its case rests on ${listOf(strong.map((k) => SHORT[k]))}` : "Its standing rests on a balanced record without one dominant area"}${weak.length ? `, held back by ${listOf(weak.map((k) => SHORT[k]))}` : ""}. ${place}` +
-      (at.provisional ? ` This is an early read from ${plural(at.completed.length, "finished season")} and will move as more are played.` : "");
+    const why = `${strong.length ? `Its case rests on ${listOf(strong.map((k) => SHORT[k]))}` : "Its standing rests on a balanced record without one dominant area"}${weak.length ? `, held back by ${listOf(weak.map((k) => SHORT[k]))}` : ""}. ${place}`;
     return { strengths: strong.map((k) => S[k]()), weaknesses: weak.map((k) => W[k]()), achievements: accomplishments(r, at), why };
   }
 
@@ -886,7 +878,7 @@
     const h2h = `<section class="cmppanel"><h3>Head-to-Head Results</h3>${met.length ? `<ul class="cmpgames">${games}</ul>${more}` : '<p class="cmpempty">They have not played each other yet.</p>'}` +
       `<p class="cmpkey nohelm">W and L are from ${nameA}'s side.</p></section>`;
 
-    return `${banner(at)}<div class="cmp"><div class="cmphead"><div><h2>Franchise Comparison</h2><p>Head-to-head, accolades and performance breakdown between two franchises.</p></div></div>` +
+    return `<div class="cmp"><div class="cmphead"><div><h2>Franchise Comparison</h2><p>Head-to-head, accolades and performance breakdown between two franchises.</p></div></div>` +
       `<div class="cmpcards"><div class="cmpside">${choose("a", ta)}${card(a, ca, ta, "gold")}</div><span class="cmpvs">VS</span>` +
       `<div class="cmpside">${choose("b", tb)}${card(b, cb, tb, "silver")}</div></div>` +
       `<div class="cmpgrid">${takeaways}${figures}${h2h}</div></div>`;
@@ -1043,7 +1035,7 @@
     const streaks = `<section class="rcpanel"><h3>Streaks &amp; Dynasties</h3><ul class="rcstreaks">` +
       streak("laurel", dyn, "peaks") + streak("trend", three, "trees") + streak("trend", five, "trees") + streak("calendar", ten, "trees") +
       streak("swords", rivalry, "peaks") + `</ul></section>`;
-    return `${banner(atNow)}<div class="rc"><div class="rchead"><h2>League Record Holders</h2><span>All-Time Leaderships</span></div>${heroes}` +
+    return `<div class="rc"><div class="rchead"><h2>League Record Holders</h2><span>All-Time Leaderships</span></div>${heroes}` +
       `<div class="rcgrid">${table}${streaks}</div><p class="prnote">These update on their own as seasons finish. A record that needs more history than the league has says so instead of showing a guess. Point at a record to see how it is measured.</p></div>`;
   }
 
@@ -1110,7 +1102,7 @@
     const CLIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9ZM8 10h1M11 10h5M8 14h1M11 14h5M8 18h1M11 18h5"/></svg>';
     const takeaways = `<section class="rhpanel"><h3 class="rhtake">${CLIP}Key Takeaways</h3><ul class="rhnotes nohelm">${notes.map((x) => `<li>${x}</li>`).join("")}</ul></section>`;
 
-    return `${banner(at)}<div class="rh"><div class="cmphead"><div><h2>Ranking History</h2><p>How each franchise has moved in the league rankings over time.</p></div></div>` +
+    return `<div class="rh"><div class="cmphead"><div><h2>Ranking History</h2><p>How each franchise has moved in the league rankings over time.</p></div></div>` +
       `${bar}<div class="rhgridwrap">${table}<div class="rhside">${chart}${takeaways}</div></div>` +
       `<p class="prnote">Each past ranking is the same formula run on the results as they stood when that season ended, so it never changes. Change compares now with ${prev ? esc(prev.label.toLowerCase()) : "the last finished season"}. Top 5 counts how many of these rankings put the team in the top 5.</p></div>`;
   }
