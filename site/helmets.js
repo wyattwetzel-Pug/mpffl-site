@@ -172,7 +172,7 @@
   const hasLogo = (id) => LOGOS.includes(id) && !(waiting.has(id) && !OLD_LOGOS[id]); // a team with an old logo shows it meanwhile
   const logo = (id) => (hasLogo(id) ? `art/logos/${waiting.has(id) ? OLD_LOGOS[id] : id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
   // A team's own color, for the background behind its logo: the color of its helmet.
-  const SHADES = { pigskin: "#16233f", dalt: "#26282c", xo: "#062720", bukkak: "#4f97d6", cero: "#1f48b3", pug: "#0f3320", aw: "#15130d", elite: "#0d1730", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#14213d", dnd: "#12192b", strib: "#1a1210",
+  const SHADES = { pigskin: "#16233f", dalt: "#26282c", xo: "#062720", bukkak: "#4f97d6", cero: "#1f48b3", pug: "#0f3320", aw: "#15130d", elite: "#0d1730", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#3b8fe0", dnd: "#12192b", strib: "#1a1210",
     lime: "#6f9f1a", yellow: "#c9a40f", red: "#a8232b", brown: "#5c3a21", pink: "#b8508a", black: "#1a1a1a", blue: "#1e4fb0",
     monarchs: "#4a0f1c", maroon: "#6d1a2a", silver: "#7e858a", orange: "#cf6d17" };
   const shade = (id) => (has(id) ? SHADES[COLORS[id]] || "" : "");
