@@ -396,7 +396,9 @@
   ];
   const winShare = (wins, losses) => (wins + losses ? (wins / (wins + losses)).toFixed(3).replace(/^0/, "") : "—");
   const shown = (field, value) => h.esc(divisionValue(field, value));
-  const teamCell = (team) => `<span class="dvteam nohelm">${h.avatar(team)}${h.link(team.id, "stats")}</span>`;
+  // Each team by its helmet (the one it is wearing this week), not its owner's face.
+  const teamHelmet = (id) => (window.HELMETS.has(id) ? `<img class="dvhelm" data-helm="${h.esc(id)}" src="${h.esc(window.HELMETS.now(id))}" alt="">` : "");
+  const teamCell = (team) => `<span class="dvteam nohelm">${teamHelmet(team.id)}${h.link(team.id, "stats")}</span>`;
 
   // A division's card with its ridge line across the top, used by the first two views.
   const divisionCard = (division, body) => `<section class="dvcard" data-division="${h.esc(division.name)}"><h2>${h.esc(division.name)}</h2>${body}</section>`;

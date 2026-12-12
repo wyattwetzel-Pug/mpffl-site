@@ -188,6 +188,7 @@ html[data-theme="dark"] .dvsum b svg { stroke: #e2c78d; }
 html[data-theme="dark"] .dvtabs { background: #0f1e16; }
 html[data-theme="dark"] .dvtabs button { color: #b6d8c2; }
 html[data-theme="dark"] .dvcard { background: #0f1e16; }
+@media (max-width: 840px) { html[data-theme="dark"] .dvcard tr > th:first-child { background: #0f1e16; } }
 html[data-theme="dark"] #page .dvcard h2 { background: linear-gradient(90deg, var(--tone) 34%, transparent 62%), var(--ridge) right center / 66% 100% no-repeat, var(--tone); }
 html[data-theme="dark"] .dvcard th, html[data-theme="dark"] .dvcard td { border-bottom: 1px solid #1e3429; }
 html[data-theme="dark"] .dvcard thead th { color: #b4dac4; }

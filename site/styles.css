@@ -2636,7 +2636,7 @@ body[data-page="divisions"] main { max-width: none; margin-right: 0; padding: 0;
 .dvcard thead th:nth-child(4), .dvcard thead th:nth-child(5) { width: 12.2%; }
 .dvcard tbody th { text-align: left; text-transform: none; letter-spacing: 0; }
 .dvteam { display: flex; align-items: center; gap: calc(11 * var(--v)); min-width: 0; font-family: var(--serif); font-size: calc(18 * var(--v)); font-weight: 700; }
-.dvteam .team-face { flex: none; width: calc(26 * var(--v)); height: calc(26 * var(--v)); margin: 0; font-size: calc(12 * var(--v)); }
+.dvteam .dvhelm { flex: none; width: calc(36 * var(--v)); height: calc(29 * var(--v)); object-fit: contain; }
 .dvteam a { overflow: hidden; color: #12251a; text-decoration: none; text-overflow: ellipsis; }
 .dvteam a:hover { text-decoration: underline; }
 .dvleaders th, .dvcard .dvleaders th { width: 40%; color: #4b5348; font-size: calc(14 * var(--v)); font-weight: 700; letter-spacing: .04em; text-align: left; text-transform: uppercase; }
@@ -2644,7 +2644,7 @@ body[data-page="divisions"] main { max-width: none; margin-right: 0; padding: 0;
 .dvcard .dvleaders td.who { width: 42%; text-align: left; white-space: normal; }
 .dvleaders .who > div { display: flex; flex-wrap: wrap; column-gap: calc(14 * var(--v)); }
 .dvleaders .who .dvteam { gap: calc(7 * var(--v)); font-size: calc(16 * var(--v)); }
-.dvleaders .who .team-face { width: calc(22 * var(--v)); height: calc(22 * var(--v)); }
+.dvleaders .who .dvhelm { width: calc(30 * var(--v)); height: calc(24 * var(--v)); }
 .dvleaders th, .dvcard .dvleaders th, .dvcard .dvleaders td { height: calc(31 * var(--v)); }
 .dvcard:has(.dvleaders) { padding-top: 0; }
 
@@ -2696,14 +2696,14 @@ body[data-page="divisions"] main { max-width: none; margin-right: 0; padding: 0;
   .dvcard thead th { height: 28px; font-size: 10px; }
   .dvcard tr > th:first-child { position: sticky; left: 0; z-index: 1; padding-left: 10px; background: #faf3e8; }
   .dvteam { gap: 6px; font-size: 13px; }
-  .dvteam .team-face { width: 22px; height: 22px; font-size: 10px; }
+  .dvteam .dvhelm { width: 30px; height: 24px; }
   .dvcard table.dvleaders { min-width: 0; }
   .dvleaders th, .dvcard .dvleaders th, .dvcard .dvleaders td { height: 34px; }
   .dvcard .dvleaders th { font-size: 10px; }
   .dvcard .dvleaders td { padding-right: 10px; }
   .dvleaders .who > div { column-gap: 8px; }
   .dvleaders .who .dvteam { gap: 4px; font-size: 12px; }
-  .dvleaders .who .team-face { width: 18px; height: 18px; }
+  .dvleaders .who .dvhelm { width: 25px; height: 20px; }
   .dvpanel { padding: 12px; }
   #page .dvpanel h2 { font-size: 16px; }
   .dvbar { grid-template-columns: 70px minmax(0, 1fr) auto; height: 30px; font-size: 13px; }
