@@ -124,3 +124,6 @@ html[data-theme="dark"] .newstag.k-injury { background: #c4473b; color: #fff; }
 html[data-theme="dark"] .newstag.k-photo { background: #cfe0f0; color: #0f2233; }
 html[data-theme="dark"] .newstabs button:hover { background: rgba(255, 255, 255, .06); }
 html[data-theme="dark"] .newssearch input { background: transparent; -webkit-appearance: none; appearance: none; }
+
+/* Division Stats on a phone: the pinned team column is dark too, not a cream strip. */
+@media (max-width: 840px) { html[data-theme="dark"] .dvcard tr > th:first-child { background: #0f1e16; } }
