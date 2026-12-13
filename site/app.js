@@ -1598,7 +1598,7 @@
   const comingSoon = (title) => `<h1>${title}</h1><p class="sub">Coming soon.</p>`;
 
   // Team names the commissioner has given, without the city. Every other team goes by its owner's name.
-  const TEAM_NAMES = { wyatt: "Pug", robby: "Bukkak Boys", ludda: "MeatBuuls", trey: "Birky Bags", marco: "Swift", xavier: "X-Men", adrian: "Strib Club",
+  const TEAM_NAMES = { wyatt: "Pug", robby: "Bukkak Boys", ludda: "Buuls", trey: "Birky Bags", marco: "Swift", xavier: "X-Men", adrian: "Strib Club",
     diego: "Cero Fears", dalton: "Dalt and Pep", "will-t": "Aiken Win", "griff-x-lucca": "LG Monarchs" };
   // Names for 2027: each arrives with the team's new look, once its 2026 is over (seasonOver below).
   const NEW_NAMES = { wyatt: "West District", "zane-x-charlie": "Elite", adrian: "Dick N Delly" };

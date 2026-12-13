@@ -524,24 +524,29 @@
     ids: ["7122b1f4"],
     picks: [{ to: "robby", year: 2027, round: 2, from: "marco", giver: "marco" }],
   }, {
-    // Week 7: Cero Fears, Bukkak Boys and Dalt and Pep.
+    // Week 7: Buuls, Bukkak Boys and Dalt and Pep.
     ids: ["dde3b3d0", "7a010911", "13398869"],
     from: { "Dak Prescott": "ludda", "Mike Washington Jr.": "ludda", "Tucker Kraft": "dalton", "Daniel Jones": "dalton",
       "Jalon Daniels": "robby", "Zachariah Branch": "robby", "Kenyon Sadiq": "robby" },
-    picks: [{ to: "ludda", year: 2027, round: 2, from: "robby", giver: "robby" }],
+    picks: [{ to: "ludda", year: 2027, round: 2, from: "dylan", giver: "robby" }],
     skip: { ludda: ["Tucker Kraft"] }, // the records show him going to Ludda and on to Bukkak Boys
   }, {
     // Week 10: Dalt and Pep sent Jaylen Wright to Cero Fears only to keep the roster legal and got him straight back, so he does not count.
     ids: ["957b1e78", "7d6c2dc3"],
     from: { "Tony Pollard": "diego", "Sam LaPorta": "diego", "Kyle Pitts Sr.": "dalton", "Omarion Hampton": "dalton" },
-    picks: [],
+    picks: [{ to: "diego", year: 2027, round: 2, from: "dalton", giver: "dalton" }],
     skip: { diego: ["Jaylen Wright"], dalton: ["Jaylen Wright"] },
   }, {
     // Week 1, Sep 7: Pug got a practice squad spot for Germie Bernard. A spot is not given a value here.
     ids: ["a651587a"],
     picks: [],
     extra: { wyatt: "a practice squad spot (not valued)" },
-  }];
+  },
+  // Picks dated from the league sheet's edit history.
+  { ids: ["091dc429"], picks: [{ to: "xavier", year: 2027, round: 2, from: "wyatt", giver: "wyatt" }] }, // Aug 15, Golden for Deebo
+  { ids: ["3e7918e2"], picks: [{ to: "ludda", year: 2028, round: 1, from: "robby", giver: "robby" }] }, // Aug 31, Allen for White
+  { ids: ["e2ed5240"], picks: [{ to: "marco", year: 2027, round: 2, from: "robby", giver: "robby" }] }, // Sep 30, Herbert and Bijan
+  { ids: ["78768669"], picks: [{ to: "xavier", year: 2028, round: 1, from: "wyatt", giver: "wyatt" }] }]; // Oct 14, Odunze
 
   function tradeBook(years) {
     const L = h.league;
