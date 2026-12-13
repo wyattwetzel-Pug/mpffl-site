@@ -284,7 +284,7 @@
     const art = '<image href="art/awards-banner-2.jpg" width="1328" height="288"/>';
     const words = "Cast your votes for the league’s biggest awards. Nominees are updated throughout the season.";
     return `<header class="avbanner"><h1 class="sr-only">Awards Voting, ${ctx.season} season</h1>` +
-      `<svg class="avwide" viewBox="0 0 1328 288" aria-hidden="true">${art}</svg>` +
+      `<svg class="avwide" viewBox="0 30 1328 258" aria-hidden="true">${art}</svg>` +
       `<svg class="avnarrow" viewBox="250 0 830 238" aria-hidden="true">${art}</svg><p class="avnarrow">${words}</p></header>`;
   }
 

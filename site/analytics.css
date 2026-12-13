@@ -982,7 +982,7 @@ html[data-theme] #page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not
 #page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not(.avgame) img.avlogo { top: calc(26 * var(--v)); right: calc(22 * var(--v)); width: calc(112 * var(--v)); height: calc(104 * var(--v)); filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .45)); }
 #page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not(.avgame)::after { content: ""; position: absolute; inset: auto 0 0 0; height: 22%; background: linear-gradient(transparent, rgba(13, 25, 20, .9)); pointer-events: none; }
 #page .avgrid:not(.allpro):not(.ballot) .avstats dd { font-size: calc(26 * var(--v)); }
-#page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not(.avgame) img.avplayer { height: 190%; transform: translateX(-50%); }
+#page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not(.avgame) img.avplayer { height: calc(100% - 6 * var(--v)); transform: translateX(-50%); }
 .anhow { margin: 0; padding: 0; list-style: none; }
 .anhow li { padding: 8px 0; color: var(--ansoft); font: 500 15px/1.4 var(--serif); }
 .anhow li + li { border-top: 1px solid rgba(255, 255, 255, .05); }
@@ -1025,4 +1025,10 @@ html:not([data-theme="dark"]) #page .cmp button.cmpwho { color: #16301f; }
 @media (max-width: 520px) {
   .cmprows li { grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; }
   .cmpbar i { font-size: 10.5px; letter-spacing: .04em; }
+}
+/* The three-nominee cards: room for the whole head and shoulders, on one screen with the banner and tabs. */
+@media (min-width: 761px) {
+  #page .avhead { min-height: calc(72 * var(--v)); padding-top: calc(10 * var(--v)); }
+  #page .avgrid:not(.allpro):not(.ballot) { padding-top: calc(16 * var(--v)); }
+  #page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not(.avgame) { min-height: calc(196 * var(--v)); }
 }
