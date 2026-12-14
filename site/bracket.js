@@ -8,7 +8,7 @@
   let tab = "bracket";
   let round = 1; // the playoff round the Games tab shows
 
-  const TABS = [["bracket", "Playoff Bracket"], ["standings", "Playoff Standings"], ["odds", "Probabilities"], ["games", "Games"]];
+  const TABS = [["bracket", "Playoff Bracket"], ["games", "Games"], ["standings", "Playoff Standings"], ["odds", "Probabilities"]];
   const record = (t) => `${t.w} - ${t.l}${t.t ? ` - ${t.t}` : ""}`;
   const name = (t) => `<a href="#teams/${h.esc(t.id)}">${h.esc(t.name)}</a>`;
   // A team shows its logo (see LOGOS in helmets.js), or its helmet until its logo is added.
