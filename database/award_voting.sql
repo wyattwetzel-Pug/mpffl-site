@@ -1,5 +1,5 @@
--- MPFFL awards voting: each team votes once for each award's nominees. The commissioner opens voting, which locks
--- the nominees as they stand, and ends it to show the results.
+-- MPFFL awards voting: each team votes once for each award's nominees. The commissioner opens voting one award at a
+-- time (the two All Pro ballots together), which locks its nominees as they stand, and ends it to show the results.
 -- Paste into Supabase: SQL Editor > New query, then press Run. Safe to run again.
 -- (database/setup.sql must have been run first.) The last part tests the locks on a made-up season, undoes
 -- everything the test did, and lists the results.
@@ -23,6 +23,15 @@ create table if not exists public.award_votes (
   primary key (season, award, team_id)
 );
 
+-- Where each award stands, when it differs from status: {"MVP": "open", "All Pro": "done", ...}.
+alter table public.award_settings add column if not exists states jsonb not null default '{}'::jsonb;
+
+-- The award a pick belongs to: the All Pro picks all open and close as one.
+create or replace function public.award_unit(p_award text) returns text
+language sql immutable set search_path = '' as $$
+  select case when p_award like 'All Pro%' then 'All Pro' else p_award end
+$$;
+
 -- Nobody reads or writes these tables directly. Only the functions below do, after checking who is asking.
 alter table public.award_settings enable row level security;
 alter table public.award_votes enable row level security;
@@ -35,23 +44,24 @@ declare
   mine text := coalesce(public.my_team(), '');
   boss boolean := coalesce(public.is_admin(), false);
   setting public.award_settings;
-  all_seen boolean;
 begin
   select * into setting from public.award_settings s where s.season = p_season;
   if not found then
-    return jsonb_build_object('status', 'off', 'nominees', '{}'::jsonb, 'mine', '{}'::jsonb, 'counts', '{}'::jsonb, 'voted', '{}'::jsonb, 'ballots', '[]'::jsonb);
+    return jsonb_build_object('status', 'off', 'states', '{}'::jsonb, 'nominees', '{}'::jsonb, 'mine', '{}'::jsonb, 'counts', '{}'::jsonb, 'voted', '{}'::jsonb, 'ballots', '[]'::jsonb);
   end if;
-  all_seen := boss or setting.status = 'done';
   return jsonb_build_object(
     'status', setting.status,
+    'states', setting.states,
     'nominees', setting.nominees,
     'mine', coalesce((select jsonb_object_agg(v.award, v.nominee) from public.award_votes v where v.season = p_season and v.team_id = mine), '{}'::jsonb),
     -- how many teams have voted for each award
     'voted', coalesce((select jsonb_object_agg(x.award, x.n) from (select v.award, count(*) as n from public.award_votes v
       where v.season = p_season group by v.award) x), '{}'::jsonb),
-    'counts', case when all_seen then coalesce((select jsonb_object_agg(x.award, x.by) from (select v.award,
+    -- totals: every award's for the commissioner, and for everyone else once that award's voting is over
+    'counts', coalesce((select jsonb_object_agg(x.award, x.by) from (select v.award,
       jsonb_object_agg(v.nominee, v.n) as by from (select a.award, a.nominee, count(*) as n from public.award_votes a
-        where a.season = p_season group by a.award, a.nominee) v group by v.award) x), '{}'::jsonb) else '{}'::jsonb end,
+        where a.season = p_season and (boss or coalesce(setting.states ->> public.award_unit(a.award), setting.status) = 'done')
+        group by a.award, a.nominee) v group by v.award) x), '{}'::jsonb),
     'ballots', case when boss then coalesce((select jsonb_agg(jsonb_build_object('award', v.award, 'team', v.team_id, 'nominee', v.nominee)
       order by v.award, v.team_id) from public.award_votes v where v.season = p_season), '[]'::jsonb) else '[]'::jsonb end);
 end $$;
@@ -66,7 +76,9 @@ begin
   if (select auth.uid()) is null then raise exception 'Sign in first.'; end if;
   if mine is null then raise exception 'Your account does not have a team yet.'; end if;
   select * into setting from public.award_settings s where s.season = p_season;
-  if not found or setting.status <> 'open' then raise exception 'Voting is not open.'; end if;
+  if not found or coalesce(setting.states ->> public.award_unit(p_award), setting.status) <> 'open' then
+    raise exception 'Voting is not open.';
+  end if;
   if not exists (select 1 from jsonb_array_elements(coalesce(setting.nominees -> p_award, '[]'::jsonb)) n where n ->> 'key' = p_nominee) then
     raise exception 'That is not one of the nominees.';
   end if;
@@ -109,14 +121,53 @@ begin
     raise exception 'There are no nominees to open voting with.';
   end if;
   insert into public.award_settings (season, status, nominees) values (p_season, p_status, coalesce(p_nominees, '{}'::jsonb))
-    on conflict (season) do update set status = excluded.status, changed_at = clock_timestamp(),
+    on conflict (season) do update set status = excluded.status, states = '{}'::jsonb, changed_at = clock_timestamp(),
       nominees = case when p_status = 'open' and public.award_settings.status = 'off' then excluded.nominees else public.award_settings.nominees end;
 end $$;
 
+-- Commissioner: the same for one award, leaving the others as they are. p_award is the award's name, or 'All Pro'.
+create or replace function public.award_set_one(p_season int, p_award text, p_status text, p_nominees jsonb default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  setting public.award_settings;
+  was text;
+  slot text;
+  kept jsonb;
+  nobody boolean := true;
+begin
+  if not coalesce(public.is_admin(), false) then raise exception 'Only the commissioner can do that.'; end if;
+  if p_status is null or p_status not in ('off', 'open', 'done') or p_award is null or p_award not in ('MVP', 'Coach of the Year',
+      'League Winner of the Year', 'Game of the Year', 'Comeback Team of the Year', 'All Pro') then
+    raise exception 'That setting could not be read.';
+  end if;
+  insert into public.award_settings (season) values (p_season) on conflict (season) do nothing;
+  select * into setting from public.award_settings s where s.season = p_season for update;
+  was := coalesce(setting.states ->> p_award, setting.status);
+  if p_status = 'done' and was = 'off' then raise exception 'Open voting for this award first.'; end if;
+  kept := setting.nominees;
+  if p_status = 'open' and was = 'off' then
+    if p_nominees is null or jsonb_typeof(p_nominees) <> 'object' or length(p_nominees::text) > 60000 then
+      raise exception 'There are no nominees to open voting with.';
+    end if;
+    for slot in select k from jsonb_object_keys(p_nominees) k loop
+      if length(slot) > 60 or public.award_unit(slot) <> p_award or jsonb_typeof(p_nominees -> slot) <> 'array' or jsonb_array_length(p_nominees -> slot) > 8
+         or exists (select 1 from jsonb_array_elements(p_nominees -> slot) n where jsonb_typeof(n) <> 'object' or coalesce(n ->> 'key', '') = '' or length(n ->> 'key') > 120) then
+        raise exception 'The nominees could not be read.';
+      end if;
+      if jsonb_array_length(p_nominees -> slot) > 0 then nobody := false; end if;
+    end loop;
+    if nobody then raise exception 'There are no nominees to open voting with.'; end if;
+    kept := coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(setting.nominees) e
+      where public.award_unit(e.key) <> p_award), '{}'::jsonb) || p_nominees;
+  end if;
+  update public.award_settings s set states = s.states || jsonb_build_object(p_award, p_status), nominees = kept,
+    changed_at = clock_timestamp() where s.season = p_season;
+end $$;
+
 -- Who may call what.
-revoke all on function public.award_view(int), public.award_vote(int, text, text), public.award_set(int, text, jsonb) from public, anon, authenticated;
+revoke all on function public.award_view(int), public.award_vote(int, text, text), public.award_set(int, text, jsonb), public.award_set_one(int, text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.award_view(int) to anon, authenticated;
-grant execute on function public.award_vote(int, text, text), public.award_set(int, text, jsonb) to authenticated;
+grant execute on function public.award_vote(int, text, text), public.award_set(int, text, jsonb), public.award_set_one(int, text, text, jsonb) to authenticated;
 
 -- Make the new functions available to the website straight away.
 notify pgrst, 'reload schema';
@@ -303,6 +354,69 @@ begin
       outcome := outcome || 'PROBLEM - allowed'::text;
     exception when insufficient_privilege or raise_exception then outcome := outcome || 'OK - blocked'::text;
     end;
+
+    reset role;
+    delete from public.award_votes where season = 1900;
+    delete from public.award_settings where season = 1900;
+    update public.profiles set is_admin = false, team_id = 'trey' where id = tester;
+    perform set_config('request.jwt.claims', json_build_object('sub', tester, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', tester::text, true);
+    set local role authenticated;
+    tried := tried || 'An owner opens one award'::text;
+    begin
+      perform public.award_set_one(1900, 'MVP', 'open', jsonb_build_object('MVP', list->'MVP'));
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    reset role;
+    update public.profiles set is_admin = true, team_id = 'wyatt' where id = tester;
+    set local role authenticated;
+    tried := tried || 'The commissioner opens only MVP (should work)'::text;
+    begin
+      perform public.award_set_one(1900, 'MVP', 'open', jsonb_build_object('MVP', list->'MVP'));
+      seen := public.award_view(1900);
+      outcome := outcome || (case when seen->'states'->>'MVP' = 'open' and seen->>'status' = 'off' then 'OK - open' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    reset role;
+    update public.profiles set is_admin = false, team_id = 'trey' where id = tester;
+    set local role authenticated;
+    tried := tried || 'An owner votes for the open award (should work)'::text;
+    begin
+      perform public.award_vote(1900, 'MVP', 's1');
+      outcome := outcome || 'OK - voted'::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    tried := tried || 'A vote for an award that is still closed'::text;
+    begin
+      perform public.award_vote(1900, 'All Pro RB 1', 's7');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
+    reset role;
+    update public.profiles set is_admin = true, team_id = 'wyatt' where id = tester;
+    set local role authenticated;
+    tried := tried || 'Opening All Pro later keeps MVP as it was (should work)'::text;
+    begin
+      perform public.award_set_one(1900, 'All Pro', 'open', jsonb_build_object('All Pro RB 1', list->'All Pro RB 1'));
+      seen := public.award_view(1900);
+      outcome := outcome || (case when jsonb_array_length(seen->'nominees'->'MVP') = 3 and seen->'states'->>'MVP' = 'open'
+        and seen->'states'->>'All Pro' = 'open' then 'OK' else 'PROBLEM' end)::text;
+      perform public.award_vote(1900, 'All Pro RB 1', 's7');
+      perform public.award_set_one(1900, 'MVP', 'done');
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+
+    reset role;
+    update public.profiles set is_admin = false, team_id = 'leif' where id = tester;
+    set local role authenticated;
+    tried := tried || 'Only the finished award shows its totals'::text;
+    seen := public.award_view(1900);
+    outcome := outcome || (case when seen->'counts' ? 'MVP' and not seen->'counts' ? 'All Pro RB 1' then 'OK' else 'PROBLEM' end)::text;
 
     reset role;
     raise exception using errcode = 'P0001', message = 'undo the test';
