@@ -973,8 +973,10 @@
       stat("Points Left Behind", `${one(sum(weeks.filter((w) => w.pf < w.pa).map((w) => w.pa - w.pf)))} <small>in losses</small>`) + "</dl>");
 
     // Head to head
+    // Every meeting counts here, playoff games too (not the consolation games); the rest of the page is the regular season.
+    const playoffs = years.flatMap((y) => (team.seasons[y] || []).filter((g) => g.pf !== null && g.round && g.round !== "Consolation"));
     const versus = {};
-    weeks.forEach((w) => {
+    [...weeks, ...playoffs].forEach((w) => {
       const v = (versus[w.opponent] ||= { w: 0, l: 0, t: 0, pf: 0, pa: 0, n: 0 });
       v.n++; v.pf += w.pf; v.pa += w.pa;
       if (w.pf > w.pa) v.w++; else if (w.pf < w.pa) v.l++; else v.t++;
