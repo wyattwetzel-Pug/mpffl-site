@@ -1686,7 +1686,7 @@
     else if (current === "start") page.innerHTML = window.HOME.render();
     else if (current === "biggame") page.innerHTML = window.GOTW.renderOther();
     else if (current === "voting") page.innerHTML = window.AWARD_VOTING.render();
-    else if (current === "free") page.innerHTML = window.FREE_AGENCY.render();
+    else if (current === "free") page.innerHTML = window.FREE_AGENCY.render(id);
     else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
     else page.innerHTML = home();
     // A team's page counts as Standings, and one matchup as Matchups.
@@ -1977,7 +1977,7 @@
   if (ONLINE) window.addEventListener("hashchange", refreshEspn); // such as opening Free Agency
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshEspn(); });
 
-  window.FREE_AGENCY.attach({ esc, espn: () => ({ data: espn, live: espnLive }), redraw: render });
+  window.FREE_AGENCY.attach({ esc, espn: () => ({ data: espn, live: espnLive }), find: findPlayer, team: (id) => teams[id], link, redraw: render });
 
   window.TRANSACTIONS_PAGE.attach({
     esc, money, teams: allTeams, team: (id) => teams[id], redraw: render,

@@ -1034,3 +1034,51 @@ html:not([data-theme="dark"]) #page .cmp button.cmpwho { color: #16301f; }
   #page .avgrid:not(.allpro):not(.ballot) { padding-top: calc(16 * var(--v)); }
   #page .avgrid:not(.allpro):not(.ballot) .avart:not(.avteam):not(.avgame) { min-height: calc(196 * var(--v)); }
 }
+
+/* The Players page: its three tabs, the rankings table and the side by side comparison. */
+#page .freeagents .toggle.playertabs { display: flex; flex-wrap: wrap; margin: 0 0 calc(16 * var(--u)); }
+#page .freeagents .playertabs button { padding-inline: calc(26 * var(--u)); }
+#page .freeagents :is(.playertable, .comparetable) { width: 100%; border-collapse: collapse; }
+#page .freeagents :is(.playertable, .comparetable) :is(th, td) { padding: calc(8 * var(--u)) calc(12 * var(--u)); border-bottom: 1px solid var(--line); vertical-align: middle; }
+#page .freeagents .playertable :is(th, td):not(.num) { text-align: left; }
+#page .freeagents .playertable .num { width: 1%; text-align: right; white-space: nowrap; }
+#page .freeagents .playertable .place { font-weight: 700; }
+#page .freeagents :is(.playertable, .comparetable, .comparefinds) .face { flex: none; width: calc(42 * var(--u)); height: calc(42 * var(--u)); margin-right: calc(10 * var(--u)); }
+#page .freeagents :is(.playertable, .comparetable) .playerlink { display: flex; align-items: center; width: auto; margin: 0; padding: 0; border: 0; background: none; text-align: left; }
+#page .freeagents :is(.playertable, .comparetable, .comparefinds) small { display: block; }
+#page .freeagents :is(.playertable, .comparetable, .comparefinds) .pname { display: block; }
+#page .freeagents .unowned { opacity: .65; }
+#page .freeagents .comparetable { table-layout: fixed; min-width: calc(140px + var(--n) * 130px); }
+#page .freeagents .comparetable :is(thead th, td) { text-align: center; }
+#page .freeagents .comparetable thead th { position: relative; vertical-align: top; }
+#page .freeagents .comparetable thead .playerlink { flex-direction: column; margin: 0 auto; text-align: center; }
+#page .freeagents .comparetable thead .face { width: calc(72 * var(--u)); height: calc(72 * var(--u)); margin: 0 0 calc(6 * var(--u)); }
+#page .freeagents .comparetable tbody th { text-align: left; font-weight: 600; }
+#page .freeagents .comparetable thead > tr > td, #page .freeagents .comparetable tbody th[scope="row"] { width: 140px; }
+#page .freeagents .comparetable td.best { color: var(--accent); font-weight: 800; }
+#page .freeagents .comparetable .comparehead th { padding-top: calc(20 * var(--u)); text-align: left; font-size: calc(20 * var(--u)); }
+#page .freeagents .compareoff { position: absolute; top: 0; right: 0; min-height: 0; margin: 0; padding: 0 calc(8 * var(--u)); line-height: 1.6; }
+#page .freeagents .comparefinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: calc(8 * var(--u)); margin: 0 0 calc(16 * var(--u)); padding: 0; list-style: none; }
+#page .freeagents .comparefinds button { display: flex; align-items: center; width: 100%; margin: 0; text-align: left; }
+#page .freeagents .comparefinds button > span:nth-of-type(2) { flex: 1; min-width: 0; }
+#page .freeagents .comparefinds b { font-size: calc(22 * var(--u)); }
+#page .freeagents .playertable .playerlink > span:last-child { flex: 1 0 auto; overflow: visible; }
+#page .freeagents .playertable .playerlink .pname { overflow: visible; max-width: none; white-space: nowrap; }
+#page .freeagents .comparetable .playerlink > span:last-child { max-width: 100%; }
+#page .freeagents .comparetable .playerlink .pname { overflow: visible; max-width: none; white-space: normal; }
+/* The photos keep their round shape whatever the name beside them needs. */
+#page .freeagents :is(.playertable, .comparefinds) span.face.face { flex: none; width: 40px; min-width: 40px; height: 40px; margin: 0 10px 0 0; }
+#page .freeagents .comparetable thead span.face.face { flex: none; width: 66px; min-width: 66px; height: 66px; margin: 0 0 6px; }
+/* On a phone the team goes under the player's name, so the points stay in view, and two players fit side by side. */
+#page .freeagents .phoneowner { display: none; }
+@media (max-width: 600px) {
+  #page .freeagents .playertable .club { display: none; }
+  #page .freeagents .phoneowner { display: inline; }
+  #page .freeagents .playertable :is(th, td) { padding-inline: 5px; }
+  #page .freeagents .playertable .playerlink > span:last-child { flex: 1 1 0; min-width: 0; }
+  #page .freeagents .playertable .playerlink .pname { white-space: normal; }
+  #page .freeagents .comparetable { min-width: calc(92px + var(--n) * 100px); }
+  #page .freeagents .comparetable :is(th, td) { padding-inline: 3px; }
+  #page .freeagents .comparetable thead > tr > td, #page .freeagents .comparetable tbody th[scope="row"] { width: 92px; font-size: 11px; letter-spacing: 0; white-space: normal; }
+}
+@media (max-width: 600px) { #page .freeagents .playertable :is(th, td):last-child { display: none; } }
