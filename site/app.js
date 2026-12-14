@@ -899,7 +899,6 @@
       const season = Number(row.Year);
       let picture = coachPicture(team), name = esc(row.Coach || row.Team || row.Winner || team.owner), note = "";
       if (title === "Champion") {
-        picture = row["Best Player"] ? playerPicture(row["Best Player"], "", team.id) || picture : picture;
         name = esc(teamName(team.id) || team.name);
         note = row.Record ? `${esc(row.Record)} record` : "";
       } else if (row.Player) {
