@@ -156,6 +156,32 @@ def rankings(ids):
     return found
 
 
+def best_unowned():
+    """The season points of the top scorers nobody has, at each position: they count in the position ranks too."""
+    found = {}
+    for slot, pos in ((0, "QB"), (2, "RB"), (4, "WR"), (6, "TE"), (17, "K")):
+        selection = {"players": {
+            "filterStatus": {"value": ["FREEAGENT", "WAIVERS"]}, "filterSlotIds": {"value": [slot]}, "limit": 150,
+            "sortAppliedStatTotal": {"sortAsc": False, "sortPriority": 1, "value": f"00{SEASON}"},
+            "filterStatsForSourceIds": {"value": [0]}, "filterStatsForSplitTypeIds": {"value": [0]},
+        }}
+        entries = fetch(LEAGUE_URL + "?view=kona_player_info", selection).get("players", [])
+        players = [entry["player"] for entry in entries]
+        found[pos] = [points(stat(p, 0, 0, 0)) or 0 for p in players if POSITIONS.get(p.get("defaultPositionId")) == pos]
+    return found
+
+
+def rank_by_points(teams, unowned):
+    """Each player's place at their position by season points. ESPN's own rank is only redone after a week is over."""
+    scores = {pos: list(found) for pos, found in unowned.items()}
+    players = [p for team in teams.values() for p in team["players"] if p["pos"] in scores]
+    for p in players:
+        scores[p["pos"]].append(p["total"] or 0)
+    for p in players:
+        total = p["total"] or 0
+        p["rank"] = 1 + sum(score > total for score in scores[p["pos"]]) if total > 0 else None
+
+
 def free_agents(ids, week, codes, games):
     """Everyone nobody in the league has (free agents and players on waivers), with this week's projection.
 
@@ -284,6 +310,11 @@ def build():
             "schedule": games_by_team[TEAMS[team["id"]]],
             "url": f"https://fantasy.espn.com/football/team?leagueId={LEAGUE_ID}&teamId={team['id']}",
         }
+
+    try:
+        rank_by_points(teams, best_unowned())
+    except Exception as problem:  # ESPN's own ranks stay
+        print(f"Could not rank by points: {problem}")
 
     matchups = []
     for match in league.get("schedule", []):

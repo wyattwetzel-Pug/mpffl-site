@@ -114,6 +114,33 @@
     return { codes, games };
   }
 
+  // The season points of the top scorers nobody has, at each position: they count in the position ranks too.
+  async function bestUnowned() {
+    const lists = await Promise.all([[0, "QB"], [2, "RB"], [4, "WR"], [6, "TE"], [17, "K"]].map(async ([slot, pos]) => {
+      const data = await fetchJson(`${LEAGUE_URL}?view=kona_player_info`, {
+        players: {
+          filterStatus: { value: ["FREEAGENT", "WAIVERS"] }, filterSlotIds: { value: [slot] }, limit: 150,
+          sortAppliedStatTotal: { sortAsc: false, sortPriority: 1, value: `00${SEASON}` },
+          filterStatsForSourceIds: { value: [0] }, filterStatsForSplitTypeIds: { value: [0] },
+        },
+      });
+      return [pos, (data.players || []).map((e) => e.player).filter((p) => POSITIONS[p.defaultPositionId] === pos)
+        .map((p) => points(stat(p, 0, 0, 0)) || 0)];
+    }));
+    return Object.fromEntries(lists);
+  }
+
+  // Each player's place at their position by season points. ESPN's own rank is only redone after a week is over.
+  function rankByPoints(teams, unowned) {
+    const scores = Object.fromEntries(Object.entries(unowned).map(([pos, found]) => [pos, [...found]]));
+    const players = Object.values(teams).flatMap((team) => team.players).filter((p) => scores[p.pos]);
+    for (const p of players) scores[p.pos].push(p.total || 0);
+    for (const p of players) {
+      const total = p.total || 0;
+      p.rank = total > 0 ? 1 + scores[p.pos].filter((score) => score > total).length : null;
+    }
+  }
+
   // Everyone nobody in the league has (free agents and players on waivers), with this week's projection.
   async function freeAgents(idFor, week, codes, games) {
     const lists = await Promise.all([0, 2, 4, 6, 17].map((slot) => fetchJson(`${LEAGUE_URL}?view=kona_player_info&scoringPeriodId=${week}`, {
@@ -226,6 +253,10 @@
         url: `https://fantasy.espn.com/football/team?leagueId=${LEAGUE_ID}&teamId=${team.id}`,
       };
     }
+
+    try {
+      rankByPoints(teams, await bestUnowned());
+    } catch { /* ESPN's own ranks stay */ }
 
     const matchups = (league.schedule || []).filter((m) => m.matchupPeriodId === status.currentMatchupPeriod).map((match) => ({
       sides: [match.home, match.away].filter(Boolean).map((side) => ({
@@ -403,7 +434,7 @@
     const slot = { QB: [0, 100], RB: [2, 200], WR: [4, 250], TE: [6, 150], K: [17, 60] }[pos];
     if (!slot) return null;
     // Everyone at the position, best first: it gives the player's ESPN number and their rank.
-    const list = await cached(`position-${pos}`, AGE.ratings, async () => (await fetchJson(`${LEAGUE_URL}?view=kona_player_info`, {
+    const list = await cached(`position-${pos}`, AGE.league, async () => (await fetchJson(`${LEAGUE_URL}?view=kona_player_info`, {
       players: {
         filterSlotIds: { value: [slot[0]] }, limit: slot[1], sortAppliedStatTotal: { sortAsc: false, sortPriority: 1, value: `00${SEASON}` },
         filterStatsForSourceIds: { value: [0] }, filterStatsForSplitTypeIds: { value: [0] },
