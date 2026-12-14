@@ -505,11 +505,22 @@
     return out;
   }
 
+  // Where the middle of the head is in each coach's portrait, in pixels down a 1000 pixel tall photo, so the small
+  // pictures in the list show the whole head. A new portrait needs its number changed; one not listed sits high.
+  const HEADS = { adrian: 354, dalton: 259, diego: 294, dylan: 331, griff: 277, "griff-x-lucca": 277, leif: 326, lucca: 277,
+    ludda: 270, marco: 295, noah: 280, qasim: 337, "rob-t": 396, robby: 284, trey: 280, "will-t": 278, wyatt: 300,
+    xavier: 293, "zane-x-charlie": 259 };
+  // The small picture is as wide as the portrait and shows 595 of its 1000 pixels: this picks which 595.
+  const headAt = (src) => {
+    const middle = HEADS[/([^/]+)-full\./.exec(src || "")?.[1]];
+    return middle ? ` style="object-position:center ${Math.round(Math.min(1, Math.max(0, (middle - 297) / 405)) * 100)}%"` : "";
+  };
+
   // The Rankings view, laid out like the owner's picture: the top three as photo cards, then everyone else in a list.
   function powerRankings(at) {
     const photo = (team, cls) => {
       const src = h.coachPhoto?.(team.id);
-      return duoPic(team.id, cls) || (src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(team.owner || team.name)}" loading="lazy">`
+      return duoPic(team.id, cls) || (src ? `<img class="${cls}" src="${esc(src)}"${cls === "prthumb" ? headAt(src) : ""} alt="${esc(team.owner || team.name)}" loading="lazy">`
         : `<span class="${cls} prnone"><img src="${esc(window.HELMETS?.logo?.(team.id) || "")}" alt="" onerror="this.remove()"></span>`);
     };
     const rec = (r) => { const c = career(r, at); return `${c.w} \u2013 ${c.l}${c.t ? ` \u2013 ${c.t}` : ""}`; };
@@ -524,7 +535,7 @@
       const team = byIdTeam(r.id);
       // A team with two coaches shows both photos side by side (the first coach on the left).
       const duo = h.coCoaches?.(r.id) || [];
-      const pics = duo.length > 1 ? `<span class="prduo">${duo.map(([who, src]) => `<img class="prthumb" src="${esc(src)}" alt="${esc(who)}" loading="lazy">`).join("")}</span>` : photo(team, "prthumb");
+      const pics = duo.length > 1 ? `<span class="prduo">${duo.map(([who, src]) => `<img class="prthumb" src="${esc(src)}"${headAt(src)} alt="${esc(who)}" loading="lazy">`).join("")}</span>` : photo(team, "prthumb");
       return `<li><button type="button" data-afg="open:${r.id}"${duo.length > 1 ? ' class="duo"' : ""} style="--tone: var(--${esc(team.division)})"><b class="prrank">${r.rank}</b>` +
         `${pics}<i class="prbar"></i><span class="prteam nohelm">${esc(team.name)}</span><span class="prlist-rec">${rec(r)}</span></button></li>`;
     }).join("");

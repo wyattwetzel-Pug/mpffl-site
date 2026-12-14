@@ -198,7 +198,7 @@ html:not([data-theme="dark"]) .prkick, html:not([data-theme="dark"]) .prweek { t
 .prlist button { width: 100%; padding: 6px 18px; border: 0; background: none; color: #f3ecdc; cursor: pointer; font-family: var(--serif); text-align: left; }
 .prlist button:hover { background: rgba(255, 255, 255, .05); }
 .prrank { font: 700 26px var(--serif); text-align: center; }
-.prthumb { width: 72px; height: 50px; border-radius: 6px; object-fit: cover; object-position: center 15%; background: #24382c; }
+.prthumb { width: 72px; height: 60px; border-radius: 6px; object-fit: cover; object-position: center 15%; background: #24382c; }
 .prthumb.prnone { display: grid; place-items: center; }
 .prthumb.prnone img { width: 40px; height: 40px; object-fit: contain; }
 .prbar { width: 4px; height: 30px; margin: 0 auto; border-radius: 2px; background: var(--tone, #c9a24a); }
@@ -218,7 +218,7 @@ html:not([data-theme="dark"]) .prkick, html:not([data-theme="dark"]) .prweek { t
   .prhead, .prlist button { grid-template-columns: 34px 56px 10px minmax(0, 1fr) 64px; gap: 7px; }
   .prhead span:nth-child(2) { padding-left: 73px; }
   .prlist button, .prhead { padding-left: 10px; padding-right: 10px; }
-  .prthumb { width: 56px; height: 42px; }
+  .prthumb { width: 56px; height: 47px; }
   .prrank { font-size: 20px; }
   .prteam, .prlist-rec { font-size: 17px; }
 }
