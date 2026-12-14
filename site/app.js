@@ -399,6 +399,47 @@
     });
   }
 
+  /* The first round of the playoffs for the Games tab. Until the regular season is over, this week's unfinished games
+     count as ESPN expects them to end (points so far plus its projection for the players still to play). */
+  function wildCardWeekend() {
+    const reg = L.regularWeeks;
+    const live = espn && espn.season === L.season ? espn.matchups || [] : [];
+    const now = Object.fromEntries(live.flatMap((m) => m.sides).map((s) => [s.team, s]));
+    const ending = (id) => now[id]?.proj ?? (now[id]?.score || null);
+    const key = "wild";
+    for (const t of allTeams()) {
+      t.seasons[key] = t.seasons[L.season].map((g) =>
+        g.pf === null && !g.round && g.week <= reg && g.week === espn?.week && ending(t.id) !== null && ending(g.opponent) !== null
+          ? { ...g, pf: ending(t.id), pa: ending(g.opponent), guess: true } : { ...g });
+    }
+    try {
+      const seeds = playoffSeeds(key);
+      const entry = (team, i) => {
+        const r = record(team, key);
+        const scores = team.seasons[key].filter((g) => !g.round && g.week <= reg && g.pf !== null).map((g) => g.pf);
+        const average = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
+        return { id: team.id, name: team.name, seed: i + 1, w: r.w, l: r.l, t: r.t,
+          ppg: average(scores), recent: average(scores.slice(-3)), high: scores.length ? Math.max(...scores) : null };
+      };
+      const games = [[4, 5], [3, 6], [2, 7]].map(([a, b]) => {
+        const sides = [entry(seeds[a - 1], a - 1), entry(seeds[b - 1], b - 1)];
+        const [one, two] = sides.map((s) => s.id);
+        const played = teams[one].seasons[L.season].find((g) => g.round === "Round 1" && g.opponent === two && g.pf !== null);
+        const going = !played && espn?.week === reg + 1 && now[one] && now[two];
+        return {
+          sides,
+          final: played ? [played.pf, played.pa] : null,
+          live: going && (now[one].score || now[two].score) ? [now[one].score, now[two].score] : null,
+          proj: going && now[one].proj !== null && now[two].proj !== null ? [now[one].proj, now[two].proj] : null,
+          meetings: teams[one].seasons[key].filter((g) => !g.round && g.week <= reg && g.opponent === two && g.pf !== null),
+        };
+      });
+      return { week: reg + 1, lastRegular: reg, projected: !regularDone(L.season), bye: entry(seeds[0], 0), games };
+    } finally {
+      for (const t of allTeams()) delete t.seasons[key];
+    }
+  }
+
   /* A season's honors for a team, worked out from the scores and the awards given. "—" until decided.
      Seasons the sheet covers use the sheet instead. */
   function seasonHonors(teamId, season) {
@@ -1959,7 +2000,7 @@
   }
   learnPlayers();
   useSchedules();
-  window.BRACKET.attach({ esc, signedIn, data: bracketData, redraw: render });
+  window.BRACKET.attach({ esc, signedIn, data: bracketData, wild: wildCardWeekend, redraw: render });
   window.LINEUP.attach({
     gameOf: (week) => window.GOTW.gameOf(week),
     league: L, esc, money, amount, avatar, link, badge, face, table,

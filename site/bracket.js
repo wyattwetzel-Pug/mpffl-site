@@ -7,7 +7,7 @@
   let chosen = 0; // the week picked in the menu; 0 follows the season
   let tab = "bracket";
 
-  const TABS = [["bracket", "Playoff Bracket"], ["standings", "Playoff Standings"], ["odds", "Probabilities"]];
+  const TABS = [["bracket", "Playoff Bracket"], ["standings", "Playoff Standings"], ["odds", "Probabilities"], ["games", "Games"]];
   const record = (t) => `${t.w} - ${t.l}${t.t ? ` - ${t.t}` : ""}`;
   const name = (t) => `<a href="#teams/${h.esc(t.id)}">${h.esc(t.name)}</a>`;
   // A team shows its logo (see LOGOS in helmets.js), or its helmet until its logo is added.
@@ -134,18 +134,57 @@
       `${d.runs.toLocaleString("en-US")} times using each team’s scoring so far${d.espn ? ", with ESPN’s chances for this week’s games" : ""}.</p></section>`;
   }
 
+  /* ---------- the Games tab: the first round, one card a game ---------- */
+
+  const points = (n) => (n === null ? "—" : n.toFixed(1));
+  const side = (t) => `<a class="wc-team${t.id === h.signedIn() ? " mine" : ""}" href="#teams/${h.esc(t.id)}">` +
+    `<img src="${helmet(t.id)}" alt=""><span class="wc-seed">${t.seed}</span><b>${h.esc(t.name)}</b><small>${record(t)}</small></a>`;
+
+  function matchup(game, i) {
+    const [a, b] = game.sides;
+    const scores = game.final || game.live;
+    const middle = scores
+      ? `<p class="wc-score"><b>${scores[0].toFixed(2)}</b><i>–</i><b>${scores[1].toFixed(2)}</b></p><small>${game.final ? "Final" : "Live"}</small>`
+      : '<p class="wc-vs">VS</p>';
+    const proj = !game.final && game.proj ? `<small>ESPN projects ${game.proj[0].toFixed(1)} – ${game.proj[1].toFixed(1)}</small>` : "";
+    const rows = [["Points per game", "ppg"], ["Last 3 games", "recent"], ["Season high", "high"]].map(([label, key]) =>
+      `<li><b class="${a[key] > b[key] ? "best" : ""}">${points(a[key])}</b><span>${label}</span><b class="${b[key] > a[key] ? "best" : ""}">${points(b[key])}</b></li>`);
+    const met = game.meetings.map((g) => {
+      const winner = g.pf === g.pa ? null : g.pf > g.pa ? a : b;
+      const score = `${Math.max(g.pf, g.pa).toFixed(2)} – ${Math.min(g.pf, g.pa).toFixed(2)}`;
+      const verb = g.guess ? "leads" : "won";
+      return `Week ${g.week}: ${winner ? `${h.esc(winner.name)} ${verb}` : "Tied"} ${score}${g.guess ? " (not final)" : ""}`;
+    });
+    return `<section class="wc-game"><h2>Game ${i + 1}<span>No. ${a.seed} vs No. ${b.seed}</span></h2>` +
+      `<div class="wc-faceoff">${side(a)}<div class="wc-middle">${middle}${proj}</div>${side(b)}</div>` +
+      `<ul class="wc-stats">${rows.join("")}</ul>` +
+      `<p class="wc-met">${met.length ? met.join("<br>") : "They have not played each other this season."}</p></section>`;
+  }
+
+  function games(d) {
+    const note = d.projected
+      ? `<p class="wc-note"><b>Projected.</b> Week ${d.lastRegular} isn’t over yet, so these matchups use this week’s scores and ESPN’s projections for the players still to play.</p>`
+      : "";
+    const t = d.bye;
+    return `<div class="wc nohelm">${note}${d.games.map(matchup).join("")}` +
+      `<section class="wc-game wc-bye"><h2>First Round Bye<span>No. 1 seed</span></h2>${side(t)}` +
+      "<p class=\"wc-met\">Waits for the semifinals and plays the lowest seed left.</p></section></div>";
+  }
+
   function render() {
     const d = h.data(chosen);
     const options = d.weeks.map((w) => `<option value="${w}"${w === d.week ? " selected" : ""}>${w > d.lastWeek ? "Final" : `Week ${w}`}</option>`).join("");
     const tabs = TABS.map(([id, label]) => `<button type="button" data-bk="${id}" aria-pressed="${tab === id}">${label}</button>`).join("");
-    const main = tab === "standings" ? standingsTable(d) : tab === "odds" ? oddsTable(d)
+    const weekend = tab === "games" ? h.wild() : null;
+    const main = weekend ? games(weekend) : tab === "standings" ? standingsTable(d) : tab === "odds" ? oddsTable(d)
       : `<section class="bk-board">${bracket(d)}</section>` +
         '<p class="bk-note">Gold means that team has clinched a playoff spot. Seeds 1–4 are the four division winners and 5–7 are the wild cards. Teams are reseeded each round, so #1 plays the lowest seed left.</p>' +
         glance(d);
     return '<div class="bk-page"><header class="bk-head"><a class="bk-back" href="#home">← Standings</a>' +
-      '<p class="bk-brand"><img src="art/laurel.svg" alt="">MPFFL</p><h1 class="nohelm">Playoff Picture</h1>' +
-      `<p class="bk-season">${d.season} Season</p><select class="yearpick" id="bk-week" aria-label="As of week">${options}</select></header>` +
-      `<div class="bk-cols"><div class="bk-main"><nav class="bk-tabs" aria-label="Playoff views">${tabs}</nav>${main}</div>${aside(d)}</div></div>`;
+      `<p class="bk-brand"><img src="art/laurel.svg" alt="">MPFFL</p><h1 class="nohelm">${weekend ? "Wild Card Weekend" : "Playoff Picture"}</h1>` +
+      `<p class="bk-season">${d.season} Season${weekend ? ` · Week ${weekend.week}` : ""}</p>` +
+      (weekend ? "" : `<select class="yearpick" id="bk-week" aria-label="As of week">${options}</select>`) + "</header>" +
+      `<div class="bk-cols${weekend ? " one" : ""}"><div class="bk-main"><nav class="bk-tabs" aria-label="Playoff views">${tabs}</nav>${main}</div>${weekend ? "" : aside(d)}</div></div>`;
   }
 
   function attach(helpers) {
