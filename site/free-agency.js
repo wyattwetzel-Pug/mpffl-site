@@ -102,11 +102,11 @@
     const ranked = allPlayers().filter((p) => p.pos === position && p.place).sort((a, b) => a.place - b.place);
     const matches = ranked.filter((p) => searchable(p.name).includes(q));
     if (!matches.length) return `<p class="sub">No ${position} matches.</p>`;
-    const rows = matches.slice(0, shown).map((p) => `<tr><td class="num place">${p.place}</td>` +
+    const rows = matches.slice(0, shown).map((p) => `<tr><td class="place"><b>${p.place}</b></td>` +
       `<td>${profile(p, `${face(p)}<span><span class="pname">${ctx.esc(p.name)}</span><small>${ctx.esc(p.nfl)}${p.injury ? ` · <em>${ctx.esc(p.injury)}</em>` : ""}<span class="phoneowner"> · ${ctx.esc(p.club ? ctx.team(p.club).name : "Free agent")}</span></small></span>`)}</td>` +
       `<td class="club">${owner(p)}</td><td class="num"><strong>${one(p.total)}</strong></td><td class="num">${one(p.average)}</td></tr>`).join("");
     const more = matches.length > shown ? `<button type="button" data-act="free-more">Show more (${matches.length - shown} left)</button>` : "";
-    return `<div class="scroll"><table class="playertable"><thead><tr><th class="num">Rank</th><th>Player</th><th class="club">MPFFL Team</th>` +
+    return `<div class="scroll"><table class="playertable"><thead><tr><th class="place">Rank</th><th class="who">Player</th><th class="club">MPFFL Team</th>` +
       `<th class="num">Points</th><th class="num">Avg</th></tr></thead><tbody>${rows}</tbody></table></div>${more}`;
   }
 
