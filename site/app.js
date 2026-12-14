@@ -887,7 +887,29 @@
   }
   // A team with two coaches shows both faces side by side (the first coach on the left).
   const duoPhotos = (team) => (COACHES[team.id]?.length > 1 ? `<span class="duopic">${COACHES[team.id].map(([who, src]) => `<img src="${esc(src)}" alt="${esc(who)}">`).join("")}</span>` : "");
-  const coachPicture = (team) => duoPhotos(team) || (ownerPhoto(team) ? `<img class="coach" src="${esc(ownerPhoto(team))}" alt="">` : "");
+  // The gray of each coach's photo down its left and right sides, top to bottom. A trophy card shows the photo whole and
+  // carries this gray on to its edges. Read it again if a photo is replaced.
+  const COACH_GRAY = {
+    wyatt: ["#6f625c,#6e615b,#70635d,#6f625c,#70635d,#6f625c,#6e615b,#6d6058,#6d6058,#6d6058,#6d6058", "#6e6159,#70635d,#6f615b,#70635e,#71645b,#70635b,#6d6058,#6b5f5b,#6b5f5b,#6b5f5b,#6b5f5b"],
+    trey: ["#6d5d5c,#6f6059,#6f6059,#6d5e57,#6f605b,#6e6159,#6e5f5a,#6e5f5a,#6e5f5a,#6e5f5a,#6e5f5a", "#675a54,#665b55,#6c5d58,#6a5c59,#6c5d5a,#6d5e56,#6a5c59,#6a5c59,#6a5c59,#6a5c59,#6a5c59"],
+    adrian: ["#6b5c59,#6d5e59,#6d5e59,#70615c,#726360,#746564,#736362,#6f605d,#70615c,#72615e,#72615e", "#675a54,#685b55,#695c56,#665857,#695c56,#695b58,#6b5c57,#685b55,#685b55,#685b55,#685b55"],
+    marco: ["#584e4c,#564c4a,#544e4a,#534e4a,#5a5150,#5a504f,#584e4c,#584e4c,#584e4c,#584e4c,#584e4c", "#4d4846,#4e4945,#4e4945,#504b48,#4e4946,#4f4a47,#514a48,#544b49,#544b49,#544b49,#544b49"],
+    "will-t": ["#6f605b,#6f605b,#6f605b,#72615a,#72605c,#72605c,#72605c,#70615c,#6a5b56,#685954,#675853", "#685954,#6a5b56,#695a55,#6a5b56,#6c5d58,#685952,#6a5b55,#685952,#685952,#685952,#685952"],
+    diego: ["#675b55,#665d57,#695e5c,#6a5f5b,#695e5c,#6a5f5d,#665c59,#685c58,#685c58,#685c58,#685c58", "#605654,#615652,#635854,#635854,#635856,#635856,#635856,#5f564f,#5f564f,#5f564f,#5f564f"],
+    dalton: ["#5e585a,#5e5a5b,#5c5a5b,#625e5f,#646061,#635f60,#615d5e,#625e5f,#625e5f,#625e5f,#625e5f", "#5b5557,#5a5657,#5c5859,#615d5e,#5f5b5c,#5f5b5c,#5e5a5b,#5f5b5c,#5f5b5c,#5f5b5c,#5f5b5c"],
+    ludda: ["#554c49,#5d544d,#665d54,#6c635c,#6c635a,#6b625b,#665f57,#69605b,#69625b,#69625b,#69625b", "#524b45,#574e46,#5a534c,#615852,#625a50,#605750,#5e554d,#635950,#635950,#635950,#635950"],
+    xavier: ["#5e5254,#595353,#5a5453,#5c5753,#5d5754,#5d5352,#5c5653,#5d5352,#5d5352,#5d5352,#5d5352", "#554f4f,#55504e,#59514f,#5b5253,#585151,#544e4d,#56514e,#544f4c,#544f4c,#544f4c,#544f4c"],
+    "zane-x-charlie": ["#5b514f,#625856,#695f5d,#6e6561,#716663,#736862,#716765,#756a68,#756a66,#756a66,#756a66", "#5d5351,#645b56,#69605b,#6d6361,#726666,#766b65,#776c66,#756a67,#756a67,#756a67,#756a67"],
+    dylan: ["#6b605c,#716662,#716861,#776c68,#776c68,#776c68,#786e6a,#726763,#716861,#716861,#716861", "#615a54,#645b54,#6a5f5b,#695e5a,#6b625b,#6b625b,#6b625b,#6b605c,#6b605c,#6b605c,#6b605c"],
+    qasim: ["#7c7271,#7f7775,#817775,#867c7b,#8a807f,#8c8281,#8a807f,#8c8281,#8c8281,#8c8281,#8c8281", "#675f5d,#6b6663,#716a67,#767070,#787371,#777171,#797472,#7c7676,#7c7676,#7c7676,#7c7676"],
+    "rob-t": ["#69615e,#6c635e,#6e6663,#776d68,#786f68,#797069,#766d68,#776d6b,#746967,#746967,#746967", "#625b55,#655e58,#6b625d,#6d645f,#6f6862,#6f6862,#6c635e,#6b625d,#6a635d,#6a635d,#6a635d"],
+    leif: ["#645955,#665c53,#6c6259,#71675e,#756860,#756860,#766961,#74675f,#73665e,#73665e,#73665e", "#5c534e,#605551,#665c53,#6b6158,#6b6158,#6c6259,#6b6158,#6a6057,#695f56,#695f56,#695f56"],
+  };
+  const coachGray = (id) => {
+    const [left, right] = COACH_GRAY[id] || ["#665b56,#665b56", "#665b56,#665b56"];
+    return `background: linear-gradient(${left}) left / 51% 100% no-repeat, linear-gradient(${right}) right / 51% 100% no-repeat`;
+  };
+  const coachPicture = (team) => duoPhotos(team) || (ownerPhoto(team) ? `<img class="coach" style="${coachGray(team.id)}" src="${esc(ownerPhoto(team))}" alt="">` : "");
   const tilePlayer = (name, sleeper = "") => `<button type="button" class="playerlink nohelm" data-player="${esc(SPELLING[name] || name)}" ` +
     `data-sleeper="${esc(sleeper || sleeperIds[name] || "")}">${esc(SPELLING[name] || name)}</button>`;
 

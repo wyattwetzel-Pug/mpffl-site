@@ -1266,6 +1266,5 @@ html:not([data-theme="dark"]) #page .cmp button.cmpwho { color: #16301f; }
 #page .wc-game h3 { width: auto; min-width: calc(112 * var(--m)); padding-inline: calc(20 * var(--m)); white-space: nowrap; }
 #page .bk-kicker::before, #page .bk-kicker::after { width: calc(90 * var(--u)); }
 @media (max-width: 600px) { #page .wc-game h3 { min-width: 92px; padding-inline: 14px; } }
-/* A coach's photo on a trophy card is shown whole, just as it is. */
-#page .tcpic:has(img.coach) { background: #0e2619; }
+/* A coach's photo on a trophy card is shown whole; its own gray (set in app.js) fills the sides. */
 #page .tcpic img.coach { object-fit: contain; object-position: center bottom; }
