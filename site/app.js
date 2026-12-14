@@ -887,7 +887,10 @@
   }
   // A team with two coaches shows both faces side by side (the first coach on the left).
   const duoPhotos = (team) => (COACHES[team.id]?.length > 1 ? `<span class="duopic">${COACHES[team.id].map(([who, src]) => `<img src="${esc(src)}" alt="${esc(who)}">`).join("")}</span>` : "");
-  const coachPicture = (team) => duoPhotos(team) || (ownerPhoto(team) ? `<img class="coach" src="${esc(ownerPhoto(team))}" alt="">` : "");
+  // A single coach has a wide copy of their portrait for trophy cards, framed like the players' photos there
+  // (photos/trophy/coach-<team>.webp, made again if the coach photo changes).
+  const coachPicture = (team) => duoPhotos(team) || (COACHED.includes(team.id) ? `<img class="jersey" src="photos/trophy/coach-${team.id}.webp" alt="">`
+    : ownerPhoto(team) ? `<img class="coach" src="${esc(ownerPhoto(team))}" alt="">` : "");
   const tilePlayer = (name, sleeper = "") => `<button type="button" class="playerlink nohelm" data-player="${esc(SPELLING[name] || name)}" ` +
     `data-sleeper="${esc(sleeper || sleeperIds[name] || "")}">${esc(SPELLING[name] || name)}</button>`;
 

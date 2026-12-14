@@ -1266,7 +1266,3 @@ html:not([data-theme="dark"]) #page .cmp button.cmpwho { color: #16301f; }
 #page .wc-game h3 { width: auto; min-width: calc(112 * var(--m)); padding-inline: calc(20 * var(--m)); white-space: nowrap; }
 #page .bk-kicker::before, #page .bk-kicker::after { width: calc(90 * var(--u)); }
 @media (max-width: 600px) { #page .wc-game h3 { min-width: 92px; padding-inline: 14px; } }
-/* A coach's portrait on a trophy card: drawn smaller, so the head and shirt show, over a backdrop like the photo's own. */
-#page .tcpic:has(img.coach) { background: #665b56; }
-#page .tcpic img.coach { inset: -2% 0 auto; height: 130%; object-fit: contain; object-position: center top; -webkit-mask-image: linear-gradient(90deg, transparent calc(50% - 46cqh), #000 calc(50% - 36cqh), #000 calc(50% + 36cqh), transparent calc(50% + 46cqh)); mask-image: linear-gradient(90deg, transparent calc(50% - 46cqh), #000 calc(50% - 36cqh), #000 calc(50% + 36cqh), transparent calc(50% + 46cqh)); }
-#page .tcpic:has(img.coach) { container-type: size; }
