@@ -885,6 +885,8 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 #page .avduo .avowner { height: 100% !important; }
 #page .avart img.avplayer { height: 162%; }
 @container voting (max-width: 840px) { #page .avart img.avplayer { height: 124%; } }
+/* The All Pro cards are narrow and short, so the whole picture fits inside its box and no head is cut off. */
+#page .avgrid.ballot .avart img.avplayer, #page .avgrid.allpro .avart img.avplayer { left: 50%; width: auto; max-width: none; height: calc(100% - 4px); transform: translateX(-50%); }
 
 /* ---------- News: write a post (the Create Newsletter Post page) ---------- */
 .newswrite { max-width: 1280px; margin: 0 auto; color: #f3ecdc; }
