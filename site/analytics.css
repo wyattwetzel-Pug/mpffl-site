@@ -1038,37 +1038,25 @@ html:not([data-theme="dark"]) #page .cmp button.cmpwho { color: #16301f; }
 /* The Players page: its three tabs, the rankings table and the side by side comparison. */
 #page .freeagents .toggle.playertabs { display: flex; flex-wrap: wrap; margin: 0 0 calc(16 * var(--u)); }
 #page .freeagents .playertabs button { padding-inline: calc(26 * var(--u)); }
-#page .freeagents :is(.playertable, .comparetable) { width: 100%; border-collapse: collapse; }
-#page .freeagents :is(.playertable, .comparetable) :is(th, td) { padding: calc(8 * var(--u)) calc(12 * var(--u)); border-bottom: 1px solid var(--line); vertical-align: middle; }
+#page .freeagents :is(.playertable, .compareslot) { width: 100%; border-collapse: collapse; }
+#page .freeagents :is(.playertable, .compareslot) :is(th, td) { padding: calc(8 * var(--u)) calc(12 * var(--u)); border-bottom: 1px solid var(--line); vertical-align: middle; }
 #page .freeagents .playertable :is(th, td):not(.num) { text-align: left; }
 #page .freeagents .playertable .num { width: 1%; text-align: right; white-space: nowrap; }
 #page .freeagents .playertable .place { font-weight: 700; }
-#page .freeagents :is(.playertable, .comparetable, .comparefinds) .face { flex: none; width: calc(42 * var(--u)); height: calc(42 * var(--u)); margin-right: calc(10 * var(--u)); }
-#page .freeagents :is(.playertable, .comparetable) .playerlink { display: flex; align-items: center; width: auto; margin: 0; padding: 0; border: 0; background: none; text-align: left; }
-#page .freeagents :is(.playertable, .comparetable, .comparefinds) small { display: block; }
-#page .freeagents :is(.playertable, .comparetable, .comparefinds) .pname { display: block; }
+#page .freeagents :is(.playertable, .compareslot, .comparefinds) .face { flex: none; width: calc(42 * var(--u)); height: calc(42 * var(--u)); margin-right: calc(10 * var(--u)); }
+#page .freeagents :is(.playertable, .compareslot) .playerlink { display: flex; align-items: center; width: auto; margin: 0; padding: 0; border: 0; background: none; text-align: left; }
+#page .freeagents :is(.playertable, .compareslot, .comparefinds) small { display: block; }
+#page .freeagents :is(.playertable, .compareslot, .comparefinds) .pname { display: block; }
 #page .freeagents .unowned { opacity: .65; }
-#page .freeagents .comparetable { table-layout: fixed; min-width: calc(140px + var(--n) * 130px); }
-#page .freeagents .comparetable :is(thead th, td) { text-align: center; }
-#page .freeagents .comparetable thead th { position: relative; vertical-align: top; }
-#page .freeagents .comparetable thead .playerlink { flex-direction: column; margin: 0 auto; text-align: center; }
-#page .freeagents .comparetable thead .face { width: calc(72 * var(--u)); height: calc(72 * var(--u)); margin: 0 0 calc(6 * var(--u)); }
-#page .freeagents .comparetable tbody th { text-align: left; font-weight: 600; }
-#page .freeagents .comparetable thead > tr > td, #page .freeagents .comparetable tbody th[scope="row"] { width: 140px; }
-#page .freeagents .comparetable td.best { color: var(--accent); font-weight: 800; }
-#page .freeagents .comparetable .comparehead th { padding-top: calc(20 * var(--u)); text-align: left; font-size: calc(20 * var(--u)); }
-#page .freeagents .compareoff { position: absolute; top: 0; right: 0; min-height: 0; margin: 0; padding: 0 calc(8 * var(--u)); line-height: 1.6; }
+#page .freeagents .compareoff { position: absolute; top: 8px; right: 8px; min-height: 0; margin: 0; padding: 0 calc(8 * var(--u)); line-height: 1.6; }
 #page .freeagents .comparefinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: calc(8 * var(--u)); margin: 0 0 calc(16 * var(--u)); padding: 0; list-style: none; }
 #page .freeagents .comparefinds button { display: flex; align-items: center; width: 100%; margin: 0; text-align: left; }
 #page .freeagents .comparefinds button > span:nth-of-type(2) { flex: 1; min-width: 0; }
 #page .freeagents .comparefinds b { font-size: calc(22 * var(--u)); }
 #page .freeagents .playertable .playerlink > span:last-child { flex: 1 0 auto; overflow: visible; }
 #page .freeagents .playertable .playerlink .pname { overflow: visible; max-width: none; white-space: nowrap; }
-#page .freeagents .comparetable .playerlink > span:last-child { max-width: 100%; }
-#page .freeagents .comparetable .playerlink .pname { overflow: visible; max-width: none; white-space: normal; }
 /* The photos keep their round shape whatever the name beside them needs. */
 #page .freeagents :is(.playertable, .comparefinds) span.face.face { flex: none; width: 40px; min-width: 40px; height: 40px; margin: 0 10px 0 0; }
-#page .freeagents .comparetable thead span.face.face { flex: none; width: 66px; min-width: 66px; height: 66px; margin: 0 0 6px; }
 /* On a phone the team goes under the player's name, so the points stay in view, and two players fit side by side. */
 #page .freeagents .phoneowner { display: none; }
 @media (max-width: 600px) {
@@ -1077,9 +1065,6 @@ html:not([data-theme="dark"]) #page .cmp button.cmpwho { color: #16301f; }
   #page .freeagents .playertable :is(th, td) { padding-inline: 5px; }
   #page .freeagents .playertable .playerlink > span:last-child { flex: 1 1 0; min-width: 0; }
   #page .freeagents .playertable .playerlink .pname { white-space: normal; }
-  #page .freeagents .comparetable { min-width: calc(92px + var(--n) * 100px); }
-  #page .freeagents .comparetable :is(th, td) { padding-inline: 3px; }
-  #page .freeagents .comparetable thead > tr > td, #page .freeagents .comparetable tbody th[scope="row"] { width: 92px; font-size: 11px; letter-spacing: 0; white-space: normal; }
 }
 @media (max-width: 600px) { #page .freeagents .playertable :is(th, td):last-child { display: none; } }
 
@@ -1144,3 +1129,59 @@ html:not([data-theme="dark"]) #page .cmp button.cmpwho { color: #16301f; }
 #page .freeagents .poolcardhead::after { opacity: .6; }
 @media (min-width: 601px) { #page .freeagents .poolcardhead > .poolfind { align-self: center; margin-left: auto; margin-right: calc(10 * var(--u)); width: calc(305 * var(--u)); } }
 @media (max-width: 600px) { #page .freeagents .playertable :is(th, td):nth-last-child(2) { border-right: 1px solid var(--rowline); border-radius: 0 12px 12px 0; } }
+
+/* Compare, from the owner's picture: four places for players above a table of their stats. */
+#page .freeagents .comparecard { padding: calc(20 * var(--u)) calc(18 * var(--u)) calc(26 * var(--u)) calc(20 * var(--u)); }
+#page .freeagents .comparecard .poolcardhead { display: flex; flex-wrap: wrap; align-items: center; gap: calc(16 * var(--u)) calc(26 * var(--u)); padding: 0 calc(3 * var(--u)) calc(24 * var(--u)) 0; }
+#page .freeagents .comparecard .poolcardhead::before, #page .freeagents .comparecard .poolcardhead::after { display: none; }
+#page .freeagents .comparecard .poolball { display: grid; flex: none; place-items: center; width: calc(72 * var(--u)); height: calc(54 * var(--u)); }
+#page .freeagents .comparecontrols { display: flex; flex-wrap: wrap; gap: calc(24 * var(--u)); margin-left: auto; }
+#page .freeagents .comparemodes { display: flex; border: 1px solid var(--rowline); border-radius: 99px; }
+#page .freeagents .comparemodes button { min-height: calc(42 * var(--u)); margin: 0; padding: 0 calc(22 * var(--u)); border: 0; border-radius: 99px; background: none; color: var(--text); font-size: calc(17.5 * var(--u)); }
+#page .freeagents .comparemodes button[aria-pressed="true"] { background: #44663f; color: #f3f1e6; }
+#page .freeagents #compare-year { width: calc(204 * var(--u)); min-height: calc(46 * var(--u)); margin: 0; border: 1px solid var(--rowline); border-radius: 99px; padding-inline: calc(20 * var(--u)); font-size: calc(17.5 * var(--u)); }
+#page .freeagents #compare-year:disabled { opacity: .45; }
+#page .freeagents .compareslots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(14 * var(--u)); margin-bottom: calc(28 * var(--u)); }
+#page .freeagents .compareslot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(6 * var(--u)); min-height: calc(158 * var(--u)); margin: 0; padding: calc(12 * var(--u)) 8px; border: 1px solid var(--rowline); border-radius: calc(14 * var(--u)); background: var(--rowfill); color: var(--text); text-align: center; }
+#page .freeagents button.compareslot { font-size: calc(18 * var(--u)); font-weight: 500; }
+#page .freeagents button.compareslot svg { width: calc(38 * var(--u)); height: calc(38 * var(--u)); margin-bottom: calc(6 * var(--u)); fill: none; stroke: currentColor; stroke-width: 1.6; }
+#page .freeagents .compareslot .playerlink { flex-direction: column; margin: 0 auto; text-align: center; }
+#page .freeagents .compareslot span.face.face { width: 66px; min-width: 66px; height: 66px; margin: 0 0 6px; }
+#page .freeagents .compareslot .pname { font-size: calc(19 * var(--u)); font-weight: 700; }
+#page .freeagents .compareslot .club img { vertical-align: middle; }
+#page .freeagents .comparefind { margin: calc(-12 * var(--u)) 0 calc(24 * var(--u)); }
+#page .freeagents .comparefind .poolfind { max-width: 420px; margin: 0 0 calc(12 * var(--u)); }
+#page .freeagents .comparebox { display: flex; overflow-x: auto; border: 1px solid var(--rowline); border-radius: calc(14 * var(--u)); }
+#page .freeagents .comparebox :is(.statnames, .statcol) { display: flex; flex-direction: column; }
+#page .freeagents .comparebox .statnames { flex: none; width: calc(224 * var(--u)); border-right: 1px solid var(--rowline); }
+#page .freeagents .comparebox .statcol { flex: 1 0 0; min-width: 96px; text-align: center; }
+#page .freeagents .comparebox :is(.statnames, .statcol) > * { display: flex; flex: none; align-items: center; height: calc(36 * var(--u)); padding: 0 calc(19 * var(--u)); overflow: hidden; border-bottom: 1px solid var(--rowline); font-size: calc(17.5 * var(--u)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#page .freeagents .comparebox .statcol > * { justify-content: center; padding: 0 4px; }
+#page .freeagents .comparebox :is(.statnames, .statcol) > b { height: calc(44 * var(--u)); font-size: calc(16 * var(--u)); }
+#page .freeagents .comparebox .statnames > b { letter-spacing: .04em; text-transform: uppercase; }
+#page .freeagents .comparebox :is(.statnames, .statcol) > :last-child { border-bottom: 0; }
+#page .freeagents .comparebox .statcol > .best { color: var(--accent); font-weight: 800; }
+#page .freeagents .compareempty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; min-width: 0; border-top: calc(44 * var(--u)) solid transparent; padding: 14px; text-align: center; }
+#page .freeagents .compareart { width: calc(250 * var(--u)); max-width: 100%; fill: color-mix(in srgb, var(--text) 18%, transparent); }
+#page .freeagents .compareart rect { fill: color-mix(in srgb, var(--card) 100%, transparent); stroke: color-mix(in srgb, var(--gold) 70%, transparent); stroke-width: 1.5; }
+#page .freeagents .compareempty h3 { margin: calc(24 * var(--u)) 0 calc(8 * var(--u)); font-size: calc(31 * var(--u)); }
+#page .freeagents .compareempty p { max-width: 30em; margin: 0; font-size: calc(19 * var(--u)); opacity: .85; }
+@media (max-width: 600px) {
+  #page .freeagents .comparecard { padding: 14px 10px; }
+  #page .freeagents .comparecard .poolball { display: none; }
+  #page .freeagents .comparecontrols { width: 100%; gap: 10px; margin: 0; }
+  #page .freeagents .comparemodes { width: 100%; }
+  #page .freeagents .comparemodes button { flex: 1; padding: 0 4px; font-size: 14px; }
+  #page .freeagents #compare-year { width: 100%; }
+  #page .freeagents .compareslots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+  #page .freeagents .comparebox .statnames { width: 104px; }
+  #page .freeagents .comparebox :is(.statnames, .statcol) > * { padding-inline: 6px; font-size: 13px; }
+  #page .freeagents .comparebox .statcol { min-width: 76px; }
+  #page .freeagents .comparebox.empty .statnames { display: none; }
+  #page .freeagents .compareempty h3 { font-size: 20px; }
+  #page .freeagents .compareempty p { font-size: 14px; }
+}
+#page .freeagents .compareempty h3 { font-family: var(--serif); letter-spacing: 0; text-transform: none; }
+#page .freeagents button.compareslot { font-family: var(--serif); }
+#page .freeagents #compare-table .note { margin: 10px 4px 0; }
+#page .freeagents :is(.comparemodes button, #compare-year) { font-family: var(--serif); }

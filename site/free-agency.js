@@ -1,7 +1,7 @@
 /* The Players page, with three tabs. Rankings: every player, on a team or not, ranked at their position by the season's
    points. Free Agency: everyone nobody has in the ESPN league (free agents and players on waivers), by position, ordered
-   by ESPN's projection for this week. Compare: two to four players side by side. The data comes with the rest of the
-   ESPN data; the week by week points in Compare are read from ESPN when a player is added. */
+   by ESPN's projection for this week. Compare: two to four players' stats side by side. The data comes with the rest of
+   the ESPN data; the season figures in Compare are read from ESPN when a player is added. */
 (function () {
   "use strict";
 
@@ -18,7 +18,10 @@
   let view = ""; // the tab open: "" (Rankings), "agency" or "compare"
   let position = "QB";
   let compared = []; // the players being compared, by key
-  const weeks = {}; // { key: { week: points } } once read from ESPN; null while reading or if it could not be read
+  let adding = false; // the search for a player to compare is open
+  let mode = "season"; // what Compare shows: "season", "game" or "projection"
+  let year = 0; // the season Compare shows
+  const lines = {}; // { ESPN player number: season figures } once read from ESPN; null while reading
   let query = "";
   let shown = STEP;
 
@@ -112,6 +115,15 @@
 
   /* ---------- compare ---------- */
 
+  // The rows of the table: [what it is, the figure's name, whether fewer is better].
+  const ROWS = [["Points", "points"], ["PPG", "ppg"], ["Passing Yards", "passYards"], ["Passing TD", "passTds"], ["Interceptions", "interceptions", true],
+    ["Rushing Yards", "rushYards"], ["Rushing TD", "rushTds"], ["Receiving Yards", "recYards"], ["Receiving TD", "recTds"], ["Targets", "targets"]];
+  const MODES = [["season", "Season"], ["game", "Per Game"], ["projection", "Projections"]];
+  const PLUS = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path d="M20 12v16M12 20h16"/></svg>';
+  const SILHOUETTES = '<svg class="compareart" viewBox="0 0 250 122" aria-hidden="true">' +
+    [["12 20) rotate(-15 40 50", 0], ["158 20) rotate(15 40 50", 0], ["85 4", 1]].map(([at]) => `<g transform="translate(${at})">` +
+      '<rect width="80" height="96" rx="7"/><circle cx="40" cy="36" r="15"/><path d="M14 90c0-22 12-32 26-32s26 10 26 32Z"/></g>').join("") + "</svg>";
+
   const chosen = () => { const all = allPlayers(); return compared.map((key) => all.find((p) => keyOf(p) === key)).filter(Boolean); };
 
   // The players matching what is typed, to add to the comparison.
@@ -125,66 +137,82 @@
       `<span><span class="pname">${ctx.esc(p.name)}</span><small>${ctx.esc(p.pos)} · ${ctx.esc(p.nfl)} · ${one(p.total)} pts</small></span><b aria-hidden="true">+</b></button></li>`).join("")}</ul>`;
   }
 
-  // Reads a player's points week by week, once.
-  async function readWeeks(p) {
-    const key = keyOf(p);
-    if (key in weeks || !window.ESPN_LIVE?.player) return;
-    weeks[key] = null;
+  // Reads the season figures of any picked player not read yet, then redraws only the table.
+  async function readLines(players) {
+    const wanted = players.filter((p) => p.id && !(p.id in lines));
+    if (!wanted.length || !window.ESPN_LIVE?.statlines) return;
+    wanted.forEach((p) => { lines[p.id] = null; });
     try {
-      const found = await window.ESPN_LIVE.player(p.name, p.pos, ctx.espn().data.week);
-      weeks[key] = found?.weeks || {};
+      const found = await window.ESPN_LIVE.statlines(wanted.map((p) => p.id));
+      wanted.forEach((p) => { lines[p.id] = found[p.id] || {}; });
     } catch {
-      delete weeks[key]; // tried again the next time the page is drawn
+      wanted.forEach((p) => { delete lines[p.id]; }); // tried again the next time the page is drawn
       return;
     }
-    // Only the table is redrawn, so someone typing the next name is not disturbed.
     const table = document.getElementById("compare-table");
-    if (table && compared.includes(key)) table.innerHTML = comparison();
+    if (table) table.innerHTML = comparison();
+  }
+
+  function slot(p) {
+    if (!p) return `<button type="button" class="compareslot empty" data-compare-open>${PLUS}<span>Add Player</span></button>`;
+    const contract = ctx.find(p.name);
+    const salary = p.club && contract?.owner?.id === p.club && contract.contract?.salary !== undefined ? ` · $${contract.contract.salary}` : "";
+    return `<div class="compareslot"><button type="button" class="compareoff" data-compare-off="${ctx.esc(keyOf(p))}" aria-label="Take ${ctx.esc(p.name)} off">×</button>` +
+      `${profile(p, `${face(p)}<span><span class="pname">${ctx.esc(p.name)}</span><small>${ctx.esc(p.pos)} · ${ctx.esc(p.nfl)}${p.injury ? ` · ${ctx.esc(p.injury)}` : ""}</small></span>`)}` +
+      `<small>${p.place ? `${ctx.esc(p.pos)}${p.place}` : "Unranked"}${salary}</small><span class="club">${owner(p)}</span></div>`;
+  }
+
+  // A player's figures as the table shows them now, or null if ESPN has none.
+  function figures(p) {
+    const read = lines[p.id];
+    const line = read && (mode === "projection" ? read.ahead : year === ctx.espn().data.season ? read.now : read.last);
+    if (!line) return null;
+    const each = (n) => (line.games ? n / line.games : null);
+    const out = { ...line, ppg: each(line.points) };
+    if (mode === "game") for (const [, name] of ROWS) if (name !== "ppg") out[name] = each(line[name]);
+    return out;
   }
 
   function comparison() {
     const players = chosen();
-    const columns = players.map((p) => `<th scope="col"><button type="button" class="compareoff" data-compare-off="${ctx.esc(keyOf(p))}" aria-label="Take ${ctx.esc(p.name)} off">×</button>` +
-      `${profile(p, `${face(p)}<span><span class="pname">${ctx.esc(p.name)}</span><small>${ctx.esc(p.pos)} · ${ctx.esc(p.nfl)}</small></span>`)}</th>`).join("");
-    // A row of figures; the best of them is marked (the lowest when low wins).
-    const row = (label, values, show, low) => {
+    readLines(players);
+    const labels = `<div class="statnames"><b>Stats</b>${ROWS.map(([label]) => `<span>${label}</span>`).join("")}</div>`;
+    if (players.length < 2) {
+      return `<div class="comparebox empty">${labels}<div class="compareempty">${SILHOUETTES}<h3>Add 2–4 players to compare</h3>` +
+        "<p>Search for players above to see a side-by-side breakdown of their stats, projections, and performance.</p></div></div>";
+    }
+    const all = players.map(figures);
+    const format = (name, v) => {
+      if (v === null || v === undefined) return "–";
+      if (name === "points" || name === "ppg" || mode === "game") return one(v);
+      return Math.round(v).toLocaleString("en-US");
+    };
+    const rows = ROWS.map(([, name, low]) => {
+      // Interceptions only mean something for someone who passes.
+      const values = all.map((f) => (!f || (low && !f.passYards) ? null : f[name]));
       const known = values.filter((v) => v !== null && v !== undefined);
       const best = known.length > 1 && new Set(known).size > 1 ? (low ? Math.min(...known) : Math.max(...known)) : null;
-      return `<tr><th scope="row">${label}</th>${values.map((v, i) => `<td${v === best && best !== null ? ' class="best"' : ""}>` +
-        `${v === null || v === undefined ? "–" : show(v, i)}</td>`).join("")}</tr>`;
-    };
-    const words = (label, values) => `<tr><th scope="row">${label}</th>${values.map((v) => `<td>${v}</td>`).join("")}</tr>`;
-    const scored = players.map((p) => Object.entries(weeks[keyOf(p)] || {}).map(([week, n]) => [Number(week), n]).filter(([, n]) => n !== null).sort((a, b) => a[0] - b[0]));
-    const each = (get) => scored.map((list) => (list.length ? get(list.map(([, n]) => n)) : null));
-    const average = (list) => list.reduce((a, b) => a + b, 0) / list.length;
-    const salary = (p) => { const found = ctx.find(p.name); return found?.owner?.id === p.club && p.club && found.contract?.salary !== undefined ? `$${found.contract.salary}` : "–"; };
-    const played = [...new Set(scored.flatMap((list) => list.map(([week]) => week)))].sort((a, b) => a - b);
-    const byWeek = players.length && played.length ? `<tr class="comparehead"><th colspan="${players.length + 1}">Week by week</th></tr>` +
-      played.map((week) => row(`Week ${week}`, scored.map((list) => list.find(([w]) => w === week)?.[1] ?? null), one)).join("") : "";
-    const reading = players.some((p) => weeks[keyOf(p)] === null) ? '<p class="note">Reading week by week points from ESPN…</p>' : "";
-    players.forEach(readWeeks);
-    const { data } = ctx.espn();
-    return `<div class="scroll"><table class="comparetable" style="--n:${players.length}"><thead><tr><td></td>${columns}</tr></thead><tbody>` +
-      words("MPFFL team", players.map(owner)) + words("Salary", players.map(salary)) +
-      row("Position rank", players.map((p) => p.place), (v, i) => `${players[i].pos}${v}`, true) +
-      row("Season points", players.map((p) => p.total ?? null), one) +
-      row("Points per game", players.map((p) => p.average ?? null), one) +
-      row("Games played", each((list) => list.length), String) +
-      row("Last 3 games avg", each((list) => average(list.slice(-3))), one) +
-      row("Best week", each((list) => Math.max(...list)), one) +
-      row("Worst week", each((list) => Math.min(...list)), one) +
-      row(`Week ${data.week} projection`, players.map((p) => p.proj ?? null), one) +
-      words(`Week ${data.week} game`, players.map((p) => ctx.esc(game(p)))) +
-      words("Injury", players.map((p) => ctx.esc(p.injury || "–"))) + byWeek + `</tbody></table></div>${reading}`;
+      return values.map((v, i) => `<span${best !== null && v === best ? ' class="best"' : ""}>${format(name, all[i]?.[name])}</span>`);
+    });
+    const columns = players.map((p, i) => `<div class="statcol"><b>${ctx.esc(p.name)}</b>${rows.map((row) => row[i]).join("")}</div>`).join("");
+    const reading = players.some((p) => p.id && !lines[p.id]) ? "Reading stats from ESPN…" : "";
+    const note = reading || (mode === "projection" ? "ESPN’s projection for the rest of the season." : "The best figure in each row is highlighted.");
+    return `<div class="comparebox">${labels}${columns}</div><p class="note">${note}</p>`;
   }
 
   function compareView() {
+    const { data } = ctx.espn();
+    year ||= data.season;
     const players = chosen();
-    const full = players.length >= MOST;
-    return `<section class="card comparecard"><div class="poolcardhead"><span class="poolball">${FOOTBALL}</span><div><h2>Compare players</h2>` +
-      `<p class="note">${full ? "Four is the most. Take one off to add another." : "Pick 2 to 4 players. The best figure in each row is highlighted."}</p></div>` +
-      `${full ? "" : search("Add a player...")}</div><div id="free-list">${full ? "" : matches()}</div>` +
-      (players.length ? `<div id="compare-table">${comparison()}</div>` : '<p class="sub">No players picked yet. Type a name above.</p>') + "</section>";
+    const modes = MODES.map(([id, label]) => `<button type="button" data-compare-mode="${id}" aria-pressed="${id === mode}">${label}</button>`).join("");
+    const years = [data.season, data.season - 1].map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y} Season</option>`).join("");
+    const slots = Array.from({ length: MOST }, (_, i) => slot(players[i])).join("");
+    const finder = adding && players.length < MOST ? `<div class="comparefind">${search("Search for a player...")}<div id="free-list">${matches()}</div></div>` : "";
+    return `<section class="card comparecard"><div class="poolcardhead"><span class="poolball">${FOOTBALL}</span><div><h2>Compare Players</h2>` +
+      `<p class="note">Pick 2 to 4 players to compare stats, projections, and more.</p></div>` +
+      `<div class="comparecontrols"><div class="comparemodes">${modes}</div>` +
+      `<select id="compare-year" aria-label="Season"${mode === "projection" ? " disabled" : ""}>${years}</select></div></div>` +
+      `<div class="compareslots">${slots}</div>${finder}<div id="compare-table">${comparison()}</div></section>`;
   }
 
   // The part of the page that changes while typing.
@@ -205,13 +233,25 @@
           location.hash = section.dataset.playersTab ? `free/${section.dataset.playersTab}` : "free";
           return;
         }
+        const shows = event.target.closest("button[data-compare-mode]");
+        if (shows) {
+          mode = shows.dataset.compareMode;
+          ctx.redraw();
+          page.querySelector(`button[data-compare-mode="${mode}"]`)?.focus({ preventScroll: true });
+          return;
+        }
+        if (event.target.closest("button[data-compare-open]")) {
+          adding = true;
+          ctx.redraw();
+          page.querySelector("#free-search")?.focus();
+          return;
+        }
         const add = event.target.closest("button[data-compare-add]");
         const off = event.target.closest("button[data-compare-off]");
         if (add || off) {
-          if (add && compared.length < MOST) { compared.push(add.dataset.compareAdd); query = ""; }
+          if (add && compared.length < MOST) { compared.push(add.dataset.compareAdd); query = ""; adding = false; }
           if (off) compared = compared.filter((key) => key !== off.dataset.compareOff);
           ctx.redraw();
-          if (add) page.querySelector("#free-search")?.focus({ preventScroll: true });
           return;
         }
         const tab = event.target.closest("button[data-free-pos]");
@@ -220,6 +260,11 @@
         shown = STEP;
         ctx.redraw();
         page.querySelector(`button[data-free-pos="${position}"]`)?.focus({ preventScroll: true });
+      });
+      page.addEventListener("change", (event) => {
+        if (event.target.id !== "compare-year") return;
+        year = Number(event.target.value);
+        ctx.redraw();
       });
       page.addEventListener("input", (event) => {
         if (event.target.id !== "free-search") return;
@@ -230,7 +275,7 @@
     },
     render(tab) {
       const next = TABS.some(([id]) => id === tab) ? tab : "";
-      if (next !== view) { view = next; query = ""; shown = STEP; }
+      if (next !== view) { view = next; query = ""; shown = STEP; adding = false; }
       const { data, live } = ctx.espn();
       if (!everyone()) {
         return `<div class="freeagents">${heading("Players nobody has in your ESPN league.")}` +

@@ -161,7 +161,7 @@
       const season = stat(p, 0, 0, 0);
       const game = games[team];
       found.set(p.id, {
-        name: p.fullName, pos, nfl, sleeper: idFor(p.fullName, pos, nfl), injury: INJURIES[p.injuryStatus] || "",
+        id: p.id, name: p.fullName, pos, nfl, sleeper: idFor(p.fullName, pos, nfl), injury: INJURIES[p.injuryStatus] || "",
         waivers: entry.status === "WAIVERS", proj: projected, points: points(stat(p, 0, week, 1)),
         total: points(season), average: points(season, "appliedAverage"),
         game: game ? { opp: game.opp, start: game.start, state: game.state, detail: game.detail } : null,
@@ -232,7 +232,7 @@
         const nfl = codes[p.proTeamId] || "FA";
         const owned = p.ownership || {};
         const player = {
-          name: p.fullName, slot: SLOTS[entry.lineupSlotId] || "Bench", pos, nfl, injury: INJURIES[p.injuryStatus] || "",
+          id: p.id, name: p.fullName, slot: SLOTS[entry.lineupSlotId] || "Bench", pos, nfl, injury: INJURIES[p.injuryStatus] || "",
           sleeper: idFor(p.fullName, pos, nfl), proj: points(stat(p, 1, week, 1)), points: points(stat(p, 0, week, 1)),
           last: points(stat(p, 0, week - 1, 1)), total: points(season), average: points(season, "appliedAverage"),
           rank: pool.ratings?.["0"]?.positionalRanking || null,
@@ -458,5 +458,31 @@
     });
   }
 
-  window.ESPN_LIVE = { latest, transactions, weekly, player, season: SEASON };
+  // ESPN's numbers for the stats the site compares players on. 210 is games played.
+  const STATS = { games: "210", passYards: "3", passTds: "4", interceptions: "20", rushYards: "24", rushTds: "25", recYards: "42", recTds: "43", targets: "58" };
+
+  /* Season figures for these ESPN player numbers: { id: { now, last, ahead } }, each { points, games, passYards, ... } or
+     null. now is this season, last is the one before and ahead is ESPN's projection for the rest of this season. */
+  async function statlines(ids) {
+    const data = await fetchJson(`${LEAGUE_URL}?view=kona_playercard`, {
+      players: {
+        filterIds: { value: ids },
+        filterStatsForTopScoringPeriodIds: { value: 1, additionalValue: [`00${SEASON}`, `10${SEASON}`, `00${SEASON - 1}`] },
+      },
+    });
+    const found = {};
+    for (const { player: p } of data.players || []) {
+      const line = (season, source) => {
+        const entry = (p.stats || []).find((s) => s.seasonId === season && s.statSourceId === source && s.statSplitTypeId === 0 && s.scoringPeriodId === 0);
+        if (!entry) return null;
+        const out = { points: points(entry) };
+        for (const [name, key] of Object.entries(STATS)) out[name] = Math.round(entry.stats?.[key] || 0);
+        return out;
+      };
+      found[p.id] = { now: line(SEASON, 0), last: line(SEASON - 1, 0), ahead: line(SEASON, 1) };
+    }
+    return found;
+  }
+
+  window.ESPN_LIVE = { latest, transactions, weekly, player, statlines, season: SEASON };
 })();

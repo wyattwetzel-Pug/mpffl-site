@@ -205,7 +205,7 @@ def free_agents(ids, week, codes, games):
             season = stat(p, 0, 0, 0)
             game = games.get(team)
             found[p["id"]] = {
-                "name": p["fullName"], "pos": pos, "nfl": nfl,
+                "id": p["id"], "name": p["fullName"], "pos": pos, "nfl": nfl,
                 "sleeper": sleeper_id(ids, p["id"], p["fullName"], pos, nfl),
                 "injury": INJURIES.get(p.get("injuryStatus"), ""),
                 "waivers": entry.get("status") == "WAIVERS",
@@ -282,7 +282,7 @@ def build():
             nfl = codes.get(p.get("proTeamId"), "FA")
             owned = p.get("ownership", {})
             player = {
-                "name": p["fullName"],
+                "id": p["id"], "name": p["fullName"],
                 "slot": SLOTS.get(entry["lineupSlotId"], "Bench"),
                 "pos": pos,
                 "nfl": nfl,
