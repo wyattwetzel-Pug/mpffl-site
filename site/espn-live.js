@@ -459,7 +459,8 @@
   }
 
   // ESPN's numbers for the stats the site compares players on. 210 is games played.
-  const STATS = { games: "210", passYards: "3", passTds: "4", interceptions: "20", rushYards: "24", rushTds: "25", recYards: "42", recTds: "43", targets: "58" };
+  const STATS = { games: "210", passAtt: "0", passComp: "1", passYards: "3", passTds: "4", interceptions: "20", carries: "23", rushYards: "24",
+    rushTds: "25", recYards: "42", recTds: "43", receptions: "53", targets: "58", fg50: "74", fgMade: "83", fgAtt: "84", xpMade: "86" };
 
   /* Season figures for these ESPN player numbers: { id: { now, last, ahead } }, each { points, games, passYards, ... } or
      null. now is this season, last is the one before and ahead is ESPN's projection for the rest of this season. */

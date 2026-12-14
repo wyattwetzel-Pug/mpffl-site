@@ -115,9 +115,28 @@
 
   /* ---------- compare ---------- */
 
-  // The rows of the table: [what it is, the figure's name, whether fewer is better].
-  const ROWS = [["Points", "points"], ["PPG", "ppg"], ["Passing Yards", "passYards"], ["Passing TD", "passTds"], ["Interceptions", "interceptions", true],
-    ["Rushing Yards", "rushYards"], ["Rushing TD", "rushTds"], ["Receiving Yards", "recYards"], ["Receiving TD", "recTds"], ["Targets", "targets"]];
+  // Every row the table can have: [what it is, the figure's name, how it behaves]. "low": fewer is better. "rate": already
+  // an average, so Per Game leaves it as it is.
+  const ROWS = [["Points", "points"], ["PPG", "ppg", "rate"], ["Passing Yards", "passYards"], ["Passing TD", "passTds"],
+    ["Completion %", "compPct", "rate"], ["Interceptions", "interceptions", "low"], ["Carries", "carries"], ["Rushing Yards", "rushYards"],
+    ["Yards per Carry", "perCarry", "rate"], ["Rushing TD", "rushTds"], ["Targets", "targets"], ["Receptions", "receptions"],
+    ["Receiving Yards", "recYards"], ["Yards per Catch", "perCatch", "rate"], ["Receiving TD", "recTds"], ["Field Goals Made", "fgMade"],
+    ["Field Goals Tried", "fgAtt"], ["Field Goal %", "fgPct", "rate"], ["50+ Yard FGs", "fg50"], ["Extra Points", "xpMade"]];
+  // The rows that matter at each position. Players at different positions get each one's rows together.
+  const catching = ["points", "ppg", "targets", "receptions", "recYards", "perCatch", "recTds"];
+  const MATTERS = {
+    QB: ["points", "ppg", "passYards", "passTds", "compPct", "interceptions", "carries", "rushYards", "rushTds"],
+    RB: ["points", "ppg", "carries", "rushYards", "perCarry", "rushTds", "targets", "receptions", "recYards", "recTds"],
+    WR: catching,
+    TE: catching,
+    K: ["points", "ppg", "fgMade", "fgAtt", "fgPct", "fg50", "xpMade"],
+  };
+  // With nobody picked yet, a bit of everything.
+  const ANYONE = ["points", "ppg", "passYards", "passTds", "interceptions", "rushYards", "rushTds", "recYards", "recTds", "targets"];
+  const rowsFor = (players) => {
+    const wanted = new Set(players.length ? players.flatMap((p) => MATTERS[p.pos] || ANYONE) : ANYONE);
+    return ROWS.filter(([, name]) => wanted.has(name));
+  };
   const MODES = [["season", "Season"], ["game", "Per Game"], ["projection", "Projections"]];
   const PLUS = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path d="M20 12v16M12 20h16"/></svg>';
   const SILHOUETTES = '<svg class="compareart" viewBox="0 0 250 122" aria-hidden="true">' +
@@ -168,31 +187,39 @@
     const line = read && (mode === "projection" ? read.ahead : year === ctx.espn().data.season ? read.now : read.last);
     if (!line) return null;
     const each = (n) => (line.games ? n / line.games : null);
-    const out = { ...line, ppg: each(line.points) };
-    if (mode === "game") for (const [, name] of ROWS) if (name !== "ppg") out[name] = each(line[name]);
+    const ratio = (n, of, times = 1) => (of ? (n * times) / of : null);
+    const out = { ...line, ppg: each(line.points), compPct: ratio(line.passComp, line.passAtt, 100), perCarry: ratio(line.rushYards, line.carries),
+      perCatch: ratio(line.recYards, line.receptions), fgPct: ratio(line.fgMade, line.fgAtt, 100) };
+    if (mode === "game") for (const [, name, kind] of ROWS) if (kind !== "rate") out[name] = each(line[name]);
     return out;
   }
 
   function comparison() {
     const players = chosen();
     readLines(players);
-    const labels = `<div class="statnames"><b>Stats</b>${ROWS.map(([label]) => `<span>${label}</span>`).join("")}</div>`;
+    const shownRows = rowsFor(players);
+    const labels = `<div class="statnames"><b>Stats</b>${shownRows.map(([label]) => `<span>${label}</span>`).join("")}</div>`;
     if (players.length < 2) {
       return `<div class="comparebox empty">${labels}<div class="compareempty">${SILHOUETTES}<h3>Add 2–4 players to compare</h3>` +
         "<p>Search for players above to see a side-by-side breakdown of their stats, projections, and performance.</p></div></div>";
     }
     const all = players.map(figures);
-    const format = (name, v) => {
+    const format = (name, kind, v) => {
       if (v === null || v === undefined) return "–";
-      if (name === "points" || name === "ppg" || mode === "game") return one(v);
+      if (name === "compPct" || name === "fgPct") return `${one(v)}%`;
+      if (name === "points" || kind === "rate" || mode === "game") return one(v);
       return Math.round(v).toLocaleString("en-US");
     };
-    const rows = ROWS.map(([, name, low]) => {
-      // Interceptions only mean something for someone who passes.
-      const values = all.map((f) => (!f || (low && !f.passYards) ? null : f[name]));
-      const known = values.filter((v) => v !== null && v !== undefined);
-      const best = known.length > 1 && new Set(known).size > 1 ? (low ? Math.min(...known) : Math.max(...known)) : null;
-      return values.map((v, i) => `<span${best !== null && v === best ? ' class="best"' : ""}>${format(name, all[i]?.[name])}</span>`);
+    const rows = shownRows.map(([, name, kind]) => {
+      // A row from another player's position is a dash, unless this player has done some of it too.
+      const values = players.map((p, i) => {
+        const v = all[i]?.[name];
+        if (v === null || v === undefined) return null;
+        return (MATTERS[p.pos] || ANYONE).includes(name) || v ? v : null;
+      });
+      const known = values.filter((v) => v !== null);
+      const best = known.length > 1 && new Set(known).size > 1 ? (kind === "low" ? Math.min(...known) : Math.max(...known)) : null;
+      return values.map((v) => `<span${best !== null && v === best ? ' class="best"' : ""}>${format(name, kind, v)}</span>`);
     });
     const columns = players.map((p, i) => `<div class="statcol"><b>${ctx.esc(p.name)}</b>${rows.map((row) => row[i]).join("")}</div>`).join("");
     const reading = players.some((p) => p.id && !lines[p.id]) ? "Reading stats from ESPN…" : "";
