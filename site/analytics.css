@@ -869,6 +869,7 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 #page .avbtables td { padding: 5px 12px; border-bottom: 1px solid rgba(45, 74, 59, .6); }
 #page .avbtables tr:last-child td { border-bottom: 0; }
 #page .avbtables .avbteam { display: flex; align-items: center; gap: 12px; }
+#page .avbwho small { color: #9fa89b; font-size: .8em; }
 #page .avbtables tr.wait td + td { color: #9fa89b; font-style: italic; }
 #page .avbtables th:first-child { width: 36%; }
 #page .avbtables td { overflow-wrap: anywhere; white-space: normal; }

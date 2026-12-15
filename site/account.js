@@ -179,11 +179,16 @@
     if (pass) await send("/auth/v1/logout", { method: "POST", token: pass }).catch(() => {});
   }
 
-  async function assign(id, teamId) {
+  async function assign(id, choice) {
     message = "";
     try {
+      // "team" is the team's first owner; "team:2" its second (awards voting gives each owner a vote).
+      const [teamId, slot] = String(choice || "").split(":");
+      const body = { team_id: teamId || null };
+      if (people?.some((p) => "co_owner" in p)) body.co_owner = slot === "2";
+      else if (slot === "2") throw new Error("Run database/award_voting.sql first (it adds the second-owner setting).");
       const changed = await rest(`profiles?id=eq.${encodeURIComponent(id)}`,
-        { method: "PATCH", body: { team_id: teamId || null }, prefer: "return=representation" });
+        { method: "PATCH", body, prefer: "return=representation" });
       if (!changed?.length) throw new Error("Only the commissioner can assign teams.");
       message = "Saved.";
     } catch (error) {
@@ -425,8 +430,12 @@
     const sorted = [...people].sort((a, b) => Number(Boolean(a.team_id)) - Number(Boolean(b.team_id)) || Number(b.is_admin) - Number(a.is_admin));
     const shown = showAll ? sorted : sorted.slice(0, SHORT);
     const rows = shown.map((p) => {
-      const options = [["", "No team"], ...teams].map(([id, label]) =>
-        `<option value="${id}"${(p.team_id || "") === id ? " selected" : ""}>${ctx.esc(label)}</option>`).join("");
+      // A team with two owners has an entry for each, so each owner's account says whose it is.
+      const picks = teams.flatMap(([id, label]) => (window.CO_OWNERS?.[id]
+        ? [[id, `${label} (${window.CO_OWNERS[id][0]})`], [`${id}:2`, `${label} (${window.CO_OWNERS[id][1]})`]] : [[id, label]]));
+      const mineNow = p.team_id ? (p.co_owner && window.CO_OWNERS?.[p.team_id] ? `${p.team_id}:2` : p.team_id) : "";
+      const options = [["", "No team"], ...picks].map(([id, label]) =>
+        `<option value="${id}"${mineNow === id ? " selected" : ""}>${ctx.esc(label)}</option>`).join("");
       const [roleName, roleClass] = role(p);
       // The News column appears once database/news.sql has been run.
       const news = !editors ? "" : p.is_admin

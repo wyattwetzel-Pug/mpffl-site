@@ -1,6 +1,6 @@
--- MPFFL awards voting: each team votes once for each award's nominees. The commissioner opens voting one award at a
+-- MPFFL awards voting: each owner votes once for each award's nominees (a team with two owners has two votes). The commissioner opens voting one award at a
 -- time (the two All Pro ballots together), which locks its nominees as they stand. Voting on an award ends, and shows
--- the results, by itself once every team has voted; the commissioner can also end it early.
+-- the results, by itself once every owner has voted; the commissioner can also end it early.
 -- Paste into Supabase: SQL Editor > New query, then press Run. Safe to run again.
 -- (database/setup.sql must have been run first.) The last part tests the locks on a made-up season, undoes
 -- everything the test did, and lists the results.
@@ -19,10 +19,31 @@ create table if not exists public.award_votes (
   season int not null,
   award text not null check (length(award) between 1 and 60),
   team_id text not null,
+  voter text not null, -- who voted: the team id, or the team id and ":2" for the second owner of a team with two
   nominee text not null check (length(nominee) between 1 and 120),
   voted_at timestamptz not null default clock_timestamp(),
-  primary key (season, award, team_id)
+  primary key (season, award, voter)
 );
+-- Votes made before each owner had a vote belong to the team's first owner.
+alter table public.award_votes add column if not exists voter text;
+update public.award_votes set voter = team_id where voter is null;
+alter table public.award_votes alter column voter set not null;
+do $$ begin
+  if exists (select 1 from pg_constraint where conrelid = 'public.award_votes'::regclass and contype = 'p'
+      and pg_get_constraintdef(oid) not like '%voter%') then
+    alter table public.award_votes drop constraint award_votes_pkey;
+    alter table public.award_votes add primary key (season, award, voter);
+  end if;
+end $$;
+
+-- An account of a team with two owners says which of the two it is: the second owner's account has co_owner set.
+alter table public.profiles add column if not exists co_owner boolean not null default false;
+grant update (co_owner) on public.profiles to authenticated;
+create or replace function public.my_voter() returns text
+language sql stable security definer set search_path = '' as $$
+  select case when p.team_id is null then null when p.co_owner then p.team_id || ':2' else p.team_id end
+  from public.profiles p where p.id = (select auth.uid())
+$$;
 
 -- Where each award stands, when it differs from status: {"MVP": "open", "All Pro": "done", ...}.
 alter table public.award_settings add column if not exists states jsonb not null default '{}'::jsonb;
@@ -45,7 +66,7 @@ revoke all on public.award_settings, public.award_votes from anon, authenticated
 create or replace function public.award_view(p_season int) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  mine text := coalesce(public.my_team(), '');
+  mine text := coalesce(public.my_voter(), '');
   boss boolean := coalesce(public.is_admin(), false);
   setting public.award_settings;
 begin
@@ -57,7 +78,7 @@ begin
     'status', setting.status,
     'states', setting.states,
     'nominees', setting.nominees,
-    'mine', coalesce((select jsonb_object_agg(v.award, v.nominee) from public.award_votes v where v.season = p_season and v.team_id = mine), '{}'::jsonb),
+    'mine', coalesce((select jsonb_object_agg(v.award, v.nominee) from public.award_votes v where v.season = p_season and v.voter = mine), '{}'::jsonb),
     -- how many teams have voted for each award
     'voted', coalesce((select jsonb_object_agg(x.award, x.n) from (select v.award, count(*) as n from public.award_votes v
       where v.season = p_season group by v.award) x), '{}'::jsonb),
@@ -66,21 +87,25 @@ begin
       jsonb_object_agg(v.nominee, v.n) as by from (select a.award, a.nominee, count(*) as n from public.award_votes a
         where a.season = p_season and (boss or coalesce(setting.states ->> public.award_unit(a.award), setting.status) = 'done')
         group by a.award, a.nominee) v group by v.award) x), '{}'::jsonb),
-    'ballots', case when boss then coalesce((select jsonb_agg(jsonb_build_object('award', v.award, 'team', v.team_id, 'nominee', v.nominee)
-      order by v.award, v.team_id) from public.award_votes v where v.season = p_season), '[]'::jsonb) else '[]'::jsonb end);
+    'ballots', case when boss then coalesce((select jsonb_agg(jsonb_build_object('award', v.award, 'team', v.team_id, 'voter', v.voter, 'nominee', v.nominee)
+      order by v.award, v.voter) from public.award_votes v where v.season = p_season), '[]'::jsonb) else '[]'::jsonb end);
 end $$;
 
 -- A vote, always for the asker's own team: there is no way to name another one. Never for that team or its players.
--- The vote itself, for a team: used by award_vote (a team's own vote) and award_vote_for (the commissioner voting for a team).
+-- The vote itself, for one owner: used by award_vote (an owner's own vote) and award_vote_for (the commissioner voting for an owner).
 -- Nobody calls it directly.
-create or replace function public.award_cast(p_season int, p_award text, p_nominee text, p_team text) returns void
+-- An earlier version of these two took a team instead of a voter: replace them.
+drop function if exists public.award_cast(int, text, text, text);
+drop function if exists public.award_vote_for(int, text, text, text);
+create or replace function public.award_cast(p_season int, p_award text, p_nominee text, p_voter text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  mine text := p_team;
+  mine text := split_part(p_voter, ':', 1); -- the voter's team
   setting public.award_settings;
   unit text := public.award_unit(p_award);
-  league constant int := 16; -- the teams in the league: when all have voted, voting on the award ends
+  league constant int := 19; -- the owners in the league (16 teams, 3 of them with two owners): when all have voted, voting on the award ends
 begin
+  if mine = '' or split_part(p_voter, ':', 2) not in ('', '2') then raise exception 'That voter could not be read.'; end if;
   select * into setting from public.award_settings s where s.season = p_season;
   if not found or coalesce(setting.states ->> public.award_unit(p_award), setting.status) <> 'open' then
     raise exception 'Voting is not open.';
@@ -94,45 +119,46 @@ begin
   end if;
   -- One vote at a time, so that the last two teams to vote cannot each miss the other's.
   perform pg_advisory_xact_lock(hashtext('mpffl.awards'), p_season);
-  if exists (select 1 from public.award_votes v where v.season = p_season and v.award = p_award and v.team_id = mine) then
-    raise exception 'That team already voted for this award. A vote cannot be changed.';
+  if exists (select 1 from public.award_votes v where v.season = p_season and v.award = p_award and v.voter = p_voter) then
+    raise exception 'That owner already voted for this award. A vote cannot be changed.';
   end if;
   -- The All Pro ballot has two running back and two receiver picks: the same player cannot fill both.
-  if p_award like 'All Pro %' and exists (select 1 from public.award_votes v where v.season = p_season and v.team_id = mine
+  if p_award like 'All Pro %' and exists (select 1 from public.award_votes v where v.season = p_season and v.voter = p_voter
       and v.award like 'All Pro %' and v.nominee = p_nominee) then
-    raise exception 'That team already picked that player.';
+    raise exception 'That owner already picked that player.';
   end if;
-  insert into public.award_votes (season, award, team_id, nominee) values (p_season, p_award, mine, p_nominee);
-  -- A team has finished when it has made every pick open to it: one for most awards, every position on both
+  insert into public.award_votes (season, award, team_id, voter, nominee) values (p_season, p_award, mine, p_voter, p_nominee);
+  -- An owner has finished when they have made every pick open to them: one for most awards, every position on both
   -- All Pro ballots. A position where every nominee is the team's own player is not waited for.
-  if (select count(*) from (select v.team_id from public.award_votes v
+  if (select count(*) from (select v.voter from public.award_votes v
         where v.season = p_season and public.award_unit(v.award) = unit
-        group by v.team_id
+        group by v.voter
         having count(*) >= (select count(*) from jsonb_each(setting.nominees) e where public.award_unit(e.key) = unit
-          and exists (select 1 from jsonb_array_elements(e.value) n where coalesce(n ->> 'team', '') <> v.team_id))) finished) >= league then
+          and exists (select 1 from jsonb_array_elements(e.value) n where coalesce(n ->> 'team', '') <> split_part(v.voter, ':', 1)))) finished) >= league then
     update public.award_settings s set states = s.states || jsonb_build_object(unit, 'done'), changed_at = clock_timestamp()
       where s.season = p_season;
   end if;
 end $$;
 
--- Commissioner: moves voting between off, open and done. Opening it from off keeps the nominees sent with it.
 create or replace function public.award_vote(p_season int, p_award text, p_nominee text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if (select auth.uid()) is null then raise exception 'Sign in first.'; end if;
-  if public.my_team() is null then raise exception 'Your account does not have a team yet.'; end if;
-  perform public.award_cast(p_season, p_award, p_nominee, public.my_team());
+  if public.my_voter() is null then raise exception 'Your account does not have a team yet.'; end if;
+  perform public.award_cast(p_season, p_award, p_nominee, public.my_voter());
 end $$;
 
--- The commissioner enters a vote for a team that has not voted. It counts as that team's vote and cannot be changed.
-create or replace function public.award_vote_for(p_season int, p_award text, p_nominee text, p_team text) returns void
+-- The commissioner enters a vote for an owner who has not voted (p_voter: the team id, or the team id and ":2" for a second owner).
+-- It counts as that owner's vote and cannot be changed.
+create or replace function public.award_vote_for(p_season int, p_award text, p_nominee text, p_voter text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not coalesce(public.is_admin(), false) then raise exception 'Only the commissioner can do that.'; end if;
-  if p_team is null or p_team = '' then raise exception 'Pick a team.'; end if;
-  perform public.award_cast(p_season, p_award, p_nominee, p_team);
+  if p_voter is null or p_voter = '' then raise exception 'Pick who is voting.'; end if;
+  perform public.award_cast(p_season, p_award, p_nominee, p_voter);
 end $$;
 
+-- Commissioner: moves voting between off, open and done. Opening it from off keeps the nominees sent with it.
 create or replace function public.award_set(p_season int, p_status text, p_nominees jsonb default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -452,7 +478,7 @@ begin
     seen := public.award_view(1900);
     outcome := outcome || (case when seen->'counts' ? 'MVP' and not seen->'counts' ? 'All Pro RB 1' then 'OK' else 'PROBLEM' end)::text;
 
-    -- Fourteen made-up teams vote for Coach of the Year (the commissioner entered one of them), then Leif and Trey.
+    -- Nineteen owners vote for Coach of the Year: the commissioner enters three, fourteen are made up, then Leif and Trey.
     reset role;
     update public.profiles set is_admin = true, team_id = 'wyatt' where id = tester;
     set local role authenticated;
@@ -477,8 +503,23 @@ begin
       outcome := outcome || 'PROBLEM - allowed'::text;
     exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
     end;
+    tried := tried || 'Both owners of a team with two owners can vote (should work)'::text;
+    begin
+      perform public.award_vote_for(1900, 'Coach of the Year', 'c2', 'zane-x-charlie');
+      perform public.award_vote_for(1900, 'Coach of the Year', 'c2', 'zane-x-charlie:2');
+      seen := public.award_view(1900);
+      outcome := outcome || (case when (select count(*) from jsonb_array_elements(seen->'ballots') b where b->>'team' = 'zane-x-charlie') = 2
+        then 'OK - two votes' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+    tried := tried || 'A third owner of the same team votes'::text;
+    begin
+      perform public.award_vote_for(1900, 'Coach of the Year', 'c2', 'zane-x-charlie:3');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
     reset role;
-    insert into public.award_votes (season, award, team_id, nominee) select 1900, 'Coach of the Year', 'test' || i, 'c1' from generate_series(1, 13) i;
+    insert into public.award_votes (season, award, team_id, voter, nominee) select 1900, 'Coach of the Year', 'test' || i, 'test' || i, 'c1' from generate_series(1, 14) i;
     update public.profiles set is_admin = false, team_id = 'leif' where id = tester;
     set local role authenticated;
     tried := tried || 'An owner votes for another team'::text;
@@ -504,7 +545,7 @@ begin
     begin
       perform public.award_vote(1900, 'Coach of the Year', 'c1');
       seen := public.award_view(1900);
-      outcome := outcome || (case when seen->'states'->>'Coach of the Year' = 'done' and (seen->'counts'->'Coach of the Year'->>'c1')::int = 14
+      outcome := outcome || (case when seen->'states'->>'Coach of the Year' = 'done' and (seen->'counts'->'Coach of the Year'->>'c1')::int = 15
         then 'OK - over' else 'PROBLEM' end)::text;
     exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
     end;

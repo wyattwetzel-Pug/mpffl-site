@@ -41,7 +41,7 @@
   let missing = false; // the database step has not been run
   let tab = AWARDS[0][0];
   let ask = null; // { award, key }: a vote waiting to be confirmed
-  let adminAsk = null; // { award, team, key }: a vote the commissioner is entering for a team, waiting to be confirmed
+  let adminAsk = null; // { award, voter, key }: a vote the commissioner is entering for a team, waiting to be confirmed
   let spot = "QB"; // the position open on the All Pro ballot
   let draft = {}; // All Pro picks not yet submitted: { slot: nominee key }
   let drafter = ""; // the team they belong to
@@ -56,6 +56,14 @@
   const esc = (v) => ctx.esc(v);
   const known = (n) => n !== null && n !== undefined;
   const name = (id) => ctx.team(id).name;
+  /* Everyone who votes: one for each team, two for a team with two owners. voter is the team id, and the team id and ":2"
+     for a second owner (as in the database); name is the owner's name. */
+  const voters = () => ctx.teams().flatMap((t) => {
+    const two = window.CO_OWNERS?.[t.id];
+    return two ? [{ voter: t.id, team: t.id, name: two[0] }, { voter: `${t.id}:2`, team: t.id, name: two[1] }]
+      : [{ voter: t.id, team: t.id, name: t.owner || t.name }];
+  });
+  const voterName = (voter) => voters().find((v) => v.voter === voter)?.name || voter;
   const points = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   // Each award opens and closes by itself; the All Pro picks go together.
   const unitOf = (award) => (award.startsWith("All Pro") ? "All Pro" : award);
@@ -297,7 +305,7 @@
     let words = "Voting not open", under = "Nominees still changing", cls = "off";
     if (!ctx.online) under = "Vote on the league website";
     else if (missing) under = "Not set up yet";
-    else if (status(award) === "open") { cls = "open"; words = "Voting open"; under = `${votersFor(award in ALL_PRO ? slotsOn(ALL_PRO[award]) : [award])} of ${ctx.teams().length} teams voted`; }
+    else if (status(award) === "open") { cls = "open"; words = "Voting open"; under = `${votersFor(award in ALL_PRO ? slotsOn(ALL_PRO[award]) : [award])} of ${voters().length} voted`; }
     else if (status(award) === "done") { cls = "done"; words = "Voting over"; under = "Final totals"; }
     return `<p class="avpill ${cls}"><b>${words}</b><span>${under}</span></p>`;
   }
@@ -349,12 +357,12 @@
     const canVote = open && window.ACCOUNT.team() && !mine && !own && !picked;
     const asking = canVote && ask?.award === free && ask.key === n.key;
     let action = "";
-    if (picked) action = '<p class="avpicked">✓ Your team’s vote</p>';
+    if (picked) action = '<p class="avpicked">✓ Your vote</p>';
     else if (asking) {
       action = `<p class="avsure">Vote for <b>${esc(n.name)}</b>? It can’t be changed.</p><div class="avbuttons">` +
         `<button type="button" class="primary" data-av="yes"${busy ? " disabled" : ""}>Yes, vote</button><button type="button" data-av="no">Cancel</button></div>`;
     } else if (state !== "done") {
-      const why = canVote ? "" : !open ? "Voting is not open yet" : own ? "A team cannot vote for itself or its own players" : mine ? (slots[0].startsWith("All Pro") ? "Your team has made its picks here" : "Your team already voted for this award") : "Only accounts with a team can vote";
+      const why = canVote ? "" : !open ? "Voting is not open yet" : own ? "A team cannot vote for itself or its own players" : mine ? (slots[0].startsWith("All Pro") ? "You have made your picks here" : "You already voted for this award") : "Only accounts with a team can vote";
       action = `<button type="button" class="avvote" data-av="ask" data-award="${esc(free || slots[0])}" data-key="${esc(n.key)}"${canVote ? "" : ` disabled title="${why}"`}><span aria-hidden="true">✓</span> Vote</button>`;
     }
     const bar = tally !== undefined ? tally : known(count) ? `<div class="avtotal"><b>${count}</b> ${count === 1 ? "vote" : "votes"}<span><i style="width:${total ? Math.round((count / total) * 100) : 0}%"></i></span></div>` : "";
@@ -386,42 +394,46 @@
     return `<div class="avadmin"><h3>Admin: ${esc(what)} voting is ${state === "off" ? "off" : state === "open" ? "open" : "over"}</h3>${buttons}</div>`;
   }
 
-  /* Who has and has not voted for the award, for the commissioner: the teams that voted with their vote on the left, the
-     teams still to vote on the right. */
+  /* Who has and has not voted for the award, for the commissioner, by the owner's name: those who voted with their vote on
+     the left, those still to vote on the right. */
   function ballots(award) {
     if (!ctx.isAdmin() || !remote || status(award) === "off") return "";
-    const teams = ctx.teams();
-    // The commissioner can enter a vote for a team that has not voted: pick the player, then confirm.
+    const all = voters();
+    // One helmet for the team, then the owner's name (the site's own helmet-adding skips ".nohelm").
+    const who = (v) => `<span class="avbwho">${window.HELMETS?.has(v.team) ? `<img class="helm" data-helm="${esc(v.team)}" src="${esc(window.HELMETS.now(v.team))}" alt="">` : ""}` +
+      `<b class="nohelm">${esc(v.name)}</b>${v.name === name(v.team) ? "" : ` <small class="nohelm">${esc(name(v.team))}</small>`}</span>`;
+    // The commissioner can enter a vote for an owner who has not voted: pick the player, then confirm.
     const canEnter = status(award) === "open" && !(award in ALL_PRO);
-    const enter = (id) => {
-      const list = nomineesOf(award).filter((n) => n.team !== id);
-      if (adminAsk && adminAsk.award === award && adminAsk.team === id) {
+    const enter = (v) => {
+      const list = nomineesOf(award).filter((n) => n.team !== v.team);
+      if (adminAsk && adminAsk.award === award && adminAsk.voter === v.voter) {
         const pick = list.find((n) => n.key === adminAsk.key);
-        return `Vote for <b>${esc(pick ? pick.name : adminAsk.key)}</b> as ${esc(name(id))}? It can’t be changed. ` +
+        return `Vote for <b>${esc(pick ? pick.name : adminAsk.key)}</b> as ${esc(v.name)}? It can’t be changed. ` +
           `<span class="avbconfirm"><button type="button" class="primary" data-av="adminyes"${busy ? " disabled" : ""}>Yes, vote</button><button type="button" data-av="adminno">Cancel</button></span>`;
       }
-      return `<select aria-label="Vote for ${esc(name(id))}">${list.map((n) => `<option value="${esc(n.key)}">${esc(n.name)}</option>`).join("")}</select> ` +
-        `<button type="button" data-av="adminask" data-team="${esc(id)}" data-award="${esc(award)}">Vote</button>`;
+      return `<select aria-label="Vote for ${esc(v.name)}">${list.map((n) => `<option value="${esc(n.key)}">${esc(n.name)}</option>`).join("")}</select> ` +
+        `<button type="button" data-av="adminask" data-voter="${esc(v.voter)}" data-award="${esc(award)}">Vote</button>`;
     };
-    const row = (id, text, waiting) => `<tr${waiting ? ' class="wait"' : ""}><td class="avbteam">` +
-      `<span>${esc(name(id))}</span></td><td>${waiting && canEnter && text === "Not Voted" ? enter(id) : esc(text)}</td></tr>`;
-    const table = (rows) => `<table><thead><tr><th>Team</th><th>Vote</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+    const row = (v, text, waiting) => `<tr${waiting ? ' class="wait"' : ""}><td class="avbteam">${who(v)}</td>` +
+      `<td>${waiting && canEnter && text === "Not Voted" ? enter(v) : esc(text)}</td></tr>`;
+    const table = (rows) => `<table><thead><tr><th>Owner</th><th>Vote</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+    const find = (id) => all.find((v) => v.voter === id) || { voter: id, team: id.split(":")[0], name: id };
     let done = [], waiting = [];
     if (award in ALL_PRO) {
       const made = {};
       const slots = slotsOn(ALL_PRO[award]);
-      (remote.ballots || []).filter((b) => slots.includes(b.award)).forEach((b) => { made[b.team] = (made[b.team] || 0) + 1; });
-      done = teams.filter((t) => made[t.id] >= slots.length).map((t) => row(t.id, `All ${slots.length} picks`));
-      waiting = teams.filter((t) => !(made[t.id] >= slots.length))
-        .map((t) => row(t.id, made[t.id] ? `${made[t.id]} of ${slots.length} picks` : "Not Voted", true));
+      (remote.ballots || []).filter((b) => slots.includes(b.award)).forEach((b) => { made[b.voter || b.team] = (made[b.voter || b.team] || 0) + 1; });
+      done = all.filter((v) => made[v.voter] >= slots.length).map((v) => row(v, `All ${slots.length} picks`));
+      waiting = all.filter((v) => !(made[v.voter] >= slots.length))
+        .map((v) => row(v, made[v.voter] ? `${made[v.voter]} of ${slots.length} picks` : "Not Voted", true));
     } else {
       const mine = (remote.ballots || []).filter((b) => b.award === award);
-      const voted = new Set(mine.map((b) => b.team));
-      done = mine.map((b) => row(b.team, (nomineesOf(award).find((n) => n.key === b.nominee) || { name: b.nominee }).name));
-      waiting = teams.filter((t) => !voted.has(t.id)).map((t) => row(t.id, "Not Voted", true));
+      const voted = new Set(mine.map((b) => b.voter || b.team));
+      done = mine.map((b) => row(find(b.voter || b.team), (nomineesOf(award).find((n) => n.key === b.nominee) || { name: b.nominee }).name));
+      waiting = all.filter((v) => !voted.has(v.voter)).map((v) => row(v, "Not Voted", true));
     }
     return `<section class="avballots avbreak"><header><h3>Voting Breakdown <span class="tag">Admin view</span></h3>` +
-      `<p>${teams.length} Teams &bull; ${done.length} Voted &bull; ${teams.length - done.length} Remaining</p></header>` +
+      `<p>${all.length} Voters &bull; ${done.length} Voted &bull; ${all.length - done.length} Remaining</p></header>` +
       `<div class="avbtables">${table(done)}${table(waiting)}</div></section>`;
   }
 
@@ -466,7 +478,7 @@
 
   // Picks are marked first and sent together with Submit; once both ballots are in there is nothing left to press.
   function pickButton(n, slots, picks, which) {
-    if (slots.some((slot) => stored(slot) === n.key)) return '<p class="avpicked">✓ Your team’s vote</p>';
+    if (slots.some((slot) => stored(slot) === n.key)) return '<p class="avpicked">✓ Your vote</p>';
     if (status("All Pro") === "done" || (voter() && submitted(which))) return "";
     const marked = slots.some((slot) => draft[slot] === n.key);
     const full = picks > 1 && slots.every(chosenFor);
@@ -633,12 +645,12 @@
       else if (what === "no") { ask = null; ctx.redraw(); }
       else if (what === "adminask") {
         const key = act.closest("tr")?.querySelector("select")?.value;
-        if (key) { adminAsk = { award: act.dataset.award, team: act.dataset.team, key }; said = null; ctx.redraw(); }
+        if (key) { adminAsk = { award: act.dataset.award, voter: act.dataset.voter, key }; said = null; ctx.redraw(); }
       }
       else if (what === "adminno") { adminAsk = null; ctx.redraw(); }
       else if (what === "adminyes" && adminAsk) {
-        const { award, team, key } = adminAsk;
-        send("award_vote_for", { p_season: ctx.season, p_award: award, p_nominee: key, p_team: team }, `Vote entered for ${name(team)}.`);
+        const { award, voter, key } = adminAsk;
+        send("award_vote_for", { p_season: ctx.season, p_award: award, p_nominee: key, p_voter: voter }, `Vote entered for ${voterName(voter)}.`);
       }
       else if (what === "yes" && ask) send("award_vote", { p_season: ctx.season, p_award: ask.award, p_nominee: ask.key }, "Your vote is in.");
       else if (what === "confirm") { sure = act.dataset.to; said = null; ctx.redraw(); }
