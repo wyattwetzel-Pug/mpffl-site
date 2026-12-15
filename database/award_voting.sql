@@ -71,16 +71,16 @@ begin
 end $$;
 
 -- A vote, always for the asker's own team: there is no way to name another one. Never for that team or its players.
-create or replace function public.award_vote(p_season int, p_award text, p_nominee text) returns void
+-- The vote itself, for a team: used by award_vote (a team's own vote) and award_vote_for (the commissioner voting for a team).
+-- Nobody calls it directly.
+create or replace function public.award_cast(p_season int, p_award text, p_nominee text, p_team text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  mine text := public.my_team();
+  mine text := p_team;
   setting public.award_settings;
   unit text := public.award_unit(p_award);
   league constant int := 16; -- the teams in the league: when all have voted, voting on the award ends
 begin
-  if (select auth.uid()) is null then raise exception 'Sign in first.'; end if;
-  if mine is null then raise exception 'Your account does not have a team yet.'; end if;
   select * into setting from public.award_settings s where s.season = p_season;
   if not found or coalesce(setting.states ->> public.award_unit(p_award), setting.status) <> 'open' then
     raise exception 'Voting is not open.';
@@ -95,12 +95,12 @@ begin
   -- One vote at a time, so that the last two teams to vote cannot each miss the other's.
   perform pg_advisory_xact_lock(hashtext('mpffl.awards'), p_season);
   if exists (select 1 from public.award_votes v where v.season = p_season and v.award = p_award and v.team_id = mine) then
-    raise exception 'Your team already voted for this award. A vote cannot be changed.';
+    raise exception 'That team already voted for this award. A vote cannot be changed.';
   end if;
   -- The All Pro ballot has two running back and two receiver picks: the same player cannot fill both.
   if p_award like 'All Pro %' and exists (select 1 from public.award_votes v where v.season = p_season and v.team_id = mine
       and v.award like 'All Pro %' and v.nominee = p_nominee) then
-    raise exception 'Your team already picked that player.';
+    raise exception 'That team already picked that player.';
   end if;
   insert into public.award_votes (season, award, team_id, nominee) values (p_season, p_award, mine, p_nominee);
   -- A team has finished when it has made every pick open to it: one for most awards, every position on both
@@ -116,6 +116,23 @@ begin
 end $$;
 
 -- Commissioner: moves voting between off, open and done. Opening it from off keeps the nominees sent with it.
+create or replace function public.award_vote(p_season int, p_award text, p_nominee text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null then raise exception 'Sign in first.'; end if;
+  if public.my_team() is null then raise exception 'Your account does not have a team yet.'; end if;
+  perform public.award_cast(p_season, p_award, p_nominee, public.my_team());
+end $$;
+
+-- The commissioner enters a vote for a team that has not voted. It counts as that team's vote and cannot be changed.
+create or replace function public.award_vote_for(p_season int, p_award text, p_nominee text, p_team text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not coalesce(public.is_admin(), false) then raise exception 'Only the commissioner can do that.'; end if;
+  if p_team is null or p_team = '' then raise exception 'Pick a team.'; end if;
+  perform public.award_cast(p_season, p_award, p_nominee, p_team);
+end $$;
+
 create or replace function public.award_set(p_season int, p_status text, p_nominees jsonb default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -182,9 +199,9 @@ begin
 end $$;
 
 -- Who may call what.
-revoke all on function public.award_view(int), public.award_vote(int, text, text), public.award_set(int, text, jsonb), public.award_set_one(int, text, text, jsonb) from public, anon, authenticated;
+revoke all on function public.award_view(int), public.award_cast(int, text, text, text), public.award_vote(int, text, text), public.award_vote_for(int, text, text, text), public.award_set(int, text, jsonb), public.award_set_one(int, text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.award_view(int) to anon, authenticated;
-grant execute on function public.award_vote(int, text, text), public.award_set(int, text, jsonb), public.award_set_one(int, text, text, jsonb) to authenticated;
+grant execute on function public.award_vote(int, text, text), public.award_vote_for(int, text, text, text), public.award_set(int, text, jsonb), public.award_set_one(int, text, text, jsonb) to authenticated;
 
 -- Make the new functions available to the website straight away.
 notify pgrst, 'reload schema';
@@ -435,15 +452,42 @@ begin
     seen := public.award_view(1900);
     outcome := outcome || (case when seen->'counts' ? 'MVP' and not seen->'counts' ? 'All Pro RB 1' then 'OK' else 'PROBLEM' end)::text;
 
-    -- Fifteen made-up teams vote for Coach of the Year, then Trey is the sixteenth.
+    -- Fourteen made-up teams vote for Coach of the Year (the commissioner entered one of them), then Leif and Trey.
     reset role;
     update public.profiles set is_admin = true, team_id = 'wyatt' where id = tester;
     set local role authenticated;
     perform public.award_set_one(1900, 'Coach of the Year', 'open', '{"Coach of the Year": [{"key": "c1", "name": "One", "team": "c1"}, {"key": "c2", "name": "Two", "team": "c2"}]}');
+    tried := tried || 'The commissioner votes for a team that has not voted (should work)'::text;
+    begin
+      perform public.award_vote_for(1900, 'Coach of the Year', 'c2', 'marco');
+      seen := public.award_view(1900);
+      outcome := outcome || (case when exists (select 1 from jsonb_array_elements(seen->'ballots') b where b->>'team' = 'marco' and b->>'nominee' = 'c2')
+        then 'OK - voted' else 'PROBLEM' end)::text;
+    exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
+    end;
+    tried := tried || 'The commissioner votes for the same team again'::text;
+    begin
+      perform public.award_vote_for(1900, 'Coach of the Year', 'c1', 'marco');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+    tried := tried || 'The commissioner votes for a team''s own club'::text;
+    begin
+      perform public.award_vote_for(1900, 'Coach of the Year', 'c1', 'c1');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
     reset role;
-    insert into public.award_votes (season, award, team_id, nominee) select 1900, 'Coach of the Year', 'test' || i, 'c1' from generate_series(1, 14) i;
+    insert into public.award_votes (season, award, team_id, nominee) select 1900, 'Coach of the Year', 'test' || i, 'c1' from generate_series(1, 13) i;
     update public.profiles set is_admin = false, team_id = 'leif' where id = tester;
     set local role authenticated;
+    tried := tried || 'An owner votes for another team'::text;
+    begin
+      perform public.award_vote_for(1900, 'Coach of the Year', 'c1', 'trey');
+      outcome := outcome || 'PROBLEM - allowed'::text;
+    exception when raise_exception then outcome := outcome || 'OK - blocked'::text;
+    end;
+
     tried := tried || 'With 15 of 16 teams voted, voting stays open'::text;
     begin
       perform public.award_vote(1900, 'Coach of the Year', 'c2');
@@ -460,7 +504,7 @@ begin
     begin
       perform public.award_vote(1900, 'Coach of the Year', 'c1');
       seen := public.award_view(1900);
-      outcome := outcome || (case when seen->'states'->>'Coach of the Year' = 'done' and (seen->'counts'->'Coach of the Year'->>'c1')::int = 15
+      outcome := outcome || (case when seen->'states'->>'Coach of the Year' = 'done' and (seen->'counts'->'Coach of the Year'->>'c1')::int = 14
         then 'OK - over' else 'PROBLEM' end)::text;
     exception when others then outcome := outcome || ('PROBLEM - ' || sqlerrm)::text;
     end;

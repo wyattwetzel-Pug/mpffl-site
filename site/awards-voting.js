@@ -41,6 +41,7 @@
   let missing = false; // the database step has not been run
   let tab = AWARDS[0][0];
   let ask = null; // { award, key }: a vote waiting to be confirmed
+  let adminAsk = null; // { award, team, key }: a vote the commissioner is entering for a team, waiting to be confirmed
   let spot = "QB"; // the position open on the All Pro ballot
   let draft = {}; // All Pro picks not yet submitted: { slot: nominee key }
   let drafter = ""; // the team they belong to
@@ -258,6 +259,7 @@
       said = { text: error.message, bad: true };
     }
     ask = null;
+    adminAsk = null;
     sure = "";
     await load();
     busy = false;
@@ -389,8 +391,20 @@
   function ballots(award) {
     if (!ctx.isAdmin() || !remote || status(award) === "off") return "";
     const teams = ctx.teams();
+    // The commissioner can enter a vote for a team that has not voted: pick the player, then confirm.
+    const canEnter = status(award) === "open" && !(award in ALL_PRO);
+    const enter = (id) => {
+      const list = nomineesOf(award).filter((n) => n.team !== id);
+      if (adminAsk && adminAsk.award === award && adminAsk.team === id) {
+        const pick = list.find((n) => n.key === adminAsk.key);
+        return `Vote for <b>${esc(pick ? pick.name : adminAsk.key)}</b> as ${esc(name(id))}? It can’t be changed. ` +
+          `<span class="avbconfirm"><button type="button" class="primary" data-av="adminyes"${busy ? " disabled" : ""}>Yes, vote</button><button type="button" data-av="adminno">Cancel</button></span>`;
+      }
+      return `<select aria-label="Vote for ${esc(name(id))}">${list.map((n) => `<option value="${esc(n.key)}">${esc(n.name)}</option>`).join("")}</select> ` +
+        `<button type="button" data-av="adminask" data-team="${esc(id)}" data-award="${esc(award)}">Vote</button>`;
+    };
     const row = (id, text, waiting) => `<tr${waiting ? ' class="wait"' : ""}><td class="avbteam">` +
-      `<span>${esc(name(id))}</span></td><td>${esc(text)}</td></tr>`;
+      `<span>${esc(name(id))}</span></td><td>${waiting && canEnter && text === "Not Voted" ? enter(id) : esc(text)}</td></tr>`;
     const table = (rows) => `<table><thead><tr><th>Team</th><th>Vote</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
     let done = [], waiting = [];
     if (award in ALL_PRO) {
@@ -617,6 +631,15 @@
       else if (what === "send") submitBallot();
       else if (what === "ask") { ask = { award: act.dataset.award, key: act.dataset.key }; said = null; ctx.redraw(); }
       else if (what === "no") { ask = null; ctx.redraw(); }
+      else if (what === "adminask") {
+        const key = act.closest("tr")?.querySelector("select")?.value;
+        if (key) { adminAsk = { award: act.dataset.award, team: act.dataset.team, key }; said = null; ctx.redraw(); }
+      }
+      else if (what === "adminno") { adminAsk = null; ctx.redraw(); }
+      else if (what === "adminyes" && adminAsk) {
+        const { award, team, key } = adminAsk;
+        send("award_vote_for", { p_season: ctx.season, p_award: award, p_nominee: key, p_team: team }, `Vote entered for ${name(team)}.`);
+      }
       else if (what === "yes" && ask) send("award_vote", { p_season: ctx.season, p_award: ask.award, p_nominee: ask.key }, "Your vote is in.");
       else if (what === "confirm") { sure = act.dataset.to; said = null; ctx.redraw(); }
       else if (what === "never") { sure = ""; ctx.redraw(); }
@@ -636,7 +659,7 @@
       const away = [...grid.children].map((c) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - middle));
       slide = away.indexOf(Math.min(...away));
     }, true);
-    window.addEventListener("hashchange", () => { ask = null; confirming = false; sure = ""; said = null; if (location.hash.startsWith("#voting")) load(); });
+    window.addEventListener("hashchange", () => { ask = null; adminAsk = null; confirming = false; sure = ""; said = null; if (location.hash.startsWith("#voting")) load(); });
     if (!ctx.online) return;
     setInterval(() => { if (document.visibilityState === "visible") load(); }, REFRESH);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - checked > 30 * 1000) load(); });
