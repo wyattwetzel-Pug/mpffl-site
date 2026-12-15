@@ -812,7 +812,27 @@
       const mvp = !has("Super Bowl MVP", season) && superBowlMvp(winner, season);
       if (mvp) rows.push({ title: "Super Bowl MVP", row: { Year: String(season), Player: mvp.name, "Fantasy Points": mvp.title.toFixed(1), Owner: winner.owner } });
     }
+    // The league's vote, once it is over for an award.
+    const voted = window.AWARD_VOTING?.winners(L.season) || [];
+    const listed = new Set(rows.filter((a) => Number(a.row.Year) === L.season).map((a) => a.title));
+    for (const { award, nominee } of voted) {
+      if (!listed.has(award)) rows.push({ title: award, row: votedRow(award, nominee) });
+    }
     return rows;
+  }
+  // A winner of the vote, set out the way the sheet sets out that award. The figures are the nominee's.
+  function votedRow(award, n) {
+    const Year = String(L.season);
+    const owner = (id) => teams[id]?.owner || "";
+    const figure = (label) => n.stats?.find(([, name]) => name === label)?.[0] || "";
+    const record = (label) => figure(label).replace(/ – /g, "-");
+    if (award === "MVP") return { Year, Player: n.name, "Points Scored": figure("Points"), Team: owner(n.team) };
+    if (award === "Coach of the Year") return { Year, Coach: owner(n.team), Record: record("Record") };
+    if (award === "League Winner of the Year") return { Year, Player: n.name, Preseason: figure("Preseason"), "End of season": figure("Rank Now"), Owner: owner(n.team) };
+    if (award === "Comeback Team of the Year") return { Year, Team: owner(n.team), "This Season": record("This Season"), "Last Season": record("Last Season") };
+    const [week] = n.key.split("|"); // Game of the Year: "w6|winner|loser"
+    const [winner, loser] = n.teams;
+    return { Year, Winner: owner(winner), Game: `Week ${week.slice(1)}, ${n.stats[0][0]}–${n.stats[1][0]}`, Loser: owner(loser) };
   }
   // The champion's starter with the most points in the title game, from the Hall of Fame figures (which keep each
   // player's title game points for the season they cover).
@@ -2096,7 +2116,7 @@
     coachPhoto: (id) => (COACHES[id] ? COACHES[id][0][1] : COACHED.includes(id) ? teams[id].photoFull : ""),
     coCoaches: (id) => COACHES[id] || [],
     season: L.season, league: L, esc, face, avatar, team: (id) => teams[id], teams: allTeams, record, find: findPlayer, online: ONLINE,
-    espn: () => espn, isAdmin, nflColors: NFL_COLORS, photoId: (name) => sleeperIds[name], playoffs: () => playoffSeeds(L.season), trades: () => window.TRANSACTIONS_PAGE.latest().rows, redraw: () => { if (!page.hidden && document.body.dataset.page === "voting") render(); },
+    espn: () => espn, isAdmin, nflColors: NFL_COLORS, photoId: (name) => sleeperIds[name], playoffs: () => playoffSeeds(L.season), trades: () => window.TRANSACTIONS_PAGE.latest().rows, redraw: () => { if (!page.hidden && ["voting", "awards", "team"].includes(document.body.dataset.page)) render(); },
   });
   window.HOME.attach({
     season: L.season, league: L, esc, face, team: (id) => teams[id], teams: allTeams, standings: () => standings(allTeams(), L.season),
