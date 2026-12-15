@@ -72,7 +72,7 @@
   // rostered or free, as { name, pos, total }.
   function render(team, roster, face, allPro, field) {
     const hall = window.HALL;
-    if (!hall) return '<section class="card"><h2>Hall Of Fame Progress</h2><p>These numbers are not ready yet.</p></section>';
+    if (!hall) return '<section class="card"><h2>Hall of Fame Progress</h2><p>These numbers are not ready yet.</p></section>';
     const inducted = window.GOATS.inductees[team.id] || [];
     const champions = hall.champion === team.id; // known once the season is over
     const now = hall.now[team.id] || [];
@@ -83,7 +83,7 @@
     const season = now.filter((p) => (!held.size || held.has(same(p.name))) && p.reg > 0)
       .map((p) => ({ ...p, place: rank.get(same(p.name)) || p.rank,
         pro: allPro(p.name).find((a) => a.year === hall.season)?.team || 0 })); // 1 or 2 once voting is over
-    const proText = (p) => (p.pro ? `All Pro ${p.pro === 1 ? "1st" : "2nd"} Team` : "No All Pro pick yet");
+    const proText = (p) => (p.pro ? `All-Pro ${p.pro === 1 ? "1st" : "2nd"} Team` : "No All-Pro pick yet");
 
     // Every playoff game the team has played, each at the mark.
     const rounds = (p) => p.rounds || [];
@@ -146,7 +146,7 @@
         const met = [total(c) >= CAREER[c.pos], c.full >= 4, bestTwo(c) >= TWO(c.pos), picks >= 3];
         return row(c, face, total(c), CAREER[c.pos], [
           [`${num(total(c))} career points`, met[0]], [`${c.full} of 4 seasons`, met[1]],
-          [`${num(bestTwo(c))} across two seasons`, met[2]], [`${picks} of 3 All Pro picks`, met[3]]],
+          [`${num(bestTwo(c))} across two seasons`, met[2]], [`${picks} of 3 All-Pro picks`, met[3]]],
           met.every(Boolean));
       });
 
@@ -167,13 +167,13 @@
           ["Elite Producer", "QB\u00a0285, RB\u00a0260, WR\u00a0250, TE\u00a0200, K\u00a0140", true],
           ["Playoff Performer", "25% above season avg"],
           ["Championship Hero", "30% above season avg"],
-          ["All Pro", "earn a selection"]])),
+          ["All-Pro", "earn a selection"]])),
       great: panel("great", "bars", "Franchise Great Progress", career,
         `${Object.keys(hall.past).join(", ")} counts the players bought at that auction for the whole season; trades and drops from then are not recorded.`,
         requirements("Franchise Great Requirements", "bars", [
           ["Career Points", "QB\u00a02,500, RB\u00a01,500, WR\u00a01,500, TE\u00a01,100, K\u00a0900, DST\u00a0900", true],
           ["Four Seasons", "with the franchise"],
-          ["Three All Pro Teams", "while here"],
+          ["Three All-Pro Teams", "while here"],
           ["Two Big Seasons", "500 points, QB 600"],
           ["Franchise Only", "playoffs count"]])),
       legendary: panel("legendary", "crown", "Legendary Season Progress", legendary, "",
@@ -184,7 +184,7 @@
           ["Every Start", "100% of games"],
           ["Big Title Game", "30% above season avg"],
           ["Win a Championship"],
-          ["All Pro 1st Team", "earn a selection"]])),
+          ["All-Pro 1st Team", "earn a selection"]])),
     };
 
     return '<div class="hofstats">' +
