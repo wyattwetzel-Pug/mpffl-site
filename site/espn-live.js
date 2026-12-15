@@ -249,6 +249,7 @@
       teams[id] = {
         name: (team.name || "").trim(), // what the owner calls the team on ESPN
         record: [record.wins || 0, record.losses || 0, record.ties || 0],
+        seed: team.playoffSeed || 0, // ESPN's playoff seed (1 to 7 for the teams in; its own tie-breakers are applied)
         players, schedule: gamesByTeam[id],
         url: `https://fantasy.espn.com/football/team?leagueId=${LEAGUE_ID}&teamId=${team.id}`,
       };

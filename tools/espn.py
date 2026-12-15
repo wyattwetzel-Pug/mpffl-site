@@ -306,6 +306,7 @@ def build():
         teams[TEAMS[team["id"]]] = {
             "name": (team.get("name") or "").strip(),  # what the owner calls the team on ESPN
             "record": [record.get("wins", 0), record.get("losses", 0), record.get("ties", 0)],
+            "seed": team.get("playoffSeed", 0),  # ESPN's playoff seed, its own tie-breakers applied
             "players": players,
             "schedule": games_by_team[TEAMS[team["id"]]],
             "url": f"https://fantasy.espn.com/football/team?leagueId={LEAGUE_ID}&teamId={team['id']}",

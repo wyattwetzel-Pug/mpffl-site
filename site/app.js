@@ -147,6 +147,13 @@
   /* The playoff teams: the 4 division winners, then the 3 best of the rest. Each tie is broken among the teams
      going for the same thing: a division title among that division, then seeds among winners or among the others. */
   function playoffSeeds(season) {
+    /* 2026 follows ESPN: once the regular season is over (in the real results, and in the copy asked about), the seeds
+       are the ones ESPN gives, with its own tie-breakers. */
+    if (espn && espn.season === L.season && regularDone(season) && regularDone(L.season)) {
+      const given = allTeams().filter((t) => espn.teams[t.id]?.seed > 0).sort((a, b) => espn.teams[a.id].seed - espn.teams[b.id].seed)
+        .slice(0, 7);
+      if (given.length === 7 && given.every((t, i) => espn.teams[t.id].seed === i + 1)) return given;
+    }
     const order = (list) => standings(list, season).map((row) => row.team);
     const winners = order(L.divisions.map((d) => order(allTeams().filter((t) => t.division === d))[0]));
     return [...winners, ...order(allTeams().filter((t) => !winners.includes(t))).slice(0, 3)];
