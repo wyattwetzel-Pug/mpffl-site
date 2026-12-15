@@ -384,24 +384,31 @@
     return `<div class="avadmin"><h3>Admin: ${esc(what)} voting is ${state === "off" ? "off" : state === "open" ? "open" : "over"}</h3>${buttons}</div>`;
   }
 
-  // Who has and has not voted for the award, for the commissioner.
+  /* Who has and has not voted for the award, for the commissioner: the teams that voted with their vote on the left, the
+     teams still to vote on the right. */
   function ballots(award) {
     if (!ctx.isAdmin() || !remote || status(award) === "off") return "";
+    const teams = ctx.teams();
+    const row = (id, text, waiting) => `<tr${waiting ? ' class="wait"' : ""}><td class="avbteam">` +
+      `<span>${esc(name(id))}</span></td><td>${esc(text)}</td></tr>`;
+    const table = (rows) => `<table><thead><tr><th>Team</th><th>Vote</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+    let done = [], waiting = [];
     if (award in ALL_PRO) {
       const made = {};
       const slots = slotsOn(ALL_PRO[award]);
       (remote.ballots || []).filter((b) => slots.includes(b.award)).forEach((b) => { made[b.team] = (made[b.team] || 0) + 1; });
-      const waiting = ctx.teams().filter((t) => !made[t.id]).map((t) => t.name);
-      return `<section class="avballots"><h3>Who voted <span class="tag">Admin</span></h3><p><b>${Object.keys(made).length} voted:</b> ` +
-        `${Object.entries(made).map(([id, n]) => `${esc(name(id))} (${n} of ${slots.length} picks)`).join(", ") || "nobody"}</p>` +
-        `<p><b>${waiting.length} not yet:</b> ${esc(waiting.join(", ")) || "nobody"}</p></section>`;
+      done = teams.filter((t) => made[t.id] >= slots.length).map((t) => row(t.id, `All ${slots.length} picks`));
+      waiting = teams.filter((t) => !(made[t.id] >= slots.length))
+        .map((t) => row(t.id, made[t.id] ? `${made[t.id]} of ${slots.length} picks` : "Not Voted", true));
+    } else {
+      const mine = (remote.ballots || []).filter((b) => b.award === award);
+      const voted = new Set(mine.map((b) => b.team));
+      done = mine.map((b) => row(b.team, (nomineesOf(award).find((n) => n.key === b.nominee) || { name: b.nominee }).name));
+      waiting = teams.filter((t) => !voted.has(t.id)).map((t) => row(t.id, "Not Voted", true));
     }
-    const mine = (remote.ballots || []).filter((b) => b.award === award);
-    const voted = new Set(mine.map((b) => b.team));
-    const waiting = ctx.teams().filter((t) => !voted.has(t.id)).map((t) => t.name);
-    return `<section class="avballots"><h3>Who voted <span class="tag">Admin</span></h3><p><b>${mine.length} voted:</b> ` +
-      `${mine.map((b) => `${esc(name(b.team))} (${esc((nomineesOf(award).find((n) => n.key === b.nominee) || { name: b.nominee }).name)})`).join(", ") || "nobody"}</p>` +
-      `<p><b>${waiting.length} not yet:</b> ${esc(waiting.join(", ")) || "nobody"}</p></section>`;
+    return `<section class="avballots avbreak"><header><h3>Voting Breakdown <span class="tag">Admin view</span></h3>` +
+      `<p>${teams.length} Teams &bull; ${done.length} Voted &bull; ${teams.length - done.length} Remaining</p></header>` +
+      `<div class="avbtables">${table(done)}${table(waiting)}</div></section>`;
   }
 
   /* ---------- the All Pro ballots ---------- */

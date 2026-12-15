@@ -858,6 +858,19 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 #page .avbuttons button.primary { background: #123422; color: #f1eadb; }
 #page .avadmin { background: rgba(8, 24, 16, .55); border: 1px solid #2d4a3b; }
 #page .avballots { border-top: 1px solid #243a2f; }
+#page .avbreak { margin-top: calc(18 * var(--v)); padding-top: 0; border-top: 0; }
+#page .avbreak header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin: 0 0 calc(10 * var(--v)); }
+#page .avbreak h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: calc(24 * var(--v)); letter-spacing: .12em; text-transform: uppercase; }
+#page .avbreak .tag { padding: 3px 12px; border: 1px solid #3d6a50; border-radius: 6px; background: #123422; color: #ece4d0; font-size: .5em; letter-spacing: .1em; }
+#page .avbreak header p { margin: 0; color: #d9d2bd; font-size: calc(17 * var(--v)); }
+#page .avbtables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(18 * var(--v)); align-items: start; }
+#page .avbtables table { width: 100%; border: 1px solid #2d4a3b; border-collapse: collapse; background: rgba(8, 24, 16, .55); }
+#page .avbtables th { padding: 7px 12px; border-bottom: 1px solid #2d4a3b; color: #d9bd79; font-size: .8em; letter-spacing: .12em; text-align: left; text-transform: uppercase; }
+#page .avbtables td { padding: 5px 12px; border-bottom: 1px solid rgba(45, 74, 59, .6); }
+#page .avbtables tr:last-child td { border-bottom: 0; }
+#page .avbtables .avbteam { display: flex; align-items: center; gap: 12px; }
+#page .avbtables tr.wait td + td { color: #9fa89b; font-style: italic; }
+@container voting (max-width: 840px) { #page .avbtables { grid-template-columns: 1fr; } }
 #page .avnone, #page .avpanel > .note { color: #d9d2bd; }
 @container voting (max-width: 840px) {
   #page .avpanel { margin: 12px 10px 0; padding: 0; }
