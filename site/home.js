@@ -95,7 +95,10 @@
     const pickup = rows.find((r) => (r.type === "signing" && (r.kind === "waiver" || r.kind === "free")) || r.label === "Claim");
     const nothing = loaded ? "None yet this season" : "Reading from ESPN…";
     const got = trade && trade.moves.find((m) => players(m));
-    const traded = !trade ? nothing : got ? `${name(got.team)} ⇄ ${players(got)}` : trade.moves.map((m) => name(m.team)).join(" ⇄ ");
+    // "Dalt and Pep got Jaylen Wright from Cero Fears": who got whom, and from which team.
+    const from = got ? trade.moves.filter((m) => m !== got).map((m) => name(m.team)).join(" and ") : "";
+    const traded = !trade ? nothing : got ? `${name(got.team)} got ${players(got)}${from ? ` from ${from}` : ""}`
+      : `${trade.moves.map((m) => name(m.team)).join(" and ")} traded`;
     const added = pickup ? `${name(pickup.moves[0].team)} added ${players(pickup.moves[0])}` : nothing;
     const item = (href, icon, title, text) => `<a href="${href}">${ICONS[icon]}<span><b>${title}</b><small>${esc(text)}</small></span></a>`;
     return `<section class="hupdates"><h2>${ICONS.bell}League Updates</h2>` +

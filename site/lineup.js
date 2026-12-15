@@ -211,7 +211,7 @@
         `${played(p) ? `<small>${h.esc(gameText(p))}</small>` : ""}</td><td class="mu-num">${figure}</td></tr>`;
     }).join("");
     const club = h.team(side.team);
-    const total = live ? `Score <b>${sum(players.filter(played), "points").toFixed(2)}</b>` : `Proj. <b>${projected.toFixed(1)}</b>`;
+    const total = live ? `Score <b>${sum(players.filter(played), "points").toFixed(2)}</b>` : `Proj <b>${projected.toFixed(1)}</b>`;
     return `<section class="card mu-lineup"><header>${window.HELMETS.has(side.team) ? "" : '<img class="mu-wreath" src="art/laurel.svg" alt="">'}<h2>${h.esc(club.name)}’s Lineup</h2><p>${total}</p></header>` +
       `<table><thead><tr><th>Pos</th><th>Player</th><th class="mu-opp">Opp</th><th class="mu-num">${live ? "Pts" : "Proj"}</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   }
@@ -225,7 +225,7 @@
     const box = (s, rival) => {
       const big = started ? s.score.toFixed(2) : number(s.proj) ? s.proj.toFixed(1) : dash;
       const under = match.decided ? (s.score > rival.score ? "Winner" : "Final")
-        : started ? (number(s.proj) ? `Proj. ${s.proj.toFixed(1)}` : "Live") : "Proj.";
+        : started ? (number(s.proj) ? `Proj ${s.proj.toFixed(1)}` : "Live") : "Proj";
       return `<div class="mu-score"><b>${big}</b><span>${under}</span></div>`;
     };
     const chance = (value, cls) => `<div class="mu-chance ${cls}"><b>${value}%</b><span>Win Probability</span></div>`;
@@ -287,7 +287,7 @@
       notes = moveNotes(data, team, changed, from);
     }
     return `<section class="card lineup"><div class="cardhead"><h2>Week ${data.week} Lineup</h2>${picker}</div>${notes}${lineupTable(data, team, shown, edit)}` +
-      `<p class="note"><span data-stamp>${h.esc(updatedText())}</span> Contract salaries come from your league sheet; 1-year salaries are the auction price, or $0 for a player who was not in the auction. “Thru” is the last year of the deal.</p></section>`;
+      `<p class="note"><span data-stamp>${h.esc(updatedText())}</span> Contract salaries come from your league sheet; 1-year salaries are the auction price, or $0 for a player who was not in the auction.<span class="extra"> “Thru” is the last year of the deal.</span></p></section>`;
   }
 
   // The Matchup tab: the scoreboard, then this week's two lineups side by side.
