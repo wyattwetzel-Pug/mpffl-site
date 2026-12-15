@@ -47,6 +47,9 @@
     "griff-x-lucca": [{ from: 2025, to: 2025, name: "Griff x Lucca" },
       { from: 2026, to: 2026, name: "LG Monarchs", city: "Milwaukee", abbr: "MLM", logo: "art/logos/griff-x-lucca.png", helmet: "art/helmets/monarchs.png" },
       next("LG Monarchs", "Milwaukee", "griff-x-lucca", "monarchs", "MLM")],
+    dylan: [{ from: 2025, to: 2025, name: "Dylan" }, { from: 2026, to: 2026, name: "Dyl", abbr: "DYL", logo: "art/logos/dylan.png", helmet: "art/helmets/pickle.png" }, next("Dyl", "", "dylan", "pickle", "DYL")],
+    qasim: [{ from: 2025, to: 2025, name: "Qasim" }, { from: 2026, to: 2026, name: "Qasanova", abbr: "QAS", logo: "art/logos/qasim.png", helmet: "art/helmets/laurel.png" }, next("Qasanova", "", "qasim", "laurel", "QAS")],
+    "rob-t": [{ from: 2025, to: 2025, name: "Rob" }, { from: 2026, to: 2026, name: "Robweilers", abbr: "RWL", logo: "art/logos/rob-t.png", helmet: "art/helmets/rotty.png" }, next("Robweilers", "", "rob-t", "rotty", "RWL")],
     "zane-x-charlie": [{ from: 2025, to: 2026, name: "Zane x Charlie" }, next("Elite", "New England", "zane-x-charlie", "elite", "NEE")],
   };
 
