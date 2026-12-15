@@ -401,7 +401,7 @@
     const all = voters();
     // One helmet for the team, then the owner's name (the site's own helmet-adding skips ".nohelm").
     const who = (v) => `<span class="avbwho">${window.HELMETS?.has(v.team) ? `<img class="helm" data-helm="${esc(v.team)}" src="${esc(window.HELMETS.now(v.team))}" alt="">` : ""}` +
-      `<b class="nohelm">${esc(v.name)}</b>${v.name === name(v.team) ? "" : ` <small class="nohelm">${esc(name(v.team))}</small>`}</span>`;
+      `<span class="avbtext"><b class="nohelm">${esc(v.name)}</b>${v.name === name(v.team) ? "" : ` <small class="nohelm">${esc(name(v.team))}</small>`}</span></span>`;
     // The commissioner can enter a vote for an owner who has not voted: pick the player, then confirm.
     const canEnter = status(award) === "open" && !(award in ALL_PRO);
     const enter = (v) => {
