@@ -58,7 +58,15 @@
   const points = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   // Each award opens and closes by itself; the All Pro picks go together.
   const unitOf = (award) => (award.startsWith("All Pro") ? "All Pro" : award);
-  const status = (award = tab) => remote?.states?.[unitOf(award)] || remote?.status || "off";
+  // off, open, done (voting over, only the commissioner sees the totals) or shown (everyone does). A database that has
+  // not had the newest step run shows the totals as soon as voting ends, so there "done" already means shown.
+  const status = (award = tab) => {
+    const state = remote?.states?.[unitOf(award)] || remote?.status || "off";
+    return state === "done" && !remote.reveal ? "shown" : state;
+  };
+  const over = (state) => state === "done" || state === "shown";
+  // Totals are seen by everyone once shown, and before that only by the commissioner; never while voting is off.
+  const canSee = (state) => state === "shown" || (state !== "off" && ctx.isAdmin());
 
   /* ---------- working out the nominees ---------- */
 
@@ -296,7 +304,7 @@
     if (!ctx.online) under = "Vote on the league website";
     else if (missing) under = "Not set up yet";
     else if (status(award) === "open") { cls = "open"; words = "Voting open"; under = `${votersFor(award in ALL_PRO ? slotsOn(ALL_PRO[award]) : [award])} of ${ctx.teams().length} teams voted`; }
-    else if (status(award) === "done") { cls = "done"; words = "Voting over"; under = "Final totals"; }
+    else if (over(status(award))) { cls = "done"; words = "Voting over"; under = status(award) === "shown" ? "Final totals" : "Results coming soon"; }
     return `<p class="avpill ${cls}"><b>${words}</b><span>${under}</span></p>`;
   }
 
@@ -337,9 +345,8 @@
     const picks = slots.map((slot) => remote?.mine?.[slot]).filter(Boolean);
     const free = slots.find((slot) => !remote?.mine?.[slot]); // the pick still to be made
     const mine = !free;
-    // Totals show once voting is over, and to the commissioner while it is open; never while voting is off.
     const state = status(slots[0]);
-    const seen = state === "done" || (state === "open" && ctx.isAdmin());
+    const seen = canSee(state);
     const count = seen ? votesFor(slots, n.key) : undefined;
     const open = state === "open" && ctx.online && !missing;
     const own = !!n.team && n.team === window.ACCOUNT.team(); // a team's own club or player
@@ -351,7 +358,7 @@
     else if (asking) {
       action = `<p class="avsure">Vote for <b>${esc(n.name)}</b>? It can’t be changed.</p><div class="avbuttons">` +
         `<button type="button" class="primary" data-av="yes"${busy ? " disabled" : ""}>Yes, vote</button><button type="button" data-av="no">Cancel</button></div>`;
-    } else if (state !== "done") {
+    } else if (!over(state)) {
       const why = canVote ? "" : !open ? "Voting is not open yet" : own ? "A team cannot vote for itself or its own players" : mine ? (slots[0].startsWith("All Pro") ? "Your team has made its picks here" : "Your team already voted for this award") : "Only accounts with a team can vote";
       action = `<button type="button" class="avvote" data-av="ask" data-award="${esc(free || slots[0])}" data-key="${esc(n.key)}"${canVote ? "" : ` disabled title="${why}"`}><span aria-hidden="true">✓</span> Vote</button>`;
     }
@@ -369,19 +376,24 @@
     if (!remote.states) return '<div class="avadmin"><p>One database step is left before awards can be opened one at a time: run database/award_voting.sql again.</p></div>';
     const state = status();
     const what = unitOf(tab);
+    const twoSteps = !!remote.reveal;
     const go = (to, label, primary) => `<button type="button"${primary ? ' class="primary"' : ""} data-av="set" data-to="${to}"${busy ? " disabled" : ""}>${label}</button>`;
     const asks = (to, label, primary) => `<button type="button"${primary ? ' class="primary"' : ""} data-av="confirm" data-to="${to}">${label}</button>`;
     let buttons;
     if (sure) {
-      const words = sure === "open" ? `Open ${what} voting? The nominees shown now are locked. The other awards stay as they are.`
-        : sure === "done" ? `End ${what} voting and show everyone the totals?` : `Turn ${what} voting off? Votes are kept, but nobody can vote.`;
+      const words = sure === "done" && state === "shown" ? `Hide the ${what} results? Only you will see the totals.` : sure === "open" ? `Open ${what} voting? The nominees shown now are locked. The other awards stay as they are.`
+        : sure === "done" ? `End ${what} voting${twoSteps ? "? Only you see the totals until you press Show award." : " and show everyone the totals?"}`
+        : sure === "shown" ? `Show the ${what} award and its totals to everyone?` : `Turn ${what} voting off? Votes are kept, but nobody can vote.`;
       buttons = `<p>${esc(words)}</p><div class="avbuttons">${go(sure, "Yes", true)}<button type="button" data-av="never">Cancel</button></div>`;
     } else {
       buttons = `<div class="avbuttons">${state === "off" ? asks("open", `Open ${esc(what)} voting`, true) : ""}` +
-        `${state === "open" ? asks("done", "End voting, show results", true) + asks("off", "Turn voting off") : ""}` +
-        `${state === "done" ? asks("open", "Open voting again") + asks("off", "Turn voting off") : ""}</div>`;
+        `${state === "open" ? asks("done", twoSteps ? "End voting" : "End voting, show results", true) + asks("off", "Turn voting off") : ""}` +
+        `${state === "done" ? asks("shown", "Show award", true) : ""}${state === "shown" && twoSteps ? asks("done", "Hide results") : ""}` +
+        `${over(state) ? asks("open", "Open voting again") + asks("off", "Turn voting off") : ""}</div>`;
     }
-    return `<div class="avadmin"><h3>Admin: ${esc(what)} voting is ${state === "off" ? "off" : state === "open" ? "open" : "over"}</h3>${buttons}</div>`;
+    const stands = { off: "voting is off", open: "voting is open", done: "voting is over, results hidden", shown: "results are showing" }[state];
+    const step = twoSteps ? "" : "<p>To get a separate Show award button, run database/award_voting.sql again.</p>";
+    return `<div class="avadmin"><h3>Admin: ${esc(what)} ${stands}</h3>${buttons}${step}</div>`;
   }
 
   // Who has and has not voted for the award, for the commissioner.
@@ -446,7 +458,7 @@
   // Picks are marked first and sent together with Submit; once both ballots are in there is nothing left to press.
   function pickButton(n, slots, picks, which) {
     if (slots.some((slot) => stored(slot) === n.key)) return '<p class="avpicked">✓ Your team’s vote</p>';
-    if (status("All Pro") === "done" || (voter() && submitted(which))) return "";
+    if (over(status("All Pro")) || (voter() && submitted(which))) return "";
     const marked = slots.some((slot) => draft[slot] === n.key);
     const full = picks > 1 && slots.every(chosenFor);
     const why = status("All Pro") !== "open" ? "Voting is not open yet" : !voter() ? "Only accounts with a team can vote"
@@ -502,19 +514,20 @@
       .map((n) => ({ n, score: score(n), firsts: votesFor(first, n.key), seconds: votesFor(second, n.key), slots: [...first, ...second] }));
   }
 
-  // The two teams for the Awards page, each [position, player or null] in order. Empty until voting is over.
+  // The two teams for the Awards page, each [position, player or null] in order. Empty until the award is shown.
   function allProTeams(season) {
-    const over = !!ctx && season === ctx.season && status("All Pro") === "done";
+    const out = !!ctx && season === ctx.season && status("All Pro") === "shown";
     return [0, 1].map((which) => SPOTS.flatMap(([pos, picks]) => {
-      const made = over ? madeTeam(pos, picks, which).filter((m) => m.score > 0) : [];
+      const made = out ? madeTeam(pos, picks, which).filter((m) => m.score > 0) : [];
       return Array.from({ length: picks }, (_, i) => [pos, made[i]?.n || null]);
     }));
   }
 
-  // An All Pro tab: its ballot until voting is over, then the team the two ballots made.
+  // An All Pro tab: its ballot until voting is over, then, once shown, the team the two ballots made.
   function allProCards(which) {
     const none = '<p class="avnone">There are no nominees yet. They appear as the season goes on.</p>';
-    if (status("All Pro") === "done") {
+    if (over(status("All Pro"))) {
+      if (!canSee(status("All Pro"))) return '<p class="avnone">Voting is over. The All Pro team will be shown soon.</p>';
       const voters = votersFor(SLOTS);
       const cards = SPOTS.flatMap(([pos, picks]) => madeTeam(pos, picks, which).map(({ n, score, firsts, seconds, slots }) => {
         const average = voters ? score / voters : 0;
@@ -557,7 +570,7 @@
     const me = window.ACCOUNT?.signedIn?.() ? window.ACCOUNT.team() : "";
     const helper = status() === "open" && ctx.online && !missing
       ? (!window.ACCOUNT.signedIn() ? '<p class="note"><a href="#account">Sign in</a> to vote.</p>' : !me ? '<p class="note">Your account needs a team before it can vote.</p>' : "")
-      : "";
+      : status() === "done" && !(tab in ALL_PRO) ? '<p class="note">Voting is over. The results will be shown soon.</p>' : "";
     requestAnimationFrame(place);
     return `<div class="votingpage"><div class="avpage">${banner()}<nav class="avtabs" aria-label="Awards">${tabs}</nav>` +
       `<section class="avpanel"><header class="avhead"><img src="art/laurel.svg" alt=""><h2${tab.length > 16 ? ' class="long"' : ""}>${esc(tab)}</h2><p class="avabout">${esc(about)}</p>${pill(tab)}</header>` +
@@ -618,7 +631,8 @@
         const unit = unitOf(tab);
         // Opening voting for the first time keeps the nominees showing now.
         send("award_set_one", { p_season: ctx.season, p_award: unit, p_status: to, p_nominees: to === "open" && status() === "off" ? live(unit) : null },
-          to === "open" ? `${unit} voting is open.` : to === "done" ? `${unit} voting is over. The totals are shown.` : `${unit} voting is off.`);
+          to === "open" ? `${unit} voting is open.` : to === "shown" ? `The ${unit} award is showing to everyone.` : to === "off" ? `${unit} voting is off.`
+            : status() === "shown" && remote.reveal ? `${unit} results are hidden.` : `${unit} voting is over.${remote.reveal ? "" : " The totals are shown."}`);
       }
     });
     // Remembers the card swiped to, so a redraw stays on it.
