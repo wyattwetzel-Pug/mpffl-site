@@ -17,9 +17,9 @@
     dalton: "dalt",
     ludda: "bulls",
     adrian: "dnd",
-    dylan: "pink",
-    qasim: "black",
-    "rob-t": "blue",
+    dylan: "pickle",
+    qasim: "laurel",
+    "rob-t": "rotty",
     leif: "silver",
     "griff-x-lucca": "monarchs",
   };
@@ -33,7 +33,7 @@
 
   // The extra helmets a team has made (art/helmets/<color>-away.png and <color>-alt.png). A team without them wears the
   // same helmet whichever it picks.
-  const EXTRA = { monarchs: ["away", "alt"], dalt: ["away", "alt"], xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away", "alt"], bb: ["away", "alt"], xmen: ["away", "alt"], bulls: ["away", "alt"], dnd: ["away", "alt"], strib: ["away", "alt"], pug: ["away", "alt"], aw: ["away", "alt"], cero: ["away", "alt"], pigskin: ["away", "alt"], elite: ["away", "alt"] };
+  const EXTRA = { pickle: ["away", "alt"], rotty: ["away", "alt"], laurel: ["alt"], monarchs: ["away", "alt"], dalt: ["away", "alt"], xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away", "alt"], bb: ["away", "alt"], xmen: ["away", "alt"], bulls: ["away", "alt"], dnd: ["away", "alt"], strib: ["away", "alt"], pug: ["away", "alt"], aw: ["away", "alt"], cero: ["away", "alt"], pigskin: ["away", "alt"], elite: ["away", "alt"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const has = (id) => Object.hasOwn(COLORS, id);
@@ -43,7 +43,7 @@
   // (Elite, from 2027, has no "-r" picture in use: its other side is the picture turned around.)
   // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
   // the words are mirrored in it, so they read correctly once the page flips the helmet.
-  const WORDS = new Set(["monarchs", "monarchs-away", "monarchs-alt", "dalt", "dalt-away", "dalt-alt", "xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "swift-alt", "dnd", "dnd-away", "dnd-alt", "strib", "strib-away", "strib-alt", "xmen", "xmen-away", "xmen-alt", "bulls", "bulls-away", "bulls-alt", "bukkak", "bukkak-away", "bukkak-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "cero", "cero-away", "cero-alt", "pigskin", "pigskin-away", "pigskin-alt"]);
+  const WORDS = new Set(["pickle", "pickle-away", "pickle-alt", "rotty", "rotty-away", "rotty-alt", "laurel", "laurel-alt", "monarchs", "monarchs-away", "monarchs-alt", "dalt", "dalt-away", "dalt-alt", "xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "swift-alt", "dnd", "dnd-away", "dnd-alt", "strib", "strib-away", "strib-alt", "xmen", "xmen-away", "xmen-alt", "bulls", "bulls-away", "bulls-alt", "bukkak", "bukkak-away", "bukkak-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "cero", "cero-away", "cero-alt", "pigskin", "pigskin-away", "pigskin-alt"]);
   const file = (id, kind = "home", flip = false) => {
     const color = has(id) ? COLORS[id] : "blank";
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
@@ -78,6 +78,9 @@
     dalt: { home: { jersey: "dalt-home-jersey" }, away: { jersey: "dalt-away-jersey" }, alt: { jersey: "dalt-alt-jersey" } }, // Dalton from 2027
     strib: { home: { jersey: "strib-home-jersey" }, away: { jersey: "strib-away-jersey" }, alt: { jersey: "strib-alt-jersey" } },
     dnd: { home: { jersey: "dnd-home-jersey" }, away: { jersey: "dnd-away-jersey" }, alt: { jersey: "dnd-alt-jersey" } },
+    pickle: { home: { jersey: "pickle-home-jersey" }, away: { jersey: "pickle-away-jersey" }, alt: { jersey: "pickle-alt-jersey" } }, // Dylan (Dyl)
+    rotty: { home: { jersey: "rotty-home-jersey" }, away: { jersey: "rotty-away-jersey" }, alt: { jersey: "rotty-alt-jersey" } }, // Rob (Robweilers)
+    laurel: { home: { jersey: "laurel-home-jersey" }, alt: { jersey: "laurel-alt-jersey" } }, // Qasim (Qasanova); the white away kit is still to come
     monarchs: { home: { jersey: "monarchs-home-jersey" }, away: { jersey: "monarchs-away-jersey" }, alt: { jersey: "monarchs-alt-jersey" } }, // Griff x Lucca (LG Monarchs)
   };
   const uniform = (id, away = false) => {
@@ -90,7 +93,7 @@
   /* The Kits tab: helmet, jersey, pants and cleats for each look. Pants and cleats are art/kits/<color>-<look>-pants.png
      and -cleats.png: list a color here once its pictures are added. A look wears another look's helmet only where the
      team's sheet shows that; otherwise a missing helmet is left empty. */
-  const PANTS = new Set(["dalt", "xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls", "dnd", "strib", "pug", "aw", "elite", "pigskin", "cero", "monarchs"]);
+  const PANTS = new Set(["dalt", "xo", "doggers", "bukkak", "swift", "bb", "xmen", "bulls", "dnd", "strib", "pug", "aw", "elite", "pigskin", "cero", "monarchs", "pickle", "rotty", "laurel"]);
   const CLEATS = new Set(["xo", "doggers", "swift", "bb", "xmen", "bulls"]);
   // Colors whose Kits tab has its own jersey pictures (art/kits/<color>-<look>-jersey.png), turned like the pants.
   // The Matchup page keeps the front-on ones in art/uniforms/.
@@ -117,7 +120,10 @@
     "strib-home-jersey", "strib-away-jersey", "strib-alt-jersey", "strib-home-pants", "strib-away-pants", "strib-alt-pants",
     "dnd-home-jersey", "dnd-away-jersey", "dnd-alt-jersey", "dnd-home-pants", "dnd-away-pants", "dnd-alt-pants",
     "bukkak-home-jersey", "bukkak-away-jersey", "bukkak-alt-jersey", "bukkak-home-pants", "bukkak-away-pants", "bukkak-alt-pants",
-    "monarchs-home-jersey", "monarchs-away-jersey", "monarchs-alt-jersey", "monarchs-home-pants", "monarchs-away-pants", "monarchs-alt-pants"]);
+    "monarchs-home-jersey", "monarchs-away-jersey", "monarchs-alt-jersey", "monarchs-home-pants", "monarchs-away-pants", "monarchs-alt-pants",
+    "pickle-home-jersey", "pickle-away-jersey", "pickle-alt-jersey", "pickle-home-pants", "pickle-away-pants", "pickle-alt-pants",
+    "rotty-home-jersey", "rotty-away-jersey", "rotty-alt-jersey", "rotty-home-pants", "rotty-away-pants", "rotty-alt-pants",
+    "laurel-home-jersey", "laurel-alt-jersey", "laurel-home-pants", "laurel-alt-pants"]);
   const OTHER = new Set(["xo"]);
   const backs = (color, look, helmet, front) => {
     const name = helmet && `${color}${helmet === "home" ? "" : `-${helmet}`}`;
@@ -151,7 +157,7 @@
     if (!then) return null;
     const { color } = then;
     const jerseys = UNIFORMS[color];
-    const looks = (jerseys ? ["home", "away", "alt"] : ["home"]).map((look) => {
+    const looks = (jerseys ? ["home", "away", "alt"].filter((l) => jerseys[l]) : ["home"]).map((look) => {
       const helmet = NO_HELMET.has(color) ? "" : look === "home" || (EXTRA[color] || []).includes(look) ? look : SHARED[color]?.[look];
       const front = {
         helmet: helmet ? `art/helmets/${color}${helmet === "home" ? "" : `-${helmet}`}.png` : "",
@@ -168,13 +174,13 @@
 
   // A team's logo (art/logos/<team id>.png), for the places that show logos instead of helmets: the playoff bracket and the
   // awards voting cards. List a team here once its logo is added; until then it shows its helmet.
-  const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco", "will-t", "zane-x-charlie", "dalton", "ludda", "griff-x-lucca"];
+  const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco", "will-t", "zane-x-charlie", "dalton", "ludda", "griff-x-lucca", "dylan", "qasim", "rob-t"];
   const hasLogo = (id) => LOGOS.includes(id) && !(waiting.has(id) && !OLD_LOGOS[id]); // a team with an old logo shows it meanwhile
   const logo = (id) => (hasLogo(id) ? `art/logos/${waiting.has(id) ? OLD_LOGOS[id] : id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
   // A team's own color, for the background behind its logo: the color of its helmet.
   const SHADES = { pigskin: "#16233f", dalt: "#26282c", xo: "#062720", bukkak: "#4f97d6", cero: "#1f48b3", pug: "#0f3320", aw: "#15130d", elite: "#0d1730", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#3b8fe0", dnd: "#12192b", strib: "#1a1210",
     lime: "#6f9f1a", yellow: "#c9a40f", red: "#a8232b", brown: "#5c3a21", pink: "#b8508a", black: "#1a1a1a", blue: "#1e4fb0",
-    monarchs: "#4a0f1c", maroon: "#6d1a2a", silver: "#7e858a", orange: "#cf6d17" };
+    pickle: "#0d1308", rotty: "#1a0707", laurel: "#2a1048", monarchs: "#4a0f1c", maroon: "#6d1a2a", silver: "#7e858a", orange: "#cf6d17" };
   const shade = (id) => (has(id) ? SHADES[COLORS[id]] || "" : "");
 
   // The teams visiting this week (the second side of each matchup).

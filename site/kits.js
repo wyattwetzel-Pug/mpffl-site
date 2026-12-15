@@ -32,7 +32,7 @@
         : `<span class="kitblank"><img class="flip" src="${esc(front)}" alt=""><b>No back picture yet</b></span>`) +
       "</span>";
     // An arrow on the outer edge of the Home and Away boxes.
-    const swapper = (look, key, label) => (sent && look.look !== "alt"
+    const swapper = (look, key, label) => (sent && look.look !== "alt" && looks.some((l) => l.look === "away")
       ? `<button type="button" class="kitswap ${look.look}" aria-label="Swap the home and away ${label.toLowerCase()}">` +
         `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${look.look === "home" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}"/></svg></button>`
       : "");

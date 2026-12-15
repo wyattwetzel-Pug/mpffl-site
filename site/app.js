@@ -1694,7 +1694,7 @@
 
   // Team names the commissioner has given, without the city. Every other team goes by its owner's name.
   const TEAM_NAMES = { wyatt: "Pug", robby: "Bukkak Boys", ludda: "Buuls", trey: "Birky Bags", marco: "Swift", xavier: "X-Men", adrian: "Strib Club",
-    diego: "Cero Fears", dalton: "Dalt and Pep", "will-t": "Aiken Win", "griff-x-lucca": "LG Monarchs" };
+    diego: "Cero Fears", dalton: "Dalt and Pep", "will-t": "Aiken Win", "griff-x-lucca": "LG Monarchs", dylan: "Dyl", qasim: "Qasanova", "rob-t": "Robweilers" };
   // Names for 2027: each arrives with the team's new look, once its 2026 is over (seasonOver below).
   const NEW_NAMES = { wyatt: "West District", "zane-x-charlie": "Elite", adrian: "Dick N Delly" };
   const teamName = (id) => (NEW_NAMES[id] && seasonOver(id) ? NEW_NAMES[id] : TEAM_NAMES[id]);
