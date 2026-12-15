@@ -186,7 +186,7 @@
   // The teams visiting this week (the second side of each matchup).
   let visiting = new Set();
   const kind = (id) => chosen(id) || (visiting.has(id) ? "away" : "home");
-  const now = (id) => file(id, kind(id));
+  const now = (id, flip = false) => file(id, kind(id), flip === true); // flip: the "-r" picture, for a helmet the page turns around
   const refresh = () => document.querySelectorAll("img[data-helm]").forEach((img) => { img.src = now(img.dataset.helm); });
   // over(id): that team's 2026 has ended.
   function rebrands(over) {

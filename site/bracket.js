@@ -141,11 +141,17 @@
     ["Super Bowl", "Super Bowl", "Final"]];
   const points = (n) => (n === null || n === undefined ? "—" : n.toFixed(1));
 
-  const side = (t, right) => {
-    const cls = `wc-team${right ? " right" : ""}${t && t.id === h.signedIn() ? " mine" : ""}`;
-    if (!t) return `<div class="${cls} open"><span class="wc-art"><img src="art/laurel.svg" alt=""></span><div><b>To be decided</b><small>—</small></div></div>`;
-    return `<a class="${cls}" href="#teams/${h.esc(t.id)}"><span class="wc-art"><img src="${window.HELMETS.now(t.id)}" alt=""></span>` +
-      `<div><span class="wc-seed">#${t.seed}</span><b>${h.esc(t.name)}</b><small>${record(t)}</small></div></a>`;
+  /* One team of a game card. A team on the right has its helmet turned to face the other way, on the right of its name,
+     and its score tracker on the left of the name; a team on the left has the tracker on the right of its name.
+     score: { value, label } for the tracker (value null until the game starts), or nothing for no tracker. */
+  const side = (t, right, score) => {
+    const tracker = !score ? "" : `<p class="wc-score"><b>${score.value === null ? "—" : score.value.toFixed(2)}</b><span>${score.label}</span></p>`;
+    const cls = `wc-team${right ? " right" : ""}${tracker ? " scored" : ""}${t && t.id === h.signedIn() ? " mine" : ""}`;
+    const art = (src) => `<span class="wc-art"><img src="${src}" alt=""></span>`;
+    const put = (parts) => (right ? parts.reverse() : parts).join("");
+    if (!t) return `<div class="${cls} open">${put([art("art/laurel.svg"), "<div><b>To be decided</b><small>—</small></div>", tracker])}</div>`;
+    return `<a class="${cls}" href="#teams/${h.esc(t.id)}">` + put([art(window.HELMETS.now(t.id, right)),
+      `<div><span class="wc-seed">#${t.seed}</span><b>${h.esc(t.name)}</b><small>${record(t)}</small></div>`, tracker]) + "</a>";
   };
 
   // A team's numbers under its name. The big one is the game's score, ESPN's projection for it, or until then the
@@ -161,8 +167,12 @@
 
   function card(tag, top, game) {
     const [a, b] = game.sides;
+    const score = (i) => {
+      const shown = game.final || game.live;
+      return { value: shown ? shown[i] : null, label: game.final ? "Final" : game.live ? "Live" : "Score" };
+    };
     return `<section class="wc-game"><h3>${tag}</h3><p class="wc-top">${top}</p>` +
-      `<div class="wc-faceoff">${side(a)}<span class="wc-vs">VS</span>${side(b, true)}</div>` +
+      `<div class="wc-faceoff">${side(a, false, score(0))}<span class="wc-vs">VS</span>${side(b, true, score(1))}</div>` +
       `<div class="wc-nums">${numbers(game, 0)}${numbers(game, 1, true)}</div></section>`;
   }
 
