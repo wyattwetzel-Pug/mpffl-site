@@ -3292,7 +3292,8 @@ body[data-page="bracket"]::before { left: var(--side, 0px); width: auto; height:
 .bk-page .bk-head h1::before { content: none; }
 .bk-season { display: flex; align-items: center; justify-content: center; gap: calc(40 * var(--u)); margin: 0; font-size: calc(22 * var(--u)); font-weight: 700; letter-spacing: .6em; text-transform: uppercase; }
 .bk-season::before, .bk-season::after { content: ""; width: calc(170 * var(--u)); border-top: 2px solid #b8922a; }
-.bk-head .yearpick { position: absolute; top: calc(100 * var(--u)); right: calc(6 * var(--u)); width: auto; min-width: calc(200 * var(--u)); height: calc(54 * var(--u)); margin: 0; padding: 0 38px 0 calc(34 * var(--u)); border-radius: 99px; background-color: #fbf8f1; font-size: calc(23 * var(--u)); font-weight: 700; box-shadow: var(--shadow); }
+.bk-picks { position: absolute; top: calc(100 * var(--u)); right: calc(6 * var(--u)); display: flex; gap: calc(14 * var(--u)); }
+.bk-head .yearpick { position: static; width: auto; min-width: calc(200 * var(--u)); height: calc(54 * var(--u)); margin: 0; padding: 0 38px 0 calc(34 * var(--u)); border-radius: 99px; background-color: #fbf8f1; font-size: calc(23 * var(--u)); font-weight: 700; box-shadow: var(--shadow); }
 .bk-cols { display: grid; grid-template-columns: minmax(0, 976fr) minmax(0, 330fr); gap: calc(20 * var(--u)); align-items: start; }
 .bk-main, .bk-side { min-width: 0; }
 .bk-tabs { display: flex; max-width: calc(1022 * var(--u)); margin: 0 0 calc(22 * var(--u)) calc(20 * var(--u)); padding: calc(5 * var(--u)); border: 1px solid #dcd4c4; border-radius: calc(26 * var(--u)); background: #fbf8f1; box-shadow: var(--shadow); }
@@ -3370,6 +3371,7 @@ body[data-page="bracket"]::before { left: var(--side, 0px); width: auto; height:
   .bk-page .bk-head h1 { margin: 0; font-size: 38px; }
   .bk-season { gap: 12px; font-size: 12px; }
   .bk-season::before, .bk-season::after { width: 50px; }
+  .bk-picks { position: static; flex-wrap: wrap; justify-content: center; gap: 10px; }
   .bk-head .yearpick { position: static; min-width: 0; height: 36px; margin-top: 10px; padding: 0 30px 0 14px; font-size: 14px; }
   .bk-cols { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .bk-tabs { margin: 0 0 14px; border-radius: 18px; }

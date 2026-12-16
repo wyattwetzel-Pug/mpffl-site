@@ -2,6 +2,7 @@
   "use strict";
 
   const L = window.LEAGUE;
+  const CURRENT_SEASON = L.season; // the season being played; the Playoffs page can look back at others
   const E = window.ENGINE;
   const seasons = [L.season, L.season - 1];
   const page = document.getElementById("page");
@@ -362,8 +363,112 @@
 
   const STATUS = { "*": "Clinched bye", Z: "Clinched division", Y: "Clinched spot", E: "Eliminated" };
 
+
+  /* A finished season, read from the games played: who made the playoffs, who had a bye and every game of each round.
+     (A season before this one can have a different number of teams and byes, and a game is kept on one side only.) */
+  function pastPlayoffs(season) {
+    const rank = standings(allTeams(), season).map((row) => row.team);
+    const rounds = ["Round 1", "Round 2", "Title"].map((name) => {
+      const found = new Map();
+      for (const t of allTeams()) {
+        for (const g of t.seasons[season]) {
+          if (g.round !== name || g.pf === null) continue;
+          const key = [t.id, g.opponent].sort().join("|");
+          if (!found.has(key)) found.set(key, { a: t, b: teams[g.opponent], pf: g.pf, pa: g.pa });
+        }
+      }
+      return [...found.values()];
+    });
+    const inRound = (n) => new Set(rounds[n].flatMap((g) => [g.a, g.b]));
+    const first = inRound(0);
+    const order = (list) => list.sort((x, y) => rank.indexOf(x) - rank.indexOf(y));
+    const byes = order([...inRound(1)].filter((t) => !first.has(t)));
+    return { rank, rounds, byes, seeds: [...byes, ...order([...first])] };
+  }
+  const hasPlayoffs = (year) => allTeams().some((t) => t.seasons[year]?.some((g) => g.round === "Title" && g.pf !== null));
+  // The seasons the Playoffs page can show, newest first.
+  const playoffYears = () => Object.keys(L.teams[0].seasons).map(Number).filter((y) => y === CURRENT_SEASON || hasPlayoffs(y)).sort((a, b) => b - a);
+  // Runs "work" with another season as the one on show.
+  function inSeason(year, work) {
+    const was = L.season;
+    L.season = year;
+    try { return work(); } finally { L.season = was; }
+  }
+  // One game of a finished playoff, the better seed first.
+  function pastGame(pp, g) {
+    const swap = pp.seeds.indexOf(g.a) > pp.seeds.indexOf(g.b);
+    return { teams: swap ? [g.b, g.a] : [g.a, g.b], scores: swap ? [g.pa, g.pf] : [g.pf, g.pa] };
+  }
+
+  function pastBracketData(season) {
+    const pp = pastPlayoffs(season);
+    const rows = standings(allTeams(), season);
+    const mark = (t) => {
+      const row = rows.find((o) => o.team === t);
+      return { id: t.id, name: t.name, w: row.r.w, l: row.r.l, t: row.r.t, pf: row.r.pf, division: t.division, seed: pp.seeds.indexOf(t) + 1, clinched: false };
+    };
+    const made = new Map(allTeams().map((t) => [t, mark(t)]));
+    const make = (g) => {
+      const { teams: pair, scores } = pastGame(pp, g);
+      const sides = pair.map((t) => made.get(t));
+      return { teams: sides, scores, winner: sides[scores[0] >= scores[1] ? 0 : 1] };
+    };
+    const wild = pp.rounds[0].map(make).sort((a, b) => b.teams[0].seed - a.teams[0].seed);
+    const semis = pp.rounds[1].map(make).sort((a, b) => a.teams[0].seed - b.teams[0].seed);
+    const final = make(pp.rounds[2][0]);
+    // The first round game whose winner plays in each semifinal sits beside it.
+    const feeds = (semi) => wild.find((g) => semi.teams.includes(g.winner));
+    const wildCard = semis.map(feeds).filter(Boolean);
+    const lastRound = new Map();
+    pp.rounds.forEach((games, n) => games.forEach((g) => [g.a, g.b].forEach((t) => lastRound.set(t, n))));
+    const status = (t) => {
+      if (!lastRound.has(t)) return "Missed playoffs";
+      if (final.winner.id === t.id) return "Champion";
+      return ["Lost in Wild Card", "Lost in Conf. Champ.", "Runner-up"][lastRound.get(t)];
+    };
+    const inside = pp.seeds.map((t) => made.get(t));
+    const last = inside[inside.length - 1];
+    const missed = pp.rank.filter((t) => !pp.seeds.includes(t)).map((t, i) => {
+      const m = made.get(t);
+      return { ...m, seed: inside.length + i + 1, gb: Math.max(0, (last.w - m.w + m.l - last.l) / 2) };
+    });
+    const table = [...inside.map((m) => ({ ...m, gb: 0 })), ...missed].map((t) => ({ ...t, status: status(teams[t.id]) }));
+    return {
+      season, week: lastPlayoffWeek() + 1, weeks: [], lastWeek: lastPlayoffWeek(), done: true, past: true,
+      seeds: inside, byeCount: pp.byes.length, inCount: inside.length, hunt: [], out: missed, table, tieRule: tieRule(season),
+      wildCard, semis, final, runs: 0, espn: false,
+      odds: () => {
+        const winners = new Set(L.divisions.map((d) => pp.rank.find((t) => t.division === d)));
+        return table.map((t) => ({ ...t, playoffs: lastRound.has(teams[t.id]) ? 1 : 0, division: winners.has(teams[t.id]) ? 1 : 0,
+          bye: pp.byes.includes(teams[t.id]) ? 1 : 0, title: final.winner.id === t.id ? 1 : 0 }));
+      },
+    };
+  }
+
+  // One round of a finished playoff for the Games tab.
+  function pastRound(round) {
+    const season = L.season;
+    const reg = L.regularWeeks;
+    const pp = pastPlayoffs(season);
+    const entry = (t) => {
+      const r = record(t, season);
+      const scores = t.seasons[season].filter((g) => g.round !== "Consolation" && g.pf !== null && g.week < reg + round).map((g) => g.pf);
+      const average = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
+      return { id: t.id, name: t.name, seed: pp.seeds.indexOf(t) + 1, w: r.w, l: r.l, t: r.t,
+        ppg: average(scores), recent: average(scores.slice(-3)), high: scores.length ? Math.max(...scores) : null };
+    };
+    const games = (pp.rounds[round - 1] || []).map((g) => pastGame(pp, g))
+      .sort((a, b) => (round === 1 ? b.teams[0].seed - a.teams[0].seed : a.teams[0].seed - b.teams[0].seed));
+    return {
+      round, week: reg + round, lastRegular: reg, projected: false, past: true,
+      byes: round === 1 ? pp.byes.map(entry) : [],
+      games: games.map(({ teams: pair, scores }) => ({ sides: pair.map(entry), final: scores, live: null, proj: null })),
+    };
+  }
+
   // Everything the bracket page shows, as of a week (0 or a week not offered: the latest).
   function bracketData(asked) {
+    if (L.season !== CURRENT_SEASON) return pastBracketData(L.season);
     const latest = nextWeek();
     const weeks = Array.from({ length: latest }, (_, i) => i + 1).slice(latest > 1 ? 1 : 0);
     const week = weeks.includes(asked) ? asked : latest;
@@ -410,6 +515,7 @@
      it is known to be in that game. Until the regular season is over, this week's unfinished games count as ESPN expects
      them to end (points so far plus its projection for the players still to play). */
   function playoffRound(round) {
+    if (L.season !== CURRENT_SEASON) return pastRound(round);
     const reg = L.regularWeeks;
     const live = espn && espn.season === L.season ? espn.matchups || [] : [];
     const now = Object.fromEntries(live.flatMap((m) => m.sides).map((s) => [s.team, s]));
@@ -2066,7 +2172,7 @@
   }
   learnPlayers();
   useSchedules();
-  window.BRACKET.attach({ esc, signedIn, data: bracketData, games: playoffRound, redraw: render });
+  window.BRACKET.attach({ esc, signedIn, data: bracketData, games: playoffRound, redraw: render, years: playoffYears, current: () => CURRENT_SEASON, inSeason });
   window.LINEUP.attach({
     gameOf: (week) => window.GOTW.gameOf(week),
     league: L, esc, money, amount, avatar, link, badge, face, table,

@@ -5,6 +5,7 @@
 
   let h; // helpers handed over by app.js
   let chosen = 0; // the week picked in the menu; 0 follows the season
+  let year = 0; // the season picked in the menu; 0 is the one being played
   let tab = "bracket";
   let round = 1; // the playoff round the Games tab shows
 
@@ -54,15 +55,17 @@
     const drawn = (game) => side(game, 0) + (game.teams.length > 1 ? side(game, 1) : "");
 
     // Wild card: 4 v 5, 3 v 6 and 2 v 7.
-    const first = d.wildCard.map((game, i) => ({ x: 32, y: 130 + i * 131, w: 222, ...game }));
+    // With two byes there are only two wild card games: one beside each semifinal.
+    const two = d.wildCard.length === 2;
+    const first = d.wildCard.map((game, i) => ({ x: 32, y: 130 + (two && i === 1 ? 2 : i) * 131, w: 222, ...game }));
     // Semifinals: #1 against the lowest seed left, and the other two.
     const [top, bottom] = d.semis;
     const semis = [{ x: 317, y: 146, w: 212, ...top }, { x: 317, y: 350, w: 212, ...bottom }];
     const finals = d.final;
 
     const lines = [
-      ...[186, 317, 448].map((y) => path(`M254 ${y - 29}h14v58h-14M268 ${y}h20`)),
-      path("M288 186V448M288 231h29M288 377h29M288 435h29"),
+      ...(two ? [path("M254 157h14v58h-14M268 186h20M288 186V231h29"), path("M254 419h14v58h-14M268 448h20M288 448V435h29")]
+        : [...[186, 317, 448].map((y) => path(`M254 ${y - 29}h14v58h-14M268 ${y}h20`)), path("M288 186V448M288 231h29M288 377h29M288 435h29")]),
       path("M529 173h30v58h-30M559 202h12v47h15M529 377h30v58h-30M559 406h12v-23h15"),
       path("M776 249h17v134h-17M793 316h14"),
     ].join("");
@@ -72,7 +75,7 @@
     const bye = one ? '<path class="bk-ribbon" d="M345 200h156l-9 20h-138z"/>' + text(423, 214.5, "FIRST ROUND BYE", "bk-bye", "middle") : "";
     const slots = entry(317, 146, 212, one, top.scores?.[0], top.winner && top.winner === one) +
       entry(317, 226, 212, top.teams[1], top.scores?.[1], top.winner && top.winner === top.teams[1]) + bye +
-      drawn(semis[1]) +
+      drawn(semis[1]) + (two ? '<path class="bk-ribbon" d="M345 326h156l-9 20h-138z"/>' + text(423, 340.5, "FIRST ROUND BYE", "bk-bye", "middle") : "") +
       entry(586, 222, 190, finals.teams[0], finals.scores?.[0], finals.winner && finals.winner === finals.teams[0]) +
       entry(586, 356, 190, finals.teams[1], finals.scores?.[1], finals.winner && finals.winner === finals.teams[1]);
 
@@ -115,20 +118,22 @@
   function glance(d) {
     const item = (big, small, cls = "") => `<li class="${cls}"><b>${big}</b><span>${small}</span></li>`;
     return `<section class="card bk-glance"><h2>${BARS}Playoffs at a glance</h2><ul>` +
-      item(d.seeds.length, "Teams make<br>the playoffs") + item(1, "First round<br>bye") + item(3, "Wild card<br>matchups") +
+      item(d.seeds.length, "Teams make<br>the playoffs") + item(d.byeCount || 1, d.byeCount > 1 ? "First round<br>byes" : "First round<br>bye") + item(d.wildCard.length, "Wild card<br>matchups") +
       item(CUP, `Week ${d.lastWeek}<br>Super Bowl`, "cup") + "</ul></section>";
   }
 
   /* ---------- the other two tabs ---------- */
 
   function standingsTable(d) {
-    const rows = d.table.map((t, i) => `<tr class="${i < 7 ? "in" : ""}${t.id === h.signedIn() ? " mine" : ""}${i === 6 ? " cut" : ""}"><td><span class="bk-chip${i < 7 ? "" : " off"}">${i + 1}</span></td>` +
-      `<td class="team">${name(t)}</td><td class="wide">${h.esc(t.division)}</td><td>${record(t)}</td><td>${i < 7 ? "—" : t.gb.toFixed(1)}</td>` +
+    const inside = d.inCount || 7;
+    const rows = d.table.map((t, i) => `<tr class="${i < inside ? "in" : ""}${t.id === h.signedIn() ? " mine" : ""}${i === inside - 1 ? " cut" : ""}"><td><span class="bk-chip${i < inside ? "" : " off"}">${i + 1}</span></td>` +
+      `<td class="team">${name(t)}</td><td class="wide">${h.esc(t.division)}</td><td>${record(t)}</td><td>${i < inside ? "—" : t.gb.toFixed(1)}</td>` +
       `<td class="wide">${t.pf.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td class="status">${t.status}</td></tr>`);
     return '<section class="card bk-table"><h2>Playoff Standings</h2><div class="scroll"><table><thead><tr><th>Seed</th><th class="team">Team</th>' +
       '<th class="wide">Division</th><th>Record</th><th>GB</th><th class="wide">Points</th><th class="status">Status</th></tr></thead>' +
-      `<tbody>${rows.join("")}</tbody></table></div><p class="note">The four division winners are the top four seeds, then three more by record. ` +
-      `Ties go to ${d.tieRule}. GB is games behind the 7th seed.</p></section>`;
+      `<tbody>${rows.join("")}</tbody></table></div><p class="note">` + (d.past ? `${d.season} final standings: the ${inside} teams that made the playoffs, how far each one went, and the teams that missed. ` +
+        `Ties go to ${d.tieRule}. GB is games behind the last playoff spot.` : `The four division winners are the top four seeds, then three more by record. ` +
+      `Ties go to ${d.tieRule}. GB is games behind the 7th seed.`) + "</p></section>";
   }
 
   function oddsTable(d) {
@@ -138,8 +143,9 @@
       `<td class="wide">${percent(t.division)}</td><td class="wide">${percent(t.bye)}</td><td>${percent(t.title)}</td></tr>`);
     return '<section class="card bk-table"><h2>Probabilities</h2><div class="scroll"><table><thead><tr><th class="team">Team</th><th>Record</th>' +
       '<th class="meter">Make playoffs</th><th class="wide">Win division</th><th class="wide">Get the bye</th><th>Win it all</th></tr></thead>' +
-      `<tbody>${rows.join("")}</tbody></table></div><p class="note">These are this site’s own estimates, not ESPN’s: the rest of the season is played ` +
-      `${d.runs.toLocaleString("en-US")} times using each team’s scoring so far${d.espn ? ", with ESPN’s chances for this week’s games" : ""}.</p></section>`;
+      `<tbody>${rows.join("")}</tbody></table></div>` + (d.past ? `<p class="note">The ${d.season} season is over, so every chance is settled: 100% is what happened and 0% is what didn’t.</p></section>`
+      : `<p class="note">These are this site’s own estimates, not ESPN’s: the rest of the season is played ` +
+      `${d.runs.toLocaleString("en-US")} times using each team’s scoring so far${d.espn ? ", with ESPN’s chances for this week’s games" : ""}.</p></section>`);
   }
 
   /* ---------- the Games tab: one playoff round at a time, a card for each game ---------- */
@@ -191,28 +197,36 @@
       const tag = d.games.length > 1 ? `${word} ${i + 1}` : "Super Bowl";
       return card(tag, a && b ? `#${a.seed} <em>vs</em> #${b.seed}` : "To be decided", game);
     });
-    const t = d.bye;
-    const bye = t ? '<section class="wc-game wc-bye"><h3>Bye</h3><p class="wc-top">#1 seed</p>' +
-      `<div class="wc-faceoff">${side(t)}<span class="wc-vs"></span><p class="wc-wait"><b>First Round Bye</b>Plays the lowest seed left in the Conference Championship.</p></div>` +
-      `<div class="wc-nums">${numbers({ sides: [t] }, 0)}</div></section>` : "";
+    const bye = (d.byes || (d.bye ? [d.bye] : [])).map((t) => `<section class="wc-game wc-bye"><h3>Bye</h3><p class="wc-top">#${t.seed} seed</p>` +
+      `<div class="wc-faceoff">${side(t)}<span class="wc-vs"></span><p class="wc-wait"><b>First Round Bye</b>` +
+      `${d.past ? "Played in the Conference Championship." : "Plays the lowest seed left in the Conference Championship."}</p></div>` +
+      `<div class="wc-nums">${numbers({ sides: [t] }, 0)}</div></section>`).join("");
     const note = d.projected ? `<p class="wc-note">Projected matchups: Week ${d.lastRegular} isn’t over yet.</p>` : "";
     return `<div class="wc nohelm"><nav class="wc-rounds" aria-label="Playoff round">${rounds}</nav>` +
       `<h2 class="wc-title">Week ${d.week} Matchup${d.games.length > 1 ? "s" : ""}</h2>${cards.join("")}${bye}${note}</div>`;
   }
 
+  // The page, with the season picked in the menu standing in for the one being played.
   function render() {
+    return year && year !== h.current() ? h.inSeason(year, draw) : draw();
+  }
+
+  function draw() {
     const d = h.data(chosen);
     const options = d.weeks.map((w) => `<option value="${w}"${w === d.week ? " selected" : ""}>${w > d.lastWeek ? "Final" : `Week ${w}`}</option>`).join("");
+    const shown = year || h.current();
+    const seasons = `<select class="yearpick" id="bk-year" aria-label="Season">${h.years().map((y) => `<option value="${y}"${y === shown ? " selected" : ""}>${y} Season</option>`).join("")}</select>`;
     const tabs = TABS.map(([id, label]) => `<button type="button" data-bk="${id}" aria-pressed="${tab === id}">${label}</button>`).join("");
     const weekend = tab === "games" ? h.games(round) : null;
     const main = weekend ? games(weekend) : tab === "standings" ? standingsTable(d) : tab === "odds" ? oddsTable(d)
       : `<section class="bk-board">${bracket(d)}</section>` +
-        '<p class="bk-note">Gold means that team has clinched a playoff spot. Seeds 1–4 are the four division winners and 5–7 are the wild cards. Teams are reseeded each round, so #1 plays the lowest seed left.</p>' +
+        (d.past ? `<p class="bk-note">${d.season} playoffs: ${d.seeds.length} teams were seeded by record and the top ${d.byeCount} had a first round bye. Teams are reseeded each round, so #1 plays the lowest seed left.</p>`
+          : '<p class="bk-note">Gold means that team has clinched a playoff spot. Seeds 1–4 are the four division winners and 5–7 are the wild cards. Teams are reseeded each round, so #1 plays the lowest seed left.</p>') +
         glance(d);
     return `<div class="bk-page${weekend ? " games" : ""}"><header class="bk-head">` + (weekend ? "" : '<a class="bk-back" href="#home">← Standings</a>') +
       `<p class="bk-brand"><img src="art/laurel.svg" alt="">MPFFL</p>${weekend ? '<p class="bk-season bk-kicker">Playoffs</p>' : ""}<h1 class="nohelm">${weekend ? ROUNDS[round - 1][1] : "Playoff Picture"}</h1>` +
       `<p class="bk-season">${d.season} Season${weekend ? ` · Week ${weekend.week}` : ""}</p>` +
-      (weekend ? "" : `<select class="yearpick" id="bk-week" aria-label="As of week">${options}</select>`) + "</header>" +
+      `<div class="bk-picks">${seasons}${weekend || d.past ? "" : `<select class="yearpick" id="bk-week" aria-label="As of week">${options}</select>`}</div></header>` +
       `<div class="bk-cols${weekend ? " one" : ""}"><div class="bk-main"><nav class="bk-tabs" aria-label="Playoff views">${tabs}</nav>${main}</div>${weekend ? "" : aside(d)}</div></div>`;
   }
 
@@ -234,6 +248,14 @@
       page.querySelector(`button[data-bk="${tab}"]`)?.focus({ preventScroll: true });
     });
     page.addEventListener("change", (event) => {
+      if (event.target.id === "bk-year") {
+        year = Number(event.target.value);
+        chosen = 0;
+        round = 1;
+        h.redraw();
+        document.getElementById("bk-year")?.focus({ preventScroll: true });
+        return;
+      }
       if (event.target.id !== "bk-week") return;
       chosen = Number(event.target.value);
       h.redraw();
@@ -241,7 +263,7 @@
     });
     // Leaving the page goes back to the latest week and the bracket.
     window.addEventListener("hashchange", () => {
-      if (!location.hash.startsWith("#bracket")) { chosen = 0; tab = "bracket"; round = 1; }
+      if (!location.hash.startsWith("#bracket")) { chosen = 0; year = 0; tab = "bracket"; round = 1; }
     }, true);
   }
 
