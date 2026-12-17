@@ -163,8 +163,9 @@
     const art = (src) => `<span class="wc-art"><img src="${src}" alt=""></span>`;
     const put = (parts) => (right ? parts.reverse() : parts).join("");
     if (!t) return `<div class="${cls} open">${put([art("art/laurel.svg"), "<div><b>To be decided</b><small>—</small></div>", tracker])}</div>`;
-    return `<a class="${cls}" href="#teams/${h.esc(t.id)}">` + put([art(window.HELMETS.now(t.id, right)),
-      `<div><span class="wc-seed">#${t.seed}</span><b>${h.esc(t.name)}</b><small>${record(t)}</small></div>`, tracker]) + "</a>";
+    // Only the name is a link to the team; the rest of the card is for the matchup (see the click handler below).
+    return `<div class="${cls}">` + put([art(window.HELMETS.now(t.id, right)),
+      `<div><span class="wc-seed">#${t.seed}</span><a class="wc-name" href="#teams/${h.esc(t.id)}"><b>${h.esc(t.name)}</b></a><small>${record(t)}</small></div>`, tracker]) + "</div>";
   };
 
   // A team's numbers under its name. The big one is the game's score, ESPN's projection for it, or until then the
@@ -184,7 +185,8 @@
       const shown = game.final || game.live;
       return { value: shown ? shown[i] : null, label: game.final ? "Final" : game.live ? "Live" : "Score" };
     };
-    return `<section class="wc-game"><h3>${tag}</h3><p class="wc-top">${top}</p>` +
+    const linked = game.link && a && b;
+    return `<section class="wc-game${linked ? " linked" : ""}"${linked ? ` data-matchup="${h.esc(a.id)}"` : ""}><h3>${tag}</h3><p class="wc-top">${top}</p>` +
       `<div class="wc-faceoff">${side(a, false, score(0))}<span class="wc-vs">VS</span>${side(b, true, score(1))}</div>` +
       `<div class="wc-nums">${numbers(game, 0)}${numbers(game, 1, true)}</div></section>`;
   }
@@ -233,6 +235,12 @@
   function attach(helpers) {
     h = helpers;
     const page = document.getElementById("page");
+    // A click on a game card's empty space opens the full matchup; words, numbers and links keep to themselves.
+    page.addEventListener("click", (event) => {
+      const card = event.target.closest(".wc-game.linked");
+      if (!card || event.target.closest("a, button, .wc-seed, b, small, .wc-score, .wc-half, .wc-top, .wc-vs, h3, .wc-wait")) return;
+      location.hash = `matchup/${card.dataset.matchup}`;
+    });
     page.addEventListener("click", (event) => {
       const shows = event.target.closest("button[data-bk-round]");
       if (shows) {

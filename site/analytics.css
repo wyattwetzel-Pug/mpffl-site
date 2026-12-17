@@ -1308,3 +1308,11 @@ html:not([data-theme="dark"]) #page .cmp button.cmpwho { color: #16301f; }
 @media (max-width: 600px) { #page .wc-game h3 { min-width: 92px; padding-inline: 14px; } }
 /* A coach's photo on a trophy card is shown whole; its own gray (set in app.js) fills the sides. */
 #page .tcpic img.coach { object-fit: contain; object-position: center bottom; }
+
+/* Games tab: only a team's name is a link; the empty space of a card opens the full matchup when there is one. */
+#page .wc-name { color: inherit; text-decoration: none; max-width: 100%; }
+#page .wc-name:hover b, #page .wc-name:focus-visible b { text-decoration: underline; }
+#page .wc-game.linked { cursor: pointer; }
+#page .wc-game.linked :is(.wc-seed, small, .wc-score, .wc-half, .wc-top, .wc-vs, h3, .wc-wait, .wc-team.open b) { cursor: default; }
+#page .wc-game .wc-name { cursor: pointer; }
+#page .wc-game .wc-name b { cursor: pointer; }

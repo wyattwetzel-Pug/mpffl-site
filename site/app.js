@@ -555,6 +555,8 @@
         const both = (name) => [now[a.id][name], now[b.id][name]];
         return {
           sides: [entry(a), entry(b)],
+          // ESPN has this week's games, so the full matchup (both lineups) can be opened.
+          link: !!(a && b && espn?.season === L.season && espn.week === reg + round && now[a.id] && now[b.id]),
           final: played ? [played.pf, played.pa] : null,
           live: going && (now[a.id].score || now[b.id].score) ? both("score") : null,
           proj: going && now[a.id].proj !== null && now[b.id].proj !== null ? both("proj") : null,
