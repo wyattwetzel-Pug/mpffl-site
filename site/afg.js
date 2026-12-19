@@ -526,12 +526,11 @@
         : `<span class="${cls} prnone"><img src="${esc(window.HELMETS?.logo?.(team.id) || "")}" alt="" onerror="this.remove()"></span>`);
     };
     const rec = (r) => { const c = career(r, at); return `${c.w} \u2013 ${c.l}${c.t ? ` \u2013 ${c.t}` : ""}`; };
-    const divs = (r) => career(r, at).divTitles;
     const card = (r, size) => {
       const team = byIdTeam(r.id);
       return `<button type="button" class="prcard pr${r.rank} ${size}" data-afg="open:${r.id}">` +
         (size === "big" ? '<img class="prlaurel" src="art/laurel.svg" alt="">' : "") + photo(team, "prphoto") +
-        `<span class="prnum">#${r.rank}</span><span class="prname nohelm">${esc(team.name)}</span><span class="prrec">${rec(r)}</span><span class="prdiv">${divs(r)} Division Title${divs(r) === 1 ? "" : "s"}</span></button>`;
+        `<span class="prnum">#${r.rank}</span><span class="prname nohelm">${esc(team.name)}</span><span class="prrec">${rec(r)}</span></button>`;
     };
     const [first, second, third, ...rest] = at.order;
     const rows = rest.map((r) => {
@@ -540,10 +539,10 @@
       const duo = h.coCoaches?.(r.id) || [];
       const pics = duo.length > 1 ? `<span class="prduo">${duo.map(([who, src]) => `<img class="prthumb" src="${esc(src)}"${headAt(src)} alt="${esc(who)}" loading="lazy">`).join("")}</span>` : photo(team, "prthumb");
       return `<li><button type="button" data-afg="open:${r.id}"${duo.length > 1 ? ' class="duo"' : ""} style="--tone: var(--${esc(team.division)})"><b class="prrank">${r.rank}</b>` +
-        `${pics}<i class="prbar"></i><span class="prteam nohelm">${esc(team.name)}</span><span class="prlist-rec">${rec(r)}</span><span class="prlist-rec prlist-div">${divs(r)}</span></button></li>`;
+        `${pics}<i class="prbar"></i><span class="prteam nohelm">${esc(team.name)}</span><span class="prlist-rec">${rec(r)}</span></button></li>`;
     }).join("");
     return `<div class="prgrid"><div class="prtop">${first ? card(first, "big") : ""}<div class="prpair">${second ? card(second, "small") : ""}${third ? card(third, "small") : ""}</div></div>` +
-      `<section class="prlist"><div class="prhead"><span>#</span><span>Franchise</span><span>Record</span><span>Div. Titles</span></div><ol>${rows}</ol></section></div>` +
+      `<section class="prlist"><div class="prhead"><span>#</span><span>Franchise</span><span>Record</span></div><ol>${rows}</ol></section></div>` +
       `<p class="prnote">` +
       `The order is the All-Time Franchise Greatness score. Records are all-time regular season. Click a franchise to see its story.</p>`;
   }

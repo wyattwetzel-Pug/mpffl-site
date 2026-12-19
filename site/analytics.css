@@ -187,7 +187,7 @@ html:not([data-theme="dark"]) .prkick, html:not([data-theme="dark"]) .prweek { t
 .prrec { position: absolute; left: 0; right: 0; bottom: 5%; color: #e6c46a; font: 700 calc(34 * var(--u))/1 var(--serif); text-shadow: 0 2px 8px rgba(0, 0, 0, .9); }
 .prcard.small .prrec { font-size: calc(24 * var(--u)); bottom: 6%; }
 .prlist { overflow: hidden; border: 1px solid #2c4c3a; border-radius: 16px; background: #0f2119; }
-.prhead, .prlist button { display: grid; grid-template-columns: 56px 72px 14px minmax(0, 1fr) 96px 96px; align-items: center; gap: 10px; }
+.prhead, .prlist button { display: grid; grid-template-columns: 56px 72px 14px minmax(0, 1fr) 96px; align-items: center; gap: 10px; }
 .prhead { padding: 14px 18px 12px; border-bottom: 1px solid #2c4c3a; color: #f3ecdc; font: 600 15px var(--serif); letter-spacing: .06em; text-transform: uppercase; }
 .prhead span:first-child { text-align: center; }
 .prhead span:nth-child(2) { grid-column: 2 / 5; padding-left: 96px; }
@@ -215,7 +215,7 @@ html:not([data-theme="dark"]) .prkick, html:not([data-theme="dark"]) .prweek { t
   .prcard.small .prnum { font-size: 40px; }
   .prcard.small .prname { font-size: 20px; }
   .prcard.small .prrec { font-size: 17px; }
-  .prhead, .prlist button { grid-template-columns: 34px 56px 10px minmax(0, 1fr) 64px 52px; gap: 7px; }
+  .prhead, .prlist button { grid-template-columns: 34px 56px 10px minmax(0, 1fr) 64px; gap: 7px; }
   .prhead span:nth-child(2) { padding-left: 73px; }
   .prlist button, .prhead { padding-left: 10px; padding-right: 10px; }
   .prthumb { width: 56px; height: 47px; }
@@ -717,8 +717,8 @@ body[data-page="league"] .mt-page .prtopbar h1::before { content: none; }
 
 /* Rankings list: a team with two coaches shows both photos side by side. */
 .prduo { display: flex; gap: 4px; }
-#page .prlist button.duo { grid-template-columns: 56px 148px 14px minmax(0, 1fr) 96px 96px; }
-@media (max-width: 700px) { #page .prlist button.duo { grid-template-columns: 34px 116px 10px minmax(0, 1fr) 64px 52px; } }
+#page .prlist button.duo { grid-template-columns: 56px 148px 14px minmax(0, 1fr) 96px; }
+@media (max-width: 700px) { #page .prlist button.duo { grid-template-columns: 34px 116px 10px minmax(0, 1fr) 64px; } }
 
 /* Owner photos are the coach portraits, so frame them on the face. */
 .team-face img, .trophyhero .ownershot, .champshot img { object-position: center 15%; }
@@ -1319,9 +1319,3 @@ html:not([data-theme="dark"]) #page .cmp button.cmpwho { color: #16301f; }
 
 /* A lone last tile on the franchise page (the 13th) takes the whole row. */
 .pftiles > .pftile:last-child:nth-child(4n + 1) { grid-column: 1 / -1; }
-
-/* Legacy Rankings: the division titles under a top-three card's record, and the list's own column. */
-.prdiv { position: absolute; left: 0; right: 0; bottom: 0; color: #f3ecdc; font: 600 calc(15 * var(--u))/1 var(--serif); letter-spacing: .06em; text-shadow: 0 2px 8px rgba(0, 0, 0, .9); text-transform: uppercase; }
-.prlist-div { color: #e6c46a; }
-.prhead span:nth-child(3) { text-align: center; }
-@media (max-width: 700px) { .prdiv { font-size: 10px; } .prhead span:nth-child(3) { font-size: 11px; letter-spacing: 0; } }
