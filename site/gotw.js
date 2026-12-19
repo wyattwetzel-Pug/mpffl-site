@@ -19,6 +19,7 @@
   let resetting = 0; // the week the commissioner is being asked about clearing
   let said = null; // the result of the last action: { text, bad }
   let busy = false;
+  let tab = "overview"; // the part of the page being shown: overview, rosters, tracker or preview
   let entry = null; // a change to a team's own vote waiting for the commissioner to confirm it: { week, team, pick }
   let entered = null; // the result of the commissioner's last entry: { text, bad }
 
@@ -258,8 +259,8 @@
     const label = ids ? `Game of the Week, Week ${week}: ${ids.map(name).join(" against ")}` : `Game of the Week, Week ${week}`;
     const plate = (id, i) => {
       const seed = current ? seedText(id).toUpperCase() : "";
-      return `<a class="gplate${i ? " gright" : ""}" href="#teams/${id}">${seed ? `<span class="gseedchip">${seed}</span>` : ""}` +
-        `<span class="gpn nohelm"><b>${esc(name(id))}</b><span>${shortRecord(basis(id, week))}</span></span>${helmet(id, i)}</a>`;
+      return `<a class="gplate${i ? " gright" : ""}" href="#teams/${id}">` +
+        `<span class="gpn nohelm">${seed ? `<span class="gseedchip">${seed}</span>` : ""}<b>${esc(name(id))}</b><span>${shortRecord(basis(id, week))}</span></span>${helmet(id, i)}</a>`;
     };
     return `<div class="gbanner gtop"><h1 class="sr-only">${esc(label)}</h1>${ids ? coach(ids[0], 0) + coach(ids[1], 1) : ""}<div class="gtitles"><p class="gkick">${laurel}<span>MPFFL</span></p>` +
       `<p class="gbig" aria-hidden="true">Game of the Week</p><div class="gweek"><i></i><select id="gotw-week" aria-label="Week">${options}</select><i></i></div></div>` +
@@ -288,7 +289,7 @@
       `${p.injury ? `<i class="injury">${esc(p.injury)}</i>` : ""}<small>${esc(gameText(p))}</small></span>${number}</li>`;
   }
 
-  function rosterCard(id, week, data, match, end, current, side = 0) {
+  function rosterCard(id, week, data, match, end, current, side = 0, full = true) {
     const espn = match?.sides.find((s) => s.team === id);
     const started = match?.sides.some((s) => s.score > 0);
     const pill = end ? `Final ${end.scores[id].toFixed(2)}` : !espn ? ""
@@ -307,6 +308,10 @@
     const shown = bench ? reserves : reserves.slice(0, 5);
     const more = reserves.length > 5
       ? `<button type="button" class="gmore" data-gotw="bench">${bench ? "Show less" : `Show full bench (${reserves.length - 5} more)`}</button>` : "";
+    if (!full) {
+      return `<section class="groster gshort">${head}<div class="ghead"><h3>STARTERS</h3><span>${scored ? "PTS / PROJ" : "PROJ"}</span></div>` +
+        `<ul>${roster.starters.map(({ slot, p }) => playerRow(slot, p)).join("")}</ul></section>`;
+    }
     return `<section class="groster">${head}<div class="ghead"><h3>STARTERS</h3><span>${scored ? "PTS / PROJ" : "PROJ"}</span></div>` +
       `<ul>${roster.starters.map(({ slot, p }) => playerRow(slot, p)).join("")}</ul><div class="ghead"><h3>BENCH</h3></div>` +
       `<ul class="gbench">${shown.map((p) => playerRow(p.slot, p)).join("")}</ul>${more}</section>`;
@@ -352,9 +357,10 @@
     }).join("");
     const big = b.link ? `<a class="gcast" href="${b.link}">${b.label}</a>`
       : `<button type="button" class="gcast" data-gotw="cast"${b.enabled ? "" : " disabled"}>${esc(b.label)}</button>`;
-    return `<section class="gvote"><h2>Vote for the winner</h2><div class="gpicks" role="radiogroup" aria-label="Your pick">${picks}</div>${big}` +
+    const people = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6zM14.5 20c0-2 .8-3.6 2.3-4.6 2.7-1 5.2 1 5.2 4.6z"/></svg>';
+    return `<section class="gvote"><h2>${laurel}<span>Vote for the winner</span>${laurel}</h2><div class="gpicks" role="radiogroup" aria-label="Your pick">${picks}</div>${big}` +
       (b.caption.length ? `<p class="gcaption">${b.caption.map((t) => `<span>${esc(t)}</span>`).join("<i>|</i>")}</p>` : "") +
-      (b.count ? `<p class="gcount">${b.count}</p>` : "") +
+      (b.count ? `<p class="gcount">${people}<span>${b.count}</span></p>` : "") +
       (said ? `<p class="notice${said.bad ? " bad" : ""}" role="status">${esc(said.text)}</p>` : "") + "</section>";
   }
 
@@ -430,6 +436,11 @@
       `<p>${key}</p></section>`;
   }
 
+  const TABS = [["overview", "Overview"], ["rosters", "Rosters"], ["tracker", "Score Tracker"], ["preview", "Matchup Preview"]];
+  const tabBar = (live) => `<nav class="gtabs" role="tablist" aria-label="Game of the Week">${TABS.map(([id, label]) =>
+    `<button type="button" role="tab" class="${tab === id ? "on" : ""}" aria-selected="${tab === id}" data-gotw="tab" data-tab="${id}">${label}` +
+    `${id === "tracker" && live ? '<span class="glive">Live</span>' : ""}</button>`).join("")}</nav>`;
+
   // The page for the game of the week, or with other = true for the Other Big Game: the same page for the next best
   // game, with no voting.
   function render(other = false) {
@@ -471,10 +482,16 @@
     }
     const stamp = match ? ` <span data-stamp>${esc(ctx.updated())}</span>` : "";
     const about = '<section class="gvote"><h2>The 2nd biggest game</h2><p class="gabout">The runner-up to the game of the week, on the same mix of wins and points. There is no voting on this one.</p></section>';
-    return `<div class="gotw">${banner(week, list, ids, current, other)}<div class="gcols">` +
-      `${rosterCard(ids[0], week, data, match, end, current)}` +
-      `<div class="gmiddle">${other ? about : voteBox(week, ids, end)}${tracker(week, ids, match, end)}${preview(week, ids, match, end)}${trend(week, ids)}</div>` +
-      `${rosterCard(ids[1], week, data, match, end, current, 1)}</div>` +
+    const playersNow = match && !end ? ids.flatMap((id) => ctx.roster(id).starters.map((x) => x.p).filter((p) => p?.game)) : [];
+    const live = Boolean(match) && !end && !match.decided && (match.sides.some((x) => x.score > 0) || playersNow.some(played));
+    const part = {
+      overview: `<div class="gcols gover">${rosterCard(ids[0], week, data, match, end, current, 0, false)}${rosterCard(ids[1], week, data, match, end, current, 1, false)}` +
+        `<div class="gmiddle gside">${other ? about : voteBox(week, ids, end)}</div></div>`,
+      rosters: `<div class="gcols gwo">${rosterCard(ids[0], week, data, match, end, current)}${rosterCard(ids[1], week, data, match, end, current, 1)}</div>`,
+      tracker: `<div class="gcols gone"><div class="gmiddle">${tracker(week, ids, match, end)}</div></div>`,
+      preview: `<div class="gcols gone"><div class="gmiddle">${preview(week, ids, match, end)}${trend(week, ids)}</div></div>`,
+    }[TABS.some(([id]) => id === tab) ? tab : "overview"];
+    return `<div class="gotw">${banner(week, list, ids, current, other)}${tabBar(live)}${part}` +
       `<div class="gbelow">${admin ? `<section class="gextra">${admin}</section>` : ""}` +
       `<p class="gwhy">${why}It counts like any other game in the standings.${other ? "" : " Each team’s record of right and wrong picks is on its Stats tab."}${stamp}</p></div></div>`;
   }
@@ -577,6 +594,7 @@
     const week = list.includes(picked) ? picked : list[list.length - 1];
     let back = `[data-gotw="${act}"]`; // where the keyboard goes after the redraw
     if (act === "mark") { ask = el.dataset.pick; sure = false; said = null; back += `[data-pick="${ask}"]`; }
+    else if (act === "tab") { tab = el.dataset.tab; back += `[data-tab="${tab}"]`; }
     else if (act === "bench") bench = !bench;
     else if (act === "reset") { resetting = week; back = '[data-gotw="reset-no"]'; }
     else if (act === "reset-no") { resetting = 0; back = '[data-gotw="reset"]'; }
@@ -623,7 +641,7 @@
       resetting = 0;
       entry = null;
       entered = null;
-      if (!/^#(gotw|biggame)/.test(location.hash)) picked = 0;
+      if (!/^#(gotw|biggame)/.test(location.hash)) { picked = 0; tab = "overview"; }
       if (/^#(gotw|account)/.test(location.hash)) load();
     });
     if (!ctx.online) return;

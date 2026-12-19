@@ -1319,3 +1319,67 @@ html:not([data-theme="dark"]) #page .cmp button.cmpwho { color: #16301f; }
 
 /* A lone last tile on the franchise page (the 13th) takes the whole row. */
 .pftiles > .pftile:last-child:nth-child(4n + 1) { grid-column: 1 / -1; }
+
+/* Game of the Week, following the owner's picture: four tabs under the banner. Overview shows each team's starters
+   beside the vote; the other tabs hold the full lineups, the score tracker and the matchup preview. */
+#page .gotw .gtabs { --g: calc(100cqw / 1498); display: flex; width: calc(1010 * var(--g)); max-width: calc(100% - 24px); margin: calc(26 * var(--g)) auto calc(8 * var(--g)); overflow: hidden; border: 1.5px solid #d8c9ae; border-radius: calc(16 * var(--g)); }
+#page .gotw .gtabs button { display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: calc(10 * var(--g)); min-width: 0; min-height: calc(50 * var(--g)); border: 0; border-radius: calc(14 * var(--g)); padding: 0 calc(8 * var(--g)); background: none; color: var(--text); font: 600 calc(20 * var(--g))/1.1 var(--serif); letter-spacing: .02em; text-transform: uppercase; cursor: pointer; }
+#page .gotw .gtabs button:hover:not(.on) { background: rgba(127, 127, 127, .1); }
+#page .gotw .gtabs button.on { background: #0f3b24; color: #fbf6ea; font-weight: 700; }
+.gotw .glive { border-radius: 99px; padding: calc(3 * var(--g)) calc(10 * var(--g)); background: #b3261e; color: #fff; font: 700 calc(14 * var(--g))/1.2 var(--sans); letter-spacing: .06em; }
+html[data-theme="dark"] #page .gotw .gtabs { border-color: rgba(233, 220, 190, .5); }
+html[data-theme="dark"] #page .gotw .gtabs button { color: #efe6d2; }
+html[data-theme="dark"] #page .gotw .gtabs button.on { background: #eadfc0; color: #14150f; }
+html[data-theme="dark"] #page .gotw .gtabs button:hover:not(.on) { background: rgba(255, 255, 255, .07); }
+
+/* Overview: two lineups of starters and the vote box; each tab's other layouts. */
+@media (min-width: 1100px) {
+  #page .gotw .gcols.gover { grid-template-columns: minmax(0, 480fr) minmax(0, 480fr) minmax(0, 380fr); }
+  #page .gotw .gcols.gwo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #page .gotw .gcols.gone { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  #page .gotw .gcols.gone .gmiddle { width: min(100%, 620px); }
+}
+#page .gotw .gcols.gone .gmiddle { grid-column: 1; grid-row: auto; }
+#page .gotw .gside { align-self: start; }
+#page .gotw .gshort { align-self: start; }
+#page .gotw .gshort ul { padding-bottom: calc(8 * var(--c)); }
+
+/* The vote box is a card of its own. */
+#page .gotw .gvote { border: 1px solid #d8c9ae; border-radius: calc(18 * var(--c)); padding: calc(10 * var(--c)) 0 calc(14 * var(--c)); }
+#page .gotw .gvote h2 { display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--c)); margin: calc(8 * var(--c)) calc(18 * var(--c)) calc(14 * var(--c)); border-bottom: 1px solid rgba(127, 127, 127, .3); padding-bottom: calc(14 * var(--c)); font-size: calc(18 * var(--c)); letter-spacing: .12em; }
+#page .gotw .gvote h2 .glaurel { width: calc(30 * var(--c)); }
+#page .gotw .gcast { border-radius: calc(14 * var(--c)); text-transform: uppercase; letter-spacing: .03em; }
+#page .gotw .gcount { display: flex; align-items: center; justify-content: center; gap: calc(10 * var(--c)); margin: calc(14 * var(--c)) calc(18 * var(--c)) 0; border-top: 1px solid rgba(127, 127, 127, .3); padding-top: calc(14 * var(--c)); font-size: calc(14 * var(--c)); font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+#page .gotw .gcount svg { width: calc(26 * var(--c)); height: calc(26 * var(--c)); fill: currentColor; }
+#page .gotw .gpick small { font-size: calc(14 * var(--c)); font-weight: 600; }
+html[data-theme="dark"] #page .gotw .gvote { border-color: rgba(233, 220, 190, .28); background: #10261b; }
+html[data-theme="dark"] #page .gotw .gvote h2 { color: #fbf6ea; }
+html[data-theme="dark"] #page .gotw .gcast { border-color: transparent; background: #eadfc0; color: #14150f; font-weight: 700; }
+html[data-theme="dark"] #page .gotw .gcast:disabled { opacity: .85; }
+html[data-theme="dark"] #page .gotw .gcount { color: #e6dcc3; }
+
+/* A player's row: the name, then the game in its own column, then the points. */
+@media (min-width: 1100px) {
+  #page .gotw .gwho { align-items: center; gap: calc(10 * var(--c)); }
+  #page .gotw .gwho small { width: calc(108 * var(--c)); margin-left: auto; text-align: left; }
+}
+@media (max-width: 700px) {
+  #page .gotw .gtabs { width: calc(100% - 16px); margin-top: 14px; border-radius: 12px; }
+  #page .gotw .gtabs button { min-height: 38px; padding: 0 2px; font-size: 10.5px; letter-spacing: 0; }
+  #page .gotw .glive { padding: 1px 5px; font-size: 8px; }
+}
+#page .gotw .groster header { min-height: calc(88 * var(--c)); }
+#page .gotw .groster h2 { font-size: calc(34 * var(--c)); }
+
+/* The banner's plates: no boxes, the seed above the name, with the helmets next to the VS. */
+#page .gotw .gtop .gplates { width: calc(860 * var(--g)); margin-top: calc(14 * var(--g)); }
+#page .gotw .gtop .gplate, html[data-theme="dark"] .gotw .gplate { border: 0; background: none; padding: 0; min-height: 0; gap: calc(16 * var(--g)); }
+#page .gotw .gtop .gpn { gap: calc(4 * var(--g)); }
+#page .gotw .gtop .gpn b { font-size: calc(40 * var(--g)); }
+#page .gotw .gtop .gpn > span:last-child { font-size: calc(28 * var(--g)); }
+#page .gotw .gtop .gseedchip { font-size: calc(16 * var(--g)); }
+#page .gotw .gtop .ghelm { width: calc(96 * var(--g)); }
+#page .gotw .gtop .gvs { width: calc(98 * var(--g)); height: calc(54 * var(--g)); font-size: calc(36 * var(--g)); }
+.gotw .gtop .gcoach, .gotw .gtop .gcoach.duo { top: calc(26 * var(--g)); width: calc(244 * var(--g)); height: calc(206 * var(--g)); }
+.gotw .gtop .gcoach.duo img { width: 50%; }
+#page .gotw .gtabs button { white-space: nowrap; font-size: calc(18 * var(--g)); }
