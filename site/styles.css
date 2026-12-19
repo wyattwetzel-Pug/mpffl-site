@@ -1165,10 +1165,10 @@ body .boxside h1::before { content: none; }
 .figures > div + div { border-left: 1px solid var(--line); }
 .figures dd { font-size: calc(33 * var(--u)); }
 .figures dt { font-size: calc(17 * var(--u)); }
-.honors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-top: calc(6 * var(--u)); }
+.honors { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding-top: calc(6 * var(--u)); }
 .honors > div { padding: calc(10 * var(--u)) calc(6 * var(--u)); }
-.honors > div:not(:nth-child(5n + 1)) { border-left: 1px solid var(--line); }
-.honors > div:nth-child(n + 6) { border-top: 1px solid var(--line); }
+.honors > div:not(:nth-child(6n + 1)) { border-left: 1px solid var(--line); }
+.honors > div:nth-child(n + 7) { border-top: 1px solid var(--line); }
 .honors svg { width: calc(36 * var(--u)); height: calc(36 * var(--u)); fill: none; stroke: #b8942f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .honors dd { font-size: calc(28 * var(--u)); }
 .honors dt { font-size: calc(15.5 * var(--u)); }
@@ -3646,6 +3646,7 @@ body:has(.auctop.pool) { background: #faf2e9; --card: #faf5ec; --line: #eadfca; 
 .histseasons tbody tr { border-top: 1px solid var(--line); }
 .histend { display: inline-block; padding: calc(3 * var(--u)) calc(12 * var(--u)); border-radius: 99px; background: var(--beige); font-size: calc(16 * var(--u)); font-weight: 700; white-space: nowrap; }
 .histend.champ { background: #e9d28a; color: #3a2c08; }
+.histend.divtitle { margin-left: calc(6 * var(--u)); background: #efe3b8; color: #3a2c08; }
 .histend.final { background: #dcdfcf; }
 .histend.missed { color: var(--muted); font-weight: 500; }
 @media (max-width: 899px) {

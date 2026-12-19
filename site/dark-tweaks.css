@@ -127,3 +127,5 @@ html[data-theme="dark"] .newssearch input { background: transparent; -webkit-app
 
 /* Division Stats on a phone: the pinned team column is dark too, not a cream strip. */
 @media (max-width: 840px) { html[data-theme="dark"] .dvcard tr > th:first-child { background: #0f1e16; } }
+
+html[data-theme="dark"] .histend.divtitle { background: #3a3315; color: #f1e3a8; }

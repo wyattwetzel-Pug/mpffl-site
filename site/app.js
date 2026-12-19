@@ -150,7 +150,8 @@
   function playoffSeeds(season) {
     /* 2026 only follows ESPN (from 2027 the league's own rules decide): once the regular season is over (in the real results, and in the copy asked about), the seeds
        are the ones ESPN gives, with its own tie-breakers. */
-    if (espn && L.season === 2026 && espn.season === L.season && regularDone(season) && regularDone(L.season)) {
+    // (A copy of the season, such as "asof" or "sim", is named by a word; a number is a real season and must be this one.)
+    if (espn && L.season === 2026 && espn.season === L.season && (typeof season === "string" || season === L.season) && regularDone(season) && regularDone(L.season)) {
       const given = allTeams().filter((t) => espn.teams[t.id]?.seed > 0).sort((a, b) => espn.teams[a.id].seed - espn.teams[b.id].seed)
         .slice(0, 7);
       if (given.length === 7 && given.every((t, i) => espn.teams[t.id].seed === i + 1)) return given;
@@ -592,6 +593,8 @@
     return {
       highScorer: done ? Number(record(team, season).pf === most) : "—",
       oneSeed: done ? Number(first === teamId) : "—",
+      // The four division winners are the top four seeds.
+      divisionTitles: done ? Number(playoffSeeds(season).slice(0, 4).includes(team)) : "—",
       playoffs: !done ? "—"
         : Number(bracket ? mine.length > 0 || first === teamId : playoffSeeds(season).includes(team)),
       playoffRecord: played.length ? `${played.filter((g) => g.pf > g.pa).length}-${played.filter((g) => g.pf < g.pa).length}` : "",
@@ -624,6 +627,9 @@
     const players = window.BUK.oneYear(roster, contracts, window.PAST?.auctions?.[L.season]?.players || []);
     return window.TEAM_MOVES.oneYear(teamId, players); // drops and claims entered online
   }
+
+  // Who won each division in a season once its regular season is over (the four division winners are the top four seeds).
+  const divisionWinners = (season) => (regularDone(season) ? playoffSeeds(season).slice(0, 4).map((t) => t.id) : []);
 
   function champion(season) {
     return allTeams().find((t) => t.seasons[season].some((g) => g.round === "Title" && g.pf > g.pa));
@@ -1097,6 +1103,7 @@
     const stat = (icon, value, label) => `<div><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><b>${value}</b><span>${label}</span></div>`;
     const bar = `<div class="tcsummary">` +
       stat(TILE_ICONS.Champion, all.filter((t) => t.title === "Champion").length, "Championships") +
+      stat('<path d="M4 18 3 7l5 4 4-7 4 7 5-4-1 11ZM5 21h14"/>', [...seasons].filter((s) => divisionWinners(s).includes(team.id)).length, "Division Titles") +
       stat(TILE_ICONS["Game of the Year"], all.filter((t) => t.title !== "All Pro").length, "Major Awards") +
       stat('<path d="M4 20h16M6 20v-6h3v6M10.5 20V9h3v11M15 20V5h3v15"/>', mvpPoints ? mvpPoints.toFixed(1) : "—", "League-High Points") +
       stat(TILE_ICONS["League Winner of the Year"], best ? recordText(best) : "—", "Best Record") +
@@ -2246,7 +2253,7 @@
   window.PAST_AUCTION.attach({ esc, money, position, teams: allTeams, teamName: (id) => teams[id].name, redraw: render });
 
   window.STATS.attach({
-    league: L, esc, table, avatar, teams: allTeams, redraw: render, isAdmin, honors: seasonHonors,
+    league: L, esc, table, avatar, teams: allTeams, redraw: render, isAdmin, honors: seasonHonors, divisionWinners,
     // The coach's photo as on League > Coaches (the first coach of a team with two), or "" while it has not come in.
     coachPhoto: (id) => (COACHES[id] ? COACHES[id][0][1] : COACHED.includes(id) ? teams[id].photoFull : ""),
     // Every coach of a team with more than one, as [name, photo] pairs (empty for the rest).
@@ -2265,7 +2272,7 @@
       .flatMap((squad, which) => squad.filter(([, p]) => p?.team).map(([, p]) => ({ team: p.team, which: which + 1 }))),
   });
 
-  window.HISTORY.attach({ league: L, esc, clubName });
+  window.HISTORY.attach({ league: L, esc, clubName, divisionWinners });
 
   window.FINANCES.attach({
     league: L, esc, money, amount, table, position, playerName, capFor, holdovers, pickCard, bukTokens, oneYearPlayers, canManage, onBooks,

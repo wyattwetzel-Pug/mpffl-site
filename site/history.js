@@ -153,11 +153,13 @@
       return { w: n.w + r.w, l: n.l + r.l, t: n.t + r.t, titles: n.titles + (kind === "champ" ? 1 : 0), trips: n.trips + (["champ", "final", "playoff"].includes(kind) || (team.seasons[y] || []).some((g) => g.round) ? 1 : 0) };
     }, { w: 0, l: 0, t: 0, titles: 0, trips: 0 });
     const spent = now - info.joined + 1;
+    const won = (y) => h.divisionWinners(y).includes(team.id);
+    const divisionTitles = years.filter(won).length;
 
     const tiles = tile("In the league since", info.joined, plural(spent, "season")) +
       tile("Current owner", esc(current.name), `since ${since}`) +
       tile("Owners", info.owners.length, info.owners.length === 1 ? "has never changed hands" : "over the years") +
-      tile("Regular season record", `${total.w}-${total.l}${total.t ? `-${total.t}` : ""}`, `${plural(total.titles, "title")}, ${plural(total.trips, "playoff trip")}`);
+      tile("Regular season record", `${total.w}-${total.l}${total.t ? `-${total.t}` : ""}`, `${plural(total.titles, "title")}, ${plural(divisionTitles, "division title")}, ${plural(total.trips, "playoff trip")}`);
 
     const owners = [...info.owners].sort((a, b) => b.from - a.from).map((o) => {
       const last = o.to || now;
@@ -175,7 +177,7 @@
       const label = y === now ? `${y} <small>so far</small>` : y;
       return `<tr><td class="year">${label}</td><td>${owner ? esc(owner.name) : "–"}</td><td class="num">${r.played ? rec : "–"}</td>` +
         `<td class="num">${r.played ? points(r.pf) : "–"}</td><td class="num">${r.played ? points(r.pa) : "–"}</td>` +
-        `<td class="num">${rank ? place(rank) : "–"}</td><td><span class="histend ${end.kind}">${end.text}</span></td></tr>`;
+        `<td class="num">${rank ? place(rank) : "–"}</td><td><span class="histend ${end.kind}">${end.text}</span>${won(y) ? ' <span class="histend divtitle">Division champion</span>' : ""}</td></tr>`;
     }).join("");
 
     return `<div class="histpage nohelm"><section class="card histcard"><h2>${esc(team.name)} History</h2>` +

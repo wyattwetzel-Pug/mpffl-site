@@ -158,6 +158,11 @@
       }
       total.playoffRecord = joinRecords([total.playoffRecord, won.playoffRecord]);
     }
+    // Division titles come from the standings, including the sheet's own season.
+    total.divisionTitles = [h.league.legacy.through, ...later(team)].reduce((n, season) => {
+      const v = h.honors(team.id, season).divisionTitles;
+      return n + (typeof v === "number" ? v : 0);
+    }, 0);
     return {
       ...total, ...recordFor(team, [h.league.legacy.through, ...later(team)]),
       pf: old.pf + added.pf, pa: old.pa + added.pa,
@@ -202,9 +207,10 @@
     const award = (title) => h.awardCount(team.id, title, picked.year);
     const honor = (name, label, value) => `<div>${icon(name)}<dd>${h.esc(value)}</dd><dt>${label}</dt></div>`;
     const honors = [
-      honor("trophy", "Highest Scorer Seasons", count(x.highScorer)), honor("laurel", "Playoff Appearances", count(x.playoffs)),
-      honor("ribbon", "Playoff Record", x.playoffRecord || "—"), honor("star", "Title Appearances", count(x.titleGames)),
-      honor("crown", "#1 Seed Appearances", count(x.oneSeed)), honor("medal", MVPS, count(x.bpoty)),
+      honor("trophy", "Championships", count(x.titles)), honor("star", "Title Appearances", count(x.titleGames)),
+      honor("medal", "Division Titles", count(x.divisionTitles)), honor("laurel", "Playoff Appearances", count(x.playoffs)),
+      honor("ribbon", "Playoff Record", x.playoffRecord || "—"), honor("crown", "#1 Seed Appearances", count(x.oneSeed)),
+      honor("trophy", "Highest Scorer Seasons", count(x.highScorer)), honor("medal", MVPS, count(x.bpoty)),
       honor("ribbon", "Coach of the Year", count(x.coty)), honor("football", `Super Bowl ${MVPS}`, award("Super Bowl MVP")),
       honor("bars", "Comeback Team of the Year", award("Comeback Team of the Year")), honor("gamepad", "Game of the Week Record", x.gotw || "—"),
     ].join("");
@@ -218,7 +224,7 @@
 
   // One season: the Legacy Tab's own season takes all but the record from the sheet, a later one its results.
   function oneSeason(team, season) {
-    if (season === h.league.legacy.through) return { ...legacy(team), ...recordFor(team, [season]) };
+    if (season === h.league.legacy.through) return { ...legacy(team), ...recordFor(team, [season]), divisionTitles: h.honors(team.id, season).divisionTitles };
     return { ...tally(team, [season]), ...h.honors(team.id, season), gotw: h.picks(team.id, season) };
   }
 
@@ -246,6 +252,7 @@
     honor("playoffs", "Playoff<br>app", "playoffs"),
     standing("playoffRecord", "Playoff<br>rec", "playoffRecord"),
     honor("oneSeed", "#1<br>seed", "oneSeed"),
+    honor("divisionTitles", "Div<br>titles", "divisionTitles"),
     honor("titles", "Titles", "titles"),
     honor("bpoty", MVPS, "bpoty"),
     honor("coty", "COTY", "coty"),
@@ -354,13 +361,16 @@
   /* The Divisonal tab covers its own season; later ones are added from their results. */
   function divisionLine(team, season) {
     const sheet = h.league.divisional.teams[team.id];
-    if (season === h.league.divisional.through) return { ...sheet, ...recordFor(team, [season]) };
+    if (season === h.league.divisional.through) return { ...sheet, ...recordFor(team, [season]), divisionTitles: h.honors(team.id, season).divisionTitles };
     const years = season === "all" ? later(team) : [season];
     const added = tally(team, years);
-    const fields = ["playoffs", "titleGames", "titles", "awards"];
+    const fields = ["playoffs", "titleGames", "titles", "awards", "divisionTitles"];
     if (season === "all") {
       const record = recordFor(team, [h.league.divisional.through, ...years]);
-      const total = { ...sheet };
+      const total = { ...sheet, divisionTitles: 0 };
+      // The sheet's own season counts too.
+      const sheetWon = h.honors(team.id, h.league.divisional.through).divisionTitles;
+      if (typeof sheetWon === "number") total.divisionTitles = sheetWon;
       for (const year of years) {
         const won = h.honors(team.id, year);
         for (const field of fields) if (typeof won[field] === "number") total[field] = (total[field] || 0) + won[field];
@@ -403,7 +413,7 @@
   // A division's card with its ridge line across the top, used by the first two views.
   const divisionCard = (division, body) => `<section class="dvcard" data-division="${h.esc(division.name)}"><h2>${h.esc(division.name)}</h2>${body}</section>`;
 
-  const BREAKDOWN = [["wins", "W"], ["losses", "L"], ["pf", "PF"], ["pa", "PA"], ["playoffs", "Playoffs"], ["titles", "Titles"], ["awards", "Awards"]];
+  const BREAKDOWN = [["wins", "W"], ["losses", "L"], ["pf", "PF"], ["pa", "PA"], ["divisionTitles", "Div. Titles"], ["playoffs", "Playoffs"], ["titles", "Titles"], ["awards", "Awards"]];
 
   function breakdownView(divisions) {
     return `<div class="dvgrid">${divisions.map((d) => divisionCard(d,
@@ -415,7 +425,7 @@
 
   // Who is best in each division; everyone level at the top is named.
   const LEADERS = [["wins", "Most wins"], ["pf", "Most points scored"], ["pa", "Fewest points against", true],
-    ["playoffs", "Most playoffs"], ["titles", "Most titles"], ["awards", "Most awards"]];
+    ["divisionTitles", "Most division titles"], ["playoffs", "Most playoffs"], ["titles", "Most titles"], ["awards", "Most awards"]];
 
   function leadersView(divisions) {
     return `<div class="dvgrid">${divisions.map((d) => divisionCard(d, `<table class="dvleaders"><tbody>${LEADERS.map(([field, label, low]) => {
@@ -429,7 +439,7 @@
   }
 
   // The four divisions against each other, a bar apiece.
-  const COMPARED = [["wins", "Wins"], ["pf", "Points scored"], ["pa", "Points against"], ["playoffs", "Playoffs made"],
+  const COMPARED = [["wins", "Wins"], ["pf", "Points scored"], ["pa", "Points against"], ["divisionTitles", "Division titles"], ["playoffs", "Playoffs made"],
     ["titles", "Titles won"], ["awards", "Awards won"]];
 
   function compareView(divisions) {
@@ -442,7 +452,7 @@
     }).join("")}</div>`;
   }
 
-  const TOTALS = [["wins", "W"], ["losses", "L"], ["share", "Win %"], ["pf", "PF"], ["pa", "PA"], ["playoffs", "Playoffs"],
+  const TOTALS = [["wins", "W"], ["losses", "L"], ["share", "Win %"], ["pf", "PF"], ["pa", "PA"], ["divisionTitles", "Div. titles"], ["playoffs", "Playoffs"],
     ["playoffRecord", "Playoff record"], ["titleGames", "Title games"], ["titles", "Titles"], ["awards", "Awards"]];
 
   function totalsView(divisions) {
@@ -467,7 +477,7 @@
     const divisions = data.blocks.map((ids) => {
       const teams = ids.map((id) => everyone.get(id));
       const lines = teams.map((t) => divisionLine(t, divisionView));
-      const fields = ["wins", "losses", "pf", "pa", "playoffs", "playoffRecord", "titleGames", "titles", "awards"];
+      const fields = ["wins", "losses", "pf", "pa", "divisionTitles", "playoffs", "playoffRecord", "titleGames", "titles", "awards"];
       return { name: teams[0].division, teams, lines, total: Object.fromEntries(fields.map((f) => [f, divisionTotal(f, lines)])) };
     }).sort((a, b) => h.league.divisions.indexOf(a.name) - h.league.divisions.indexOf(b.name));
     const summary = divisions.map((d) => `<section class="dvsum" data-division="${h.esc(d.name)}"><h2>${h.esc(d.name)}</h2><div>` +
