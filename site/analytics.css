@@ -1383,3 +1383,27 @@ html[data-theme="dark"] #page .gotw .gcount { color: #e6dcc3; }
 .gotw .gtop .gcoach, .gotw .gtop .gcoach.duo { top: calc(26 * var(--g)); width: calc(244 * var(--g)); height: calc(206 * var(--g)); }
 .gotw .gtop .gcoach.duo img { width: 50%; }
 #page .gotw .gtabs button { white-space: nowrap; font-size: calc(18 * var(--g)); }
+
+/* Game of the Week fits one screen: a shorter banner, tighter tabs and rows. */
+@media (min-width: 1100px) {
+  #page .gotw .gtop { padding-top: calc(16 * var(--g)); padding-bottom: calc(8 * var(--g)); }
+  #page .gotw .gtop .gbig { margin-top: calc(2 * var(--g)); font-size: calc(50 * var(--g)); }
+  #page .gotw .gtop .gkick { font-size: calc(24 * var(--g)); }
+  #page .gotw .gtop .gkick .glaurel { width: calc(32 * var(--g)); }
+  #page .gotw .gtop .gweek { margin-top: calc(4 * var(--g)); }
+  #page .gotw .gtop .gplates { margin-top: calc(4 * var(--g)); }
+  #page .gotw .gtop .gpn b { font-size: calc(34 * var(--g)); }
+  #page .gotw .gtop .gpn > span:last-child { font-size: calc(24 * var(--g)); }
+  #page .gotw .gtop .gseedchip { font-size: calc(14 * var(--g)); padding: calc(2 * var(--g)) calc(12 * var(--g)); }
+  #page .gotw .gtop .ghelm { width: calc(78 * var(--g)); }
+  #page .gotw .gtop .gvs { width: calc(84 * var(--g)); height: calc(46 * var(--g)); font-size: calc(30 * var(--g)); }
+  .gotw .gtop .gcoach, .gotw .gtop .gcoach.duo { top: calc(14 * var(--g)); width: calc(210 * var(--g)); height: calc(168 * var(--g)); }
+  #page .gotw .gtabs { margin-top: calc(10 * var(--g)); margin-bottom: calc(2 * var(--g)); }
+  #page .gotw .gtabs button { min-height: calc(40 * var(--g)); font-size: calc(17 * var(--g)); }
+  #page .gotw .gcols { padding-top: calc(8 * var(--g)); }
+  #page .gotw .groster header { min-height: calc(66 * var(--c)); }
+  #page .gotw .groster h2 { font-size: calc(30 * var(--c)); }
+  #page .gotw .groster li { height: calc(29 * var(--c)); }
+  #page .gotw .groster .face { height: calc(27 * var(--c)); }
+  #page .gotw .gbelow { padding-top: 6px; }
+}
