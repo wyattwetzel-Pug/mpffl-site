@@ -1157,6 +1157,11 @@
 
   window.AFG = {
     page, compute, config: CONFIG,
+    // Each franchise's place as of now, as { id: place }, for the league table.
+    ranking() {
+      const latest = Math.max(...h.teams().flatMap((t) => Object.keys(t.seasons).map(Number)));
+      return Object.fromEntries(compute(latest).order.map((r) => [r.id, r.rank]));
+    },
     attach(helpers) {
       h = helpers;
       const root = document.getElementById("page");

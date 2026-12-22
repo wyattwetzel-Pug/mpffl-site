@@ -378,7 +378,7 @@
     const tools = adminOn ? row("doc", "Commissioner Tools", "<p class=\"note\">With Admin on you can set the auction and draft start times and assign accounts here, run the rookie draft and the live auction (including picking, bidding and using toppers for any team), make holdover and BUK Token choices for any team (open its Finances tab), edit the team ranks (Stats tab), see who picked whom in the Game of the Week and vote for teams, and change any team’s photo and helmet. Turn Admin off when you are done.</p>") +
       row("trophy", "Game of the Week Votes", window.GOTW?.adminCard() || '<p class="note">The Game of the Week votes show here.</p>') +
       `<a class="acctrow link nohelm" href="#news">${icon("doc")}<span>News Editor</span>${icon("chevron", "go")}</a>`
-      : '<p class="note">The website treats you like any other owner while Admin is off. Turn it on to manage other teams, start times, the team ranks, the Game of the Week votes and accounts.</p>';
+      : '<p class="note">The website treats you like any other owner while Admin is off. Turn it on to manage other teams, start times, the Game of the Week votes and accounts.</p>';
     return panel("acct-admin", "League Administration", "crown",
       `<div class="acctstatus"><b>Admin Status</b>${pill("admin", adminOn, "Admin")}</div>${tools}`);
   }

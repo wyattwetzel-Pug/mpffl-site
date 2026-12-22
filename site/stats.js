@@ -1,7 +1,6 @@
 /* Career totals and honors (at the top of a team's History tab), and the Stats page's table of every team
-   (the league's Legacy Tab and the admin's team ranks). A team's Team Analytics tab is drawn by analytics.js.
-   The sheet's Legacy Tab covers seasons through legacy.through; later seasons are added from their schedules.
-   Ranks are saved by the local server after every change. */
+   (the league's Legacy Tab, numbered by the Legacy rankings). A team's Team Analytics tab is drawn by analytics.js.
+   The sheet's Legacy Tab covers seasons through legacy.through; later seasons are added from their schedules. */
 (function () {
   "use strict";
 
@@ -12,111 +11,13 @@
   let kind = "regular"; // and counts "regular" season games or "playoffs"
   let picked = { team: "", year: "all" }; // all time or one season, for a team's own two cards
   let sort = { key: "rank", reversed: false }; // the league table's order
-  let ranks = null; // { teams: { id: place } } once read from the server
-  let revision = 0;
-  let editing = false; // the admin is choosing ranks
-  let held = null; // while editing, rows stay in this order so they do not jump
-  let message = "";
-  let saving = false;
-  let dirty = false;
-  let unsaved = false;
-
   const count = (n) => n || 0;
   const points = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const percent = (n) => (n === null ? "—" : `${Math.round(n * 100)}%`);
   const legacy = (team) => h.league.legacy.teams[team.id];
-  const rankOf = (team) => ranks?.teams[team.id] || null;
-  const canRank = () => Boolean(ranks) && h.isAdmin();
-
-  /* ---------- saving ranks ---------- */
-
-  const adopt = (data) => { ranks = { teams: { ...data?.teams } }; };
-
-  async function load() {
-    // Online, ranks the commissioner has saved there replace the copy published with the site.
-    if (window.ACCOUNT?.on) {
-      try {
-        const kept = await window.ACCOUNT.state("ranks");
-        if (kept) {
-          if (!saving) adopt(kept);
-          h.changed();
-          return;
-        }
-      } catch { /* fall back to the published copy */ }
-    }
-    try {
-      const response = await fetch(window.MPFFL_ONLINE ? "ranks.json" : "/api/ranks", { cache: "no-store" });
-      if (!response.ok) throw new Error();
-      const body = await response.json();
-      if (ranks && (saving || unsaved || body.revision < revision)) return;
-      revision = body.revision;
-      adopt(body.ranks);
-    } catch {
-      return; // without the local server the ranks show as blank and cannot be changed
-    }
-    h.changed();
-  }
-
-  async function save() {
-    dirty = true;
-    if (saving) return;
-    saving = true;
-    while (dirty && window.MPFFL_ONLINE) {
-      dirty = false;
-      try {
-        await window.ACCOUNT.saveState("ranks", ranks);
-        unsaved = false;
-        if (message) { message = ""; h.changed(); }
-      } catch (error) {
-        unsaved = true;
-        message = `Not saved. ${error.message}`;
-        h.changed();
-      }
-    }
-    while (dirty) {
-      dirty = false;
-      try {
-        const response = await fetch("/api/ranks", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision, ranks }),
-        });
-        const body = await response.json();
-        if (response.status === 409) {
-          revision = body.revision;
-          adopt(body.ranks);
-          dirty = false;
-          unsaved = false;
-          message = "The ranks changed in another window, so the latest are shown. Make your last change again.";
-          h.changed();
-        } else if (!response.ok) throw new Error(body.error);
-        else {
-          revision = body.revision;
-          if (unsaved) { unsaved = false; message = ""; h.changed(); }
-        }
-      } catch {
-        dirty = false;
-        unsaved = true;
-        message = "Not saved. Check that Start MPFFL is still running, then choose the rank again.";
-        h.changed();
-        break;
-      }
-    }
-    saving = false;
-  }
-
-  // Places are never shared: a team already holding the new place takes this team's old one.
-  function setRank(id, place) {
-    if (!canRank()) return;
-    const before = ranks.teams[id];
-    const other = Object.keys(ranks.teams).find((t) => t !== id && ranks.teams[t] === place);
-    if (other) {
-      if (before) ranks.teams[other] = before;
-      else delete ranks.teams[other];
-    }
-    if (place) ranks.teams[id] = place;
-    else delete ranks.teams[id];
-    message = "";
-    save();
-  }
+  // Each team's place in the Legacy rankings (afg.js), worked out afresh each time the table is drawn.
+  let places = {};
+  const rankOf = (team) => places[team.id] || null;
 
   /* Regular season results from the weekly scores of the given seasons. */
   function tally(team, seasons) {
@@ -290,29 +191,16 @@
     });
   }
 
-  function rankCell(team, all) {
-    const place = rankOf(team);
-    if (!editing) return place || "—";
-    const options = [["", "—"], ...all.map((t, i) => {
-      const holder = all.find((other) => other.id !== team.id && rankOf(other) === i + 1);
-      return [i + 1, holder ? `${i + 1} · ${holder.name}` : i + 1];
-    })].map(([value, label]) => `<option value="${value}"${(place || "") === value ? " selected" : ""}>${h.esc(label)}</option>`).join("");
-    return `<select class="rankpick" id="rank-${team.id}" data-rank="${team.id}" aria-label="Rank for ${h.esc(team.name)}">${options}</select>`;
-  }
-
   // "current" is the team whose years are offered; "marked" is the team whose row stands out.
   function everyTeam(current, marked = current.id) {
-    if (!canRank()) editing = false;
-    if (!editing) held = null;
+    places = window.AFG?.ranking() || {};
     const through = h.league.legacy.through;
     const years = seasonsFor(current);
     if (view !== "all" && !years.includes(view)) view = "all";
     const all = h.teams();
     const list = ordered(all.map((team) => ({ team, x: tableLine(team) })));
-    if (held) list.sort((a, b) => held.indexOf(a.team.id) - held.indexOf(b.team.id));
-    else if (editing) held = list.map((row) => row.team.id);
     const rows = list.map(({ team, x }) =>
-      `<tr${team.id === marked ? ' class="current"' : ""}><td class="rank">${rankCell(team, all)}</td>` +
+      `<tr${team.id === marked ? ' class="current"' : ""}><td class="rank">${rankOf(team) || "—"}</td>` +
       `<td class="teamcol">${h.link(team.id, "stats")}</td>` +
       COLUMNS.map((c) => `<td class="num">${h.esc(c.show(x))}</td>`).join("") + "</tr>");
     const heading = (key, label, cls) => {
@@ -327,8 +215,7 @@
       .map(([value, label]) => `<option value="${value}"${(view === "all" ? "" : view) === value ? " selected" : ""}${value ? "" : " disabled"}>${label}</option>`).join("");
     const kinds = [["regular", "Regular Season"], ["playoffs", "Playoffs"]]
       .map(([value, label]) => `<option value="${value}"${kind === value ? " selected" : ""}>${label}</option>`).join("");
-    const edit = canRank() ? `<button type="button" data-ranks="edit" aria-pressed="${editing}">${editing ? "Done ranking" : "Edit ranks"}</button>` : "";
-    const toggle = `${edit}<button type="button" data-stats="all" aria-pressed="${view === "all"}">All Time</button>` +
+    const toggle = `<button type="button" data-stats="all" aria-pressed="${view === "all"}">All Time</button>` +
       `<select class="yearpick${view === "all" ? "" : " on"}" id="stats-year" aria-label="Show one season">${options}</select>` +
       `<select class="yearpick" id="stats-kind" aria-label="Which games to count">${kinds}</select>`;
     const note = (kind === "regular" ? "W, L, Win %, PF and PA are regular season only, from the weekly scores. "
@@ -336,12 +223,10 @@
       (view === "all" ? `Honors are the ${through} Legacy Tab plus later results from ESPN. GOTW adds the Game of the Week picks made on this site.`
         : view === through ? "Honors are from your sheet’s Legacy Tab."
         : "Honors are worked out from ESPN scores and awards given; “—” is not decided yet.");
-    const hint = editing ? '<p class="note">Choose each team’s rank, 1 to 16. Picking a number another team has swaps the two. Changes save right away.</p>' : "";
-    const warning = message && h.isAdmin() ? `<p class="note warn" role="alert">${message}</p>` : "";
-    return `<section class="card statcard legacy"><div class="cardhead"><h2>League Standings</h2><div class="toggle">${toggle}</div></div>${hint}${warning}` +
+    return `<section class="card statcard legacy"><div class="cardhead"><h2>League Standings</h2><div class="toggle">${toggle}</div></div>` +
       `<div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` +
       `<p class="note">${note} Tap a heading to sort best to worst, and again to reverse. ` +
-      "For losses and points against, fewer is best. Ranks are set by the admin.</p></section>";
+      "For losses and points against, fewer is best. The # column is each team’s place in the Legacy rankings.</p></section>";
   }
 
   // Redraws without losing a phone's sideways place in the table, then returns to the control just used.
@@ -507,7 +392,6 @@
   }
 
   window.STATS = {
-    load,
     divisions: divisionsPage,
     everyone: allPage,
     attach(helpers) {
@@ -519,16 +403,7 @@
         if (head) {
           const key = head.dataset.sort;
           sort = { key, reversed: sort.key === key && !sort.reversed };
-          held = null;
           redrawTable(`button[data-sort="${key}"]`);
-          return;
-        }
-        if (event.target.closest("button[data-ranks]")) {
-          if (!canRank()) return;
-          editing = !editing;
-          // Finishing shows the new order.
-          if (!editing) sort = { key: "rank", reversed: false };
-          redrawTable("button[data-ranks]");
           return;
         }
         const tab = event.target.closest("button[data-dvtab]");
@@ -550,12 +425,7 @@
         document.querySelector("button[data-stats]")?.focus({ preventScroll: true });
       });
       page.addEventListener("change", (event) => {
-        const { id, value, dataset } = event.target;
-        if (dataset.rank) {
-          setRank(dataset.rank, Number(value));
-          redrawTable(`#${id}`);
-          return;
-        }
+        const { id, value } = event.target;
         if (id === "division-year") divisionView = Number(value);
         else if (id === "stats-year") view = Number(value);
         else if (id === "stats-kind") kind = value;

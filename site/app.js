@@ -28,7 +28,7 @@
   const signedIn = () => (ONLINE ? window.ACCOUNT.team() : myTeam);
   // Whose choices this person may make: their own team's, or any team's with the online Admin switch on.
   const canManage = (teamId) => teamId === signedIn() || (ONLINE && window.ACCOUNT.isAdmin());
-  // The website's admin, who alone ranks the teams. Online it is the commissioner's account.
+  // The website's admin. Online it is the commissioner's account.
   const ADMIN = "wyatt";
   const isAdmin = () => (ONLINE ? window.ACCOUNT.isAdmin() : signedIn() === ADMIN);
   try {
@@ -2333,7 +2333,6 @@
     showAccount();
     window.AUCTION.load();
     window.DRAFT.load();
-    window.STATS.load();
     window.TEAM_MOVES.load();
     window.GOTW.load();
     window.NOTEBOOK.switchOwner();
@@ -2398,7 +2397,6 @@
   window.AUCTION.load(); // for holdovers on team pages
   window.HELMETS.watch(allTeams()); // helmets beside team names
   window.DRAFT.load(); // for drafted rookies on team pages
-  window.STATS.load(); // the admin's team ranks
   window.TEAM_MOVES.load(); // moves entered online
   window.GOTW.load(); // Game of the Week votes
   window.HELMETS.load(); // helmets owners have picked
