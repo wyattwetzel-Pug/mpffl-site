@@ -1384,26 +1384,70 @@ html[data-theme="dark"] #page .gotw .gcount { color: #e6dcc3; }
 .gotw .gtop .gcoach.duo img { width: 50%; }
 #page .gotw .gtabs button { white-space: nowrap; font-size: calc(18 * var(--g)); }
 
-/* Game of the Week fits one screen: a shorter banner, tighter tabs and rows. */
+/* Game of the Week, sized from the owner's picture: a short banner, two wide lineups with their figures under them,
+   then the vote beside the matchup notes, all on one laptop screen. */
 @media (min-width: 1100px) {
-  #page .gotw .gtop { padding-top: calc(16 * var(--g)); padding-bottom: calc(8 * var(--g)); }
+  #page .gotw .gtop { padding-top: calc(16 * var(--g)); padding-bottom: calc(4 * var(--g)); }
   #page .gotw .gtop .gbig { margin-top: calc(2 * var(--g)); font-size: calc(50 * var(--g)); }
   #page .gotw .gtop .gkick { font-size: calc(24 * var(--g)); }
   #page .gotw .gtop .gkick .glaurel { width: calc(32 * var(--g)); }
-  #page .gotw .gtop .gweek { margin-top: calc(4 * var(--g)); }
-  #page .gotw .gtop .gplates { margin-top: calc(4 * var(--g)); }
+  #page .gotw .gtop .gweek { margin-top: calc(2 * var(--g)); }
+  #page .gotw .gtop .gplates { margin-top: 0; }
+  #page .gotw .gtop .gpn { gap: calc(2 * var(--g)); }
   #page .gotw .gtop .gpn b { font-size: calc(34 * var(--g)); }
-  #page .gotw .gtop .gpn > span:last-child { font-size: calc(24 * var(--g)); }
-  #page .gotw .gtop .gseedchip { font-size: calc(14 * var(--g)); padding: calc(2 * var(--g)) calc(12 * var(--g)); }
-  #page .gotw .gtop .ghelm { width: calc(78 * var(--g)); }
+  #page .gotw .gtop .gpn > span:last-child { font-size: calc(23 * var(--g)); }
+  #page .gotw .gtop .gseedchip { font-size: calc(14 * var(--g)); padding: calc(1 * var(--g)) calc(12 * var(--g)); }
+  #page .gotw .gtop .ghelm { width: calc(74 * var(--g)); }
   #page .gotw .gtop .gvs { width: calc(84 * var(--g)); height: calc(46 * var(--g)); font-size: calc(30 * var(--g)); }
-  .gotw .gtop .gcoach, .gotw .gtop .gcoach.duo { top: calc(14 * var(--g)); width: calc(210 * var(--g)); height: calc(168 * var(--g)); }
-  #page .gotw .gtabs { margin-top: calc(10 * var(--g)); margin-bottom: calc(2 * var(--g)); }
-  #page .gotw .gtabs button { min-height: calc(40 * var(--g)); font-size: calc(17 * var(--g)); }
-  #page .gotw .gcols { padding-top: calc(8 * var(--g)); }
-  #page .gotw .groster header { min-height: calc(66 * var(--c)); }
-  #page .gotw .groster h2 { font-size: calc(30 * var(--c)); }
-  #page .gotw .groster li { height: calc(29 * var(--c)); }
-  #page .gotw .groster .face { height: calc(27 * var(--c)); }
-  #page .gotw .gbelow { padding-top: 6px; }
+  .gotw .gtop .gcoach, .gotw .gtop .gcoach.duo { top: calc(16 * var(--g)); width: calc(208 * var(--g)); height: calc(166 * var(--g)); }
+  #page .gotw .gtabs { margin-top: calc(2 * var(--g)); margin-bottom: 0; }
+  #page .gotw .gtabs button { min-height: calc(39 * var(--g)); font-size: calc(17 * var(--g)); }
+  #page .gotw .gcols { padding: 12px 20px 0; gap: 14px 16px; }
+  #page .gotw .gcols.gover { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #page .gotw .gover .gside { grid-column: 1; grid-row: 2; width: 100%; max-width: none; align-self: stretch; }
+  #page .gotw .gover .gnotes { grid-column: 2; grid-row: 2; }
+  #page .gotw .gover .gside .gvote { height: 100%; }
+  #page .gotw .gbelow { padding-top: 14px; }
+}
+
+/* A lineup on the Overview: everything is measured from a card 600 wide. */
+#page .gotw .gshort { --c: calc(100cqw / 600); border-radius: 14px; }
+#page .gotw .gshort header { min-height: calc(68 * var(--c)); padding-top: calc(6 * var(--c)); padding-bottom: calc(4 * var(--c)); }
+#page .gotw .gshort h2 { font-size: calc(30 * var(--c)); }
+#page .gotw .gshort header p { font-size: calc(18 * var(--c)); }
+#page .gotw .gshort header .ghelm { width: calc(62 * var(--c)); }
+#page .gotw .gshort header .glaurel { width: calc(46 * var(--c)); }
+#page .gotw .gshort .gproj { font-size: calc(20 * var(--c)); padding: calc(5 * var(--c)) calc(22 * var(--c)); }
+#page .gotw .gshort li { height: calc(27.5 * var(--c)); }
+#page .gotw .gshort ul { padding-bottom: 0; }
+#page .gotw .gshort .face { height: calc(26 * var(--c)); }
+#page .gotw .gshort .gpos { font-size: calc(13 * var(--c)); line-height: calc(22 * var(--c)); width: calc(62 * var(--c)); }
+#page .gotw .gshort .gwho button.playerlink { font-size: calc(17 * var(--c)); }
+#page .gotw .gshort .gwho small { font-size: calc(13 * var(--c)); }
+#page .gotw .gshort .gnum { font-size: calc(19 * var(--c)); }
+#page .gotw .gfigs { display: flex; justify-content: space-around; margin: 0 calc(18 * var(--c)); padding: calc(9 * var(--c)) 0 calc(10 * var(--c)); border-top: 1px solid rgba(127, 127, 127, .25); font-size: calc(15 * var(--c)); white-space: nowrap; }
+#page .gotw .gfigs span + span { border-left: 1px solid rgba(127, 127, 127, .45); padding-left: calc(24 * var(--c)); }
+#page .gotw .gfigs b { margin-left: calc(4 * var(--c)); font-size: calc(17 * var(--c)); }
+
+/* The vote box, low and wide, and the matchup notes beside it. */
+#page .gotw .gover .gside { --c: calc(100cqw / 630); }
+#page .gotw .gover .gvote { border-radius: 14px; padding: 8px 0 10px; }
+#page .gotw .gover .gvote h2 { margin: 0 calc(18 * var(--c)) 8px; border: 0; padding: 0; font-size: calc(20 * var(--c)); }
+#page .gotw .gover .gpick { min-height: calc(104 * var(--c)); padding: calc(4 * var(--c)); }
+#page .gotw .gover .gpick .ghelm { width: calc(52 * var(--c)); margin: 0; }
+#page .gotw .gover .gpick b { font-size: calc(21 * var(--c)); }
+#page .gotw .gover .gpick i { width: calc(18 * var(--c)); height: calc(18 * var(--c)); margin-top: 0; }
+#page .gotw .gover .gpick small { margin-top: 0; }
+#page .gotw .gover .gcast { min-height: 34px; margin-top: 8px; }
+#page .gotw .gnotes { border: 1px solid #d8c9ae; border-radius: 14px; padding: 8px 20px 10px; font-family: var(--serif); }
+#page .gotw .gnotes h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; border-bottom: 1px solid rgba(127, 127, 127, .3); padding-bottom: 6px; font-size: 18px; letter-spacing: .03em; text-transform: uppercase; }
+#page .gotw .gnotes svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#page .gotw .gnotes ul { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+html[data-theme="dark"] #page .gotw .gnotes { border-color: rgba(233, 220, 190, .28); background: #10261b; color: #f1ead9; }
+@media (max-width: 1099px) { #page .gotw .gover .gnotes { grid-column: 1 / -1; } }
+@media (max-width: 700px) {
+  #page .gotw .gshort { --c: clamp(.62px, calc(100cqw / 440), 1.2px); }
+  #page .gotw .gshort li { height: calc(46 * var(--c)); }
+  #page .gotw .gfigs { flex-wrap: wrap; justify-content: center; gap: 2px 12px; white-space: nowrap; }
+  #page .gotw .gfigs span + span { border: 0; padding: 0; }
 }
