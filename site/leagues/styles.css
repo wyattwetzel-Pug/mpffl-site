@@ -1,5 +1,5 @@
 /* Dark green, cream and gold, with Newsreader for the lettering. Dark is the normal look. */
-html { --banner: url("art/team-mountains.jpg"); } [data-banner="plain"] body::before { display: none; }
+html { --banner: url("art/team-mountains.jpg"); }
 :root { --bg: #0b1710; --card: #10231a; --card2: #17352a; --side: #071a11; --text: #f3ede0; --muted: #a9b8ac; --line: #2a4335; --gold: #d4ae5c; --goldtext: #e8c562; --green: #2f6540; --good: #8fd19e; --bad: #f0a59a;
   --shade: linear-gradient(rgba(6, 25, 15, .25), rgba(8, 23, 16, .7) 65%, #0b1710 97%); --serif: "Newsreader", "Iowan Old Style", Georgia, serif; }
 [data-theme="light"] { --bg: #f1ece4; --card: #faf6ee; --card2: #e4ead9; --side: #0f2c1c; --text: #14150f; --muted: #5f5a50; --line: #d8cfbf; --goldtext: #7a5a14; --good: #23643a; --bad: #8e2b2b;
@@ -120,7 +120,7 @@ tr.mine td { background: var(--card2); } .w { color: var(--good); } .x { color: 
 .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; } .swatches button { padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card2); } .swatches i { display: block; height: 34px; margin-bottom: 6px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 8px; }
 .swatches [aria-pressed="true"], .quiet[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .spots { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; margin: 6px 0 16px; } .spot { display: flex; flex-direction: column; align-items: center; gap: 8px; } .frame { display: grid; place-items: center; width: 190px; height: 190px; overflow: hidden; border: 1px dashed var(--muted); border-radius: 14px; background: var(--bg); color: var(--muted); } .frame img { width: 100%; height: 100%; object-fit: contain; }
-.k-banner { width: min(340px, 74vw); } .k-banner img { object-fit: cover; } .up { position: relative; cursor: pointer; } .up input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .up:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+.up { position: relative; cursor: pointer; } .up input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .up:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
 .pickteam { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; } .pickteam a { display: flex; align-items: center; gap: 14px; height: 100%; padding: 12px 16px; } .pickteam a:hover { border-color: var(--gold); text-decoration: none; } .pickteam b, .pickteam small { display: block; overflow-wrap: anywhere; }
 #toast { position: fixed; z-index: 9; bottom: 24px; left: 50%; max-width: 90vw; padding: 12px 24px; border: 1px solid var(--gold); border-radius: 99px; background: var(--side); color: #f3ede0; font-weight: 700; transform: translateX(-50%); } #toast.bad { border-color: #f0a59a; color: #f0a59a; } #toast:empty { display: none; }
 .logo.own { border-radius: 0; background: none; } .logo.own img { object-fit: contain; }

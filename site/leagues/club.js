@@ -215,10 +215,6 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       change({ order: all });
     },
     color: (b) => change({ color: b.dataset.color }),
-    banner: (b) => {
-      if (b.dataset.value === "photo" && !look.has("banner")) return toast("Add a top picture first.", true);
-      change({ banner: b.dataset.value });
-    },
     unphoto: (b) => { if (confirm("Remove this photo?")) change(null, "Photo removed.", () => savePhoto(b.dataset.spot, null)); },
     unlist: (b) => {
       const { part, id } = b.dataset;
@@ -292,7 +288,6 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       const file = spot && event.target.files[0];
       if (file) change(null, "Photo saved.", async () => {
         await savePhoto(spot, await look.shrink(file, kind));
-        if (spot === "banner") await call("save_look", { p_league: row.id, p_change: { banner: "photo" } });
       });
       if (label) change({ labels: { ...look.get("labels"), [label]: event.target.value.trim() } });
       if (member) run(() => call("assign_team", { p_league: row.id, p_member: member, p_team: event.target.value }).then(refresh), "Team saved.");

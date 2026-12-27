@@ -74,8 +74,8 @@ export async function leagueLogos(leagues) {
 }
 
 export class PhotoError extends Error {}
-const WIDEST = { logo: 256, coach: 520, kit: 640, banner: 1600, post: 1000 };
-const ROOM = { logo: 90000, coach: 160000, kit: 200000, banner: 380000, post: 220000 }; // letters, once written out as text
+const WIDEST = { logo: 256, coach: 520, kit: 640, post: 1000 };
+const ROOM = { logo: 90000, coach: 160000, kit: 200000, post: 220000 }; // letters, once written out as text
 // Makes a photo small enough to keep. See-through backgrounds stay see-through.
 export async function shrink(file, kind) {
   if (file.size > 40e6) throw new PhotoError("That file is too big. Use a photo under 40 MB.");
@@ -105,15 +105,11 @@ export function paint() {
   const root = document.documentElement;
   const color = text("color");
   if (Object.hasOwn(COLORS, color) && color !== "green") root.dataset.look = color; else delete root.dataset.look;
-  const banner = text("banner");
-  const own = banner === "photo" && photo("banner");
-  if (banner === "plain") root.dataset.banner = "plain"; else delete root.dataset.banner;
   root.toggleAttribute("data-nofaces", !shows("faces"));
-  if (own) root.style.setProperty("--banner", `url("${own}")`); else root.style.removeProperty("--banner");
 }
 // Puts the admin's names and logos on the league read from Sleeper or ESPN.
 export async function dress(league) {
-  await fetchPhotos(["logo", ...(text("banner") === "photo" ? ["banner"] : []), ...league.teams.map((t) => `team-${t.id}-logo`)]);
+  await fetchPhotos(["logo", ...league.teams.map((t) => `team-${t.id}-logo`)]);
   league.siteName ??= league.name;
   league.name = text("name") || league.siteName;
   league.logo = photo("logo");

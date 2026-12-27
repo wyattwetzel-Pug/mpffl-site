@@ -29,14 +29,11 @@ export function settingsPages({ esc, notice, logo, league, row, to, members, vot
   };
 
   const style = async () => {
-    await look.fetchPhotos(["logo", "banner"]);
+    await look.fetchPhotos(["logo"]);
     const color = look.text("color") || "green";
-    const saved = look.text("banner");
-    const banner = !saved || (saved === "photo" && !look.has("banner")) ? "mountains" : saved;
-    const pick = (value, label) => `<button type="button" class="quiet" data-lg="banner" data-value="${value}" aria-pressed="${banner === value}">${label}</button>`;
     return `<section class="card set"><h2>League Name</h2><form data-form="name" class="line-form"><label class="sr" for="league-name">League name</label><input id="league-name" value="${esc(league.name)}" maxlength="60" autocomplete="off"><button class="button">Save</button></form>` +
       `<p class="note">Leave it empty to use the name from your league's site.</p></section><section class="card set"><h2>Colors</h2><div class="swatches">${Object.entries(look.COLORS).map(([k, name]) => `<button type="button" data-lg="color" data-color="${k}" aria-pressed="${color === k}"><i class="sw-${k}"></i>${name}</button>`).join("")}</div></section>` +
-      `<section class="card set"><h2>Logo and Top Picture</h2><div class="spots">${spot("logo", "League logo", "logo")}${spot("banner", "Top picture", "banner")}</div><div class="tools" role="group" aria-label="Top of every page">${pick("mountains", "Mountains")}${pick("photo", "My picture")}${pick("plain", "Nothing")}</div></section>`;
+      `<section class="card set"><h2>League Logo</h2><div class="spots">${spot("logo", "League logo", "logo")}</div></section>`;
   };
 
   const teams = async (id) => {
