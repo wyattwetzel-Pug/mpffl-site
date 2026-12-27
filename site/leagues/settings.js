@@ -5,7 +5,7 @@ import { KINDS, example, read } from "./criteria.js";
 export const SUBTABS = { style: "Look", teams: "Teams & Photos", pages: "Pages", awards: "Awards", champions: "Champions", rules: "Rules" };
 // The two pages that are lists the admin fills in. (News is written on the News page.)
 export const LISTS = {
-  awards: { one: "award", photo: "Photo", fields: [["title", "Award", "line", 80, "MVP"], ["who", "Winner", "team", 80, "A team or a name"], ["year", "Season", "year", 4], ["note", "Note (optional)", "line", 200]] },
+  awards: { one: "award", photo: "Photo", fields: [["title", "Award", "line", 80, "MVP"], ["who", "Winner", "team", 80, "A team or a name"], ["year", "Season", "pick"]] },
   champions: { one: "champion", photo: "Photo", fields: [["who", "Champion", "team", 80, "A team or a name"], ["year", "Season", "year", 4], ["note", "Note (optional)", "line", 200, "Beat Team 2 in the final, 121-98"]] },
 };
 
@@ -102,8 +102,12 @@ export function settingsPages({ esc, notice, logo, league, to, members, votes, w
     const old = all.find((x) => x.id === id);
     await look.fetchPhotos(all.map((x) => `${part}-${x.id}`));
     const input = ([key, label, kind, max, hint = ""]) => {
-      const now = old ? (key === "who" ? league.teams.find((t) => t.id === old.team)?.name || old.who : old[key]) ?? "" : kind === "year" ? league.season : "";
+      const now = old ? (key === "who" ? league.teams.find((t) => t.id === old.team)?.name || old.who : old[key]) ?? "" : kind === "year" || kind === "pick" ? league.season : "";
       const need = key === "note" ? "" : " required";
+      if (kind === "pick") { // this season and the 15 before it, and the one already saved if it is older
+        const years = [...new Set([...Array.from({ length: 16 }, (_, i) => league.season - i), Number(now)])];
+        return `<label for="f-${key}">${esc(label)}</label><select id="f-${key}">${years.map((y) => `<option${y === Number(now) ? " selected" : ""}>${y}</option>`).join("")}</select>`;
+      }
       if (kind === "area") return `<label for="f-${key}">${esc(label)}</label><textarea id="f-${key}" rows="7" maxlength="${max}"${need}>${esc(now)}</textarea>`;
       return field(`f-${key}`, esc(label), now, `maxlength="${max}" placeholder="${esc(hint)}"${need}${kind === "team" ? ' list="team-names"' : ""}${kind === "year" ? ' inputmode="numeric" pattern="[0-9]{4}"' : ""}`);
     };

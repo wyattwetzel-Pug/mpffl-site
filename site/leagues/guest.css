@@ -65,3 +65,4 @@ html[data-look="navy"] { --tab: #2c4f86; } html[data-look="maroon"] { --tab: #7c
 .lgset .reqcheck i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--muted); color: var(--field); font-style: normal; font-weight: 700; line-height: 24px; text-align: center; }
 .lgset .reqcheck .use i { background: #2f8a55; color: #fff; } .lgset .reqcheck .cant i { background: #d4ae5c; color: #1a1d10; } .lgset .reqcheck .off i { background: #b3372f; color: #fff; }
 .lgset .whybox .reqcheck li > span { display: block; min-width: 0; overflow-wrap: anywhere; } .lgset .reqcheck b, .lgset .reqcheck small { display: block; } .lgset .reqcheck p b { display: inline; } .lgset .reqcheck small { color: var(--muted); } .lgset .reqcheck .stop { color: var(--bad); font-weight: 700; }
+.lgset .set form select { width: 100%; height: auto; padding: 9px 14px; border: 1px solid var(--muted); border-radius: 12px; background-color: var(--field); }
