@@ -1477,8 +1477,14 @@
       `<h2>${row ? ownerLink(row.Team) : "Not Yet Awarded"}</h2><p class="year">${year} Season</p>${stats ? `<dl>${stats}</dl>` : ""}</section>`;
   }
 
+  // The Awards page's seasons. An added league has this season, and any before it that has a winner (its admin can add them for
+  // any year on the Branding page). Those past seasons show only the awards that were won.
+  const awardSeasons = () => (G ? [L.season, ...new Set(awardRows().map((a) => Number(a.row.Year)).filter((y) => y > 0 && y < L.season).sort((a, b) => b - a))] : seasons);
+  const wonOnly = (year) => Boolean(G) && year < L.season;
+
   function awardWinners() {
-    const cards = awardTitles(awardYear).filter((title) => !NOT_BOXED.includes(title)).map((title) => {
+    const past = wonOnly(awardYear);
+    const cards = awardTitles(awardYear).filter((title) => !NOT_BOXED.includes(title) && (!past || winners(title, awardYear).length)).map((title) => {
       const found = winners(title, awardYear);
       return awardTile(title, found.length
         ? found.map((w) => awardEntry(w.picture, w.name, `${awardYear} Season`, w.facts)).join("")
@@ -1486,6 +1492,7 @@
           [awardYear < AWARD_STARTS[title] ? "" : AWARD_NOTES[title]]), title);
     });
     const open = Array(OPEN_AWARDS).fill(awardTile("New Award", awardEntry(NOBODY, "Coming soon", `${awardYear} Season`)));
+    if (past) return `${winners("Champion", awardYear).length ? championBanner(awardYear) : ""}<div class="awardgrid">${cards.join("")}</div>`;
     return `${championBanner(awardYear)}<div class="awardgrid">${[...cards, ...open].join("")}</div>${allProSections(awardYear)}`;
   }
 
@@ -1535,14 +1542,16 @@
   // Every season side by side, newest first.
   function awardHistory() {
     const titles = ["Champion", ...awardTitles()];
+    const shown = awardSeasons();
     const rows = titles.map((title) => `<tr><th scope="row"><span class="awardicon">` +
       `${AWARD_ICONS[title] || AWARD_ICONS.other}</span>${esc(shownTitle(title))}</th>` +
-      seasons.map((year) => {
+      shown.map((year) => {
         const found = winners(title, year);
-        return `<td>${found.length ? found.map((w) => `<div class="pastwinner">${w.picture}${w.name}</div>`).join("") : `<span class="none">${noWinner(title, year)}</span>`}</td>`;
+        return `<td>${found.length ? found.map((w) => `<div class="pastwinner">${w.picture}${w.name}</div>`).join("") : `<span class="none">${wonOnly(year) ? "—" : noWinner(title, year)}</span>`}</td>`;
       }).join("") + "</tr>");
-    return `<section class="card awardhistory"><table><thead><tr><th scope="col">Award</th>` +
-      `${seasons.map((y) => `<th scope="col">${y} Season</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></section>`;
+    const wide = shown.length > 2; // too many seasons for a narrow screen: the table slides sideways
+    return `<section class="card awardhistory"${wide ? ` style="overflow-x: auto"` : ""}><table${wide ? ` style="min-width: ${120 + shown.length * 130}px"` : ""}><thead><tr><th scope="col"${wide ? ` style="width: min(240px, 32vw)"` : ""}>Award</th>` +
+      `${shown.map((y) => `<th scope="col">${y} Season</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></section>`;
   }
 
   // The Records tab's menu. "All Records" shows every box; each other choice shows its own, in this order.
@@ -1697,7 +1706,8 @@
   function awardsPage(wanted) {
     const view = AWARD_VIEWS.some(([key]) => key === wanted) ? wanted : "";
     awardYear ||= seasons.find((s) => awardRows().some((a) => a.title === "Champion" && Number(a.row.Year) === s)) || L.season;
-    const years = seasons.map((s) => `<option value="${s}"${s === awardYear ? " selected" : ""}>${s} Season</option>`).join("");
+    const listed = awardSeasons();
+    const years = listed.map((s) => `<option value="${s}"${s === awardYear ? " selected" : ""}>${s} Season</option>`).join("");
     const tabs = AWARD_VIEWS.map(([key, label, icon]) =>
       `<a href="#awards${key ? "/" + key : ""}"${key === view ? ' aria-current="page"' : ""}>${lined(icon)}<span>${label}</span></a>`).join("");
     const groups = RECORD_GROUPS.map(([key, label]) =>
@@ -1709,7 +1719,7 @@
         `<select class="yearpick" id="record-team" aria-label="Team">${teamChoices}</select></div>`
       : view ? "" : `<select class="yearpick" id="award-year" aria-label="Award season">${years}</select>`;
     // The same banner the Draft pages wear: the title, a line of facts and the tabs in the pill on the right.
-    const facts = view === "history" ? [`${seasons[seasons.length - 1]}\u2013${seasons[0]} Seasons`, `${allTeams().length} Teams`]
+    const facts = view === "history" ? [listed.length > 1 ? `${listed[listed.length - 1]}\u2013${listed[0]} Seasons` : `${listed[0]} Season`, `${allTeams().length} Teams`]
       : view === "records" ? ["All Time", `${allTeams().length} Teams`] : [`${awardYear} Season`, `${allTeams().length} Teams`];
     const header = window.AUCTION?.art?.banner
       ? window.AUCTION.art.banner(facts, `<div class="toggle subtabs">${tabs}</div>`, "", "Awards")
