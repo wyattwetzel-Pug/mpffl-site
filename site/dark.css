@@ -121,33 +121,14 @@ html[data-theme="dark"] .sidebar nav #account-link img { border: 2px solid #4a3e
 html[data-theme="dark"] .sidebar #season { border: 1px solid rgba(13, 22, 18, 0.34); }
 html[data-theme="dark"] .sidebar #season option { color: #e2e9e6; }
 html[data-theme="dark"] .picturenow { border: 2px solid #4a3e26; }
-html[data-theme="dark"] body[data-page="start"] { background: #102018; }
-html[data-theme="dark"] .hbanner::after { background: linear-gradient(transparent, #102018); }
-html[data-theme="dark"] .hbuttons a { border: calc(3 * var(--g)) solid rgba(13, 22, 18, 0.8); background: #102018; }
-html[data-theme="dark"] .hbuttons svg { stroke: #a5e9c5; }
-html[data-theme="dark"] .hcard { background: #0f1f17; }
-html[data-theme="dark"] .hcard header select { border: 1px solid rgba(13, 22, 18, 0.45); }
-html[data-theme="dark"] .hcard header select option { color: #e2e9e6; }
-html[data-theme="dark"] .hstandings th, html[data-theme="dark"] .hstandings td { border-bottom: 1px solid #1d3227; }
-html[data-theme="dark"] .hstandings tr.mine > * { background: #14281e; }
-html[data-theme="dark"] .hactivity li { border-bottom: 1px solid #1d3227; }
-html[data-theme="dark"] .htiles > div { background: #12241b; }
-html[data-theme="dark"] .hchart p .line1 i { background: #0c1812; }
-html[data-theme="dark"] .hperformers li { border-bottom: 1px solid #1d3227; }
-html[data-theme="dark"] .hupcoming li { border-bottom: 1px solid #1d3227; }
-html[data-theme="dark"] .hupcoming li.mine a { background: #14281e; }
-html[data-theme="dark"] .hcrest { border-right: 1px solid #22392d; }
-html[data-theme="dark"] .hinfo li { border-bottom: 1px solid #1d3227; }
+html[data-theme="dark"] .helmetarrow:hover:not(:disabled) { border-color: #4a3e26; }
+html[data-theme="dark"] #page .helmetpick .helmettile.looking { border-color: #4a3e26; }
 html[data-theme="dark"] .notebookbtn:hover { background: #383d2c; }
 html[data-theme="dark"] .nbmenu { background: #0d1b14; }
 html[data-theme="dark"] #page .poolview .poolgrid li.nbcard { background: #0e1d15; }
 html[data-theme="dark"] .nbmove select { background: #0c1812; }
 html[data-theme="dark"] .nbnote { border-left: 3px solid #4a3e26; }
 html[data-theme="dark"] .nbnote textarea { background: #0c1812; }
-html[data-theme="dark"] .gscore { background: #0f1f17; }
-html[data-theme="dark"] .gsc-state { background: #13271d; color: #e2e9e6; }
-html[data-theme="dark"] .gsc-side em { color: #e28f8b; }
-html[data-theme="dark"] .gsc-odds i { background: #5b4a29; }
 html[data-theme="dark"] .avtabs button[aria-pressed="true"] { border-color: #594717; }
 html[data-theme="dark"] .avtabs button[aria-pressed="true"] svg { color: #c5dcb2; }
 html[data-theme="dark"] .avpanel { border: 1px solid #493f27; background: #102119; color: #b6d8c2; }
@@ -155,6 +136,9 @@ html[data-theme="dark"] .avhead { border-bottom: 1px solid #463d2a; }
 html[data-theme="dark"] .avpanel .avhead h2 { color: #b4dac4; }
 html[data-theme="dark"] .avpill { border: 1px solid #463d2a; background: #0f1f17; }
 html[data-theme="dark"] .avpill b::before { background: #27503c; }
+html[data-theme="dark"] .votingpage .avposbar button[aria-pressed="true"] { border-color: #594717; }
+html[data-theme="dark"] .votingpage .avsubmit button.go { border-color: #594717; }
+html[data-theme="dark"] .votingpage .avvote.marked { border-color: #594717; }
 html[data-theme="dark"] .avcard { background: #11231a; }
 html[data-theme="dark"] .avcard.picked { outline: calc(3 * var(--v)) solid #4d3f23; }
 html[data-theme="dark"] .avart { background: radial-gradient(circle at 50% 30%, rgba(12, 24, 18, 0.22), transparent 55%), linear-gradient(100deg, color-mix(in srgb, var(--team) 55%, #05070a), var(--team) 48%, color-mix(in srgb, var(--team) 45%, #05070a)); }
@@ -200,9 +184,6 @@ html[data-theme="dark"] .dvtotals th, html[data-theme="dark"] .dvtotals td { bor
 html[data-theme="dark"] .dvtotals thead th { color: #b4dac4; }
 html[data-theme="dark"] .dvtotals tbody th { color: var(--tone, #b4dac4); }
 html[data-theme="dark"] #page .dvnote { color: #afc3b9; }
-html[data-theme="dark"] .teamstats .stat { border: 1px solid rgba(13, 22, 18, 0.85); }
-html[data-theme="dark"] .teamstats .stat:nth-child(2) { background: rgba(16, 32, 24, 0.96); }
-html[data-theme="dark"] .teamstats .stat:nth-child(3), html[data-theme="dark"] .teamstats .stat.over:nth-child(3) { background: linear-gradient(150deg, #11231a, #344326); }
 html[data-theme="dark"] .teamtabs { border-bottom-color: #21392d; }
 html[data-theme="dark"] #page .withlineup .lineup, html[data-theme="dark"] #page .withlineup .schedule { border: 1px solid #20372c; background: #0e1c15; }
 html[data-theme="dark"] .withlineup .lineup th { background: #102118; }
@@ -233,13 +214,26 @@ html[data-theme="dark"] .finances .pos-QB { background: #172532; color: #a5c3e9;
 html[data-theme="dark"] .finances .pos-RB { background: #28331f; color: #b0deb7; }
 html[data-theme="dark"] .finances .pos-WR { background: #271b2f; color: #c5b0de; }
 html[data-theme="dark"] .ring p { background: #0e1c15; }
-html[data-theme="dark"] .standhero::after { background: linear-gradient(transparent, var(--bg, #102118)); }
-html[data-theme="dark"] .standhero .highlight { border: 1px solid #433c2e; background: rgba(15, 30, 23, 0.96); }
-html[data-theme="dark"] .standhero .highlight .icon { stroke: #e2c98a; }
-html[data-theme="dark"] .standtabs { border: 1px solid #20372c; background: #0e1c15; }
-html[data-theme="dark"] .standpage .card { border-color: #20372c; background: #0e1c15; }
-html[data-theme="dark"] .standpage .standings tr.mine td { background: #252e1a; }
-html[data-theme="dark"] .standpage .crown { fill: #e0c783; }
+html[data-theme="dark"] .standpage { --green: #2e573b; }
+html[data-theme="dark"] .standpage .division h2 { background: var(--band); }
+html[data-theme="dark"] .standpage .division h2::after { background: var(--ridge); }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage { --bg: #102018; --card: #0d1b14; --tint: #11231a; --text: #b4dac4; --muted: #afc3b9; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standhero { background: linear-gradient(90deg, rgba(16, 32, 24, 0.96) 18%, rgba(16, 32, 24, 0.7) 36%, rgba(16, 32, 24, 0) 58%), linear-gradient(rgba(16, 32, 24, 0) 55%, rgba(16, 32, 24, 0.85) 82%, #102018), url("art/team-mountains.jpg") center top / cover no-repeat; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .standtitle { border-left-color: #3d6853; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .standtitle h1, html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .standtitle p { color: #b4dac4; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .standtitle p em, html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .standtitle p em a { color: #e8d5a2; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standtabs { border-color: #423b2e; background: #0d1b14; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standtabs a { color: #b4dac4; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standtabs a:hover { background: #11231a; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .division, html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .wholeleague .card { border-color: #423b2e; background: #0d1b14; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .division .standings th, html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .division .standings td { color: #b4dac4; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .wholeleague .standings th, html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .wholeleague .standings td, html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .standings td.team a { color: #b4dac4; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .standings tr.champion td.team a { color: #e8d5a2; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .division .standings tr.mine td, html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .wholeleague .standings tr.mine td { background: #12241b; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .crown { fill: #e0c583; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .wholeleague .note { color: #afc3b9; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .filters button, html[data-theme="dark"] html:not([data-theme="dark"]) .standpage .filters .yearpick { border-color: #20372c; background-color: #0d1b14; color: #b4dac4; }
+html[data-theme="dark"] html:not([data-theme="dark"]) body[data-page="home"] footer, html[data-theme="dark"] html:not([data-theme="dark"]) body[data-page="home"] footer a, html[data-theme="dark"] html:not([data-theme="dark"]) body[data-page="home"] .legal a { color: #afc3b9; }
 html[data-theme="dark"] .filters button { border: 1px solid #20372c; background: #0d1b14; }
 html[data-theme="dark"] .filters .yearpick { background-color: #0d1b14; }
 html[data-theme="dark"] .mp-weeks, html[data-theme="dark"] .mp-tabs { border: 1px solid #20372c; background: #112219; }
@@ -274,14 +268,7 @@ html[data-theme="dark"] #page .bk-table { background: #0e1c15; }
 html[data-theme="dark"] #page .bk-table th, html[data-theme="dark"] #page .bk-table td { border-bottom: 1px solid #1d3228; }
 html[data-theme="dark"] #page .bk-table tr.mine td { background: #252e1a; }
 html[data-theme="dark"] .bk-table .meter span { background: #13261c; }
-html[data-theme="dark"] body:has(.poolhead) { background: #0e1d16; --card: #0e1d15; --line: #1c3026; }
-html[data-theme="dark"] #auction-page .poolhead .leaguefacts { background: #0e1d15; }
-html[data-theme="dark"] #auction-page .poolhead .leaguefacts svg { fill: #b7d6c2; }
-html[data-theme="dark"] #auction-page .poolhead .leaguefacts svg.lines { stroke: #b7d6c2; }
-html[data-theme="dark"] #auction-page .poolhead .leaguefacts span { color: #c9d6d0; }
-html[data-theme="dark"] #auction-page .poolhead .subtabs { background: #0e1d16; }
-html[data-theme="dark"] #auction-page .poolhead .subtabs button[data-act] { color: #b6d8c2; }
-html[data-theme="dark"] #auction-page .poolhead .subtabs button + button:not([aria-pressed="true"])::before { background: #463c26; }
+html[data-theme="dark"] body:has(.auctop.pool) { background: #0e1d16; --card: #0e1d15; --line: #1c3026; }
 html[data-theme="dark"] #auction-page .poolview .toggle.positions button { border: 1px solid #1c3026; background: #0e1d15; color: #b6d8c2; }
 html[data-theme="dark"] #auction-page .poolball .laces { stroke: #ace2c3; }
 html[data-theme="dark"] #auction-page .poolfind { background: #0e1c15; }
@@ -314,6 +301,103 @@ html[data-theme="dark"] .recentbids li b { background: rgba(14, 28, 21, 0.18); }
   html[data-theme="dark"] .lotmain, html[data-theme="dark"] #auction-page .live .lot .lotbid { border-top: 1px solid rgba(17, 29, 23, 0.25); }
 }
 html[data-theme="dark"] .histend.final { background: #14281e; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .teamtabs:has(+ .goatspage .hof) a:not([aria-current]):hover { background: rgba(12, 24, 18, 0.14); }
+@media (min-width: 1100px) {
+  html[data-theme="dark"] html:not([data-theme="dark"]) .teamtabs a:not([aria-current]):hover { background: rgba(12, 24, 18, 0.14); }
+}
+html[data-theme="dark"] .hofdoor.curve .hofpane::after { background: #112c1d; }
+html[data-theme="dark"] .hofhollow { background: radial-gradient(62% 13% at 50% 100%, rgba(190, 255, 215, .32), transparent 100%), radial-gradient(55% 12% at 50% 0%, rgba(29, 44, 17, 0.3), transparent 100%),
+    linear-gradient(to right, rgba(2, 12, 8, .92), rgba(9, 32, 22, .8) 50%, rgba(2, 12, 8, .92)); }
+html[data-theme="dark"] .hofglass { background: linear-gradient(100deg, transparent 17%, rgba(17, 44, 30, 0.17) 22%, rgba(17, 44, 30, 0.05) 29%, transparent 33%),
+    linear-gradient(100deg, transparent 72%, rgba(17, 44, 30, 0.1) 75%, transparent 79%),
+    radial-gradient(62% 22% at 50% 0%, rgba(26, 43, 17, 0.22), transparent 100%),
+    radial-gradient(70% 13% at 50% 100%, rgba(17, 43, 23, 0.34), transparent 100%),
+    linear-gradient(to right, rgba(3, 18, 12, .6), transparent 24%, transparent 76%, rgba(3, 18, 12, .6)),
+    linear-gradient(rgba(40, 120, 85, .1), rgba(40, 120, 85, .1)); }
+html[data-theme="dark"] .hofbar li { border-bottom: 1px solid rgba(79, 66, 34, 0.25); }
+html[data-theme="dark"] .hofarrow { border: 1.5px solid #4e4022; }
+html[data-theme="dark"] .goatroom { background: radial-gradient(ellipse 46% 36% at 50% 36%, rgba(80, 150, 100, .5) 0, rgba(20, 70, 45, .3) 55%, rgba(2, 8, 5, 0) 100%),
+  repeating-linear-gradient(90deg, rgba(12, 24, 18, 0.035) 0 calc(2 * var(--g)), transparent calc(2 * var(--g)) calc(150 * var(--g))),
+  linear-gradient(180deg, #04100a 0, #0a2318 54%, #030a07 60.5%, #0c1d15 68%, #020605 100%); }
+html[data-theme="dark"] .goatroom::before { border: calc(6 * var(--g)) solid rgba(24, 42, 33, 0.55); }
+html[data-theme="dark"] .goatroom::after { border: calc(4 * var(--g)) solid rgba(89, 69, 24, 0.5); }
+html[data-theme="dark"] .lamp { background: linear-gradient(90deg, #102018, #ffe9a8); }
+html[data-theme="dark"] .goatbtn:focus-visible { outline: 2px solid #594518; }
+html[data-theme="dark"] .goatbtn::before, html[data-theme="dark"] .goatbtn::after { background: linear-gradient(180deg, transparent, #11231a 20% 80%, transparent); }
+html[data-theme="dark"] .capcap i, html[data-theme="dark"] .capbase i { background: #122d1a; }
+html[data-theme="dark"] .capback { background: radial-gradient(ellipse at 50% 38%, rgba(41, 96, 61, 0.4) 0, rgba(20, 90, 55, .25) 50%, rgba(2, 12, 8, .6) 100%); }
+html[data-theme="dark"] .capdoor { background: linear-gradient(90deg, rgba(190, 245, 210, .2), rgba(38, 88, 60, 0.06)); border: 1px solid rgba(17, 95, 53, 0.28); }
+html[data-theme="dark"] .capdoor.r { background: linear-gradient(270deg, rgba(190, 245, 210, .2), rgba(38, 88, 60, 0.06)); }
+html[data-theme="dark"] .capshine { background: linear-gradient(90deg, rgba(12, 24, 18, 0.24), rgba(12, 24, 18, 0)); }
+html[data-theme="dark"] .goatplate small { border-top: 1px solid rgba(89, 69, 24, 0.5); }
+html[data-theme="dark"] .goatdisc { border: calc(3 * var(--g)) solid rgba(89, 69, 24, 0.35); }
+html[data-theme="dark"] .goatdisc i:nth-child(1) { border: calc(3 * var(--g)) solid #52411e; }
+html[data-theme="dark"] .goatdisc i:nth-child(2) { border: calc(3 * var(--g)) solid rgba(95, 73, 17, 0.9); background: radial-gradient(ellipse at 50% 50%, rgba(17, 35, 26, 0.95) 0, rgba(255, 200, 100, .5) 30%, rgba(20, 30, 22, .9) 70%); }
+html[data-theme="dark"] .goatdisc i:nth-child(3) { border: calc(2 * var(--g)) solid rgba(95, 73, 17, 0.7); }
+html[data-theme="dark"] .goatarrow { border: calc(2 * var(--g)) solid #4e4022; }
+html[data-theme="dark"] .goatportrait { border: calc(3 * var(--g)) solid #52411e; }
+html[data-theme="dark"] .goatname { border-bottom: 1px solid rgba(89, 69, 24, 0.5); }
+html[data-theme="dark"] .goatstats dl > div { border-left: 1px solid rgba(89, 69, 24, 0.3); }
+html[data-theme="dark"] .goataccolades { border-left: 1px solid rgba(89, 69, 24, 0.45); }
+html[data-theme="dark"] .goatstats .goatfull { border: 1px solid #52411e; }
+html[data-theme="dark"] .goatbay.out .capcap i, html[data-theme="dark"] .goatbay.out .capbase i { background: #11231a; }
+html[data-theme="dark"] html:not([data-theme="dark"]) .teamtabs:has(+ .hofstats) a:not([aria-current]):hover { background: rgba(12, 24, 18, 0.14); }
+html[data-theme="dark"] .allprolist b .playerlink { color: #b4dac4; }
+html[data-theme="dark"] .allprolist em a { color: #a8e6c2; }
+html[data-theme="dark"] .kitrack figure { background: radial-gradient(ellipse at 50% 40%, #27503c, #6f7a6c 100%); }
+html[data-theme="dark"] .kits button.kitswap, html[data-theme="dark"] .kits button.kitvar { border: 1px solid #4f4122; }
+html[data-theme="dark"] .kits button.kitswap:focus-visible, html[data-theme="dark"] .kits button.kitvar:focus-visible { outline: 2px solid #584618; }
+html[data-theme="dark"] .kits button.kitflip:focus-visible { outline: 2px solid #584618; }
+html[data-theme="dark"] .kitrack figcaption { color: #b6d7c0; }
+html[data-theme="dark"] .kitnone { color: #b6d7c0; }
+html[data-theme="dark"] .hs-progress u { background: linear-gradient(#7fe08a, #2b6133); }
+html[data-theme="dark"] .afgrow.top2 { background: linear-gradient(90deg, rgba(36, 73, 54, 0.22), transparent 70%); }
+html[data-theme="dark"] .afgrow.top1 .afgrank b { color: #dec77d; }
+html[data-theme="dark"] .afgrow.top3 .afgrank b { color: #d5a988; }
+html[data-theme="dark"] .afgrow.top2 .afgbar u { background: #254b38; }
+html[data-theme="dark"] .afgcompare .afglead { color: #e8d5a2; }
+html[data-theme="dark"] .afgtable td.first { color: #e8d5a2; }
+html[data-theme="dark"] :where(html:not([data-theme="dark"])) body::before { background: linear-gradient(90deg, rgba(16, 32, 24, 0.96) 18%, rgba(16, 32, 24, 0.7) 36%, rgba(16, 32, 24, 0) 58%), linear-gradient(rgba(16, 32, 24, 0) 55%, rgba(16, 32, 24, 0.85) 82%, #102018), url("art/team-mountains.jpg") center top / cover no-repeat; }
+html[data-theme="dark"] html:not([data-theme="dark"]) body[data-page="bracket"]::before { background: linear-gradient(90deg, rgba(16, 32, 24, 0.96) 18%, rgba(16, 32, 24, 0.7) 36%, rgba(16, 32, 24, 0) 58%), linear-gradient(rgba(16, 32, 24, 0) 55%, rgba(16, 32, 24, 0.85) 82%, #102018), url("art/team-mountains.jpg") center top / cover no-repeat; }
+html[data-theme="dark"] .kits button.kittitle:focus-visible { outline: 2px solid #584618; }
+html[data-theme="dark"] #page .gweek select:hover { background-color: rgba(12, 24, 18, 0.08); }
+html[data-theme="dark"] .gweek option { color: #e2e9e6; }
+html[data-theme="dark"] .gplate { border: 1.5px solid rgba(31, 53, 42, 0.55); }
+html[data-theme="dark"] .gplate:hover { border-color: #4f4022; }
+html[data-theme="dark"] .gseedchip { background: #11231a; color: #b8ddb1; }
+html[data-theme="dark"] .gvs { border: 2px solid #4f4022; }
+html[data-theme="dark"] .gotw :is(.groster, .gpreview, .gtrend) { border: 1px solid #463c2a; }
+html[data-theme="dark"] .gotw .gproj { border: 1px solid rgba(31, 53, 42, 0.5); }
+html[data-theme="dark"] .gotw .gpick { border: calc(2 * var(--c)) solid #463c2a; }
+html[data-theme="dark"] .gotw .gpick[aria-checked="true"] { border-color: #4a3e26; background: #102018; color: #e2e9e6; }
+html[data-theme="dark"] .gotw .gpick[aria-checked="true"] i { border-color: #4a3e26; background: radial-gradient(circle, #5b4a29 0 38%, transparent 44%); }
+html[data-theme="dark"] .gotw .gcast { border: 1px solid rgba(31, 53, 42, 0.35); }
+html[data-theme="dark"] .gscore { --edge: rgba(80, 67, 35, 0.75); --rim: rgba(62, 59, 40, 0.6); }
+html[data-theme="dark"] .coachphotos figure { border: 1px solid rgba(23, 40, 32, 0.22); }
+html[data-theme="dark"] .coachphotos figcaption { border-top: 1px solid rgba(23, 40, 32, 0.18); }
+html[data-theme="dark"] .coachphotos .tbd svg { fill: rgba(238, 242, 240, 0.2); }
+html[data-theme="dark"] body > #season { border-color: rgba(13, 22, 18, 0.4); }
+html[data-theme="dark"] body > #season option { color: #e2e9e6; }
+html[data-theme="dark"] .news { --newssoft: #1f3f2f; }
+html[data-theme="dark"] .newskick::before, html[data-theme="dark"] .newskick::after { background: var(--newsgold); }
+html[data-theme="dark"] .newstag { background: #12251b; color: #d3cebb; }
+html[data-theme="dark"] .newstabs button { color: var(--newsink); }
+html[data-theme="dark"] .newstabs button:hover { background: rgba(12, 24, 18, 0.06); }
+html[data-theme="dark"] .newssearch svg { stroke: var(--newssoft); }
+html[data-theme="dark"] .newssearch input { color: var(--newsink); }
+html[data-theme="dark"] .newssearch input::placeholder { color: var(--newssoft); }
+html[data-theme="dark"] .newsfeature { color: var(--newsink); }
+html[data-theme="dark"] .newsbuzz { background: var(--newspanel); color: var(--newsink); }
+html[data-theme="dark"] .newsbuzz h2 { color: var(--newsink); }
+html[data-theme="dark"] .buzzrow { color: var(--newsink); }
+html[data-theme="dark"] .buzzrow > svg { stroke: var(--newsink); }
+html[data-theme="dark"] .buzzrow time { color: var(--newssoft); }
+html[data-theme="dark"] .newsnone { color: var(--newssoft); }
+html[data-theme="dark"] .newscard { background: var(--newspanel); color: var(--newsink); }
+html[data-theme="dark"] .newscard h3 { color: var(--newsink); }
+html[data-theme="dark"] .newsform .field textarea { background: #0d1b14; }
+html[data-theme="dark"] .accthead > svg { color: var(--acctgold); }
+html[data-theme="dark"] .news button.newsmore:hover { border-color: #4d4023; }
 /* from profile.css */
 html[data-theme="dark"] dialog.pp { border: 1px solid #1d3228; background: #0f1e17; color: #d7e1dc; }
 html[data-theme="dark"] .pp a { color: #afc2b8; }
@@ -344,3 +428,7 @@ html[data-theme="dark"] .pp-point.active text { fill: #d7e1dc; }
 html[data-theme="dark"] .pp-foot { color: #a5bbb0; }
 html[data-theme="dark"] .pp-flag { color: #b7c8c0; }
 html[data-theme="dark"] .flagbutton { color: #b0dec5; }
+html[data-theme="dark"] .pp-accolades li { border: 1px solid #1d3228; background: #112219; }
+html[data-theme="dark"] .pp-accolades p { color: #a5bbb0; }
+html[data-theme="dark"] .pp .pp-accolades dl div { border-top: 1px solid #1d3228; }
+html[data-theme="dark"] .pp .pp-accolades dt { color: #a5bbb0; }

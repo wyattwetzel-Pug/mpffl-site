@@ -384,14 +384,15 @@
       const proj = !final && known(sides[i]?.proj) ? `<small>Proj ${sides[i].proj.toFixed(1)}</small>` : "";
       const now = players[i].filter((p) => p.game.state === "in").length;
       const left = players[i].filter((p) => p.game.state === "pre").length;
-      return `<div class="gsc-side"><img src="${window.HELMETS.src(id, match?.sides.indexOf(sides[i]) === 1, i === 1)}" alt=""><a class="gsc-name" href="#teams/${id}">${esc(name(id))}</a>` +
+      const lead = scores && (started || final) && gap >= .005 && ahead === id;
+      return `<div class="gsc-side${lead ? " gsc-ahead" : ""}"><img src="${window.HELMETS.src(id, match?.sides.indexOf(sides[i]) === 1, i === 1)}" alt=""><div><a class="gsc-name" href="#teams/${id}">${esc(name(id))}</a>` +
         `<b>${scores ? scores[i].toFixed(2) : "—"}</b>${proj}` +
-        (players[i].length ? `<small>${now ? `<em>${now} playing</em> · ` : ""}${left} yet to play</small>` : "") + "</div>";
+        (!final && (now || left) ? `<small class="gsc-left">${now ? `<em>${now} playing</em> · ` : ""}${left} yet to play</small>` : "") + "</div></div>";
     };
-    return `<section class="gscore"><header><h2>Score Tracker</h2><span class="gsc-state ${kind}">${state}</span></header>` +
+    return `<section class="gscore"><header><h2>${laurel}<span>Score Tracker</span>${laurel}</h2><p class="gsc-rule"><span class="gsc-state ${kind}">${state}</span></p></header>` +
       `<div class="gsc-teams">${side(ids[0], 0)}<span class="gsc-vs">VS</span>${side(ids[1], 1)}</div>` +
-      (odds === null ? "" : `<div class="gsc-odds"><span>${odds}%</span><i aria-hidden="true"><u style="width:${odds}%"></u></i><span>${100 - odds}%</span></div><p class="gsc-key">Chance to win</p>`) +
-      `<p class="gsc-line">${line}</p></section>`;
+      (odds === null ? "" : `<p class="gsc-rule gsc-key"><span>Chance to win</span></p><div class="gsc-odds"><span>${odds}%</span><i aria-hidden="true"><u style="width:${odds}%"></u></i><span>${100 - odds}%</span></div>`) +
+      `<p class="gsc-line nohelm">${line}</p></section>`;
   }
 
   function preview(week, ids, match, end) {
