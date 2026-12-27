@@ -11,7 +11,7 @@
 
   const TABS = [["bracket", "Playoff Bracket"], ["games", "Games"], ["standings", "Playoff Standings"], ["odds", "Probabilities"]];
   const record = (t) => `${t.w} - ${t.l}${t.t ? ` - ${t.t}` : ""}`;
-  const name = (t) => `<a href="#teams/${h.esc(t.id)}">${h.esc(t.name)}</a>`;
+  const name = (t) => `<a class="bk-team nohelm" href="#teams/${h.esc(t.id)}"><img src="${helmet(t.id)}" alt="">${h.esc(t.name)}</a>`;
   // A team shows its logo (see LOGOS in helmets.js), or its helmet until its logo is added.
   const helmet = (id) => window.HELMETS.logo(id);
 
@@ -20,17 +20,10 @@
   const text = (x, y, value, cls, anchor = "start") => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${value}</text>`;
   const path = (d) => `<path class="bk-line" d="${d}"/>`;
 
-  /* Every team name is drawn in one size, on one line. A long name makes room by taking a smaller helmet, or none,
-     and is squeezed a little only if it still does not fit. NAME_WIDTH is about how wide one letter is drawn. */
+  /* Every team name is drawn in one size, on one line, between the seed and the logo. A name too long for that is
+     squeezed a little. NAME_WIDTH is about how wide one letter is drawn. A score goes on the record's line. */
   const NAME_WIDTH = 9;
-  function fit(w, value, scored) {
-    const wide = value.length * NAME_WIDTH;
-    // Once the game is played, the score takes the helmet's place. A long name keeps the full width,
-    // and the score drops to the record's line instead.
-    if (scored) return wide <= w - 63 - 72 ? { helmet: 0, room: w - 63 - 72 } : { helmet: 0, room: w - 63 - 12, low: true };
-    for (const size of [50, 38]) if (wide <= w - 63 - size - 8) return { helmet: size, room: w - 63 - size - 8 };
-    return { helmet: 0, room: w - 63 - 12 };
-  }
+  const MARK = 36; // how big a team's logo is drawn in its box
   function named(x, y, value, room) {
     const squeeze = value.length * NAME_WIDTH > room ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : "";
     return `<text class="bk-name" x="${x}" y="${y + 25}"${squeeze}>${h.esc(value)}</text>`;
@@ -39,14 +32,12 @@
   // One team's box: its seed, name, record, helmet, and its score once that game is played.
   function entry(x, y, w, t, score, won) {
     const scored = score !== undefined && score !== null;
-    const { helmet: size, room, low } = t ? fit(w, t.name, scored) : {};
     if (!t) return `<rect class="bk-box" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>`;
     return `<a href="#teams/${h.esc(t.id)}"><rect class="bk-box${t.clinched ? " clinched" : ""}${won ? " won" : ""}" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>` +
-      `<rect x="${x + 9}" y="${y + 9}" width="42" height="36" rx="6" fill="${t.clinched ? "url(#bk-gold)" : "#e9e2cf"}"/>${text(x + 30, y + 35, t.seed, "bk-seed", "middle")}` +
-      `${named(x + 63, y, t.name, room)}${text(x + 63, y + 45, record(t), "bk-record")}` +
-      (!scored
-        ? (size ? `<image href="${helmet(t.id)}" x="${x + w - size - 6}" y="${y + 6}" width="${size}" height="42"/>` : "")
-        : text(x + w - 12, y + (low ? 46 : 35), score.toFixed(2), "bk-score", "end")) +
+      `<rect x="${x + 8}" y="${y + 9}" width="32" height="36" rx="6" fill="${t.clinched ? "url(#bk-gold)" : "#e9e2cf"}"/>${text(x + 24, y + 35, t.seed, "bk-seed", "middle")}` +
+      `${named(x + 49, y, t.name, w - 49 - MARK - 8)}${text(x + 49, y + 45, record(t), "bk-record")}` +
+      `<image href="${helmet(t.id)}" x="${x + w - MARK - 6}" y="${y + 9}" width="${MARK}" height="${MARK}"/>` +
+      (scored ? text(x + w - MARK - 10, y + 46, score.toFixed(2), "bk-score", "end") : "") +
       (t.clinched ? `<title>${h.esc(t.name)} has clinched a playoff spot</title>` : "") + "</a>";
   }
 
@@ -67,7 +58,7 @@
       ...(two ? [path("M254 157h14v58h-14M268 186h20M288 186V231h29"), path("M254 419h14v58h-14M268 448h20M288 448V435h29")]
         : [...[186, 317, 448].map((y) => path(`M254 ${y - 29}h14v58h-14M268 ${y}h20`)), path("M288 186V448M288 231h29M288 377h29M288 435h29")]),
       path("M529 173h30v58h-30M559 202h12v47h15M529 377h30v58h-30M559 406h12v-23h15"),
-      path("M776 249h17v134h-17M793 316h14"),
+      path("M786 249h11v134h-11M797 316h10"),
     ].join("");
 
     // The #1 seed waits in the first semifinal.
@@ -76,8 +67,8 @@
     const slots = entry(317, 146, 212, one, top.scores?.[0], top.winner && top.winner === one) +
       entry(317, 226, 212, top.teams[1], top.scores?.[1], top.winner && top.winner === top.teams[1]) + bye +
       drawn(semis[1]) + (two ? '<path class="bk-ribbon" d="M345 326h156l-9 20h-138z"/>' + text(423, 340.5, "FIRST ROUND BYE", "bk-bye", "middle") : "") +
-      entry(586, 222, 190, finals.teams[0], finals.scores?.[0], finals.winner && finals.winner === finals.teams[0]) +
-      entry(586, 356, 190, finals.teams[1], finals.scores?.[1], finals.winner && finals.winner === finals.teams[1]);
+      entry(586, 222, 200, finals.teams[0], finals.scores?.[0], finals.winner && finals.winner === finals.teams[0]) +
+      entry(586, 356, 200, finals.teams[1], finals.scores?.[1], finals.winner && finals.winner === finals.teams[1]);
 
     const champ = finals.winner;
     // On a phone the bracket scrolls sideways, so its title is written above it instead.

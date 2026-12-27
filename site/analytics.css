@@ -1456,3 +1456,6 @@ html[data-theme="dark"] #page .gotw .gnotes { border-color: rgba(233, 220, 190, 
 @media (min-width: 701px) {
   #page .bk-page.games .bk-picks { top: calc(12 * var(--u)); }
 }
+
+/* The Playoffs page's lists and tables: each team's logo beside its name. */
+#page .bk-page .bk-team img { width: 1.6em; height: 1.6em; margin-right: .4em; object-fit: contain; vertical-align: middle; }
