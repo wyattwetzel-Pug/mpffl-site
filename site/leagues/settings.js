@@ -2,8 +2,10 @@
 import * as look from "./look.js";
 import { KINDS, example, read } from "./criteria.js";
 import { attach as pickPlayer } from "./pick-player.js";
+import { NUMBERS, PARTS, POSITIONS, keyOf, money, placed, same } from "./money.js";
+import { idOf } from "./world.js";
 
-export const SUBTABS = { style: "Look", teams: "Teams & Photos", pages: "Pages", awards: "Awards", champions: "Champions", rules: "Rules" };
+export const SUBTABS = { style: "Look", teams: "Teams & Photos", pages: "Pages", awards: "Awards", champions: "Champions", rules: "Rules", settings: "Settings" };
 // The two pages that are lists the admin fills in. (News is written on the News page.)
 export const LISTS = {
   awards: { one: "award", photo: "Photo", fields: [] }, // (it has a form of its own: awardFields)
@@ -28,7 +30,7 @@ export const AWARDS = [
   ["All Pro", "The best QB, RB, WR, TE and K, on a 1st Team and a 2nd Team.", ["The choices at each position are the players with the most points", "Each team picks a 1st Team and a 2nd Team, and can't pick its own players", "A 1st Team pick counts 2 and a 2nd Team pick counts 1"], "The highest totals at each position make the 1st Team, and the next highest make the 2nd Team."],
 ];
 
-export function settingsPages({ esc, notice, logo, league, to, members, votes, winners }) {
+export function settingsPages({ esc, notice, logo, league, site, to, members, votes, winners }) {
   const flip = (act, on, label, data = "") => `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-lg="${act}" ${data}><i></i></button>`;
   // One place for a photo: what is there now, and buttons to change it.
   const spot = (name, title, kind) => {
@@ -153,6 +155,56 @@ export function settingsPages({ esc, notice, logo, league, to, members, votes, w
 
   const rules = () => offNote(() => "rules") + `<section class="card set"><h2>League Rules</h2><form data-form="rules"><label class="sr" for="rules">Rules</label><textarea id="rules" rows="16" maxlength="30000" placeholder="Type or paste your rules here.">${esc(look.text("rules"))}</textarea><button class="button">Save rules</button></form><p class="note">Start a line with # to make it a heading.</p></section>`;
 
+  /* Contracts and salaries: whether the league uses them, its numbers, and every player's contract (money.js). */
+  const cash = (n) => `$${n.toLocaleString("en-US")}`;
+  const contractPage = (t) => {
+    const season = league.season;
+    const set = money();
+    const live = window.ESPN?.teams || {};
+    const all = placed(season, live);
+    const mine = all.filter((c) => c.team === idOf(t.id));
+    const roster = (live[idOf(t.id)]?.players || []).filter((p) => p.name);
+    const at = (p) => (POSITIONS.includes(p.pos) ? POSITIONS.indexOf(p.pos) : 99);
+    const list = [...roster, ...mine.filter((c) => !c.cut && !roster.some((p) => same(p, c)))].sort((a, b) => at(a) - at(b));
+    const row = (p) => {
+      const c = mine.find((x) => same(x, p));
+      const key = keyOf(p);
+      const last = Array.from({ length: set.years }, (_, i) => season + i);
+      if (c && !last.includes(c.through)) last.push(c.through);
+      return `<li data-player="${esc(JSON.stringify({ name: p.name, pos: p.pos, nfl: p.nfl || "", sleeper: p.sleeper || "" }))}"><span class="pface" aria-hidden="true">${esc(p.name.split(" ").slice(0, 2).map((w) => w[0]).join(""))}` +
+        `${/^\d+$/.test(p.sleeper || "") ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${p.sleeper}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>` +
+        `<div class="who"><b>${esc(p.name)}</b><small>${esc([p.pos, p.nfl].filter(Boolean).join(" · "))}</small></div>` +
+        `<label class="dollars"><span aria-hidden="true">$</span><input id="c-${esc(key)}" value="${c ? c.salary : ""}" inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" autocomplete="off" aria-label="Salary for ${esc(p.name)}" title="Whole dollars"></label>` +
+        `<select id="y-${esc(key)}" aria-label="Last season of ${esc(p.name)}'s contract"><option value="">No contract</option>${last.map((y) => `<option value="${y}"${c?.through === y ? " selected" : ""}>Through ${y}</option>`).join("")}</select></li>`;
+    };
+    const cut = mine.filter((c) => c.cut);
+    const total = mine.filter((c) => !c.cut || set.cuts).reduce((n, c) => n + c.salary, 0);
+    return `<p class="back set"><a href="${esc(to("branding", "settings"))}">← Settings</a></p><section class="card set"><h2>${esc(t.name)}</h2><p class="note">${cash(total)} of ${cash(set.cap)} used this season${total > set.cap ? `, <b class="overcap">${cash(total - set.cap)} over the cap</b>` : ""}. Type a salary and pick the last season of the contract. Leave a player empty if there is no contract.</p>` +
+      (list.length ? `<form data-form="contracts" data-team="${esc(t.id)}"><ul class="rows signlist">${list.map(row).join("")}</ul><button class="button">Save contracts</button></form>` : "<p>No players on this team yet. They show up here once the team has a roster.</p>") + "</section>" +
+      (cut.length ? `<section class="card set"><h2>Cut Players</h2><p class="note">${set.cuts ? "They still count until the contract ends. Remove one to clear it." : "These don't count, because Cut players still count is off."}</p><ul class="rows">${cut.map((c) =>
+        `<li><div class="who"><b>${esc(c.name)}</b><small>${esc(c.pos)} · ${cash(c.salary)} through ${c.through}</small></div><button type="button" class="quiet" data-lg="uncontract" data-player="${esc(keyOf(c))}" data-name="${esc(c.name)}">Remove</button></li>`).join("")}</ul></section>` : "");
+  };
+  const options = (id) => {
+    const t = league.teams.find((x) => x.id === id);
+    const set = money();
+    if (t && set.on) return contractPage(t);
+    const line = (key, name, about) => `<li>${flip("money", set[key], name, `data-what="${key}"`)}<div class="who"><b>${esc(name)}</b><small>${esc(about)}</small></div></li>`;
+    const main = `<section class="card set"><h2>Contracts and Salaries</h2><p class="note">${esc(site.name)} runs your scoring and lineups. It doesn't keep contracts or salaries, so those are set here.</p><ul class="rows">` +
+      line("on", "Use contracts and salaries", "Adds the Contracts and Finances tabs to every team, and salaries to Analytics and player pages.") +
+      `${set.on ? Object.entries(PARTS).map(([k, [name, about]]) => line(k, name, about)).join("") : ""}</ul></section>`;
+    if (!set.on) return main;
+    const uses = { raise: "holdovers", tokenRaise: "tokens", fabAmount: "fab" };
+    const box = (id, name, now, low, high) => `<div>${field(id, name, now, `type="number" inputmode="numeric" step="1" min="${low}" max="${high}" required`)}</div>`;
+    const all = placed(league.season, window.ESPN?.teams);
+    const row = (x) => {
+      const mine = all.filter((c) => c.team === idOf(x.id) && (!c.cut || set.cuts));
+      return `<li><a class="card" href="${esc(to("branding", "settings", x.id))}">${logo(x, "big")}<span><b>${esc(x.name)}</b><small>${mine.length ? `${mine.length} contract${mine.length === 1 ? "" : "s"} · ${cash(mine.reduce((n, c) => n + c.salary, 0))} of ${cash(set.cap)}` : "No contracts yet"}</small></span></a></li>`;
+    };
+    return main + `<section class="card set"><h2>Cap and Prices</h2><form data-form="money"><div class="numbers">${Object.entries(NUMBERS).filter(([k]) => !uses[k] || set[uses[k]]).map(([k, [name, , low, high]]) => box(`m-${k}`, name, set[k], low, high)).join("")}</div>` +
+      (set.holdovers || set.tokens ? `<h3>Lowest price to keep a player ($)</h3><div class="numbers five">${POSITIONS.map((p) => box(`least-${p}`, p, set.minimums[p], 0, 100000)).join("")}</div>` : "") + `<button class="button">Save</button></form></section>` +
+      `<section class="card set"><h2>Player Contracts</h2><p class="note">Press a team to type in its salaries and contracts. If a player is traded, the contract goes along.</p><ul class="pickteam">${[...league.teams].sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</ul></section>`;
+  };
+
   // What the site makes of the requirements in a box: each line marked, what counts, and who that picks right now.
   const kindOf = (box) => (box.dataset.made === "new" ? document.getElementById("n-kind").value : box.dataset.made || "");
   const understood = (box) => read(box.dataset.made === "new" ? document.getElementById("n-name").value : box.dataset.own, box.value, { preseason: Boolean(window.PRESEASON), made: kindOf(box) });
@@ -174,7 +226,7 @@ export function settingsPages({ esc, notice, logo, league, to, members, votes, w
   const draw = async ([tab, id]) => {
     if (tab === "members") return await members() + votes();
     const bar = `<nav class="subtabs" aria-label="Branding">${Object.entries(SUBTABS).map(([k, name]) => `<a href="${esc(to("branding", k))}"${k === tab ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("")}</nav>`;
-    const inside = { pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id) };
+    const inside = { pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id), settings: () => options(id) };
     return bar + await inside[tab]();
   };
   return { draw, check, understood, seen, awardForm };

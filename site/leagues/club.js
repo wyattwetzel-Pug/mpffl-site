@@ -8,6 +8,7 @@ import { settingsPages, LISTS, SUBTABS } from "./settings.js";
 import { tint } from "./tint.js";
 import { numberFor } from "./pick-player.js";
 import { idOf, numberOf } from "./world.js";
+import { NUMBERS, POSITIONS, keyOf, money, same } from "./money.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ICON = {
@@ -158,7 +159,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   }
   const votes = () => window.GOTW?.adminCard() || "";
 
-  const settings = settingsPages({ esc, notice, logo: logoOf, league, row, to, members, votes, winners: (title) => ctx.awardWinners(title) });
+  const settings = settingsPages({ esc, notice, logo: logoOf, league, site, row, to, members, votes, winners: (title) => ctx.awardWinners(title) });
   // Draws the admin's part of the page. What someone is typing stays, unless it has just been saved.
   async function fill({ forget = false } = {}) {
     const hash = location.hash;
@@ -216,6 +217,13 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   const savePhoto = (spot, data) => call("save_photo", { p_league: row.id, p_spot: spot, p_data: data });
   window.addEventListener("hashchange", () => { if (stale && !settingsOpen()) location.reload(); });
 
+  // Contracts and salaries (money.js) are kept with what shows and what doesn't.
+  const saveMoney = (part) => change({ shows: { ...look.get("shows"), money: { ...look.get("shows").money, ...part } } });
+  const saveContracts = (edit, done) => {
+    const next = edit(Object.values(look.get("shows").contracts || {}));
+    return change({ shows: { ...look.get("shows"), contracts: Object.fromEntries(next.map((c) => [keyOf(c), c])) } }, done);
+  };
+
   const ACTS = {
     out: async () => { await account.signOut(); location.href = "leagues/#"; },
     adminflip: () => {
@@ -239,6 +247,11 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     },
     page: (b) => change({ pages: { ...look.get("pages"), [b.dataset.tab]: !look.isOn(b.dataset.tab) } }, `${look.label(b.dataset.tab)} is ${look.isOn(b.dataset.tab) ? "off" : "on"}.`),
     show: (b) => change({ shows: { ...look.get("shows"), [b.dataset.what]: !look.shows(b.dataset.what) } }),
+    money: (b) => saveMoney({ [b.dataset.what]: !money()[b.dataset.what] }),
+    uncontract: (b) => {
+      if (!confirm(`Take ${b.dataset.name} off the books?`)) return;
+      saveContracts((all) => all.filter((c) => keyOf(c) !== b.dataset.player), "Removed.");
+    },
     move: (b) => {
       const all = look.order();
       const near = all.filter((t) => Object.values(look.MENU).find((keys) => keys.includes(b.dataset.tab)).includes(t));
@@ -299,6 +312,21 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       const { good, why } = settings.understood(box);
       if (!good) { box.focus(); return toast(why, true); }
       change({ criteria: { ...look.get("criteria"), [name]: { kind: value("n-kind"), text: box.value.trim() } } }, `${name} is added. It's now in the Add Past Awards list.`);
+    },
+    money: () => {
+      const typed = (id) => document.getElementById(id)?.valueAsNumber;
+      const part = Object.fromEntries(Object.keys(NUMBERS).filter((k) => document.getElementById(`m-${k}`)).map((k) => [k, typed(`m-${k}`)]));
+      if (document.getElementById("least-QB")) part.minimums = Object.fromEntries(POSITIONS.map((p) => [p, typed(`least-${p}`)]));
+      saveMoney(part);
+    },
+    contracts: (form) => {
+      const rows = [...form.querySelectorAll("[data-player]")].map((li) => {
+        const [salary, through] = [li.querySelector("input").value.trim(), li.querySelector("select").value];
+        // A salary with no season picked is for this season only.
+        return { who: JSON.parse(li.dataset.player), signed: Boolean(salary || through), salary: Number(salary || 0), through: Number(through || league.season) };
+      });
+      const team = form.dataset.team;
+      saveContracts((all) => [...all.filter((c) => Number(c.through) >= league.season && !rows.some((r) => same(r.who, c))), ...rows.filter((r) => r.signed).map(({ who, salary, through }) => ({ ...who, salary, through, team }))], "Contracts saved.");
     },
     team: (form) => {
       const t = league.teams.find((x) => x.id === form.dataset.team);

@@ -9,16 +9,17 @@
   const MIN_BID = 1;
   const TOPPER_EXTRA = 1; // a topper wins the player for this much over the winning bid
   // Holdover prices (see the Rules page).
-  const HOLDOVER_MINIMUM = { QB: 60, RB: 50, WR: 40, TE: 30, K: 15 };
-  const HOLDOVER_RAISE = 25;
-  const BUK_RAISE = 20; // a BUK Token adds this to a 1-year salary; quarterbacks add the holdover raise
+  const OWN = window.GUEST?.money; // an added league sets its own numbers
+  const HOLDOVER_MINIMUM = OWN?.minimums || { QB: 60, RB: 50, WR: 40, TE: 30, K: 15 };
+  const HOLDOVER_RAISE = OWN ? OWN.raise : 25;
+  const BUK_RAISE = OWN ? OWN.tokenRaise : 20; // a BUK Token adds this to a 1-year salary; quarterbacks add the holdover raise
   const ROOKIE_PICK_ONE = { QB: 60, RB: 50, WR: 40, TE: 30, K: 16 };
   const ROOKIE_STEP = 2;
   const ROOKIE_FLOOR = 10;
   const ROOKIE_PICKS = 32;
 
   const holdoverPrice = (pos, salary) => Math.max(HOLDOVER_MINIMUM[pos] || 0, salary + HOLDOVER_RAISE);
-  const bukPrice = (pos, salary) => Math.max(HOLDOVER_MINIMUM[pos] || 0, salary + (pos === "QB" ? HOLDOVER_RAISE : BUK_RAISE));
+  const bukPrice = (pos, salary) => Math.max(HOLDOVER_MINIMUM[pos] || 0, salary + (pos === "QB" && !OWN ? HOLDOVER_RAISE : BUK_RAISE));
   const rookiePrice = (pos, pick) => Math.max(ROOKIE_FLOOR, ROOKIE_PICK_ONE[pos] - ROOKIE_STEP * (pick - 1));
 
   const plain = (name) => name.toLowerCase().replace(/[^a-z ]/g, "").split(" ")
@@ -81,6 +82,7 @@
      declaring it: his previous team's, unless it was traded ("topper" entry) or he is held over.
      Rookies never have one: only players who were on contract do. */
   function topperOf(world, a, key) {
+    if (OWN && !(OWN.on && OWN.toppers)) return "";
     const keeper = keeperOf(world, a, key);
     if (keeper) return keeper.choice === "topper" ? keeper.team : "";
     return findContract(world, key, expiring)?.team || "";

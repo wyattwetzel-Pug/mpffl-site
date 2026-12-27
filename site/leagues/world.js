@@ -4,6 +4,7 @@
    Every word that came from somewhere else (team names, managers, what the admin typed) goes through clean(). */
 import * as look from "./look.js";
 import { read } from "./criteria.js";
+import { money } from "./money.js";
 
 export const clean = (v, most = 80) => String(v ?? "").replace(/</g, "‹").replace(/>/g, "›").replace(/"/g, "”").replace(/'/g, "’").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, most);
 // A player's name keeps its apostrophe, which the player list is matched by.
@@ -155,7 +156,7 @@ export function build({ league, before, row, site }) {
   const count = Math.max(1, league.rounds.length || Math.ceil(Math.log2(Math.max(2, spots))));
 
   const LEAGUE = {
-    updated: new Date().toISOString().slice(0, 10), season: year, cap: 500, regularWeeks: league.regularWeeks, divisions,
+    updated: new Date().toISOString().slice(0, 10), season: year, cap: money().cap, regularWeeks: league.regularWeeks, divisions,
     teams: league.teams.map((t) => {
       const id = idOf(t.id);
       return { id, name: names[id], division: divided ? clean(t.division, 30) || divisions[0] : divisions[0], players: [], photo: photo(id), photoFull: photo(id), seasons: { [year]: now[id], [year - 1]: played === year - 1 ? old[id] || [] : [] } };
@@ -176,7 +177,7 @@ export function build({ league, before, row, site }) {
     rules: () => (words(look.text("rules")) ? rulesPage(look.text("rules")) : rulesPage("", row.is_admin)),
     // The league's own requirements for an award, as a plan for picking nominees, and as typed.
     criteria: (award) => { const words = look.get("criteria")[award]; return typeof words === "string" && words ? read(award, words, { preseason: Boolean(window.PRESEASON) }).plan : null; },
-    madeUp,
+    madeUp, money: money(),
     criteriaWords: (award) => clean(String(look.get("criteria")[award] || "").trim().replace(/[ ,.]*\s*\n\s*/g, " · "), 1500),
     espn: site.id === "espn" ? { id: Number(league.id), season: year, rounds: roundNames(count), teams: Object.fromEntries(league.teams.map((t) => [Number(t.id), idOf(t.id)])) } : null,
   };

@@ -5,6 +5,8 @@
   "use strict";
 
   let h; // helpers handed over by app.js
+  const M = window.GUEST?.money || null; // an added league's own choices (site/leagues/money.js); MPFFL never has them
+  const part = (key) => !M || M[key];
   let viewing = { team: "", year: 0 }; // the season picked for the figures at the top and the spending chart
 
   const FIRST_ENFORCED_SEASON = 2027; // teams must be under the cap before this auction and later ones
@@ -45,13 +47,13 @@
         `<td class="num extra">${y.players}</td></tr>`;
     });
     const next = byYear(team, h.league.season + 1);
-    const warning = next.room < 0 && next.year >= FIRST_ENFORCED_SEASON
-      ? `<p class="notice bad clear">${h.esc(team.name)} must clear ${h.money(-next.room)} before the ${next.year} auction.</p>` : "";
+    const warning = next.room < 0 && (M || next.year >= FIRST_ENFORCED_SEASON)
+      ? `<p class="notice bad clear">${h.esc(team.name)} must clear ${h.money(-next.room)} before the ${next.year} ${M ? "season" : "auction"}.</p>` : "";
     return panel("cap", "Cap by Season", warning +
       h.table([["Season"], ["Cap", 1], ["Contracts", 1, 1], ["Cut charges", 1, 1], ["Committed", 1], ["Room", 1], ["Players", 1, 1]], rows) +
-      `<p class="note">Counts contracts, cut charges, declared holdovers, BUK Token players and players signed at the ${h.league.season + 1} auction. ` +
+      (M ? `<p class="note">Counts contracts${M.cuts ? " and players cut before theirs ended" : ""}.</p>` : `<p class="note">Counts contracts, cut charges, declared holdovers, BUK Token players and players signed at the ${h.league.season + 1} auction. ` +
       `Earlier one-year auction players and free agent pickups are not in the sheet. ` +
-      `The cap is enforced starting with the ${FIRST_ENFORCED_SEASON} auction.</p>`);
+      `The cap is enforced starting with the ${FIRST_ENFORCED_SEASON} auction.</p>`));
   }
 
   function schedule(team, years) {
@@ -91,15 +93,17 @@
     const paid = [...players, ...signed].map((p) => [p.pos, p.salary]).concat(held.map((k) => [k.pos, k.price]));
     const spent = POSITIONS.map((pos) => [pos, total(paid.filter(([at]) => at === pos).map(([, n]) => n))]);
     const cuts = byYear(team, season).cuts;
+    const others = total(paid.filter(([at]) => !POSITIONS.includes(at)).map(([, n]) => n)); // a defense, say
+    if (others) spent.push(["Other", others]);
     if (cuts) spent.push(["Cuts", cuts]);
     const all = total(spent.map(([, n]) => n));
     let so = 0;
     const slices = spent.filter(([, n]) => n).map(([pos, n]) => {
       const from = (so / all) * 100;
       so += n;
-      return `var(--ring-${pos}) ${from}% ${(so / all) * 100}%`;
+      return `var(--ring-${pos}, #6f9a9a) ${from}% ${(so / all) * 100}%`;
     });
-    const key = spent.map(([pos, n]) => `<li><i style="background:var(--ring-${pos})" aria-hidden="true"></i><span>${pos}</span>` +
+    const key = spent.map(([pos, n]) => `<li><i style="background:var(--ring-${pos}, #6f9a9a)" aria-hidden="true"></i><span>${pos}</span>` +
       `<b>${h.amount(n)}</b><small>${all ? Math.round((n / all) * 100) : 0}%</small></li>`).join("");
     const ring = slices.length ? `conic-gradient(${slices.join(", ")})` : "var(--beige)";
     return panel("spend", `${season} Spending`, `<div class="spendring"><div class="ring" style="background:${ring}">` +
@@ -132,6 +136,14 @@
     const season = h.league.season;
     const next = season + 1;
     const ending = team.players.filter((p) => p.through === season).sort((a, b) => b.salary - a.salary);
+    if (M) { // the choice isn't made here in an added league, so this says only what keeping each one would cost
+      const list = ending.map((p) => `<tr><td class="player">${h.playerName(p.name, `<small>${h.esc(p.pos)} · ${h.money(p.salary)}</small>`)}</td>` +
+        `${M.holdovers ? `<td class="num"><b>${h.money(window.AUCTION_ENGINE.holdoverPrice(p.pos, p.salary))}</b></td>` : ""}</tr>`);
+      const notes = [M.holdovers && "A holdover keeps the player next season for the price shown. The commissioner puts in the new contract.",
+        M.toppers && `Anyone who goes to auction has a topper: ${h.esc(team.name)} can take the player for $1 more than the winning bid.`].filter(Boolean);
+      return panel("expiring", `Expiring after ${season}`, list.length ? h.table([["Player"], ...(M.holdovers ? [["Holdover price", 1]] : [])], list) + (notes.length ? `<p class="note">${notes.join(" ")}</p>` : "")
+        : `<p class="sub">No contracts end after ${season}.</p>`);
+    }
     const rows = ending.map((p) => `<tr><td class="player">${h.playerName(p.name, `<small>${h.esc(p.pos)} · ${h.money(p.salary)}</small>`)}</td>` +
       `<td class="num">${choice(team, p)}</td></tr>`);
     const retry = h.auction.unsaved() ? ' <button type="button" class="retry" data-resave>Save again</button>' : "";
@@ -181,7 +193,7 @@
     const A = window.AUCTION_ENGINE;
     const season = h.league.season;
     const next = season + 1;
-    const own = h.canManage(team.id);
+    const own = !M && h.canManage(team.id);
     const tokens = h.bukTokens(team.id);
     const kept = h.auction.bukUses(team.id);
     const players = h.oneYearPlayers(team.id);
@@ -213,18 +225,19 @@
       }
       return `<tr><td class="player">${h.playerName(p.name, `<small>${h.esc(p.pos)} · ${h.money(p.salary)}${menu ? ` → holdover ${h.money(price)}` : ""}</small>`)}</td><td class="num">${choice}</td></tr>`;
     });
-    const only = own || !tokens.held ? "" : ` Only ${h.esc(team.name)} can use it.`;
+    const only = M || own || !tokens.held ? "" : ` Only ${h.esc(team.name)} can use it.`;
     const closed = own && tokens.held && !h.auction.ready()
       ? `<p class="note">${window.MPFFL_ONLINE ? "Loading your saved choices… If this stays, reload the page." : 'To make a choice, open the site with "Start MPFFL".'}</p>` : "";
     const body = rows.length ? h.table([["1-year player"], ["Holdover price", 1]], rows)
       : '<p class="sub">No players on 1-year deals on the ESPN roster.</p>';
     return panel("buk", "BUK Token", `<p class="note">${status}${only}</p>${body}${closed}` +
-      `<p class="note">A token is used one of two ways, before the auction. <b>Hold over:</b> keep him for the salary plus $25 for a QB or $20 ` +
+      (M ? '<p class="note">A token keeps a player on a 1-year deal for next season at the price shown. The commissioner puts in the new contract.</p>' : `<p class="note">A token is used one of two ways, before the auction. <b>Hold over:</b> keep him for the salary plus $25 for a QB or $20 ` +
       `for others, never under the holdover minimum; to make it a 3-year deal at that salary, tick 3-year in the auction Results. ` +
-      `<b>Topper:</b> he goes to the auction, and after the bidding ${h.esc(team.name)} can take him for $1 more than the winning bid.</p>`);
+      `<b>Topper:</b> he goes to the auction, and after the bidding ${h.esc(team.name)} can take him for $1 more than the winning bid.</p>`));
   }
 
   function freeAgentMoney(team) {
+    if (M) return panel("fab", "Free Agent Money (FAB)", `<p class="big">${M.fabAmount ? h.money(M.fabAmount) : "Not set yet"}</p><p class="note">What each team gets for picking up players in a season.</p>`);
     const traded = h.moves().filter((m) => m.type === "trade").reduce((sum, m) => {
       const mine = m.sides.findIndex((s) => s.team === team.id);
       return mine < 0 ? sum : sum + (m.sides[1 - mine].fab || 0) - (m.sides[mine].fab || 0);
@@ -242,7 +255,7 @@
     const items = [...mine].reverse().map((m) =>
       `<li><span class="tag">${h.esc(m.date)}</span>${h.describe(m).map((line) => `<div>${h.esc(line)}</div>`).join("")}</li>`).join("");
     return panel("moves", "Trades and Cuts",
-      items ? `<ul class="history">${items}</ul>` : '<p class="sub">None recorded since the sheet was downloaded.</p>');
+      items ? `<ul class="history">${items}</ul>` : M ? '<p class="sub">See the <a href="#transactions">Transactions page</a>.</p>' : '<p class="sub">None recorded since the sheet was downloaded.</p>');
   }
 
   // The title, the season menu and the four figures for that season.
@@ -266,7 +279,7 @@
       if (viewing.team !== team.id || !years.includes(viewing.year)) viewing = { team: team.id, year: h.league.season };
       return `<div class="finpage">${top(team, years, viewing.year)}` +
         `<div class="teamcolumns finances"><div class="roster">${schedule(team, years)}${capTable(team, years)}${h.pickCard(team)}</div>` +
-        `<div class="side-cards">${byPosition(team, viewing.year)}${expiring(team)}${buk(team)}${drafted(team)}${freeAgentMoney(team)}${moves(team)}</div></div></div>`;
+        `<div class="side-cards">${byPosition(team, viewing.year)}${expiring(team)}${part("tokens") ? buk(team) : ""}${drafted(team)}${part("fab") ? freeAgentMoney(team) : ""}${moves(team)}</div></div></div>`;
     },
   };
 })();

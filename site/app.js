@@ -828,9 +828,11 @@
     `<button type="button" class="playerlink" data-player="${esc(name)}">${face(name)}<span><span class="pname">${esc(name)}</span>${extra}</span></button>`;
   // In the order shown. A team page opens on the first one.
   const TEAM_TABS = [["lineup", "Lineup"], ["matchup", "Matchup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
-    ["stats", "Team Analytics"], ["history", "History"], ["goats", "Hall of Fame"], ["hofstats", "HOF Stats"], ["kits", "Kits"]];
+    ["stats", "Team Analytics"], ["history", "History"], ["goats", "Hall of Fame"], ["hofstats", "HOF Stats"], ["kits", "Kits"]]
+    .filter(([key]) => !G || G.money.on || !["contracts", "finances"].includes(key));
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
-  const sorted = (players) => [...players].sort((a, b) => POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos) || b.salary - a.salary);
+  const posOrder = (p) => (POSITIONS.includes(p.pos) ? POSITIONS.indexOf(p.pos) : 99);
+  const sorted = (players) => [...players].sort((a, b) => posOrder(a) - posOrder(b) || b.salary - a.salary);
   const position = (pos) => `<span class="pos pos-${esc(pos)}">${esc(pos)}</span>`;
   const card = (title, body, extra = "") => `<section class="card ${extra}"><h2>${title}</h2>${body}</section>`;
 
@@ -864,11 +866,12 @@
     return (contract) => {
       const me = found.get(plainName(contract.name));
       if (!me || me.pos !== contract.pos) return null;
+      if (G && (prices[me.pos] || []).length < L.teams.length) return null; // too few salaries typed in to compare with
       const scored = me.total > 0;
       const rank = scored ? Math.round((place(me, "total") + place(me, "average")) / 2) : 0;
       const worth = (scored && prices[me.pos]?.[rank - 1]) || 1;
       // How much of the salary is not being earned; small salaries are judged against $25 so a cheap miss is no disaster.
-      const short = Math.min(1, Math.max(0, contract.salary - worth) / Math.max(contract.salary, 25) / 0.6);
+      const short = Math.min(1, Math.max(0, contract.salary - worth) / Math.max(contract.salary, L.cap / 20) / 0.6);
       const mix = (a, b, t) => Math.round(a + (b - a) * t);
       const [from, to, t] = short < 0.5 ? [[105, 45, 77], [48, 92, 72], short * 2] : [[48, 92, 72], [6, 78, 77], short * 2 - 1];
       return {
@@ -891,21 +894,21 @@
       const info = current ? p : p.y2025 || {};
       return `<tr><td>${position(p.pos)}</td><td class="player">` +
         playerName(p.name, p.through === season ? ' <span class="tag">Expiring</span>' : "") +
-        `</td><td class="extra">${info.nfl ? badge(info.nfl) + esc(info.nfl) : "—"}</td><td class="num extra">${info.age ?? "—"}</td>` +
-        `<td class="num">${salary(p)}</td><td class="num">${p.through}</td><td class="num extra">${info.bye ?? "—"}</td></tr>`;
+        `</td><td class="extra">${info.nfl ? badge(info.nfl) + esc(info.nfl) : "—"}</td>${G ? "" : `<td class="num extra">${info.age ?? "—"}</td>`}` +
+        `<td class="num">${salary(p)}</td><td class="num">${p.through}</td>${G ? "" : `<td class="num extra">${info.bye ?? "—"}</td>`}</tr>`;
     });
     const key = players.some((p) => judge(p)) ? '<p class="valuekey"><span>Worth it</span><i aria-hidden="true"></i><span>Overpaid</span>' +
       `<small>Salary color compares ${current ? "this season’s" : season} points with what that production costs in our league.</small></p>` : "";
     return rows.length
-      ? table([["Pos"], ["Player"], ["NFL", 0, 1], ["Age", 1, 1], ["Salary", 1], ["Last year", 1], ["Bye", 1, 1]], rows) + key
-      : `<p class="sub">No contracts recorded for ${season}.</p>`;
+      ? table([["Pos"], ["Player"], ["NFL", 0, 1], ...(G ? [] : [["Age", 1, 1]]), ["Salary", 1], ["Last year", 1], ...(G ? [] : [["Bye", 1, 1]])], rows) + key
+      : `<p class="sub">No contracts recorded for ${season}.${G && isAdmin() ? ' <a href="#branding/settings">Add them in Settings</a>.' : ""}</p>`;
   }
 
   // Contracts signed in the first season (2025) run through 2026 (two-year deals, since removed) or 2027.
   const FIRST_SEASON = 2025;
   function playersIn(team, season) {
     if (season === L.season) return team.players;
-    if (season !== FIRST_SEASON) return [];
+    if (G || season !== FIRST_SEASON) return [];
     // team2025 is set for players who have changed MPFFL teams since then.
     return L.teams.flatMap((t) => t.players.filter((p) =>
       (p.through === FIRST_SEASON + 1 || p.through === FIRST_SEASON + 2) && (p.team2025 || t.id) === team.id));
@@ -1165,13 +1168,15 @@
       }).join(", ");
       return `<tr><td><b>${year}</b></td><td>${text || "None"}</td></tr>`;
     });
-    const cuts = ["Conditional", "Unconditional"].map((name) => `<tr><td><b>${name}</b></td><td class="num">—</td></tr>`);
+    const part = (key) => !G || G.money[key]; // an added league can leave some of these out
+    const cuts = (G ? [] : ["Conditional", "Unconditional"]).map((name) => `<tr><td><b>${name}</b></td><td class="num">—</td></tr>`);
     const tokens = bukTokens(team.id);
     cuts.push(`<tr><td><b>BUK Token</b></td><td class="num">${tokens.done ? tokens.held : "—"}</td></tr>`);
-    return `<div class="finpair"><section class="card money fin-picks"><h2><img src="${window.HELMETS.src(team.id)}" alt="">Rookie Draft Picks</h2>` +
-      `${table([["Year"], ["Picks held"]], rows)}</section>` +
-      `<section class="card money fin-cuts"><h2>Cuts &amp; Tokens</h2>${table([["Type"], ["Held", 1]], cuts)}` +
-      `<p class="note">Updated after the ${L.season} season.</p></section></div>`;
+    if (!part("picks") && !part("tokens")) return "";
+    return `<div class="finpair">` + (!part("picks") ? "" : `<section class="card money fin-picks"><h2><img src="${window.HELMETS.src(team.id)}" alt="">Rookie Draft Picks</h2>` +
+      `${table([["Year"], ["Picks held"]], rows)}</section>`) +
+      (!part("tokens") ? "" : `<section class="card money fin-cuts"><h2>${G ? "Tokens" : "Cuts &amp; Tokens"}</h2>${table([["Type"], ["Held", 1]], cuts)}` +
+      `<p class="note">Updated after the ${L.season} season.</p></section>`) + "</div>";
   }
 
   // The year chosen on a team's Contracts tab; it starts over on another team.
@@ -1235,7 +1240,7 @@
     const signed = !current ? [] : window.AUCTION.signings(team.id).sort((a, b) => b.salary - a.salary).map((p) =>
       `<tr><td>${position(p.pos)}</td><td class="player">${playerName(p.name)}</td><td class="num">${amount(p.salary)}</td>` +
       `<td class="num">${p.through}</td></tr>`);
-    const options = [...seasons].sort((a, b) => b - a)
+    const options = (G ? [L.season] : [...seasons]).sort((a, b) => b - a) // an added league's contracts start with this season
       .map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y} Season</option>`).join("");
     const picker = `<select class="yearpick" id="team-year" aria-label="Contract year">${options}</select>`;
     const note = current ? "" : `<p class="note">Showing the two- and three-year contracts signed in ${year} (${players.length}, ${money(total)}), ` +
@@ -1778,7 +1783,7 @@
       `<td class="num"><b>${picks.filter((p) => p.holder === t.id).length}</b></td></tr>`);
     // Rounds have one pick per team, so the price chart is split the same way.
     const perRound = L.teams.length;
-    const prices = [1, 2].map((round) => {
+    const prices = (G && !(G.money.on && G.money.holdovers) ? [] : [1, 2]).map((round) => {
       const body = Array.from({ length: perRound }, (_, i) => {
         const pick = (round - 1) * perRound + i + 1;
         return `<tr><td><b>${pick}</b></td>${POSITIONS.map((pos) => `<td class="num">${amount(A.rookiePrice(pos, pick))}</td>`).join("")}</tr>`;

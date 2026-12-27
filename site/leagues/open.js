@@ -8,6 +8,7 @@ import * as look from "./look.js";
 import { build, clean, idOf, numberOf, roundNames } from "./world.js";
 import { make as sleeperLive } from "./sleeper-live.js";
 import { makeAccount } from "./club.js";
+import { sign } from "./money.js";
 
 const id = new URLSearchParams(location.search).get("l") || "";
 // MPFFL's own data, sign-ins and pictures of its players. None of it is loaded here.
@@ -203,6 +204,7 @@ async function open() {
   const moves = window.ESPN_LIVE.transactions(null).then((d) => { window.TRANSACTIONS = d; }).catch(() => {});
   await Promise.race([Promise.all([fetched, moves]), new Promise((r) => setTimeout(r, 12000))]);
   window.TRANSACTIONS ||= { updated: "", season: league.season, entries: [], missingTrades: 0 };
+  sign(LEAGUE, window.ESPN);
   await Promise.all(files.filter((f) => f !== "espn-live.js").map(script));
   if (league.season !== 2026) window.PRESEASON = null;
 

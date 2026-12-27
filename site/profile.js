@@ -204,12 +204,12 @@
 
   function leaguePanel() {
     const { owner, contract } = ctx.find(state.name);
-    const body = owner
+    const body = window.GUEST && !window.GUEST.money.on ? "" : owner // (an added league may not use contracts)
       ? `<dl><dt>Owner</dt><dd><a href="#teams/${esc(owner.id)}" data-close>${esc(owner.name)}</a></dd>` +
         `<dt>Salary</dt><dd>$${contract.salary}</dd><dt>Last contract season</dt><dd>${contract.through}</dd></dl>`
       : muted("Not under contract in MPFFL.");
     const awards = ctx.awards(state.name);
-    return panel("In MPFFL", body + (awards.length ? `<ul>${awards.map((t) => `<li>🏆 ${esc(t)}</li>`).join("")}</ul>` : ""));
+    return panel("In MPFFL", (body || (awards.length ? "" : muted("No awards yet."))) + (awards.length ? `<ul>${awards.map((t) => `<li>🏆 ${esc(t)}</li>`).join("")}</ul>` : ""));
   }
 
   // What the player has won in this league, one card each.
@@ -303,7 +303,7 @@
       const adp = state.data.adp && state.data.adp.stats && state.data.adp.stats[state.scoring === "half" ? "adp_half_ppr" : "adp_ppr"];
       tiles = tile("Season rank", rank && rank < 999 ? `${esc(state.pos)} ${rank}` : "–") +
         tile("ADP", drafted(adp) ? pickLabel(adp, 12) : "–", drafted(adp) ? String(ctx.season) : "") +
-        tile("MPFFL salary", contract ? `$${contract.salary}` : "–") +
+        (window.GUEST && !window.GUEST.money.on ? "" : tile("MPFFL salary", contract ? `$${contract.salary}` : "–")) +
         tile("Pts / game", one(f.ppg), f.log.length ? `${f.log.length} games` : "") +
         (f.projection ? tile("Projected", one(points(f.projection)), `week ${f.next.week}`) : "");
     }

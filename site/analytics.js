@@ -12,16 +12,18 @@
 
   let h; // helpers handed over by app.js
   let year = "all"; // the season menu: "all" or a season
-  let leaders = "spend"; // the All-Time Leaders tab
+  const NO_MONEY = Boolean(window.GUEST && !window.GUEST.money.on); // an added league that doesn't use salaries
+  let leaders = NO_MONEY ? "wins" : "spend"; // the All-Time Leaders tab
   let fullTable = false; // Team Spending & Value shows every team
   let tradeLog = false; // the Trade Hindsight log shows every trade
 
   const TABS = [["", "Overview"], ["financials", "Financials"], ["teams", "Team Analysis"], ["trends", "Historical Trends"],
-    ["players", "Player Analytics"], ["draft", "Draft Analytics"], ["advanced", "Advanced Metrics"], ["tradeHindsight", "Trade Hindsight"]];
+    ["players", "Player Analytics"], ["draft", "Draft Analytics"], ["advanced", "Advanced Metrics"], ["tradeHindsight", "Trade Hindsight"]]
+    .filter(([key]) => !NO_MONEY || !["financials", "players"].includes(key));
   // Old addresses: the Salary Cap and Draft Picks tabs live on in Financials and Draft Analytics.
   const OLD = { cap: "financials", picks: "draft" };
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
-  const FIRST_AUCTION = 2025;
+  const FIRST_AUCTION = window.GUEST ? window.LEAGUE.season - 1 : 2025; // (an added league's salaries start with this season)
 
   const ICONS = {
     trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4c0 3 1.500 4.500 3.500 4.500M17 6h3c0 3-1.500 4.500-3.500 4.500M12 14v4M8 20h8"/>',
@@ -212,8 +214,9 @@
       `<li>${icon(name)}<div><strong class="nohelm">${title}</strong><p class="nohelm">${text}</p></div></li>`).join("")}</ul>`;
   }
 
-  const BANDS = [["$400+", 400, Infinity, "#a5533f"], ["$300 – $399", 300, 400, "#c9a24a"], ["$200 – $299", 200, 300, "#9fb58a"],
-    ["$100 – $199", 100, 200, "#4f9a63"], ["$0 – $99", 0, 100, "#b7dcb9"]];
+  const FIFTH = Math.max(1, Math.round(window.LEAGUE.cap / 5)); // $100 with MPFFL's cap
+  const BANDS = [[`$${FIFTH * 4}+`, FIFTH * 4, Infinity, "#a5533f"], ...[["#c9a24a", 3], ["#9fb58a", 2], ["#4f9a63", 1], ["#b7dcb9", 0]]
+    .map(([color, n]) => [`$${FIFTH * n} – $${FIFTH * (n + 1) - 1}`, FIFTH * n, FIFTH * (n + 1), color])];
   function distribution(y) {
     const values = teams().map((t) => payroll(t, y));
     const counts = BANDS.map(([, low, high]) => values.filter((n) => n >= low && n < high).length);
@@ -264,7 +267,7 @@
       const count = tradesIn(y).length;
       const top = games(y).sort((a, b) => b.pf - a.pf)[0];
       const facts = [tracked(y) ? `${count} trade${count === 1 ? "" : "s"}` : "Trades not tracked", `${cash(mean(values))} avg spend`,
-        `${values.filter((n) => n > 300).length} teams > $300`];
+        `${values.filter((n) => n > FIFTH * 3).length} teams > $${FIFTH * 3}`];
       return `<li><strong>${y}</strong><p>${facts.join(" · ")}</p>` +
         (top ? `<p class="nohelm">High score: ${top.pf.toFixed(2)} by ${h.esc(top.team.name)}</p>` : "") + "</li>";
     });
@@ -1052,12 +1055,37 @@
 
   /* ---------- page ---------- */
 
+  // Takes everything about money out of a page: its panels, figures, table columns and sentences.
+  function withoutMoney(html) {
+    if (!NO_MONEY) return html;
+    const box = document.createElement("template");
+    box.innerHTML = html;
+    const about = (el) => /\$|\b(cap|spend|spending|salary|payroll|contracts?|money|wins? cheap|cheapest|value|paid|roi)\b/i.test(el?.textContent || "");
+    const all = (what) => [...box.content.querySelectorAll(what)];
+    for (const x of all(".anpanel")) if (about(x.querySelector("h2")) && !/Trade/.test(x.querySelector("h2").textContent)) x.remove();
+    for (const x of all(".anpanel")) if ([...x.querySelectorAll("svg text")].some((t) => /^\$/.test(t.textContent))) x.remove();
+    for (const x of all(".anpanel li")) if (/^Contract cost/.test(x.textContent.trim())) x.remove();
+    for (const x of all(".antiles")) x.dataset.fit = "";
+    for (const x of all(".antile")) if (about(x.querySelector(".antiletop"))) x.remove();
+    for (const x of all(".aninsights li, .annote, .anlegend, [data-an=leaders][data-key=spend]")) if (about(x)) x.remove();
+    for (const x of all(".antimeline p")) if (/\$/.test(x.textContent)) x.textContent = x.textContent.split(" · ").filter((t) => !/\$/.test(t)).join(" · ");
+    for (const t of all(".antable")) {
+      const out = [...t.querySelectorAll("thead th")].map((th, i) => (/\$|spend|salary|payroll|cap|roi/i.test(th.textContent) ? i : -1)).filter((i) => i >= 0).reverse();
+      for (const row of t.rows) for (const i of out) row.cells[i]?.remove();
+    }
+    for (const row of all(".anrow")) {
+      const left = row.children.length;
+      if (!left) row.remove(); else if (left < 3) { row.classList.remove("an3", "anlow"); row.classList.toggle("an2", left === 2); }
+    }
+    return box.innerHTML;
+  }
+
   function render(wanted) {
     const asked = OLD[wanted] || wanted || "";
     const tab = TABS.some(([key]) => key === asked) ? asked : "";
     if (year !== "all" && !played().includes(Number(year))) year = "all";
     const body = { "": overview, financials, teams: teamAnalysis, trends, players: playerAnalytics, draft: draftAnalytics, advanced, tradeHindsight }[tab]();
-    return `<div class="an">${header()}${tabs(tab)}${body}</div>`;
+    return `<div class="an">${header()}${tabs(tab)}${withoutMoney(body)}</div>`;
   }
 
   function attach(helpers) {
@@ -1078,5 +1106,5 @@
     });
   }
 
-  window.ANALYTICS = { attach, render, team: teamPage };
+  window.ANALYTICS = { attach, render, team: (team) => withoutMoney(teamPage(team)) };
 })();

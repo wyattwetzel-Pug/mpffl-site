@@ -540,7 +540,7 @@
     const matches = rookies().filter((p) => !isTaken(p) && (filter === "ALL" || p.pos === filter) && searchable(p.name).includes(q));
     const rows = matches.slice(0, shown).map((p) =>
       `<tr><td class="rk">${p.overall || "–"}</td>` +
-      `<td>${opener(p, "dwho", `${face(p)}<span><b class="pname">${esc(p.name)}</b><small>${esc(p.school || p.nfl || "")} · holdover&nbsp;${ctx.money(ctx.price(p.pos, priced))}</small></span>`)}</td>` +
+      `<td>${opener(p, "dwho", `${face(p)}<span><b class="pname">${esc(p.name)}</b><small>${esc(p.school || p.nfl || "")} ${window.GUEST && !(window.GUEST.money.on && window.GUEST.money.holdovers) ? "" : ` · holdover&nbsp;${ctx.money(ctx.price(p.pos, priced))}`}</small></span>`)}</td>` +
       `<td class="mid">${ctx.position(p.pos)}</td><td class="mid wide">${school(p)}</td><td class="mid wide adp">${adp(p)}</td>` +
       `<td class="end">${confirm && keyOf(confirm.player) === keyOf(p) ? confirmButtons()
         : button("pick", "Draft", `class="primary" data-key="${esc(keyOf(p))}" title="Holdover if kept: ${ctx.money(ctx.price(p.pos, priced))}" aria-label="Draft ${esc(p.name)}"${allowed ? "" : " disabled"}`)}</td></tr>`).join("");

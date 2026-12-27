@@ -23,7 +23,7 @@
   function start(league) {
     const teams = {};
     for (const t of league.teams) {
-      teams[t.id] = { ...t, players: t.players.map((p) => ({ ...p })), dead: [], capChange: {} };
+      teams[t.id] = { ...t, players: t.players.map((p) => ({ ...p })), dead: (t.dead || []).map((d) => ({ ...d })), capChange: {} }; // (only an added league starts with cuts)
     }
     const picks = {};
     for (const [year, list] of Object.entries(league.picks)) picks[year] = list.map((p) => ({ ...p }));
