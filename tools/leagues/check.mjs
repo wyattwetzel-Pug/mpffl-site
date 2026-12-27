@@ -1,0 +1,101 @@
+// Tries the database rules with pretend people: node tools/leagues/check.mjs
+import { database, call } from "./practice.mjs";
+const { db, results } = await database();
+let bad = 0;
+const say = (ok, what, more = "") => { if (!ok) bad++; console.log(ok ? "ok  " : "FAIL", what, ok ? "" : more); };
+results.forEach((r) => say(r.startsWith("OK"), r));
+const user = async (email, provider = "google", age = "0 minutes") => {
+  const { id } = (await db.query("insert into auth.users (email, created_at) values ($1, now() - $2::interval) returning id", [email, age])).rows[0];
+  await db.query("insert into auth.identities values ($1, $2)", [id, provider]);
+  return id;
+};
+const profile = async (id) => (await db.query("select * from public.profiles where id = $1", [id])).rows[0];
+const [admin, joe, eve, zoe] = [await user("admin@practice.test"), await user("joe@practice.test"), await user("eve@practice.test"), await user("zoe@practice.test")];
+const no = async (what, me, name, args, text) => { try { const out = await call(db, me, name, args); say(false, what, JSON.stringify(out)); } catch (e) { say(!text || e.message.includes(text), what, e.message); } };
+const mails = async () => (await db.query("select body from net.sent order by id")).rows.map((r) => r.body);
+const home = (me) => call(db, me, "my_home", {});
+const people = () => call(db, admin, "league_people", { p_league: id });
+
+const id = await call(db, admin, "add_league", { p_site: "sleeper", p_site_id: "123456", p_name: "Test <b>League", p_season: 2026, p_person: " Al  Admin " });
+const other = await call(db, eve, "add_league", { p_site: "espn", p_site_id: "77", p_name: "Eve's", p_season: 2026, p_person: "Eve" });
+const { password } = await people();
+say(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(password), "a password is made", password);
+await no("the same league twice", admin, "add_league", { p_site: "sleeper", p_site_id: "123456", p_name: "x", p_season: 2026, p_person: "Al" }, "already added");
+await no("an unknown league site", admin, "add_league", { p_site: "yahoo", p_site_id: "1", p_name: "x", p_season: 2026, p_person: "Al" });
+await no("signed out: joining", null, "join_league", { p_password: password, p_person: "Nobody" });
+await no("signed out: home", null, "my_home", {});
+await no("signed out: people", null, "league_people", { p_league: id });
+
+say((await call(db, joe, "join_league", { p_password: "WRONG", p_person: "Joe" })).problem, "a wrong password is turned away");
+const asked = await call(db, joe, "join_league", { p_password: ` ${password.toLowerCase()} `, p_person: "Joe <i>" });
+say(asked.league === "Test <b>League", "the right password works, in small letters too", JSON.stringify(asked));
+await call(db, joe, "join_league", { p_password: password, p_person: "Joe" });
+let sent = await mails();
+say(sent.length === 1 && sent[0].to[0].email === "admin@practice.test", "one email, to that league's admin only", JSON.stringify(sent));
+say(!sent[0].htmlContent.includes("<i>") && sent[0].htmlContent.includes(`#l/${id}/people`), "the email is safe and links to the request");
+say((await home(joe)).leagues.length === 0 && (await home(joe)).requests[0].status === "waiting", "asking does not let anyone in");
+say((await home(admin)).leagues[0].waiting === 1, "the admin sees one waiting");
+const { requests: [r] } = await people();
+for (const [who, me] of [["the joiner", joe], ["another league's admin", eve]]) {
+  await no(`${who}: accepting the request`, me, "answer_request", { p_request: r.id, p_accept: true, p_team: "3" }, "Only the league's admin");
+  await no(`${who}: seeing the people and password`, me, "league_people", { p_league: id }, "Only the league's admin");
+  await no(`${who}: assigning a team`, me, "assign_team", { p_league: id, p_member: admin, p_team: "3" }, "Only the league's admin");
+  await no(`${who}: a new password`, me, "new_password", { p_league: id }, "Only the league's admin");
+  await no(`${who}: deleting the league`, me, "delete_league", { p_league: id }, "Only the league's admin");
+}
+await no("accepting without a team", admin, "answer_request", { p_request: r.id, p_accept: true, p_team: null }, "Choose a team");
+await call(db, admin, "answer_request", { p_request: r.id, p_accept: true, p_team: "3" });
+const joined = await home(joe);
+say(joined.leagues[0]?.team === "3" && !joined.leagues[0].is_admin && !joined.requests.length, "accepted: in the league with that team, not an admin", JSON.stringify(joined));
+say(!JSON.stringify(joined).includes(password.replace("-", "")), "a member is not shown the password");
+await no("a member: seeing the password", joe, "league_people", { p_league: id }, "Only the league's admin");
+say((await call(db, joe, "join_league", { p_password: password, p_person: "Joe" })).problem?.includes("already in"), "joining twice");
+await call(db, admin, "assign_team", { p_league: id, p_member: joe, p_team: "5" });
+await call(db, admin, "assign_team", { p_league: id, p_member: admin, p_team: "1" });
+say((await home(joe)).leagues[0].team === "5", "the admin can change a team");
+
+await call(db, zoe, "join_league", { p_password: password, p_person: "Zoe" });
+await call(db, admin, "answer_request", { p_request: (await people()).requests[0].id, p_accept: false, p_team: null });
+await call(db, zoe, "cancel_request", { p_request: (await home(zoe)).requests[0].id });
+say((await call(db, zoe, "join_league", { p_password: password, p_person: "Zoe" })).problem?.includes("tomorrow"), "declined: cannot ask again straight away");
+say((await mails()).length === 2, "and sends no more email");
+await call(db, admin, "new_password", { p_league: id });
+say((await people()).password !== password && (await call(db, eve, "join_league", { p_password: password, p_person: "Eve" })).problem, "an old password stops working");
+for (let i = 0; i < 9; i++) await call(db, eve, "join_league", { p_password: `BAD${i}`, p_person: "Eve" });
+say((await call(db, eve, "join_league", { p_password: (await people()).password, p_person: "Eve" })).problem?.includes("Too many"), "guessing is stopped after 10 wrong tries");
+await call(db, admin, "assign_team", { p_league: id, p_member: admin, p_team: "2" });
+{
+  const spam = await user("spam@practice.test"); const before = (await mails()).length; const now = (await people()).password;
+  for (let i = 0; i < 15; i++) { await call(db, spam, "join_league", { p_password: now, p_person: "Spam" }); const q = (await home(spam)).requests[0]; if (q) await call(db, spam, "cancel_request", { p_request: q.id }); }
+  say((await mails()).length - before === 10, "asking over and over is stopped", String((await mails()).length - before));
+}
+await no("the admin leaving", admin, "leave_league", { p_league: id }, "cannot leave");
+await no("removing the admin", admin, "remove_member", { p_league: id, p_member: admin }, "cannot be removed");
+await call(db, admin, "remove_member", { p_league: id, p_member: joe });
+say(!(await home(joe)).leagues.length, "a removed member is out");
+for (const t of ["leagues", "members", "join_requests", "password_tries", "site_settings"]) for (const role of ["anon", "authenticated"]) {
+  let open = true;
+  try { await db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query(`select * from public.${t}`); }); } catch { open = false; }
+  say(!open, `${role} cannot read ${t}`);
+}
+// MPFFL's own accounts
+{
+  say(!await profile(joe), "someone new here is not on MPFFL's list");
+  await call(db, joe, "mpffl_arrive", {});
+  say((await profile(joe)).email === "joe@practice.test" && !(await profile(joe)).is_admin && !(await profile(joe)).team_id, "signing in to MPFFL puts them on it, with no team and no powers");
+  const old = await user("old@practice.test", "google", "2 days"); await home(old);
+  say(await profile(old), "an MPFFL account waiting for its team stays");
+  const owner = await user("owner@practice.test"); await db.query("update public.profiles set team_id = 'trey' where id = $1", [owner]); await home(owner);
+  const boss = await user("boss@practice.test"); await db.query("update public.profiles set is_admin = true where id = $1", [boss]); await home(boss);
+  await call(db, owner, "mpffl_arrive", {});
+  say((await profile(owner))?.team_id === "trey" && (await profile(boss))?.is_admin, "MPFFL owners and the commissioner keep their team and powers");
+  const unproven = await user("someone@practice.test", "email");
+  await no("an email that was never checked", unproven, "my_home", {}, "Google");
+  await no("an email that was never checked: joining", unproven, "join_league", { p_password: "A", p_person: "B" }, "Google");
+  await no("signed out: arriving at MPFFL", null, "mpffl_arrive", {});
+}
+await no("calling a helper directly", admin, "x_password", {}, "permission denied");
+await call(db, admin, "delete_league", { p_league: id });
+say(!(await home(admin)).leagues.length && (await home(eve)).leagues[0].id === other, "deleting one league leaves the others");
+console.log(bad ? `${bad} FAILED` : "All good");
+process.exit(bad ? 1 : 0);

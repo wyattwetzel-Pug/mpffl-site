@@ -323,3 +323,13 @@ To update the web copy after a change: in GitHub Desktop press **Commit to main*
 
 ## Not built yet
 Putting it online, bidding from each owner's device, turning auction results into contracts, free agent contracts, FAB balances, and who holds cuts, toppers and practice squad spots.
+
+## Join / Add a League (other people's leagues)
+- `site/leagues/` is its own small website at pugfantasy.com/leagues/. It shares MPFFL's sign-in service, and nothing else.
+- `site/front-door.js` sends only new visitors there. Anyone who has signed in to MPFFL, pressed "Open MPFFL" or followed a link to a page gets MPFFL.
+- Whoever adds a Sleeper or public ESPN league is its admin and gets a league password made by the site. Someone who types it is
+  put on the admin's Members page, and the admin picks their team. Nobody sees a league before that. Google sign-in only,
+  because this project does not check email sign-ups.
+- `database/leagues.sql` holds the rules. `database/leagues_email.sql` turns on the emails to admins (Brevo; key in Supabase's Vault as `brevo_key`).
+- A new league site is one file in `site/leagues/connectors/`, listed in its `index.js` and in the Content-Security-Policy line of `site/leagues/index.html`.
+- Try the whole website with pretend people: `cd tools/leagues && npm install`, then `node tools/leagues/practice.mjs`. Check the rules: `node tools/leagues/check.mjs`.

@@ -120,7 +120,9 @@
         keep({ ...session, user });
       }
       // Every column, so the Editor setting comes along once database/news.sql has been run (and nothing breaks before).
-      const rows = await rest(`profiles?select=*&id=eq.${session.user.id}`);
+      let rows = await rest(`profiles?select=*&id=eq.${session.user.id}`);
+      // Accounts made on the Join / Add a League pages are kept off the commissioner's list until they sign in here.
+      if (!rows.length && await rpc("mpffl_arrive", {}).then(() => true, () => false)) rows = await rest(`profiles?select=*&id=eq.${session.user.id}`);
       profile = rows[0] || { email: session.user.email, team_id: null, is_admin: false };
       keep({ ...session, profile });
       people = profile.is_admin ? await rest("profiles?select=*&order=created_at") : null;
