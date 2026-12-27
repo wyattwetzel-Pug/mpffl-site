@@ -101,16 +101,20 @@ const COLUMNS = {
   "Super Bowl MVP": ["Year", "Player", "Fantasy Points", "Owner"], "League Winner of the Year": ["Year", "Player", "Preseason", "End of season", "Owner"],
   "Game of the Year": ["Year", "Winner", "Game", "Loser"], "Comeback Team of the Year": ["Year", "Team", "This Season", "Last Season"],
 };
+// The awards made up under New Award, with what each takes to win: { name: requirements }.
+const madeUp = () => Object.fromEntries(Object.entries(look.get("criteria")).filter(([, v]) => v && typeof v === "object").map(([title, v]) => [clean(title), clean(String(v.text || "").trim().replace(/[ ,.]*\s*\n\s*/g, " · "), 1500)]));
 function awards(owners) {
   const all = Object.entries(COLUMNS).map(([title, columns]) => ({ title, columns, rows: [] }));
+  const plain = (title) => ({ title, columns: ["Year", "Player", "Team", "Note"], rows: [] }); // an award the admin made up
+  for (const title of Object.keys(madeUp())) if (!all.some((a) => a.title.toLowerCase() === title.toLowerCase())) all.push(plain(title));
   const add = (title, item) => {
     const same = all.find((a) => a.title.toLowerCase() === title.toLowerCase());
-    const award = same || { title, columns: ["Year", "Player", "Team", "Note"], rows: [] };
+    const award = same || plain(title);
     if (!same) all.push(award);
     const who = item.team ? owners[idOf(item.team)] || clean(item.who) : clean(item.who);
     const player = item.player ? cleanPlayer(item.player) : ""; // a player's award: who is then the team that had them
     // An award the admin made up, or one added before there was a player box, may have only a name.
-    if (player || !same) {
+    if (player || !Object.hasOwn(COLUMNS, award.title)) {
       const row = { Player: player || (item.team ? "" : who), [award.columns.find((c) => c === "Team" || c === "Owner") || "Team"]: player || item.team ? who : "" };
       award.rows.push(award.columns.map((c) => (c === "Year" ? String(Number(item.year) || "") : c === "Note" ? clean(item.note) : row[c] || "")));
       return;
@@ -172,6 +176,7 @@ export function build({ league, before, row, site }) {
     rules: () => (words(look.text("rules")) ? rulesPage(look.text("rules")) : rulesPage("", row.is_admin)),
     // The league's own requirements for an award, as a plan for picking nominees, and as typed.
     criteria: (award) => { const words = look.get("criteria")[award]; return typeof words === "string" && words ? read(award, words, { preseason: Boolean(window.PRESEASON) }).plan : null; },
+    madeUp,
     criteriaWords: (award) => clean(String(look.get("criteria")[award] || "").trim().replace(/[ ,.]*\s*\n\s*/g, " · "), 1500),
     espn: site.id === "espn" ? { id: Number(league.id), season: year, rounds: roundNames(count), teams: Object.fromEntries(league.teams.map((t) => [Number(t.id), idOf(t.id)])) } : null,
   };

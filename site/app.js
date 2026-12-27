@@ -1443,7 +1443,9 @@
   }
 
   const awardTitles = (year) => [...AWARD_CARDS, ...L.awards.map((a) => a.title)
-    .filter((t) => t !== "Champion" && !AWARD_CARDS.includes(t) && (year === undefined || winners(t, year).length))];
+    .filter((t) => t !== "Champion" && !AWARD_CARDS.includes(t) && (year === undefined || winners(t, year).length || (year === L.season && Object.hasOwn(newAwards(), t))))];
+  // Awards an added league's admin made up, which show this season before anyone has won them: { name: requirements }.
+  const newAwards = () => G?.madeUp() || {};
 
   // The colour of the stripe under each card's title, by the award or the picture on the card.
   const AWARD_TONES = { "MVP": "#4a8bd8", "Coach of the Year": "#1f6b3a", "Super Bowl MVP": "#6a3d9c", "League Winner of the Year": "#6a3d9c",
@@ -1480,6 +1482,7 @@
   // The Awards page's seasons. An added league has this season, and any before it that has a winner (its admin can add them for
   // any year on the Branding page). Those past seasons show only the awards that were won.
   const awardSeasons = () => (G ? [L.season, ...new Set(awardRows().map((a) => Number(a.row.Year)).filter((y) => y > 0 && y < L.season).sort((a, b) => b - a))] : seasons);
+  const short = (text) => (text ? esc(text.length > 90 ? `${text.slice(0, 88).trim()}…` : text) : "");
   const wonOnly = (year) => Boolean(G) && year < L.season;
 
   function awardWinners() {
@@ -1489,7 +1492,7 @@
       return awardTile(title, found.length
         ? found.map((w) => awardEntry(w.picture, w.name, `${awardYear} Season`, w.facts)).join("")
         : awardEntry(NOBODY, noWinner(title, awardYear), `${awardYear} Season`,
-          [awardYear < AWARD_STARTS[title] ? "" : AWARD_NOTES[title]]), title);
+          [awardYear < AWARD_STARTS[title] ? "" : AWARD_NOTES[title] || short(newAwards()[title])]), title);
     });
     const open = Array(OPEN_AWARDS).fill(awardTile("New Award", awardEntry(NOBODY, "Coming soon", `${awardYear} Season`)));
     if (past) return `${winners("Champion", awardYear).length ? championBanner(awardYear) : ""}<div class="awardgrid">${cards.join("")}</div>`;

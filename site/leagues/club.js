@@ -234,7 +234,8 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     },
     usual: (b) => {
       const { [b.dataset.award]: gone, ...left } = look.get("criteria");
-      if (confirm("Go back to the site's way of picking this award? Your requirements will be removed.")) change({ criteria: left }, "Back to the site's way.");
+      const made = typeof gone === "object";
+      if (confirm(made ? `Remove ${b.dataset.award}? Any winners you added for it stay until you delete them.` : "Go back to the site's way of picking this award? Your requirements will be removed.")) change({ criteria: left }, made ? "Removed." : "Back to the site's way.");
     },
     page: (b) => change({ pages: { ...look.get("pages"), [b.dataset.tab]: !look.isOn(b.dataset.tab) } }, `${look.label(b.dataset.tab)} is ${look.isOn(b.dataset.tab) ? "off" : "on"}.`),
     show: (b) => change({ shows: { ...look.get("shows"), [b.dataset.what]: !look.shows(b.dataset.what) } }),
@@ -287,7 +288,17 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       settings.check(box);
       const { good, why } = settings.understood(box);
       if (!good) { box.focus(); return toast(why, true); }
-      change({ criteria: { ...look.get("criteria"), [form.dataset.award]: box.value.trim() } }, "Saved. This award now goes by your requirements.");
+      change({ criteria: { ...look.get("criteria"), [form.dataset.award]: box.dataset.made ? { kind: box.dataset.made, text: box.value.trim() } : box.value.trim() } }, box.dataset.made ? "Saved." : "Saved. This award now goes by your requirements.");
+    },
+    newaward: (form) => {
+      const name = value("n-name").trim();
+      const box = document.getElementById("n-text");
+      const there = [...document.getElementById("f-title").options].find((o) => o.value && [o.value, o.text].some((t) => t.toLowerCase() === name.toLowerCase()));
+      if (there || /^all[- ]pro\b/i.test(name)) return toast(`${there?.text || "All-Pro"} is already an award.`, true);
+      settings.check(box);
+      const { good, why } = settings.understood(box);
+      if (!good) { box.focus(); return toast(why, true); }
+      change({ criteria: { ...look.get("criteria"), [name]: { kind: value("n-kind"), text: box.value.trim() } } }, `${name} is added. It's now in the Add Past Awards list.`);
     },
     team: (form) => {
       const t = league.teams.find((x) => x.id === form.dataset.team);
@@ -299,14 +310,8 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       const typed = Object.fromEntries((part === "awards" ? ["title", "who", "year"] : LISTS[part].fields.map(([key]) => key)).map((key) => [key, value(`f-${key}`).trim()]));
       let player = null;
       if (part === "awards") {
-        const option = document.getElementById("f-title").selectedOptions[0];
-        const fresh = typed.title === "new";
-        if (fresh) {
-          typed.title = value("f-new").trim();
-          const there = [...document.getElementById("f-title").options].find((o) => o.value && [o.value, o.text].some((t) => t.toLowerCase() === typed.title.toLowerCase()));
-          if (there) return toast(`${there.text} is already in the list. Choose it under Award.`, true);
-        }
-        player = (fresh ? value("f-kind") : option.dataset.who) === "player" ? document.getElementById("f-player") : null;
+        const { who } = document.getElementById("f-title").selectedOptions[0].dataset;
+        player = who === "player" ? document.getElementById("f-player") : null;
         typed.player = player ? player.value.trim() : "";
         typed.pid = player?.dataset.pid || "";
       }
@@ -345,7 +350,8 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       if (file) change(null, "Photo saved.", async () => {
         await savePhoto(spot, await look.shrink(file, kind));
       });
-      if (["f-title", "f-kind"].includes(event.target.id)) settings.awardForm();
+      if (event.target.id === "f-title") settings.awardForm();
+      if (event.target.id === "n-kind") settings.check(document.getElementById("n-text"));
       if (label) change({ labels: { ...look.get("labels"), [label]: event.target.value.trim() } });
       if (member) run(() => call("assign_team", { p_league: row.id, p_member: member, p_team: event.target.value }).then(refresh), "Team saved.");
     });

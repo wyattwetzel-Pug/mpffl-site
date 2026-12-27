@@ -770,8 +770,13 @@
 
   /* Who an added league's requirements would pick right now, for the Branding page: [names], and null until the numbers are in.
      locked: voting has opened, so the nominees no longer change. */
-  function preview(award, plan) {
-    if (!ctx || (!everyPlayer().length && /MVP|All Pro|Winner/.test(award))) return null;
+  function preview(award, plan, made = "") {
+    if (!ctx || (!everyPlayer().length && (made ? made === "player" : /MVP|All Pro|Winner/.test(award)))) return null;
+    if (made) { // an award the admin made up: made is "player" or "team"
+      if (made === "team") return ratedTeams(plan, { wins: 1 }).slice(0, NOMINEES).map(({ t }) => t.name);
+      const rows = everyPlayer().filter((p) => p.total > 0).filter(allowed(plan, false));
+      return ratedPlayers(rows, { ...plan, weights: plan.weights || { points: 1 } }).slice(0, NOMINEES).map((p) => p.name);
+    }
     trial = { award, plan };
     try { return award === "All Pro" ? SPOTS.flatMap(([pos]) => allPro(pos, 1).map((n) => `${pos} ${n.name}`)) : MAKERS[award]().map((n) => n.name); } finally { trial = null; }
   }

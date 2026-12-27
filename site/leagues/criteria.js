@@ -55,11 +55,14 @@ const RELATED = new Set(("award awards mvp coach coaches manager managers owner 
   "schedule opponent opponents competition margin close closest comeback improved improvement expectations expected consistent consistently throughout entire full whole during half first second third last previous prior current next number amount count counts counting counted comes goes given gets get awarded").split(" "));
 const SMALL = new Set(("a an the and or but nor so of to in on at by for from with without into over under above below than then that this these those there it its it's is are was were be been being has have had having do does did doing don't doesn't didn't isn't aren't can can't cannot could may might must should shall will would won't not no only just also as if when while who whom whose which what where how why he him his she her hers they them their theirs we us our you your i my me any all every each both either neither one two three four five six seven eight nine ten other others another same very much many some such own up down out off per etc eg ie s t vs still even too really always never ever need needs needed require requires required want wants look looks looking take takes taken into account be go use uses used thing things person people someone anyone whoever everyone out").split(" "));
 
+const turnedName = (key, name) => (key === "pa" ? "Fewest points scored against them" : key === "close" ? "How big the win was" : `Lowest first: ${name[0].toLowerCase()}${name.slice(1)}`);
 const NOT = /\b(no|not|don'?t|doesn'?t|do not|does not|isn'?t|aren'?t|ignore|ignored|without|never|exclude|excludes|excluding|except|can'?t|cannot|won'?t|shouldn'?t|irrelevant)\b/;
 const tidy = (text) => text.toLowerCase().replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/\bper cent\b|\bpercent\b(?! of games)/g, "%").replace(/(\d)\s+%/g, "$1%");
 const NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 
 // The share of a line's real words that have to do with the award.
+const FUN = ("trade trades trader draft drafts drafted drafter drafting luck lucky luckiest unlucky unluckiest name names logo logos bench benched lineup lineups waiver waivers pickup pickups free agent agents transactions moves trash talk talker funniest funny " +
+  "rivalry rival rivals rookie rookies punishment sacko toilet place last-place blowout blowouts upset upsets choke choker collapse disappointing disappointment bust busts steal steals sleeper sleepers bold decision decisions active sportsmanship fair division chat group commissioner participation effort spirit mistake mistakes regret biggest").split(" ");
 function related(line, used) {
   const all = line.replace(/[^a-z' ]/g, " ").split(/\s+/).map((w) => w.replace(/^'+|'+$/g, "").replace(/'s$/, "")).filter((w) => w.length > 1 && !SMALL.has(w));
   if (!all.length) return used.size ? 1 : 0;
@@ -71,8 +74,9 @@ function related(line, used) {
           "cant" (about football, but the site has no number for it) or "off" (not about the award)
    plan:  { weights: { key: percent } or null for the site's own way, and the limits found }
    good:  whether it can be saved, and why not. */
-export function read(award, text, { preseason = true, lastSeason = true } = {}) {
-  const kind = KINDS[award];
+export function read(award, text, { preseason = true, lastSeason = true, made = "" } = {}) {
+  const kind = made || KINDS[award]; // made: "player" or "team" for an award the admin made up, which can be about more than the site has numbers for
+  const extra = new Set(made ? FUN : []); // (not the words of its name, or "Pizza King" would let pizza in)
   const parts = PARTS[kind];
   const plan = { weights: null };
   const found = new Map(); // key -> { percent, push }
@@ -150,18 +154,20 @@ export function read(award, text, { preseason = true, lastSeason = true } = {}) 
       if (key === "value" && !preseason) { cant = "The site has no preseason ranks for this season"; continue; }
       if (key === "improve" && !lastSeason) { cant = "The site has no results from last season"; continue; }
       if (no) { dropped.add(key); says.push(`Doesn't count: ${name.toLowerCase()}`); continue; }
-      const turned = (key === "pa" && /\b(fewest|least|lowest|low|easy|easiest)\b/.test(got[0])) || (key === "close" && /blow ?out/.test(got[0]));
+      const turned = (key === "pa" && /\b(fewest|least|lowest|low|easy|easiest)\b/.test(got[0])) || (key === "close" && /blow ?out/.test(got[0]))
+        || (made && !["pa", "games"].includes(key) && /\b(fewest|least|lowest|worst)\b/.test(p.replace(/\bat least\b/g, "")));
       if (turned) (plan.turned ||= []).push(key);
       found.set(key, { percent: share ? Number(share[1]) : null, push, name });
-      says.push(turned ? (key === "pa" ? "Fewest points scored against them" : "How big the win was") : name);
+      says.push(turned ? turnedName(key, name) : name);
     }
     const football = NO_NUMBER.test(left);
     if (football) eat(NO_NUMBER);
     if (football && !says.length) cant ||= "The site doesn't have a number for this";
+    extra.forEach((w) => used.add(w));
     const fit = related(p, used);
     const state = fit < 0.5 ? "off" : says.length ? "use" : cant ? "cant" : "ok";
     if (state === "off") for (const key of parts.map(([k]) => k)) if (says.length) found.delete(key);
-    lines.push({ text: p, state, says: state === "off" ? "This isn't about the award" : state === "use" ? [...new Set(says)].join(" · ") : cant || "Doesn't change who gets picked" });
+    lines.push({ text: p, state, says: state === "off" ? "This isn't about the award" : state === "use" ? [...new Set(says)].join(" · ") : cant || (made ? "A rule for you to go by" : "Doesn't change who gets picked") });
   }
 
   for (const key of dropped) found.delete(key);
@@ -173,7 +179,7 @@ export function read(award, text, { preseason = true, lastSeason = true } = {}) 
     const pushes = rest.reduce((n, f) => n + f.push, 0);
     const spare = !given.length ? 100 : sum < 100 ? 100 - sum : (sum / given.length) * rest.length;
     plan.weights = Object.fromEntries([...found].map(([key, f]) => [key, f.percent ?? (spare * f.push) / pushes]));
-  } else if (dropped.size) {
+  } else if (dropped.size && USUAL[award]) {
     const kept = Object.entries(USUAL[award]).filter(([key]) => !dropped.has(key));
     if (kept.length) plan.weights = Object.fromEntries(kept);
   }
@@ -183,8 +189,8 @@ export function read(award, text, { preseason = true, lastSeason = true } = {}) 
   }
   const works = Boolean(plan.weights) || limits;
   const why = lines.some((l) => l.state === "off") ? "Take out the lines marked ✗. They aren't about this award."
-    : !works ? (lines.length ? "Nothing here changes who gets picked yet. Say what should count, like the example." : "Type what should count first.") : "";
+    : made && lines.length ? "" : !works ? (lines.length ? "Nothing here changes who gets picked yet. Say what should count, like the example." : "Type what should count first.") : "";
   const names = Object.fromEntries(parts.map(([key, name]) => [key, name]));
-  const summary = plan.weights ? Object.entries(plan.weights).sort((a, b) => b[1] - a[1]).map(([key, n]) => [`${Math.round(n)}%`, plan.turned?.includes(key) ? (key === "pa" ? "Fewest points scored against them" : "How big the win was") : names[key]]) : [];
-  return { lines, plan, good: !why, why, summary };
+  const summary = plan.weights ? Object.entries(plan.weights).sort((a, b) => b[1] - a[1]).map(([key, n]) => [`${Math.round(n)}%`, plan.turned?.includes(key) ? turnedName(key, names[key]) : names[key]]) : [];
+  return { lines, plan, good: !why, why, summary, works };
 }
