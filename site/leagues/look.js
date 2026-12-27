@@ -1,10 +1,11 @@
 /* How a league looks here: what its admin has set, and the photos they have added. A new league starts plain, with no photos. */
 import { call } from "./account.js";
 
-// Pages that can be turned on and off, in their usual order. The second value is whether a new league starts with it.
+// Pages that can be turned on and off, in their usual order. A new league starts with all of them on, and its admin turns off what
+// they don't want.
 export const TABS = {
-  standings: ["Standings", true], matchups: ["Matchups", true], playoffs: ["Playoffs", true], teams: ["Teams", true],
-  news: ["News", false], kits: ["Kits", false], coaches: ["Coaches", false], awards: ["Awards", false], champions: ["Champions", false], rules: ["Rules", false],
+  standings: "Standings", matchups: "Matchups", playoffs: "Playoffs", teams: "Teams",
+  news: "News", kits: "Kits", coaches: "Coaches", awards: "Awards", champions: "Champions", rules: "Rules",
 };
 export const SHOWS = {
   sitelogos: ["Team logos from the league's own site", "Used for teams you haven't added a logo for.", false],
@@ -24,8 +25,8 @@ const object = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {})
 export const get = (part) => object(set[part]);
 export const list = (part) => (Array.isArray(set[part]) ? set[part].filter((x) => x && typeof x === "object" && typeof x.id === "string") : []);
 export const text = (part) => (typeof set[part] === "string" ? set[part] : "");
-export const isOn = (tab) => get("pages")[tab] ?? TABS[tab][1];
-export const label = (tab) => get("labels")[tab] || TABS[tab][0];
+export const isOn = (tab) => get("pages")[tab] ?? true;
+export const label = (tab) => get("labels")[tab] || TABS[tab];
 export const shows = (what) => get("shows")[what] ?? SHOWS[what][2];
 export const order = () => {
   const saved = Array.isArray(set.order) ? set.order.filter((t) => Object.hasOwn(TABS, t)) : [];

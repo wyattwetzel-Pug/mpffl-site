@@ -25,7 +25,7 @@ export function settingsPages({ esc, head, notice, logo, league, row, to, member
   const pages = () => {
     const all = look.order();
     return `<section class="card set"><h2>Pages</h2><p class="note">Turn pages on or off, rename them, and choose their order in the menu. The top page that's on is the one people see first.</p><ul class="rows">` +
-      all.map((t, i) => `<li>${flip("page", look.isOn(t), `${look.label(t)} page`, `data-tab="${t}"`)}<input value="${esc(look.label(t))}" maxlength="24" data-label="${t}" aria-label="Name of the ${esc(look.TABS[t][0])} page">` +
+      all.map((t, i) => `<li>${flip("page", look.isOn(t), `${look.label(t)} page`, `data-tab="${t}"`)}<input value="${esc(look.label(t))}" maxlength="24" data-label="${t}" aria-label="Name of the ${esc(look.TABS[t])} page">` +
         `<span><button type="button" class="quiet" data-act="move" data-tab="${t}" data-by="-1" aria-label="Move ${esc(look.label(t))} up"${i ? "" : " disabled"}>↑</button><button type="button" class="quiet" data-act="move" data-tab="${t}" data-by="1" aria-label="Move ${esc(look.label(t))} down"${i < all.length - 1 ? "" : " disabled"}>↓</button></span></li>`).join("") +
       `</ul></section><section class="card set"><h2>What Shows</h2><ul class="rows">${Object.entries(look.SHOWS).map(([k, [a, b]]) => `<li>${flip("show", look.shows(k), a, `data-what="${k}"`)}<div class="who"><b>${esc(a)}</b><small>${esc(b)}</small></div></li>`).join("")}</ul></section>`;
   };

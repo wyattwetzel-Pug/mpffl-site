@@ -271,9 +271,9 @@ async function kitsPage() {
 }
 async function coachesPage() {
   const at = (t) => `team-${t.id}-coach`;
-  const list = ordered(league.teams).filter((t) => look.has(at(t)) || t.coach);
+  const list = ordered(league.teams); // every team has one, photo or not
   await look.fetchPhotos(list.map(at));
-  return head(look.label("coaches")) + (list.length ? `<ul class="won-list coaches">${list.map((t) => `<li class="card">${look.photo(at(t)) ? `<img class="pic" src="${esc(look.photo(at(t)))}" alt="">` : ""}<h3>${esc(t.coach || (look.shows("owners") && t.owner) || "Coach")}</h3>${named(t)}</li>`).join("")}</ul>` : empty("No coaches yet.", "teams"));
+  return head(look.label("coaches")) + `<ul class="won-list coaches">${list.map((t) => `<li class="card">${look.photo(at(t)) ? `<img class="pic" src="${esc(look.photo(at(t)))}" alt="">` : logo(t, "huge")}<h3>${esc(t.coach || (look.shows("owners") && t.owner) || "Coach")}</h3>${named(t)}</li>`).join("")}</ul>`;
 }
 const rulesPage = () => head(look.label("rules")) + (look.text("rules").trim() ? `<section class="card words">${words(look.text("rules"))}</section>` : empty("No rules yet.", "rules"));
 const accountPage = (rest) => settingsPages({ esc, head, notice, logo, league, row, to, members: peoplePage })(rest);
