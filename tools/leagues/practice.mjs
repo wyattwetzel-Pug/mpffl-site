@@ -28,7 +28,7 @@ export async function database() {
   await db.exec(sql("setup.sql")); // MPFFL's own
   const setup = await db.exec(sql("leagues.sql"));
   const email = await db.exec(sql("leagues_email.sql").replace("create extension if not exists pg_net;", "")
-    .replace("https://pugfantasy.com/leagues/", `http://mpffl.localhost:${PORT}/leagues/`).replace("PUT-YOUR-BREVO-SENDER-EMAIL-HERE", "sender@practice.test"));
+    .replace("https://pugfantasy.com/leagues/", `http://mpffl.localhost:${PORT}/leagues/`));
   return { db, results: [...setup.at(-1).rows, ...email.at(-1).rows].map((r) => r.result) };
 }
 

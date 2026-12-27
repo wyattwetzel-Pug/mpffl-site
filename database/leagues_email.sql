@@ -1,10 +1,10 @@
 -- Join / Add a League: emails the admin when someone asks to join, through Brevo (brevo.com).
 -- FIRST save the Brevo key in Supabase's Vault with the name brevo_key. Never put the key in this file.
--- Then change the sender's address below, paste all of this in the SQL Editor of the MPFFL project, and press Run.
+-- Then paste all of this in the SQL Editor of the MPFFL project, and press Run. pugfantasy.com must be authenticated in Brevo.
 
 insert into public.site_settings (key, value) values
   ('site_url', 'https://pugfantasy.com/leagues/'),
-  ('sender_email', 'PUT-YOUR-BREVO-SENDER-EMAIL-HERE')
+  ('sender_email', 'leagues@pugfantasy.com')
 on conflict (key) do update set value = excluded.value;
 
 create extension if not exists pg_net;
