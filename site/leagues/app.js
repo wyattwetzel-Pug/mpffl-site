@@ -1,6 +1,8 @@
 import { SITES, siteOf, LeagueError } from "./connectors/index.js";
 import * as account from "./account.js";
 import { AccountError, call } from "./account.js";
+import * as look from "./look.js";
+import { settingsPages, LISTS } from "./settings.js";
 import { ordered, seeds, gamesBack, streak, projected, aligned } from "./standings.js";
 
 const page = document.getElementById("page");
@@ -20,16 +22,18 @@ let adding = { ...NOTHING };
 
 /* ---------- addresses: #join, #add, #l/<league>/matchups/16 ---------- */
 
+const landing = () => look.order().find((t) => look.isOn(t) && (t !== "playoffs" || !league || league.playoffTeams)) || "info";
 const here = () => {
-  const [first, id, name = "standings", ...rest] = location.hash.slice(1).split("/").map((part) => { try { return decodeURIComponent(part); } catch { return part; } });
-  return first === "l" && id ? { id, name: Object.hasOwn(PAGES, name) ? name : "standings", rest } : { name: ["join", "add"].includes(first) ? first : "start", rest: [] };
+  const [first, id, name = "", ...rest] = location.hash.slice(1).split("/").map((part) => { try { return decodeURIComponent(part); } catch { return part; } });
+  if (first === "l" && id && name === "people") return { id, name: "account", rest: ["members"] }; // the address in emails
+  return first === "l" && id ? { id, name: Object.hasOwn(PAGES, name) ? name : landing(), rest } : { name: ["join", "add"].includes(first) ? first : "start", rest: [] };
 };
 const to = (...parts) => `#${["l", row.id, ...parts].map(encodeURIComponent).join("/")}`;
 const mine = () => row?.team || "";
 
 /* ---------- pieces ---------- */
 
-const logo = (t, cls = "") => `<span class="logo ${cls}" aria-hidden="true"><i>${esc([...(t.name || "?")][0].toUpperCase())}</i>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ""}</span>`;
+const logo = (t, cls = "") => `<span class="logo ${cls}${t.own ? " own" : ""}" aria-hidden="true">${t.own ? "" : `<i>${esc([...(t.name || "?")][0].toUpperCase())}</i>`}${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ""}</span>`;
 const team = (id) => league.teams.find((t) => t.id === id);
 const named = (t) => `<a class="named" href="${esc(to("team", t.id))}">${logo(t)}<span>${esc(t.name)}</span></a>`;
 const head = (title, line = "") => `<header class="head"><h1>${esc(title)}</h1>${line ? `<p>${esc(line)}</p>` : ""}</header>`;
@@ -39,6 +43,8 @@ const STATE = { done: "Final", live: "Live", next: "Upcoming" };
 /* ---------- the left bar ---------- */
 
 const ICONS = {
+  news: "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12.500h7M7 16h4", kits: "M9 4 4 6.500 2.500 11 6 12v8h12v-8l3.500-1L20 6.500 15 4a3 3 0 0 1-6 0Z", coaches: "M4 13a8 8 0 0 1 16 0M4 13v3h3v-5M20 13v3h-3v-5M17 16c0 3-2 4-5 4",
+  awards: "M12 14.500a5.500 5.500 0 1 0 0-11 5.500 5.500 0 0 0 0 11ZM8.500 13.500 7 21l5-2.500 5 2.500-1.500-7.500", champions: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H3.500c0 3 1.500 4.500 3.500 4.500M17 6h3.500c0 3-1.500 4.500-3.500 4.500M12 14v4M8 20.500h8", rules: "M6 3.500h12v17H6zM9 8h6M9 12h6M9 16h4",
   leagues: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", standings: "M4 20V11h4v9M10 20V4h4v16M16 20V8h4v12M3 20h18",
   matchups: "M5 5h14v14H5zM12 5v14M8 10h1M15 10h1M8 14h1M15 14h1", playoffs: "M3 5h5v6H3M3 13h5v6H3M8 8h4v8H8M12 12h9",
   teams: "M8 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.500 2.500-5.500 5.500-5.500s5.500 2 5.500 5.500M16 11a3 3 0 1 0-1.500-5.600M16 14.500c3 0 5.500 2 5.500 5.500",
@@ -47,18 +53,21 @@ const ICONS = {
 };
 const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
 
+// The Admin switch on the Account page. It only opens the admin's subtabs: the database decides who may use them.
+const ADMIN = "league-site.admin";
+const adminOn = () => { try { return localStorage.getItem(ADMIN) !== "off"; } catch { return true; } };
+
 function drawSide() {
   const at = here();
   const item = (href, name, label, on, extra = "") => `<a href="${esc(href)}"${on ? ' aria-current="page"' : ""}>${icon(name)}<span>${label}</span>${extra}</a>`;
   const inside = at.id && league && row;
   const own = inside && mine();
   const title = inside ? league.name : "Pug Fantasy";
-  side.innerHTML = `<a class="brand" href="${inside ? esc(to("standings")) : "#"}"><img src="art/laurel.svg" alt=""><span>${esc(title)}</span></a><nav aria-label="Pages">` +
+  side.innerHTML = `<a class="brand" href="${inside ? esc(to()) : "#"}"><img src="${inside && league.logo ? esc(league.logo) : "art/laurel.svg"}" alt=""><span>${esc(title)}</span></a><nav aria-label="Pages">` +
     (inside ? (own && team(own) ? item(to("team", own), "team", "My Team", at.name === "team" && at.rest[0] === own) : "") +
-      item(to("standings"), "standings", "Standings", at.name === "standings") + item(to("matchups"), "matchups", "Matchups", ["matchups", "matchup"].includes(at.name)) +
-      (league.playoffTeams ? item(to("playoffs"), "playoffs", "Playoffs", at.name === "playoffs") : "") +
-      item(to("teams"), "teams", "Teams", at.name === "teams" || (at.name === "team" && at.rest[0] !== own)) + item(to("info"), "info", "League Info", at.name === "info") +
-      (row.is_admin ? item(to("people"), "people", "Members", at.name === "people", row.waiting ? `<b class="count" aria-label="${row.waiting} waiting">${row.waiting}</b>` : "") : "") + "<hr>" : "") +
+      look.order().filter((t) => look.isOn(t) && (t !== "playoffs" || league.playoffTeams)).map((t) => item(to(t), t, esc(look.label(t)),
+        at.name === t || (t === "matchups" && at.name === "matchup") || (t === "teams" && at.name === "team" && at.rest[0] !== own))).join("") + item(to("info"), "info", "League Info", at.name === "info") +
+      item(to("account", ...(row.is_admin && adminOn() ? ["members"] : [])), "people", "Account", at.name === "account", row.waiting ? `<b class="count" aria-label="${row.waiting} waiting">${row.waiting}</b>` : "") + "<hr>" : "") +
     item("#", "leagues", account.signedIn() ? "My Leagues" : "Start", at.name === "start") +
     item("#join", "join", "Join a League", at.name === "join") + item("#add", "add", "Add a League", at.name === "add") + "</nav>" +
     `<div class="foot">${account.signedIn() ? `<small>${esc(account.me().email)}</small><button type="button" data-act="out">Sign out</button>` : ""}` +
@@ -113,7 +122,7 @@ function standingsPage() {
     list.map((t, i) => `<tr${t.id === own ? ' class="mine"' : ""}><td><b class="chip${inside.has(t.id) ? " in" : ""}">${i + 1}</b></td><td class="l">${named(t)}</td><td>${record(t)}</td><td>${gamesBack(list[0], t) || "—"}</td><td>${streak(league, t.id)}</td><td>${pts(t.pf)}</td><td>${pts(t.pa)}</td></tr>`).join("") + "</tbody></table></div></section>";
   const order = ordered(league.teams);
   const groups = league.divisions.length > 1 ? league.divisions.map((d) => [order.filter((t) => t.division === d), d]).filter(([l]) => l.length) : [];
-  return head("Standings", `${league.season} season`) + (groups.length ? `<div class="divs">${groups.map(([l, d]) => table(l, d)).join("")}</div>` : "") + table(order, groups.length ? "Whole League" : league.name) +
+  return head(look.label("standings"), `${league.season} season`) + (groups.length ? `<div class="divs">${groups.map(([l, d]) => table(l, d)).join("")}</div>` : "") + table(order, groups.length ? "Whole League" : league.name) +
     (inside.size ? `<p class="note"><b class="chip in"></b> In the playoffs${league.bracket.length ? "" : " if the season ended today"} (${inside.size} teams).</p>` : "");
 }
 
@@ -128,7 +137,7 @@ function gameCard(g, open = true) {
   const row = (id, score, other, proj) => {
     const t = team(id);
     if (!t) return '<div class="gs"><span class="named">To be decided</span></div>';
-    const big = g.state === "next" ? (proj ? `<b>${pts(proj, 1)}</b><small>projected</small>` : "<b>—</b>") : `<b>${pts(score)}</b>${proj && g.state === "live" ? `<small>proj ${pts(proj, 1)}</small>` : ""}`;
+    const big = g.state === "next" ? (proj && look.shows("proj") ? `<b>${pts(proj, 1)}</b><small>projected</small>` : "<b>—</b>") : `<b>${pts(score)}</b>${proj && look.shows("proj") && g.state === "live" ? `<small>proj ${pts(proj, 1)}</small>` : ""}`;
     return `<div class="gs${g.state === "done" && score > other ? " won" : ""}${id === mine() ? " mine" : ""}">${named(t)}<em>${record(t)}</em><span class="score">${big}</span></div>`;
   };
   if (!g.away) return `<article class="card game bye"><p class="tag">Bye</p>${row(g.home, null, null, null)}</article>`;
@@ -137,24 +146,25 @@ function gameCard(g, open = true) {
 }
 
 function matchupsPage(given) {
-  if (!league.games.length) return head("Matchups") + notice("This league's schedule isn't out yet.");
+  if (!league.games.length) return head(look.label("matchups")) + notice("This league's schedule isn't out yet.");
   const week = pickWeek(given);
   const list = league.games.filter((g) => g.week === week);
   const part = (kind, title) => {
     const some = list.filter((g) => g.kind === kind).sort((a, b) => !a.away - !b.away);
     return some.length ? `${title ? `<h2 class="line">${title}</h2>` : ""}<div class="games">${some.map((g) => gameCard(g)).join("")}</div>` : "";
   };
-  return head("Matchups", `Week ${week}`) + `<div class="tools">${weekMenu(week)}</div>` + part("regular") + part("playoff", "Playoffs") + part("consolation", "Consolation");
+  return head(look.label("matchups"), `Week ${week}`) + `<div class="tools">${weekMenu(week)}</div>` + part("regular") + part("playoff", "Playoffs") + part("consolation", "Consolation");
 }
 
 function lineupTable(players, week) {
-  const row = (p) => `<tr><td class="slot">${esc(p.slot)}</td><td class="l"><span class="player"><span class="face" aria-hidden="true">${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : ""}</span><span><b>${esc(p.name)}</b><small>${esc([p.nfl, p.pos].filter(Boolean).join(" "))}${p.injury ? ` <i>${esc(p.injury)}</i>` : ""}</small></span></span></td><td>${pts(p.proj, 1)}</td><td><b>${pts(p.points)}</b></td></tr>`;
+  const [faces, proj] = [look.shows("faces"), look.shows("proj")];
+  const row = (p) => `<tr><td class="slot">${esc(p.slot)}</td><td class="l"><span class="player">${faces ? `<span class="face" aria-hidden="true">${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : ""}</span>` : ""}<span><b>${esc(p.name)}</b><small>${esc([p.nfl, p.pos].filter(Boolean).join(" "))}${p.injury ? ` <i>${esc(p.injury)}</i>` : ""}</small></span></span></td>${proj ? `<td>${pts(p.proj, 1)}</td>` : ""}<td><b>${pts(p.points)}</b></td></tr>`;
   const sum = (field) => { const l = players.filter((p) => p.starter && p[field] !== null); return l.length ? l.reduce((n, p) => n + p[field], 0) : null; };
   const start = players.filter((p) => p.starter);
   const bench = players.filter((p) => !p.starter);
-  const heading = '<thead><tr><th>Slot</th><th class="l">Player</th><th>Proj</th><th>Pts</th></tr></thead>';
+  const heading = `<thead><tr><th>Slot</th><th class="l">Player</th>${proj ? "<th>Proj</th>" : ""}<th>Pts</th></tr></thead>`;
   if (!players.length) return notice(`No players for week ${week}.`);
-  return `<div class="scroll"><table class="lu">${heading}<tbody>${start.map(row).join("")}<tr class="sum"><td></td><td class="l">Starters</td><td>${pts(sum("proj"), 1)}</td><td>${pts(sum("points"))}</td></tr></tbody>` +
+  return `<div class="scroll"><table class="lu">${heading}<tbody>${start.map(row).join("")}<tr class="sum"><td></td><td class="l">Starters</td>${proj ? `<td>${pts(sum("proj"), 1)}</td>` : ""}<td>${pts(sum("points"))}</td></tr></tbody>` +
     (bench.length ? `<tbody class="bench">${bench.map(row).join("")}</tbody>` : "") + "</table></div>";
 }
 
@@ -169,7 +179,7 @@ async function matchupPage([w, id]) {
 }
 
 function playoffsPage() {
-  if (!league.playoffTeams) return head("Playoffs") + notice("This league has no playoffs.");
+  if (!league.playoffTeams) return head(look.label("playoffs")) + notice("This league has no playoffs.");
   const real = league.bracket.length > 0;
   const rounds = real ? aligned(league.bracket) : projected(league);
   const number = new Map(seeds(league).map((t, i) => [t.id, i + 1]));
@@ -180,13 +190,13 @@ function playoffsPage() {
     return `<div class="bs${m.winner === s.team && !m.bye ? " won" : ""}${t.id === mine() ? " mine" : ""}"><b class="chip in">${number.get(t.id)}</b>${named(t)}<span class="score">${m.bye ? "Bye" : s.score === null ? "" : pts(s.score)}</span></div>`;
   };
   const champ = real && team(rounds.at(-1).matches[0]?.winner);
-  return head("Playoffs", `${league.season} season`) + (real ? "" : notice("The playoffs aren't set yet. This is how they would start if the season ended today.")) +
+  return head(look.label("playoffs"), `${league.season} season`) + (real ? "" : notice("The playoffs aren't set yet. This is how they would start if the season ended today.")) +
     (champ ? `<section class="card champ"><img src="art/trophy-gold.png" alt=""><div><small>${league.season} Champion</small><h2>${named(champ)}</h2></div></section>` : "") +
     `<div class="scroll"><div class="bracket">${rounds.map((r, i) => `<section><h2>${names(i)}<small>Week ${r.weeks.join(" and ")}</small></h2><div>${r.matches.map((m) => `<div class="card match">${m.sides.map((s) => box(m, s)).join("")}</div>`).join("")}</div></section>`).join("")}</div></div>`;
 }
 
 function teamsPage() {
-  return head("Teams", `${league.teams.length} teams`) + `<ul class="tms">${ordered(league.teams).map((t) => `<li><a class="card${t.id === mine() ? " mine" : ""}" href="${esc(to("team", t.id))}">${logo(t, "huge")}<b>${esc(t.name)}</b><small>${esc(t.owner)}</small><span>${record(t)}</span></a></li>`).join("")}</ul>`;
+  return head(look.label("teams"), `${league.teams.length} teams`) + `<ul class="tms">${ordered(league.teams).map((t) => `<li><a class="card${t.id === mine() ? " mine" : ""}" href="${esc(to("team", t.id))}">${logo(t, "huge")}<b>${esc(t.name)}</b><small>${look.shows("owners") ? esc(t.owner) : ""}</small><span>${record(t)}</span></a></li>`).join("")}</ul>`;
 }
 
 async function teamPage([id]) {
@@ -199,9 +209,9 @@ async function teamPage([id]) {
     const them = team(home ? g.away : g.home);
     const [us, other] = home ? [g.hs, g.as] : [g.as, g.hs];
     const result = !them || g.state !== "done" ? "" : us > other ? '<b class="w">W</b>' : us < other ? '<b class="x">L</b>' : "T";
-    return `<tr><td>${g.week}</td><td class="l">${them ? named(them) : g.kind === "regular" ? "Bye" : "Playoff bye"}</td><td>${them && g.state !== "next" ? `<a href="${esc(to("matchup", g.week, id))}">${pts(us)} – ${pts(other)}</a>` : STATE.next && them ? "Upcoming" : "—"}</td><td>${result}</td></tr>`;
+    return `<tr><td>${g.week}</td><td class="l">${them ? named(them) : g.kind === "regular" ? "Bye" : "Playoff bye"}</td><td>${them && g.state !== "next" ? (look.isOn("matchups") ? `<a href="${esc(to("matchup", g.week, id))}">${pts(us)} – ${pts(other)}</a>` : `${pts(us)} – ${pts(other)}`) : STATE.next && them ? "Upcoming" : "—"}</td><td>${result}</td></tr>`;
   }).join("");
-  return `<header class="head team">${logo(t, "huge")}<div><h1>${esc(t.name)}</h1><p>${esc([t.owner, t.division].filter(Boolean).join(" · "))}</p></div></header>` +
+  return `<header class="head team">${logo(t, "huge")}<div><h1>${esc(t.name)}</h1><p>${esc([look.shows("owners") ? t.owner : "", t.division].filter(Boolean).join(" · "))}</p></div></header>` +
     `<ul class="facts">${[[record(t), "Record"], [`${place} of ${league.teams.length}`, "Standing"], [pts(t.pf), "Points"], [pts(t.pa), "Against"], [streak(league, id), "Streak"]].map(([a, b]) => `<li class="card"><b>${a}</b><small>${b}</small></li>`).join("")}</ul>` +
     `<div class="tools"><a class="quiet" href="${esc(t.url)}" target="_blank" rel="noopener">Open on ${esc(siteOf(league.site).name)}</a></div>` +
     `<div class="two"><section class="card"><h2>Week ${league.week} Roster</h2>${lineupTable(all[id] || [], league.week)}</section><section class="card"><h2>Schedule</h2><div class="scroll"><table class="sc"><thead><tr><th>Wk</th><th class="l">Opponent</th><th>Score</th><th></th></tr></thead><tbody>${games}</tbody></table></div></section></div>`;
@@ -216,31 +226,71 @@ function infoPage() {
 
 // The admin's page: the league password, the people asking to join, and everyone's team.
 async function peoplePage() {
-  if (!row.is_admin) return head("Members") + notice("Only the league's admin can see this page.", true);
   const { password, requests, members } = await call("league_people", { p_league: row.id });
   const list = ordered(league.teams).sort((a, b) => a.name.localeCompare(b.name));
   const holders = (id) => members.filter((m) => m.team === id).map((m) => m.name).join(", ");
   const pick = (who, id, now) => `<select id="team-${esc(id)}" aria-label="Team for ${esc(who)}"${now === undefined ? "" : ` data-member="${esc(id)}"`}><option value="" disabled${now ? "" : " selected"}>Choose a team</option>` +
     list.map((t) => `<option value="${esc(t.id)}"${t.id === now ? " selected" : ""}>${esc(t.name)}${t.owner ? ` (${esc(t.owner)})` : ""}${holders(t.id) && t.id !== now ? ` – taken by ${esc(holders(t.id))}` : ""}</option>`).join("") + "</select>";
   const person = (p, extra = "") => `<div class="who"><b>${esc(p.name)}${extra}</b><small>${esc(p.email)}</small></div>`;
-  return head("Members", league.name) +
-    `<section class="card password"><h2>League Password</h2><p class="code" id="league-code">${esc(password)}</p><p>Give this to the people in your league. They open this site, press <b>Join a League</b> and type it in.</p>` +
+  return `<section class="card password"><h2>League Password</h2><p class="code" id="league-code">${esc(password)}</p><p>Give this to the people in your league. They open this site, press <b>Join a League</b> and type it in.</p>` +
     '<div class="tools"><button type="button" class="button" data-act="copy">Copy password</button><button type="button" class="quiet" data-act="newpass">Make a new one</button></div></section>' +
     `<section class="card people"><h2>Waiting to Join</h2>${requests.length ? `<ul>${requests.map((r) => `<li>${person(r)}${pick(r.name, r.id)}<span><button type="button" class="button" data-act="accept" data-id="${esc(r.id)}">Let in</button><button type="button" class="quiet" data-act="decline" data-id="${esc(r.id)}" data-name="${esc(r.name)}">Decline</button></span></li>`).join("")}</ul>` : '<p class="note">Nobody is waiting.</p>'}</section>` +
     `<section class="card people"><h2>In the League</h2><ul>${members.map((m) => `<li>${person(m, m.me ? " (you)" : m.is_admin ? " (admin)" : "")}${pick(m.name, m.id, m.team)}<span>${m.is_admin ? "" : `<button type="button" class="quiet" data-act="kick" data-id="${esc(m.id)}" data-name="${esc(m.name)}">Remove</button>`}</span></li>`).join("")}</ul></section>`;
 }
 
-const PAGES = { people: peoplePage, standings: standingsPage, matchups: ([w]) => matchupsPage(w), matchup: matchupPage, playoffs: playoffsPage, teams: teamsPage, team: teamPage, info: infoPage };
+/* ---------- the pages the admin fills in ---------- */
+
+// Words the admin typed: blank lines make paragraphs, and a line starting with # is a heading.
+const words = (text) => String(text ?? "").split(/\n\s*\n|\n(?=#)|(?<=^#[^\n]*)\n/m).filter((p) => p.trim()).map((p) => (/^#/.test(p) ? `<h2>${esc(p.replace(/^#+\s*/, ""))}</h2>` : `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`)).join("");
+const empty = (what, tab) => notice(`${what}${row.is_admin ? " Add some on your Account page." : ""}`) + (row.is_admin ? `<p class="center"><a class="button" href="${esc(to("account", tab))}">Open Account</a></p>` : "");
+const byYear = (list) => [...list].sort((a, b) => Number(b.year) - Number(a.year));
+const winner = (x) => { const t = x.team && team(x.team); return t ? named(t) : `<span class="named">${esc(x.who)}</span>`; };
+const pictured = (part, x) => { const src = look.photo(`${part}-${x.id}`); return src ? `<img class="pic" src="${esc(src)}" alt="">` : ""; };
+
+async function newsPage() {
+  const list = look.list("news");
+  await look.fetchPhotos(list.map((x) => `news-${x.id}`));
+  return head(look.label("news")) + (list.map((x) => `<article class="card post">${pictured("news", x)}<div><h2>${esc(x.title)}</h2><small>${esc(new Date(x.at).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }))}</small>${words(x.body)}</div></article>`).join("") || empty("No news yet.", "news"));
+}
+async function awardsPage() {
+  const list = byYear(look.list("awards"));
+  await look.fetchPhotos(list.map((x) => `awards-${x.id}`));
+  const years = [...new Set(list.map((x) => x.year))];
+  return head(look.label("awards")) + (years.map((y) => `<h2 class="line">${esc(y)}</h2><ul class="won-list">${list.filter((x) => x.year === y).map((x) => `<li class="card">${pictured("awards", x)}<h3>${esc(x.title)}</h3>${winner(x)}${x.note ? `<small>${esc(x.note)}</small>` : ""}</li>`).join("")}</ul>`).join("") || empty("No awards yet.", "awards"));
+}
+async function championsPage() {
+  const list = byYear(look.list("champions"));
+  await look.fetchPhotos(list.map((x) => `champions-${x.id}`));
+  return head(look.label("champions")) + (list.length ? `<ul class="won-list">${list.map((x) => `<li class="card">${pictured("champions", x)}<h3>${esc(x.year)}</h3>${winner(x)}${x.note ? `<small>${esc(x.note)}</small>` : ""}</li>`).join("")}</ul>` : empty("No champions yet.", "champions"));
+}
+async function kitsPage() {
+  const spots = (t) => look.KITS.map(([k, name]) => [`team-${t.id}-${k}`, name]).filter(([s]) => look.has(s));
+  const list = ordered(league.teams).filter((t) => spots(t).length);
+  await look.fetchPhotos(list.flatMap((t) => spots(t).map(([s]) => s)));
+  return head(look.label("kits")) + (list.map((t) => `<section class="card kits"><h2>${named(t)}</h2><div>${spots(t).map(([s, name]) => `<figure><img src="${esc(look.photo(s))}" alt="${esc(`${t.name} ${name} jersey`)}"><figcaption>${name}</figcaption></figure>`).join("")}</div></section>`).join("") || empty("No jerseys yet.", "teams"));
+}
+async function coachesPage() {
+  const at = (t) => `team-${t.id}-coach`;
+  const list = ordered(league.teams).filter((t) => look.has(at(t)) || t.coach);
+  await look.fetchPhotos(list.map(at));
+  return head(look.label("coaches")) + (list.length ? `<ul class="won-list coaches">${list.map((t) => `<li class="card">${look.photo(at(t)) ? `<img class="pic" src="${esc(look.photo(at(t)))}" alt="">` : ""}<h3>${esc(t.coach || (look.shows("owners") && t.owner) || "Coach")}</h3>${named(t)}</li>`).join("")}</ul>` : empty("No coaches yet.", "teams"));
+}
+const rulesPage = () => head(look.label("rules")) + (look.text("rules").trim() ? `<section class="card words">${words(look.text("rules"))}</section>` : empty("No rules yet.", "rules"));
+const accountPage = (rest) => settingsPages({ esc, head, notice, logo, league, row, to, members: peoplePage })(rest);
+
+const PAGES = { account: accountPage, news: newsPage, awards: awardsPage, champions: championsPage, kits: kitsPage, coaches: coachesPage, rules: rulesPage, standings: standingsPage, matchups: ([w]) => matchupsPage(w), matchup: matchupPage, playoffs: playoffsPage, teams: teamsPage, team: teamPage, info: infoPage };
 
 /* ---------- drawing ---------- */
 
 // Draws the page if it changed. What someone has typed or picked stays when the same page is drawn again.
 let drawn = "";
+let forget = false; // after a save, the page shows what was saved and not what was typed
 function put(html) {
   const top = said ? notice(said.text, said.bad) : "";
   if (top + html === shown) return;
   const same = drawn === location.hash;
-  const typed = same ? [...page.querySelectorAll("input[id], select[id]:not([data-member]):not(#week)")].map((x) => [x.id, x.value]) : [];
+  const typed = same ? !forget ? [...page.querySelectorAll("input[id]:not([type=file]), textarea[id], select[id]:not([data-member]):not(#week)")].map((x) => [x.id, x.value]) : [] : [];
+  forget = false;
   const focus = same ? document.activeElement?.id : "";
   shown = top + html;
   drawn = location.hash;
@@ -251,7 +301,7 @@ function put(html) {
 }
 const TITLES = { join: "Join a League", add: "Add a League" };
 const explain = (error) => {
-  if (error instanceof LeagueError || error instanceof AccountError) return error.message;
+  if (error instanceof LeagueError || error instanceof AccountError || error instanceof look.PhotoError) return error.message;
   console.error(error);
   return "Something went wrong. Try again in a minute.";
 };
@@ -259,16 +309,16 @@ const explain = (error) => {
 async function draw({ fresh = false } = {}) {
   const at = here();
   const now = ++turn;
-  if (!at.id) { league = null; row = null; }
+  if (!at.id) { league = null; row = null; look.clear(); look.paint(); }
   if (!account.signedIn()) {
-    league = null; row = null; home = { leagues: [], requests: [] };
+    league = null; row = null; home = { leagues: [], requests: [] }; look.clear(); look.paint();
     drawSide();
     if (at.name === "start") return put(head("Welcome", "Your fantasy football league, all in one place.") + choices());
     put(signInPage(TITLES[at.name] || "Open Your League"));
     return;
   }
   const other = at.id && (!row || row.id !== at.id);
-  if (other) { league = null; row = null; }
+  if (other) { league = null; row = null; look.clear(); look.paint(); }
   drawSide();
   if (!fresh && (at.id || at.name === "start")) put('<p class="loading" role="status">Loading…</p>');
   try {
@@ -276,6 +326,8 @@ async function draw({ fresh = false } = {}) {
       const got = await call("my_home");
       if (now !== turn) return;
       home = got;
+      if (at.name === "start") await look.leagueLogos(home.leagues);
+      if (now !== turn) return;
     }
     if (!at.id) return put({ start: startPage, join: joinPage, add: addPage }[at.name]());
     const found = home.leagues.find((l) => l.id === at.id);
@@ -284,13 +336,18 @@ async function draw({ fresh = false } = {}) {
       return put(head("You're Not in This League") + (home.requests.some((r) => r.status === "waiting") ? notice("If you've asked to join, the admin still has to let you in.") : "") + choices());
     }
     if (other || fresh || !league) {
-      const got = await siteOf(found.site).load(found.site_id);
+      const [got] = await Promise.all([siteOf(found.site).load(found.site_id), look.load(found.id)]);
+      if (now !== turn) return;
+      await look.dress(got);
       if (now !== turn) return;
       league = got;
+      look.paint();
     }
     row = found;
     drawSide();
-    const html = await PAGES[at.name](at.rest);
+    const { name, rest } = here(); // the first page depends on which are on
+    const tab = name === "matchup" ? "matchups" : name;
+    const html = Object.hasOwn(look.TABS, tab) && !look.isOn(tab) ? head(look.label(tab)) + notice("The league's admin has turned this page off.") : await PAGES[name](rest);
     if (now === turn) put(html);
   } catch (error) {
     if (now !== turn) return;
@@ -309,16 +366,28 @@ function menu(open) {
 }
 // Does one thing at a time, then draws the page again with how it went.
 let working = false;
-async function run(work, done) {
+async function run(work, done, stay = false) {
   if (working) return;
   working = true;
   document.body.classList.add("busy");
   try { const text = await work(); said = done || text ? { text: done || text } : null; } catch (error) { said = { text: explain(error), bad: true }; }
   working = false;
   document.body.classList.remove("busy");
+  if (stay) { toast(said); said = null; }
   await draw({ fresh: true });
-  page.scrollIntoView();
+  if (!stay) page.scrollIntoView();
 }
+// How a change on the settings pages went, without jumping to the top.
+let fade = 0;
+function toast(what) {
+  const box = document.getElementById("toast");
+  box.textContent = what?.text || "";
+  box.className = what?.bad ? "bad" : "";
+  clearTimeout(fade);
+  fade = setTimeout(() => { box.textContent = ""; }, what?.bad ? 9000 : 3000);
+}
+const saveLook = (change, done = "Saved.") => run(async () => { await call("save_look", { p_league: row.id, p_change: change }); forget = true; }, done, true);
+const savePhoto = (spot, data) => call("save_photo", { p_league: row.id, p_spot: spot, p_data: data });
 const go = (hash) => { if (location.hash === `#${hash}`) draw(); else location.hash = hash; };
 
 const ACTS = {
@@ -337,6 +406,34 @@ const ACTS = {
     });
   },
   cancel: (b) => run(() => call("cancel_request", { p_request: b.dataset.id }).then(() => ""), "Your request is cancelled."),
+  adminflip: () => {
+    const on = !here().rest[0];
+    try { localStorage.setItem(ADMIN, on ? "on" : "off"); } catch { /* lasts until the page changes */ }
+    location.hash = on ? to("account", "members") : to("account");
+  },
+  page: (b) => saveLook({ pages: { ...look.get("pages"), [b.dataset.tab]: !look.isOn(b.dataset.tab) } }, `${look.label(b.dataset.tab)} is ${look.isOn(b.dataset.tab) ? "off" : "on"}.`),
+  show: (b) => saveLook({ shows: { ...look.get("shows"), [b.dataset.what]: !look.shows(b.dataset.what) } }),
+  move: (b) => {
+    const all = look.order();
+    const i = all.indexOf(b.dataset.tab);
+    const j = i + Number(b.dataset.by);
+    [all[i], all[j]] = [all[j], all[i]];
+    saveLook({ order: all });
+  },
+  color: (b) => saveLook({ color: b.dataset.color }),
+  banner: (b) => {
+    if (b.dataset.value === "photo" && !look.has("banner")) return toast({ text: "Add a top picture first.", bad: true });
+    saveLook({ banner: b.dataset.value });
+  },
+  unphoto: (b) => { if (confirm("Remove this photo?")) run(() => savePhoto(b.dataset.spot, null), "Photo removed.", true); },
+  unlist: (b) => {
+    const { part, id } = b.dataset;
+    if (!confirm(`Delete this ${LISTS[part].one}? This can't be undone.`)) return;
+    run(async () => {
+      await call("save_look", { p_league: row.id, p_change: { [part]: look.list(part).filter((x) => x.id !== id) } });
+      if (look.has(`${part}-${id}`)) await savePhoto(`${part}-${id}`, null);
+    }, "Deleted.", true);
+  },
   copy: async (b) => {
     try { await navigator.clipboard.writeText(document.getElementById("league-code").textContent); b.textContent = "Copied ✓"; } catch { b.textContent = "Select it and copy"; }
   },
@@ -360,12 +457,43 @@ document.addEventListener("click", (event) => {
 document.getElementById("menu").addEventListener("click", () => menu(!document.body.classList.contains("menu")));
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") menu(false); });
 page.addEventListener("change", (event) => {
+  const { spot, kind, label } = event.target.dataset;
+  const file = spot && event.target.files[0];
+  if (file) {
+    run(async () => {
+      await savePhoto(spot, await look.shrink(file, kind));
+      if (spot === "banner") await call("save_look", { p_league: row.id, p_change: { banner: "photo" } });
+    }, "Photo saved.", true);
+  }
+  if (label) saveLook({ labels: { ...look.get("labels"), [label]: event.target.value.trim() } });
   if (event.target.id === "week") location.hash = to("matchups", event.target.value);
   if (event.target.dataset.member) run(() => call("assign_team", { p_league: row.id, p_member: event.target.dataset.member, p_team: event.target.value }), "Team saved.");
 });
 
 const value = (id) => document.getElementById(id)?.value || "";
 const FORMS = {
+  name: () => saveLook({ name: value("league-name").trim() || league.siteName }),
+  rules: () => saveLook({ rules: value("rules") }),
+  team: (form) => {
+    const t = team(form.dataset.team);
+    const name = value("team-name").trim();
+    saveLook({ teams: { ...look.get("teams"), [t.id]: { name: name === t.siteName ? "" : name, coach: value("team-coach").trim() } } });
+  },
+  item: (form) => {
+    const { part, id } = form.dataset;
+    const typed = Object.fromEntries(LISTS[part].fields.map(([key]) => [key, value(`f-${key}`).trim()]));
+    if ("who" in typed) typed.team = league.teams.find((t) => t.name.toLowerCase() === typed.who.toLowerCase())?.id || "";
+    const file = document.getElementById("f-photo")?.files[0];
+    const old = look.list(part);
+    const next = id || Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => "abcdefghijkmnpqrstuvwxyz23456789"[n % 32]).join("");
+    run(async () => {
+      const data = file && await look.shrink(file, "post"); // a photo that can't be used stops here, before anything is saved
+      await call("save_look", { p_league: row.id, p_change: { [part]: id ? old.map((x) => (x.id === id ? { ...x, ...typed } : x)) : [{ id: next, at: new Date().toISOString(), ...typed }, ...old] } });
+      forget = true;
+      if (id) history.pushState(null, "", to("account", part));
+      if (data) await savePhoto(`${part}-${next}`, data);
+    }, id ? "Saved." : "Added.", true);
+  },
   async find() {
     const asked = adding = { ...adding, typed: value("typed"), busy: true, error: "", found: null };
     put(addPage());
@@ -384,13 +512,13 @@ const FORMS = {
     });
   },
 };
-page.addEventListener("submit", (event) => { event.preventDefault(); if (!working) FORMS[event.target.dataset.form]?.(); });
+page.addEventListener("submit", (event) => { event.preventDefault(); if (!working) FORMS[event.target.dataset.form]?.(event.target); });
 // A picture that will not load gives way to the team's first letter.
 document.addEventListener("error", (event) => { if (event.target.matches?.("img")) event.target.remove(); }, true);
 
 window.addEventListener("hashchange", () => { said = null; draw(); window.scrollTo(0, 0); page.focus({ preventScroll: true }); });
 // Scores, and people asking to join, keep up by themselves while the page is open.
-setInterval(() => { if (document.visibilityState === "visible" && account.signedIn() && !working && !["join", "add"].includes(here().name)) draw({ fresh: true }); }, 65 * 1000);
+setInterval(() => { if (document.visibilityState === "visible" && account.signedIn() && !working && !["join", "add"].includes(here().name) && (here().name !== "account" || here().rest[0] === "members")) draw({ fresh: true }); }, 65 * 1000);
 await account.start();
 if (account.landed) said = { text: account.landed, bad: true };
 draw();

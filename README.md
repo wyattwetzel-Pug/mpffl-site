@@ -331,6 +331,7 @@ Putting it online, bidding from each owner's device, turning auction results int
   put on the admin's Members page, and the admin picks their team. Nobody sees a league before that. Google sign-in only,
   because this project does not check email sign-ups.
 - MPFFL has a league password too, on the commissioner's Account page (Admin on). Typing it puts the person under League Accounts, waiting for a team, and emails the commissioner.
+- Each added league has an Account page. With Admin on, its admin gets subtabs: Members, Pages (turn pages on or off, rename, reorder), Look (name, colors, logo, top picture), Teams & Photos (names, logos, coaches, jerseys), News, Awards, Champions and Rules. A new league starts with no photos. `site/leagues/look.js` holds the settings and photos, `site/leagues/settings.js` the subtabs. Photos are made small in the browser and kept in the database, 20 MB per admin and 250 MB in all. MPFFL does not use any of this.
 - `database/leagues.sql` holds the rules. `database/leagues_email.sql` turns on the emails to admins (Brevo; key in Supabase's Vault as `brevo_key`).
 - A new league site is one file in `site/leagues/connectors/`, listed in its `index.js` and in the Content-Security-Policy line of `site/leagues/index.html`.
 - Try the whole website with pretend people: `cd tools/leagues && npm install`, then `node tools/leagues/practice.mjs`. Check the rules: `node tools/leagues/check.mjs`.

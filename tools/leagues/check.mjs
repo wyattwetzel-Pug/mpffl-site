@@ -54,6 +54,40 @@ await call(db, admin, "assign_team", { p_league: id, p_member: joe, p_team: "5" 
 await call(db, admin, "assign_team", { p_league: id, p_member: admin, p_team: "1" });
 say((await home(joe)).leagues[0].team === "5", "the admin can change a team");
 
+// What the admin sets, and photos
+const PIC = "data:image/png;base64,iVBORw0KGgo=";
+const look = (me) => call(db, me, "league_look", { p_league: id });
+await call(db, admin, "save_look", { p_league: id, p_change: { pages: { kits: true }, name: "New Name" } });
+await call(db, admin, "save_look", { p_league: id, p_change: { rules: "Be nice" } });
+await call(db, admin, "save_photo", { p_league: id, p_spot: "team-3-kit1", p_data: PIC });
+const seen = await look(joe);
+say(seen.settings.pages.kits && seen.settings.rules === "Be nice" && seen.photos["team-3-kit1"], "a member sees what the admin set, and saving one part keeps the others", JSON.stringify(seen));
+say((await home(joe)).leagues[0].name === "New Name", "the new league name shows on the start page");
+say((await call(db, joe, "league_photos", { p_league: id, p_spots: ["team-3-kit1", "logo"] }))["team-3-kit1"] === PIC, "a member can open the photo");
+for (const [who, me] of [["another league's admin", eve], ["someone in no league", zoe], ["signed out", null]]) {
+  await no(`${who}: seeing the look`, me, "league_look", { p_league: id });
+  await no(`${who}: seeing the photos`, me, "league_photos", { p_league: id, p_spots: ["team-3-kit1"] });
+}
+for (const [who, me] of [["a member", joe], ["another league's admin", eve], ["signed out", null]]) {
+  await no(`${who}: changing the look`, me, "save_look", { p_league: id, p_change: { rules: "x" } }, me ? "Only the league's admin" : "");
+  await no(`${who}: adding a photo`, me, "save_photo", { p_league: id, p_spot: "logo", p_data: PIC }, me ? "Only the league's admin" : "");
+  await no(`${who}: removing a photo`, me, "save_photo", { p_league: id, p_spot: "team-3-kit1", p_data: null }, me ? "Only the league's admin" : "");
+}
+await no("an unknown setting", admin, "save_look", { p_league: id, p_change: { password: "x" } }, "cannot be saved");
+await no("too much text", admin, "save_look", { p_league: id, p_change: { rules: "x".repeat(210000) } }, "too much");
+say((await look(joe)).settings.rules === "Be nice", "a refused save changes nothing");
+await no("a photo in an unknown place", admin, "save_photo", { p_league: id, p_spot: "team-3-hat", p_data: PIC });
+await no("a file that is not a photo", admin, "save_photo", { p_league: id, p_spot: "logo", p_data: "data:image/svg+xml;base64,AAAA" });
+await no("code dressed up as a photo", admin, "save_photo", { p_league: id, p_spot: "logo", p_data: 'data:image/png;base64,AA" onerror="x' });
+await no("a photo that is too big", admin, "save_photo", { p_league: id, p_spot: "logo", p_data: `data:image/png;base64,${"A".repeat(400001)}` }, "too big");
+await db.query("update public.league_photos set size = 19999990 where league_id = $1", [id]);
+await no("a photo past the space limit", admin, "save_photo", { p_league: id, p_spot: "logo", p_data: PIC }, "out of photo space");
+await call(db, admin, "save_photo", { p_league: id, p_spot: "team-3-kit1", p_data: PIC });
+say((await look(admin)).photos["team-3-kit1"] !== seen.photos["team-3-kit1"], "a full league can still swap a photo");
+await call(db, admin, "save_photo", { p_league: id, p_spot: "team-3-kit1", p_data: null });
+say(!Object.keys((await look(admin)).photos).length, "the admin can remove a photo");
+await call(db, admin, "save_look", { p_league: id, p_change: { name: "Test <b>League" } });
+
 await call(db, zoe, "join_league", { p_password: password, p_person: "Zoe" });
 await call(db, admin, "answer_request", { p_request: (await people()).requests[0].id, p_accept: false, p_team: null });
 await call(db, zoe, "cancel_request", { p_request: (await home(zoe)).requests[0].id });

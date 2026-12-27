@@ -20,6 +20,8 @@ create table if not exists public.leagues (
   created_at timestamptz not null default now(),
   unique (created_by, site, site_id)
 );
+-- What the admin has set: pages on or off, names, colors, awards, news and so on. The site knows what each part means.
+alter table public.leagues add column if not exists settings jsonb not null default '{}';
 create table if not exists public.members (
   league_id uuid not null references public.leagues (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -44,6 +46,15 @@ create table if not exists public.password_tries (
 );
 alter table public.password_tries add column if not exists mpffl boolean not null default false; -- this try was MPFFL's right password
 create index if not exists password_tries_user on public.password_tries (user_id, at);
+-- Photos an admin uploads, made small by the site first. Kept here and not in public storage, so only the league's people see them.
+create table if not exists public.league_photos (
+  league_id uuid not null references public.leagues (id) on delete cascade,
+  spot text not null check (spot ~ '^(logo|banner|team-[0-9]{1,10}-(logo|coach|kit[1-3])|(news|awards|champions)-[a-z0-9]{6,12})$'),
+  data text not null check (length(data) <= 400000 and data ~ '^data:image/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$'),
+  size int not null,
+  at timestamptz not null default clock_timestamp(),
+  primary key (league_id, spot)
+);
 -- site_url: the site's address; sender_email: the address the emails come from. Filled in by leagues_email.sql.
 -- mpffl_password: MPFFL's own league password, made the first time the commissioner opens their Account page.
 create table if not exists public.site_settings (key text primary key, value text not null);
@@ -54,7 +65,8 @@ alter table public.members enable row level security;
 alter table public.join_requests enable row level security;
 alter table public.password_tries enable row level security;
 alter table public.site_settings enable row level security;
-revoke all on public.leagues, public.members, public.join_requests, public.password_tries, public.site_settings from public, anon, authenticated;
+alter table public.league_photos enable row level security;
+revoke all on public.league_photos, public.leagues, public.members, public.join_requests, public.password_tries, public.site_settings from public, anon, authenticated;
 
 /* ---------- helpers, not callable from the site ---------- */
 
@@ -73,6 +85,15 @@ declare me uuid := public.x_me();
 begin
   if not exists (select 1 from public.members where league_id = p_league and user_id = me and is_admin) then
     raise exception 'Only the league''s admin can do that.';
+  end if;
+  return me;
+end $$;
+
+create or replace function public.x_member(p_league uuid) returns uuid language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := public.x_me();
+begin
+  if not exists (select 1 from public.members where league_id = p_league and user_id = me) then
+    raise exception 'You are not in this league.';
   end if;
   return me;
 end $$;
@@ -149,7 +170,8 @@ begin
     and p.team_id is null and not p.is_admin and coalesce(to_jsonb(p) ->> 'is_editor', 'false') = 'false';
   return jsonb_build_object(
     'leagues', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'site', l.site, 'site_id', l.site_id, 'name', l.name, 'season', l.season,
-        'is_admin', m.is_admin, 'team', m.team_id,
+        'is_admin', m.is_admin, 'team', m.team_id, 'person', m.name,
+        'logo_at', (select extract(epoch from f.at)::text from public.league_photos f where f.league_id = l.id and f.spot = 'logo'),
         'waiting', case when m.is_admin then (select count(*) from public.join_requests r where r.league_id = l.id and r.status = 'waiting') else 0 end)
         order by m.joined_at) from public.members m join public.leagues l on l.id = m.league_id where m.user_id = me), '[]'),
     'requests', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'name', l.name, 'status', r.status) order by r.asked_at)
@@ -292,6 +314,59 @@ begin
   delete from public.leagues where id = p_league;
 end $$;
 
+-- How the league looks: what its admin has set, and which photos there are. Each photo's time tells the site when to fetch it again.
+create or replace function public.league_look(p_league uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.x_member(p_league);
+  return jsonb_build_object('settings', (select settings from public.leagues where id = p_league),
+    'photos', coalesce((select jsonb_object_agg(spot, extract(epoch from at)::text) from public.league_photos where league_id = p_league), '{}'));
+end $$;
+
+create or replace function public.league_photos(p_league uuid, p_spots text[]) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.x_member(p_league);
+  return coalesce((select jsonb_object_agg(spot, data) from public.league_photos where league_id = p_league and spot = any (p_spots[1:20])), '{}');
+end $$;
+
+-- Changes only the parts that are sent.
+create or replace function public.save_look(p_league uuid, p_change jsonb) returns void language plpgsql security definer set search_path = '' as $$
+declare next jsonb; called text;
+begin
+  perform public.x_admin(p_league);
+  if p_change is null or jsonb_typeof(p_change) <> 'object' or exists (select 1 from jsonb_object_keys(p_change) k
+      where k not in ('name', 'color', 'banner', 'pages', 'labels', 'order', 'shows', 'teams', 'news', 'awards', 'champions', 'rules')) then
+    raise exception 'That cannot be saved.';
+  end if;
+  update public.leagues set settings = settings || p_change where id = p_league returning settings into next;
+  if length(next::text) > 200000 then raise exception 'That is too much to save. Delete some old posts or awards first.'; end if;
+  called := btrim(p_change ->> 'name');
+  if called <> '' then update public.leagues set name = left(called, 100) where id = p_league; end if; -- for the start page and emails
+end $$;
+
+/* Saves one photo, or removes it when p_data is null. The database also holds MPFFL and has a size limit, so photos have
+   limits too: 20 MB for everything one person's leagues hold, 250 MB for the whole site. */
+create or replace function public.save_photo(p_league uuid, p_spot text, p_data text) returns void language plpgsql security definer set search_path = '' as $$
+declare owner uuid;
+begin
+  perform public.x_admin(p_league);
+  if p_data is null then
+    delete from public.league_photos where league_id = p_league and spot = p_spot;
+    return;
+  end if;
+  if length(p_data) > 400000 then raise exception 'That photo is too big.'; end if;
+  perform pg_advisory_xact_lock(hashtext('league_photos'));
+  select created_by into owner from public.leagues where id = p_league;
+  if (select coalesce(sum(f.size), 0) from public.league_photos f join public.leagues l on l.id = f.league_id
+      where l.created_by = owner and not (f.league_id = p_league and f.spot = p_spot)) + length(p_data) > 20000000 then
+    raise exception 'Your league is out of photo space. Remove some photos first.';
+  end if;
+  if (select coalesce(sum(size), 0) from public.league_photos) + length(p_data) > 250000000 then
+    raise exception 'The site is out of photo space. Tell the person who runs it.';
+  end if;
+  insert into public.league_photos (league_id, spot, data, size) values (p_league, p_spot, p_data, length(p_data))
+    on conflict (league_id, spot) do update set data = excluded.data, size = excluded.size, at = clock_timestamp();
+end $$;
+
 -- Called by MPFFL when someone without an account row signs in there: from then on the commissioner sees them as usual.
 create or replace function public.mpffl_arrive() returns void language sql security definer set search_path = '' as $$
   insert into public.profiles (id, email) select id, coalesce(email, '') from auth.users where id = auth.uid() on conflict (id) do nothing
@@ -317,17 +392,18 @@ do $$
 declare f record;
 begin
   for f in select p.oid::regprocedure as name, p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in
-    ('x_me', 'x_admin', 'x_password', 'x_name', 'x_team', 'x_email_admins', 'x_email_mpffl', 'mpffl_password', 'my_home', 'add_league', 'join_league', 'cancel_request', 'league_people',
+    ('x_me', 'x_admin', 'x_member', 'league_look', 'league_photos', 'save_look', 'save_photo', 'x_password', 'x_name', 'x_team', 'x_email_admins', 'x_email_mpffl', 'mpffl_password', 'my_home', 'add_league', 'join_league', 'cancel_request', 'league_people',
      'answer_request', 'assign_team', 'remove_member', 'new_password', 'leave_league', 'delete_league', 'mpffl_arrive') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.name);
     if f.proname not like 'x\_%' then execute format('grant execute on function %s to authenticated', f.name); end if;
   end loop;
 end $$;
 
-select case when count(*) = 5 and bool_and(relrowsecurity) then 'OK' else 'PROBLEM' end || ' tables are locked' as result
-  from pg_class where relnamespace = 'public'::regnamespace and relname in ('leagues', 'members', 'join_requests', 'password_tries', 'site_settings')
+select case when count(*) = 6 and bool_and(relrowsecurity) then 'OK' else 'PROBLEM' end || ' tables are locked' as result
+  from pg_class where relnamespace = 'public'::regnamespace and relname in ('leagues', 'members', 'join_requests', 'password_tries', 'site_settings', 'league_photos')
 union all
-select case when not has_table_privilege('authenticated', 'public.leagues', 'select') and not has_table_privilege('anon', 'public.leagues', 'select') then 'OK' else 'PROBLEM' end || ' passwords cannot be read directly'
+select case when not has_table_privilege('authenticated', 'public.leagues', 'select') and not has_table_privilege('anon', 'public.leagues', 'select')
+  and not has_table_privilege('authenticated', 'public.league_photos', 'select') and not has_table_privilege('anon', 'public.league_photos', 'select') then 'OK' else 'PROBLEM' end || ' passwords and photos cannot be read directly'
 union all
 select case when has_function_privilege('authenticated', 'public.join_league(text, text)', 'execute') and not has_function_privilege('anon', 'public.join_league(text, text)', 'execute')
   and not has_function_privilege('authenticated', 'public.x_email_admins(uuid)', 'execute') and not has_function_privilege('anon', 'public.mpffl_password(boolean)', 'execute') then 'OK' else 'PROBLEM' end || ' only signed-in people can use the site';

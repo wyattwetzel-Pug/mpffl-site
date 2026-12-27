@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://api.sleeper.app https://api.sleeper.com https://lm-api-reads.fantasy.espn.com https://*.supabase.co">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://api.sleeper.app https://api.sleeper.com https://lm-api-reads.fantasy.espn.com https://*.supabase.co">
   <title>Pug Fantasy</title>
   <link rel="icon" type="image/svg+xml" href="art/laurel.svg">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,6 +17,7 @@
   <div id="scrim" hidden></div>
   <aside id="side"></aside>
   <main id="page" tabindex="-1"></main>
+  <div id="toast" role="status"></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>
