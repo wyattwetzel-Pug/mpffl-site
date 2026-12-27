@@ -78,3 +78,5 @@ html[data-look="navy"] { --tab: #2c4f86; } html[data-look="maroon"] { --tab: #7c
 @media (max-width: 640px) { .lgset .signlist li { flex-wrap: wrap; } .lgset .signlist .who { flex: 1 1 60%; } .lgset .set .signlist label.dollars, .lgset .set .signlist select { flex: 1 1 40%; width: auto; } .lgset .set .signlist select { padding-right: 4px; padding-left: 8px; font-size: 16px; } }
 .lgset .overcap { color: var(--bad); }
 [data-fit].antiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.lgset .either { display: flex; gap: 8px; } .lgset .set form .either select { flex: none; width: 74px; padding-right: 6px; } .lgset .set form .numbers label { font-size: 16px; } .lgset .lead { margin: 14px 0 0; font-weight: 700; } .lgset .note.after { margin: 6px 0 0; }
+.lgset .set .signlist select[data-part="tag"] { width: 150px; }

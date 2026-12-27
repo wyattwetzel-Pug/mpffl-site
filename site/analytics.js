@@ -293,7 +293,7 @@
     const y = year === "all" ? latest() : Number(year);
     const byPos = POSITIONS.map((pos) => [pos, y <= FIRST_AUCTION
       ? sum(auction(y).filter((p) => p.pos === pos).map((p) => p.bid || 0))
-      : sum(teams().flatMap((t) => t.players.filter((p) => p.pos === pos && p.through >= y).map((p) => p.salary)))]);
+      : sum(teams().flatMap((t) => t.players.filter((p) => p.pos === pos && p.through >= y).map((p) => p.pay?.[y] ?? p.salary)))]);
     const all = sum(byPos.map(([, n]) => n)) || 1;
     const posPanel = panel("pie", `Spending by Position (${y})`, hbars(byPos.map(([pos, n]) => [pos, n, `${cash(n)} · ${Math.round(n / all * 100)}%`])) +
       `<p class="annote">${y <= FIRST_AUCTION ? `${y} auction bids.` : `Contracts on the books for ${y}.`}</p>`);
@@ -1056,8 +1056,28 @@
   /* ---------- page ---------- */
 
   // Takes everything about money out of a page: its panels, figures, table columns and sentences.
+  // The same for the cap alone, in an added league that has salaries and no cap.
+  function withoutCap(html) {
+    const box = document.createElement("template");
+    box.innerHTML = html;
+    const all = (what) => [...box.content.querySelectorAll(what)];
+    for (const x of all(".anpanel, .antile")) if (/\bcap room|league cap/i.test(x.querySelector("h2, .antiletop")?.textContent || "")) x.remove();
+    for (const x of all(".antiles")) x.dataset.fit = "";
+    for (const x of all(".antile small")) if (/\bcap$/.test(x.textContent)) x.textContent = "All teams together";
+    for (const x of all(".ancap, .answatch.cap")) { if (x.nextSibling?.nodeType === 3) x.nextSibling.remove(); x.remove(); }
+    for (const x of all(".annote")) if (/\bcap\b/i.test(x.textContent)) x.remove();
+    for (const x of all(".aninsights p")) x.textContent = x.textContent.replace(/ \([\d.]+% of cap\)/, "");
+    for (const x of all("h2 span")) x.textContent = x.textContent.replace("Salary Cap by Season", "Salaries by Season");
+    for (const t of all(".antable")) {
+      const out = [...t.querySelectorAll("thead th")].map((th, i) => (/ Room$|^Vs\. Cap$/.test(th.textContent) ? i : -1)).filter((i) => i >= 0).reverse();
+      for (const row of t.rows) for (const i of out) row.cells[i]?.remove();
+    }
+    for (const td of all("td.andown")) if (/^\$/.test(td.textContent)) td.classList.remove("andown");
+    for (const row of all(".an3")) if (row.children.length === 2) row.classList.replace("an3", "an2");
+    return box.innerHTML;
+  }
   function withoutMoney(html) {
-    if (!NO_MONEY) return html;
+    if (!NO_MONEY) return window.GUEST && !window.GUEST.money.limit ? withoutCap(html) : html;
     const box = document.createElement("template");
     box.innerHTML = html;
     const about = (el) => /\$|\b(cap|spend|spending|salary|payroll|contracts?|money|wins? cheap|cheapest|value|paid|roi)\b/i.test(el?.textContent || "");

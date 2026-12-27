@@ -2,7 +2,7 @@
 import * as look from "./look.js";
 import { KINDS, example, read } from "./criteria.js";
 import { attach as pickPlayer } from "./pick-player.js";
-import { NUMBERS, PARTS, POSITIONS, keyOf, money, placed, same } from "./money.js";
+import { NAMES, NUMBERS, PARTS, POSITIONS, counts, extraFor, keyOf, money, placed, same } from "./money.js";
 import { idOf } from "./world.js";
 
 export const SUBTABS = { style: "Look", teams: "Teams & Photos", pages: "Pages", awards: "Awards", champions: "Champions", rules: "Rules", settings: "Settings" };
@@ -157,6 +157,7 @@ export function settingsPages({ esc, notice, logo, league, site, to, members, vo
 
   /* Contracts and salaries: whether the league uses them, its numbers, and every player's contract (money.js). */
   const cash = (n) => `$${n.toLocaleString("en-US")}`;
+  const teamMoney = (all, set, t) => all.filter((c) => c.team === idOf(t.id)).reduce((n, c) => n + counts(c, league.season, league.season, set), 0);
   const contractPage = (t) => {
     const season = league.season;
     const set = money();
@@ -173,35 +174,50 @@ export function settingsPages({ esc, notice, logo, league, site, to, members, vo
       if (c && !last.includes(c.through)) last.push(c.through);
       return `<li data-player="${esc(JSON.stringify({ name: p.name, pos: p.pos, nfl: p.nfl || "", sleeper: p.sleeper || "" }))}"><span class="pface" aria-hidden="true">${esc(p.name.split(" ").slice(0, 2).map((w) => w[0]).join(""))}` +
         `${/^\d+$/.test(p.sleeper || "") ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${p.sleeper}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>` +
-        `<div class="who"><b>${esc(p.name)}</b><small>${esc([p.pos, p.nfl].filter(Boolean).join(" · "))}</small></div>` +
+        `<div class="who"><b>${esc(p.name)}</b><small>${esc([p.pos, p.nfl, p.slot === "IR" && "IR"].filter(Boolean).join(" · "))}</small></div>` +
         `<label class="dollars"><span aria-hidden="true">$</span><input id="c-${esc(key)}" value="${c ? c.salary : ""}" inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" autocomplete="off" aria-label="Salary for ${esc(p.name)}" title="Whole dollars"></label>` +
-        `<select id="y-${esc(key)}" aria-label="Last season of ${esc(p.name)}'s contract"><option value="">No contract</option>${last.map((y) => `<option value="${y}"${c?.through === y ? " selected" : ""}>Through ${y}</option>`).join("")}</select></li>`;
+        (set.terms ? `<select id="y-${esc(key)}" data-part="through" aria-label="Last season of ${esc(p.name)}'s contract"><option value="">No contract</option>${last.map((y) => `<option value="${y}"${c?.through === y ? " selected" : ""}>Through ${y}</option>`).join("")}</select>` : "") +
+        (set.tags.length ? `<select id="t-${esc(key)}" data-part="tag" aria-label="Tag for ${esc(p.name)}"><option value="">No tag</option>${set.tags.map((x) => `<option${c?.tag === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>` : "") + "</li>";
     };
     const cut = mine.filter((c) => c.cut);
-    const total = mine.filter((c) => !c.cut || set.cuts).reduce((n, c) => n + c.salary, 0);
-    return `<p class="back set"><a href="${esc(to("branding", "settings"))}">← Settings</a></p><section class="card set"><h2>${esc(t.name)}</h2><p class="note">${cash(total)} of ${cash(set.cap)} used this season${total > set.cap ? `, <b class="overcap">${cash(total - set.cap)} over the cap</b>` : ""}. Type a salary and pick the last season of the contract. Leave a player empty if there is no contract.</p>` +
+    const total = teamMoney(all, set, t);
+    const cap = set.cap + extraFor(set, t.id, season);
+    const used = `${cash(total)}${set.limit ? ` of ${cash(cap)}` : ""} used this season${set.limit && total > cap ? `, <b class="overcap">${cash(total - cap)} over the cap</b>` : ""}.`;
+    const extra = !set.limit ? "" : `<section class="card set"><h2>Extra Cap Money</h2><p class="note">For cap money this team traded for. Use a minus to take some away.</p><form data-form="extra" data-team="${esc(t.id)}"><div class="numbers">${[season, season + 1].map((y) =>
+      `<div>${field(`x-${y}`, `${y} ($)`, extraFor(set, t.id, y), 'type="number" step="1" min="-1000000" max="1000000" required')}</div>`).join("")}</div><button class="button">Save</button></form></section>`;
+    return `<p class="back set"><a href="${esc(to("branding", "settings"))}">← Settings</a></p><section class="card set"><h2>${esc(t.name)}</h2><p class="note">${used} Type a salary${set.terms ? " and pick the last season of the contract" : ""}. Leave a player empty if there is no contract.</p>` +
       (list.length ? `<form data-form="contracts" data-team="${esc(t.id)}"><ul class="rows signlist">${list.map(row).join("")}</ul><button class="button">Save contracts</button></form>` : "<p>No players on this team yet. They show up here once the team has a roster.</p>") + "</section>" +
       (cut.length ? `<section class="card set"><h2>Cut Players</h2><p class="note">${set.cuts ? "They still count until the contract ends. Remove one to clear it." : "These don't count, because Cut players still count is off."}</p><ul class="rows">${cut.map((c) =>
-        `<li><div class="who"><b>${esc(c.name)}</b><small>${esc(c.pos)} · ${cash(c.salary)} through ${c.through}</small></div><button type="button" class="quiet" data-lg="uncontract" data-player="${esc(keyOf(c))}" data-name="${esc(c.name)}">Remove</button></li>`).join("")}</ul></section>` : "");
+        `<li><div class="who"><b>${esc(c.name)}</b><small>${esc(c.pos)} · ${cash(c.salary)}${set.terms ? ` through ${c.through}` : ""}${set.cuts ? ` · ${cash(counts(c, season, season, set))} counts this season` : ""}</small></div><button type="button" class="quiet" data-lg="uncontract" data-player="${esc(keyOf(c))}" data-name="${esc(c.name)}">Remove</button></li>`).join("")}</ul></section>` : "") + extra;
   };
   const options = (id) => {
     const t = league.teams.find((x) => x.id === id);
     const set = money();
     if (t && set.on) return contractPage(t);
-    const line = (key, name, about) => `<li>${flip("money", set[key], name, `data-what="${key}"`)}<div class="who"><b>${esc(name)}</b><small>${esc(about)}</small></div></li>`;
+    const own = (key, text) => (NAMES[key] && set.names[key] !== NAMES[key] ? text.replace(new RegExp(NAMES[key], "i"), () => set.names[key]) : text); // the league's own word for it
+    const line = (key, name, about) => `<li>${flip("money", set[key], own(key, name), `data-what="${key}"`)}<div class="who"><b>${esc(own(key, name))}</b><small>${esc(about)}</small></div></li>`;
     const main = `<section class="card set"><h2>Contracts and Salaries</h2><p class="note">${esc(site.name)} runs your scoring and lineups. It doesn't keep contracts or salaries, so those are set here.</p><ul class="rows">` +
       line("on", "Use contracts and salaries", "Adds the Contracts and Finances tabs to every team, and salaries to Analytics and player pages.") +
       `${set.on ? Object.entries(PARTS).map(([k, [name, about]]) => line(k, name, about)).join("") : ""}</ul></section>`;
     if (!set.on) return main;
-    const uses = { raise: "holdovers", tokenRaise: "tokens", fabAmount: "fab" };
-    const box = (id, name, now, low, high) => `<div>${field(id, name, now, `type="number" inputmode="numeric" step="1" min="${low}" max="${high}" required`)}</div>`;
+    const box = (key) => {
+      const [name, , low, high, part, either] = NUMBERS[key];
+      if (part && !set[part]) return "";
+      const input = `id="m-${key}" value="${set[key]}" type="number" inputmode="numeric" step="1" min="${low}" max="${high}" required`;
+      return `<div><label for="m-${key}">${esc(own(part, name))}</label>${either ? `<span class="either"><input ${input}><select id="m-${key}By" aria-label="Dollars or percent">${["$", "%"].map((u) => `<option${set[`${key}By`] === u ? " selected" : ""}>${u}</option>`).join("")}</select></span>` : `<input ${input}>`}</div>`;
+    };
+    const group = (title, keys, more = "") => { const inside = keys.map(box).join(""); return inside || more ? `<h3>${title}</h3>${inside && `<div class="numbers">${inside}</div>`}${more}` : ""; };
+    const least = set.holdovers || set.tokens ? `<p class="lead">Lowest price to keep a player ($)</p><div class="numbers five">${POSITIONS.map((p) => `<div>${field(`least-${p}`, p, set.minimums[p], 'type="number" inputmode="numeric" step="1" min="0" max="100000" required')}</div>`).join("")}</div>` : "";
     const all = placed(league.season, window.ESPN?.teams);
     const row = (x) => {
-      const mine = all.filter((c) => c.team === idOf(x.id) && (!c.cut || set.cuts));
-      return `<li><a class="card" href="${esc(to("branding", "settings", x.id))}">${logo(x, "big")}<span><b>${esc(x.name)}</b><small>${mine.length ? `${mine.length} contract${mine.length === 1 ? "" : "s"} · ${cash(mine.reduce((n, c) => n + c.salary, 0))} of ${cash(set.cap)}` : "No contracts yet"}</small></span></a></li>`;
+      const n = all.filter((c) => c.team === idOf(x.id) && !c.cut).length;
+      const total = teamMoney(all, set, x);
+      return `<li><a class="card" href="${esc(to("branding", "settings", x.id))}">${logo(x, "big")}<span><b>${esc(x.name)}</b><small>${n || total ? `${n} contract${n === 1 ? "" : "s"} · ${cash(total)}${set.limit ? ` of ${cash(set.cap + extraFor(set, x.id, league.season))}` : ""}` : "No contracts yet"}</small></span></a></li>`;
     };
-    return main + `<section class="card set"><h2>Cap and Prices</h2><form data-form="money"><div class="numbers">${Object.entries(NUMBERS).filter(([k]) => !uses[k] || set[uses[k]]).map(([k, [name, , low, high]]) => box(`m-${k}`, name, set[k], low, high)).join("")}</div>` +
-      (set.holdovers || set.tokens ? `<h3>Lowest price to keep a player ($)</h3><div class="numbers five">${POSITIONS.map((p) => box(`least-${p}`, p, set.minimums[p], 0, 100000)).join("")}</div>` : "") + `<button class="button">Save</button></form></section>` +
+    const words = Object.keys(NAMES).filter((k) => set[k]);
+    return main + `<section class="card set"><h2>Rules and Prices</h2><form data-form="money">${group("Salaries", ["cap", "least", "most", "ir"])}${group("Contracts", ["signed", "years", "long", "yearly"])}${group("Cut players", ["cutNow", "cutLater"])}${group("Keeping players", ["raise", "tokenRaise"], least)}${group("Free agents", ["fabAmount"])}<button class="button">Save</button></form></section>` +
+      `<section class="card set"><h2>Your Own Words</h2><form data-form="words">${words.length ? `<p class="note">Call these whatever your league calls them.</p><div class="numbers">${words.map((k) => `<div>${field(`w-${k}`, NAMES[k], set.names[k] === NAMES[k] ? "" : set.names[k], `maxlength="24" placeholder="${NAMES[k]}"`)}</div>`).join("")}</div>` : ""}` +
+      `<label for="tags">Contract tags</label><textarea id="tags" rows="4" maxlength="320" placeholder="${esc("One on each line. For example:\nFranchise Tag\nRookie Deal")}">${esc(set.tags.join("\n"))}</textarea><p class="note after">Tags show beside a player's name. Once you save some, you can pick one for each player below.</p><button class="button">Save</button></form></section>` +
       `<section class="card set"><h2>Player Contracts</h2><p class="note">Press a team to type in its salaries and contracts. If a player is traded, the contract goes along.</p><ul class="pickteam">${[...league.teams].sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</ul></section>`;
   };
 

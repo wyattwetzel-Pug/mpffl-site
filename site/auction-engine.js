@@ -18,8 +18,9 @@
   const ROOKIE_FLOOR = 10;
   const ROOKIE_PICKS = 32;
 
-  const holdoverPrice = (pos, salary) => Math.max(HOLDOVER_MINIMUM[pos] || 0, salary + HOLDOVER_RAISE);
-  const bukPrice = (pos, salary) => Math.max(HOLDOVER_MINIMUM[pos] || 0, salary + (pos === "QB" && !OWN ? HOLDOVER_RAISE : BUK_RAISE));
+  const added = (salary, n, by) => (by === "%" ? Math.round(salary * (1 + n / 100)) : salary + n);
+  const holdoverPrice = (pos, salary) => Math.max(HOLDOVER_MINIMUM[pos] || 0, added(salary, HOLDOVER_RAISE, OWN?.raiseBy));
+  const bukPrice = (pos, salary) => Math.max(HOLDOVER_MINIMUM[pos] || 0, added(salary, pos === "QB" && !OWN ? HOLDOVER_RAISE : BUK_RAISE, OWN?.tokenRaiseBy));
   const rookiePrice = (pos, pick) => Math.max(ROOKIE_FLOOR, ROOKIE_PICK_ONE[pos] - ROOKIE_STEP * (pick - 1));
 
   const plain = (name) => name.toLowerCase().replace(/[^a-z ]/g, "").split(" ")
@@ -36,7 +37,8 @@
   }
 
   /* Contracts that run into the auctioned season. */
-  const contracted = (world, teamId) => world.state.teams[teamId].players.filter((p) => p.through >= world.season);
+  const contracted = (world, teamId) => world.state.teams[teamId].players.filter((p) => p.through >= world.season)
+    .map((p) => (p.pay ? { ...p, salary: p.pay[world.season] } : p));
   /* Players whose contracts end with the season before it. */
   const expiring = (world, teamId) => world.state.teams[teamId].players.filter((p) => p.through === world.season - 1);
 

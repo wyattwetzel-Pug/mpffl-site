@@ -137,7 +137,8 @@
     const next = L.season + 1;
     const signed = year >= next ? window.AUCTION.signings(team.id).filter((s) => s.through >= year) : [];
     const gone = year >= next ? window.AUCTION.replaced() : new Set();
-    const players = team.players.filter((p) => p.through >= year && !gone.has(window.AUCTION_ENGINE.keyOf(p)));
+    const players = team.players.filter((p) => p.through >= year && !gone.has(window.AUCTION_ENGINE.keyOf(p)))
+      .map((p) => (p.pay ? { ...p, salary: p.pay[year] } : p)); // an added league can have raises, or count part of a salary
     const held = year === next ? holdovers(team.id).filter((k) => !signed.some((s) => s.key === k.key)) : [];
     return { players, signed, held };
   }
@@ -826,10 +827,12 @@
   // A player's photo and name; clicking either opens the player popup.
   const playerName = (name, extra = "") =>
     `<button type="button" class="playerlink" data-player="${esc(name)}">${face(name)}<span><span class="pname">${esc(name)}</span>${extra}</span></button>`;
+  const TERMS = !G || G.money.terms; // an added league may use salaries without contract years
   // In the order shown. A team page opens on the first one.
   const TEAM_TABS = [["lineup", "Lineup"], ["matchup", "Matchup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
     ["stats", "Team Analytics"], ["history", "History"], ["goats", "Hall of Fame"], ["hofstats", "HOF Stats"], ["kits", "Kits"]]
-    .filter(([key]) => !G || G.money.on || !["contracts", "finances"].includes(key));
+    .filter(([key]) => !G || G.money.on || !["contracts", "finances"].includes(key))
+    .map(([key, label]) => [key, key === "contracts" && !TERMS ? "Salaries" : label]);
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
   const posOrder = (p) => (POSITIONS.includes(p.pos) ? POSITIONS.indexOf(p.pos) : 99);
   const sorted = (players) => [...players].sort((a, b) => posOrder(a) - posOrder(b) || b.salary - a.salary);
@@ -893,14 +896,14 @@
     const rows = sorted(players).map((p) => {
       const info = current ? p : p.y2025 || {};
       return `<tr><td>${position(p.pos)}</td><td class="player">` +
-        playerName(p.name, p.through === season ? ' <span class="tag">Expiring</span>' : "") +
+        playerName(p.name, (p.through === season && TERMS ? ' <span class="tag">Expiring</span>' : "") + (p.tag ? ` <span class="tag">${esc(p.tag)}</span>` : "")) +
         `</td><td class="extra">${info.nfl ? badge(info.nfl) + esc(info.nfl) : "—"}</td>${G ? "" : `<td class="num extra">${info.age ?? "—"}</td>`}` +
-        `<td class="num">${salary(p)}</td><td class="num">${p.through}</td>${G ? "" : `<td class="num extra">${info.bye ?? "—"}</td>`}</tr>`;
+        `<td class="num">${salary(p)}</td>${TERMS ? `<td class="num">${p.through}</td>` : ""}${G ? "" : `<td class="num extra">${info.bye ?? "—"}</td>`}</tr>`;
     });
     const key = players.some((p) => judge(p)) ? '<p class="valuekey"><span>Worth it</span><i aria-hidden="true"></i><span>Overpaid</span>' +
       `<small>Salary color compares ${current ? "this season’s" : season} points with what that production costs in our league.</small></p>` : "";
     return rows.length
-      ? table([["Pos"], ["Player"], ["NFL", 0, 1], ...(G ? [] : [["Age", 1, 1]]), ["Salary", 1], ["Last year", 1], ...(G ? [] : [["Bye", 1, 1]])], rows) + key
+      ? table([["Pos"], ["Player"], ["NFL", 0, 1], ...(G ? [] : [["Age", 1, 1]]), ["Salary", 1], ...(TERMS ? [["Last year", 1]] : []), ...(G ? [] : [["Bye", 1, 1]])], rows) + key
       : `<p class="sub">No contracts recorded for ${season}.${G && isAdmin() ? ' <a href="#branding/settings">Add them in Settings</a>.' : ""}</p>`;
   }
 
@@ -1247,7 +1250,7 @@
       "under their 2025 team where known, otherwise the team that holds them now. Contracts since cut are not in the sheet. " +
       `NFL team, age and bye are from Sleeper's ${year} data.</p>`;
     return `<div class="teamcolumns withlineup withcontracts"><div class="roster">` +
-      `<section class="card contracts"><div class="cardhead"><div><h2>Contracts</h2><p>All players on ${team.id === signedIn() ? "your" : "this"} roster and their contract details.</p></div>${picker}</div>${contractsTable(players, year)}${note}</section>` +
+      `<section class="card contracts"><div class="cardhead"><div><h2>${TERMS ? "Contracts" : "Salaries"}</h2><p>All players on ${team.id === signedIn() ? "your" : "this"} roster and their contract details.</p></div>${picker}</div>${contractsTable(players, year)}${note}</section>` +
       (signed.length ? card(`Signed at the ${L.season + 1} auction`, table([["Pos"], ["Player"], ["Salary", 1], ["Last year", 1]], signed)) : "") +
       (dead.length ? card("Cut players still on the books", table([["Pos"], ["Player"], ["Cut"], ["Charges"]], dead)) : "") +
       `</div>${scheduleCard(team, year)}</div>`;

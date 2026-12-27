@@ -315,18 +315,44 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     },
     money: () => {
       const typed = (id) => document.getElementById(id)?.valueAsNumber;
-      const part = Object.fromEntries(Object.keys(NUMBERS).filter((k) => document.getElementById(`m-${k}`)).map((k) => [k, typed(`m-${k}`)]));
+      const here = Object.keys(NUMBERS).filter((k) => document.getElementById(`m-${k}`));
+      const part = Object.fromEntries(here.flatMap((k) => [[k, typed(`m-${k}`)], ...(document.getElementById(`m-${k}By`) ? [[`${k}By`, value(`m-${k}By`)]] : [])]));
+      if (part.most && part.most < part.least) return toast("The highest salary has to be more than the lowest.", true);
       if (document.getElementById("least-QB")) part.minimums = Object.fromEntries(POSITIONS.map((p) => [p, typed(`least-${p}`)]));
       saveMoney(part);
     },
+    words: (form) => {
+      const names = Object.fromEntries([...form.querySelectorAll('[id^="w-"]')].map((x) => [x.id.slice(2), x.value.trim()]));
+      const tags = [...new Set(value("tags").split("\n").map((t) => t.trim().slice(0, 24)).filter(Boolean))];
+      if (tags.length > 12) return toast("You can have up to 12 tags.", true);
+      saveMoney({ names: { ...look.get("shows").money?.names, ...names }, tags });
+    },
+    extra: (form) => {
+      const typed = Object.fromEntries([...form.querySelectorAll("input")].map((x) => [x.id.slice(2), x.valueAsNumber]));
+      saveMoney({ extra: { ...look.get("shows").money?.extra, [form.dataset.team]: typed } });
+    },
     contracts: (form) => {
+      const set = money();
+      const season = league.season;
+      const old = Object.values(look.get("shows").contracts || {});
       const rows = [...form.querySelectorAll("[data-player]")].map((li) => {
-        const [salary, through] = [li.querySelector("input").value.trim(), li.querySelector("select").value];
-        // A salary with no season picked is for this season only.
-        return { who: JSON.parse(li.dataset.player), signed: Boolean(salary || through), salary: Number(salary || 0), through: Number(through || league.season) };
+        const pick = (part) => li.querySelector(`[data-part="${part}"]`);
+        const who = JSON.parse(li.dataset.player);
+        const before = old.find((c) => same(c, who));
+        const salary = li.querySelector("input").value.trim();
+        const through = set.terms ? pick("through").value : "";
+        // A salary with no season picked is for this season only. What isn't on the page now (years or tags turned off) stays as it was.
+        return { who, signed: Boolean(salary || through), salary: Number(salary || 0), through: Number(through || (!set.terms && before?.through) || season), tag: pick("tag") ? pick("tag").value : before?.tag || "", box: li.querySelector("input") };
       });
-      const team = form.dataset.team;
-      saveContracts((all) => [...all.filter((c) => Number(c.through) >= league.season && !rows.some((r) => same(r.who, c))), ...rows.filter((r) => r.signed).map(({ who, salary, through }) => ({ ...who, salary, through, team }))], "Contracts saved.");
+      const signed = rows.filter((r) => r.signed);
+      const stop = (text, r) => { r?.box.focus(); toast(text, true); };
+      const wrong = signed.find((r) => r.salary < set.least || (set.most && r.salary > set.most));
+      if (wrong) return stop(`${wrong.who.name}: salaries have to be ${wrong.salary < set.least ? `at least $${set.least}` : `$${set.most} or less`}.`, wrong);
+      if (set.signed && signed.length > set.signed) return stop(`That's ${signed.length} contracts. Your limit is ${set.signed} on a team.`);
+      const long = signed.filter((r) => r.through > season).length;
+      if (set.terms && set.long && long > set.long) return stop(`That's ${long} contracts past ${season}. Your limit is ${set.long} on a team.`);
+      const { team } = form.dataset;
+      saveContracts((all) => [...all.filter((c) => (!set.terms || Number(c.through) >= season) && !rows.some((r) => same(r.who, c))), ...signed.map(({ who, salary, through, tag }) => ({ ...who, salary, from: season, through, team, ...(tag ? { tag } : {}) }))], "Contracts saved.");
     },
     team: (form) => {
       const t = league.teams.find((x) => x.id === form.dataset.team);

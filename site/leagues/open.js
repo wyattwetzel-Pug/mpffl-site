@@ -8,7 +8,7 @@ import * as look from "./look.js";
 import { build, clean, idOf, numberOf, roundNames } from "./world.js";
 import { make as sleeperLive } from "./sleeper-live.js";
 import { makeAccount } from "./club.js";
-import { sign } from "./money.js";
+import { NAMES, money, sign } from "./money.js";
 
 const id = new URLSearchParams(location.search).get("l") || "";
 // MPFFL's own data, sign-ins and pictures of its players. None of it is loaded here.
@@ -52,10 +52,18 @@ function colorDivisions(divisions) {
 
 // MPFFL's pages say "MPFFL" and "ESPN" here and there. Here they say this league's name, and the site it plays on.
 function rename(name, site) {
-  const swaps = [[/MPFFL/g, name], [/BUK Token/g, "Keeper Token"], ...(site === "ESPN" ? [] : [[/ESPN/g, site]])];
+  const own = money().names; // the league's words for holdovers and the rest
+  const words = Object.entries({ holdovers: "holdover", toppers: "topper" }).filter(([k]) => own[k] !== NAMES[k])
+    .flatMap(([k, usual]) => [[new RegExp(`\\b${NAMES[k]}(?=s?\\b)`, "g"), own[k]], [new RegExp(`\\b${usual}(?=s?\\b)`, "g"), own[k]]]);
+  const swaps = [[/MPFFL/g, name], [/BUK Token/g, own.tokens], ...words, ...(site === "ESPN" ? [] : [[/ESPN/g, site]])];
   const OWN = ".lgset, textarea, input, script, style, .newsbody, [data-own]"; // words people typed stay as they are
   const swap = (text) => swaps.reduce((t, [from, to]) => t.replace(from, () => to), text);
-  const fix = (node) => { if (/MPFFL|ESPN|BUK Token/.test(node.nodeValue) && !node.parentElement?.closest(OWN)) node.nodeValue = swap(node.nodeValue); };
+  const done = new WeakMap(); // what each piece of text was turned into, so a name with the old word in it isn't swapped twice
+  const fix = (node) => {
+    if (!/MPFFL|ESPN|BUK Token|holdover|topper/i.test(node.nodeValue) || done.get(node) === node.nodeValue || node.parentElement?.closest(OWN)) return;
+    node.nodeValue = swap(node.nodeValue);
+    done.set(node, node.nodeValue);
+  };
   const sweep = (root) => {
     if (root.nodeType === Node.TEXT_NODE) return fix(root);
     if (root.nodeType !== Node.ELEMENT_NODE) return;
