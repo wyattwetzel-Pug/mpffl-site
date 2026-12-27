@@ -7,7 +7,7 @@
   let chosen = 0; // the week picked in the menu; 0 follows the season
   let year = 0; // the season picked in the menu; 0 is the one being played
   let tab = "bracket";
-  let round = 1; // the playoff round the Games tab shows
+  let round = 0; // the playoff round picked on the Games tab; 0 follows the season
 
   const TABS = [["bracket", "Playoff Bracket"], ["games", "Games"], ["standings", "Playoff Standings"], ["odds", "Probabilities"]];
   const record = (t) => `${t.w} - ${t.l}${t.t ? ` - ${t.t}` : ""}`;
@@ -193,7 +193,7 @@
 
   function games(d) {
     const [, , word] = ROUNDS[d.round - 1];
-    const rounds = ROUNDS.map(([label], i) => `<button type="button" data-bk-round="${i + 1}" aria-pressed="${round === i + 1}">${label}</button>`).join("");
+    const rounds = ROUNDS.map(([label], i) => `<button type="button" data-bk-round="${i + 1}" aria-pressed="${d.round === i + 1}">${label}</button>`).join("");
     const cards = d.games.map((game, i) => {
       const [a, b] = game.sides;
       const tag = d.games.length > 1 ? `${word} ${i + 1}` : "Super Bowl";
@@ -219,14 +219,14 @@
     const shown = year || h.current();
     const seasons = `<select class="yearpick" id="bk-year" aria-label="Season">${h.years().map((y) => `<option value="${y}"${y === shown ? " selected" : ""}>${y} Season</option>`).join("")}</select>`;
     const tabs = TABS.map(([id, label]) => `<button type="button" data-bk="${id}" aria-pressed="${tab === id}">${label}</button>`).join("");
-    const weekend = tab === "games" ? h.games(round) : null;
+    const weekend = tab === "games" ? h.games(round || h.thisRound()) : null;
     const main = weekend ? games(weekend) : tab === "standings" ? standingsTable(d) : tab === "odds" ? oddsTable(d)
       : `<section class="bk-board">${bracket(d)}</section>` +
         (d.past ? `<p class="bk-note">${d.season} playoffs: ${d.seeds.length} teams were seeded by record and the top ${d.byeCount} had a first round bye. Teams are reseeded each round, so #1 plays the lowest seed left.</p>`
           : '<p class="bk-note">Gold means that team has clinched a playoff spot. Seeds 1–4 are the four division winners and 5–7 are the wild cards. Teams are reseeded each round, so #1 plays the lowest seed left.</p>') +
         glance(d);
     return `<div class="bk-page${weekend ? " games" : ""}"><header class="bk-head">` + (weekend ? "" : '<a class="bk-back" href="#home">← Standings</a>') +
-      `<p class="bk-brand"><img src="art/laurel.svg" alt="">MPFFL</p>${weekend ? '<p class="bk-season bk-kicker">Playoffs</p>' : ""}<h1 class="nohelm">${weekend ? ROUNDS[round - 1][1] : "Playoff Picture"}</h1>` +
+      `<p class="bk-brand"><img src="art/laurel.svg" alt="">MPFFL</p>${weekend ? '<p class="bk-season bk-kicker">Playoffs</p>' : ""}<h1 class="nohelm">${weekend ? ROUNDS[weekend.round - 1][1] : "Playoff Picture"}</h1>` +
       `<p class="bk-season">${d.season} Season${weekend ? ` · Week ${weekend.week}` : ""}</p>` +
       `<div class="bk-picks">${seasons}${weekend || d.past ? "" : `<select class="yearpick" id="bk-week" aria-label="As of week">${options}</select>`}</div></header>` +
       `<div class="bk-cols${weekend ? " one" : ""}"><div class="bk-main"><nav class="bk-tabs" aria-label="Playoff views">${tabs}</nav>${main}</div>${weekend ? "" : aside(d)}</div></div>`;
@@ -259,7 +259,7 @@
       if (event.target.id === "bk-year") {
         year = Number(event.target.value);
         chosen = 0;
-        round = 1;
+        round = 0;
         h.redraw();
         document.getElementById("bk-year")?.focus({ preventScroll: true });
         return;
@@ -271,7 +271,7 @@
     });
     // Leaving the page goes back to the latest week and the bracket.
     window.addEventListener("hashchange", () => {
-      if (!location.hash.startsWith("#bracket")) { chosen = 0; year = 0; tab = "bracket"; round = 1; }
+      if (!location.hash.startsWith("#bracket")) { chosen = 0; year = 0; tab = "bracket"; round = 0; }
     }, true);
   }
 

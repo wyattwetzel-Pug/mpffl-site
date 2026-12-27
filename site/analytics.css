@@ -1451,3 +1451,8 @@ html[data-theme="dark"] #page .gotw .gnotes { border-color: rgba(233, 220, 190, 
   #page .gotw .gfigs { flex-wrap: wrap; justify-content: center; gap: 2px 12px; white-space: nowrap; }
   #page .gotw .gfigs span + span { border: 0; padding: 0; }
 }
+
+/* Games tab: the season menu sits above the round's long name, not on it. */
+@media (min-width: 701px) {
+  #page .bk-page.games .bk-picks { top: calc(12 * var(--u)); }
+}

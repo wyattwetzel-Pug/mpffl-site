@@ -569,6 +569,9 @@
     }
   }
 
+  // The playoff round being played or coming up. A finished season's Games tab opens at its first round.
+  const thisRound = () => (L.season !== CURRENT_SEASON ? 1 : Math.min(PLAYOFF_WEEKS, Math.max(1, nextWeek() - L.regularWeeks)));
+
   /* A season's honors for a team, worked out from the scores and the awards given. "—" until decided.
      Seasons the sheet covers use the sheet instead. */
   function seasonHonors(teamId, season) {
@@ -2181,7 +2184,7 @@
   }
   learnPlayers();
   useSchedules();
-  window.BRACKET.attach({ esc, signedIn, data: bracketData, games: playoffRound, redraw: render, years: playoffYears, current: () => CURRENT_SEASON, inSeason });
+  window.BRACKET.attach({ esc, signedIn, data: bracketData, games: playoffRound, thisRound, redraw: render, years: playoffYears, current: () => CURRENT_SEASON, inSeason });
   window.LINEUP.attach({
     gameOf: (week) => window.GOTW.gameOf(week),
     league: L, esc, money, amount, avatar, link, badge, face, table,
