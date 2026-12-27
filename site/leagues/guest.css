@@ -58,3 +58,10 @@ html[data-look="navy"] { --tab: #2c4f86; } html[data-look="maroon"] { --tab: #7c
 .lgset .why:hover, .lgset .why[aria-expanded="true"] { background: #d4ae5c; color: #1a1d10; }
 .lgset .whybox { flex: 1 1 100%; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card2); font-size: 17px; } .lgset .whybox[hidden] { display: none; }
 .lgset .whybox p { margin: 0; } .lgset .whybox ul { margin: 8px 0; padding-left: 22px; list-style: disc; } .lgset .whybox ul li { display: list-item; padding: 3px 0; border: 0; } .lgset .whybox p + p { margin-top: 8px; }
+/* A league's own requirements for an award, and the site's check of them (.reqcheck) under it. */
+.lgset .whybox form { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .lgset .whybox form label { margin-top: 0; }
+.lgset .reqcheck { margin-top: 10px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); } .lgset .reqcheck .note { margin: 0; }
+.lgset .whybox .reqcheck ul { margin: 0 0 8px; padding: 0; list-style: none; } .lgset .whybox .reqcheck li { display: flex; align-items: flex-start; gap: 10px; }
+.lgset .reqcheck i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--muted); color: var(--field); font-style: normal; font-weight: 700; line-height: 24px; text-align: center; }
+.lgset .reqcheck .use i { background: #2f8a55; color: #fff; } .lgset .reqcheck .cant i { background: #d4ae5c; color: #1a1d10; } .lgset .reqcheck .off i { background: #b3372f; color: #fff; }
+.lgset .whybox .reqcheck li > span { display: block; min-width: 0; overflow-wrap: anywhere; } .lgset .reqcheck b, .lgset .reqcheck small { display: block; } .lgset .reqcheck p b { display: inline; } .lgset .reqcheck small { color: var(--muted); } .lgset .reqcheck .stop { color: var(--bad); font-weight: 700; }

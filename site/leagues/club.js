@@ -165,7 +165,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     const [tab, ...more] = rest();
     if (!isAdmin() || !settingsOpen() || (tab !== "members" && !Object.hasOwn(SUBTABS, tab))) return;
     let html;
-    try { html = await settings([tab, ...more]); } catch (error) { html = notice(explain(error), true); }
+    try { html = await settings.draw([tab, ...more]); } catch (error) { html = notice(explain(error), true); }
     const box = document.getElementById("lgset");
     if (mine !== turn || location.hash !== hash || !box) return;
     if (pane.hash === hash && pane.html === html && box.dataset.drawn && !forget) return;
@@ -175,6 +175,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     box.innerHTML = html;
     box.dataset.drawn = "yes";
     for (const [id, value] of typed) { const field = document.getElementById(id); if (field && value) field.value = value; }
+    box.querySelectorAll("textarea[data-own]").forEach(settings.check);
     if (focus && !box.contains(document.activeElement)) box.querySelector(`#${CSS.escape(focus)}`)?.focus({ preventScroll: true });
   }
 
@@ -226,6 +227,12 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       const box = document.getElementById(b.getAttribute("aria-controls"));
       box.hidden = !box.hidden;
       b.setAttribute("aria-expanded", String(!box.hidden));
+      settings.seen(b.dataset.award, !box.hidden);
+      box.querySelectorAll("textarea[data-own]").forEach(settings.check);
+    },
+    usual: (b) => {
+      const { [b.dataset.award]: gone, ...left } = look.get("criteria");
+      if (confirm("Go back to the site's way of picking this award? Your requirements will be removed.")) change({ criteria: left }, "Back to the site's way.");
     },
     page: (b) => change({ pages: { ...look.get("pages"), [b.dataset.tab]: !look.isOn(b.dataset.tab) } }, `${look.label(b.dataset.tab)} is ${look.isOn(b.dataset.tab) ? "off" : "on"}.`),
     show: (b) => change({ shows: { ...look.get("shows"), [b.dataset.what]: !look.shows(b.dataset.what) } }),
@@ -273,6 +280,13 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   const FORMS = {
     name: () => change({ name: value("league-name").trim() || league.siteName }),
     rules: () => change({ rules: value("rules") }),
+    criteria: (form) => {
+      const box = form.querySelector("textarea");
+      settings.check(box);
+      const { good, why } = settings.understood(box);
+      if (!good) { box.focus(); return toast(why, true); }
+      change({ criteria: { ...look.get("criteria"), [form.dataset.award]: box.value.trim() } }, "Saved. This award now goes by your requirements.");
+    },
     team: (form) => {
       const t = league.teams.find((x) => x.id === form.dataset.team);
       const name = value("team-name").trim();
@@ -307,6 +321,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       event.preventDefault();
       if (!working) FORMS[form.dataset.form]?.(form);
     });
+    document.addEventListener("input", (event) => { if (event.target.matches(".lgset textarea[data-own]")) settings.check(event.target); });
     document.addEventListener("change", (event) => {
       if (!event.target.closest(".lgset")) return;
       const { spot, kind, label, member } = event.target.dataset;

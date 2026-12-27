@@ -90,10 +90,10 @@
   // The first week a new team has all of: a trade before a week's Thursday counts for that week.
   const firstWeek = (at) => Math.max(1, Math.floor((at - (SEASON_START + WEEK / 7)) / WEEK) + 2);
   // The players traded too late to count, going by their latest trade (trades before the season don't count).
-  function traded() {
+  function traded(share = SHARE) {
     const length = ctx.league.regularWeeks;
     return new Set(ctx.trades().filter((row) => (row.type === "trade" || row.label === "Contract trade") && row.at >= SEASON_START
-        && length - firstWeek(row.at) + 1 < SHARE * length)
+        && length - firstWeek(row.at) + 1 < share * length)
       .flatMap((row) => row.moves.flatMap((move) => move.players.map((p) => plain(p.name || "")))));
   }
   const eligible = () => { const out = traded(); return everyPlayer().filter((p) => !out.has(plain(p.name))); };
@@ -108,9 +108,66 @@
   const inPlayoffs = () => new Set(ctx.playoffs().map((t) => t.id));
   const pct = (id) => ctx.record(ctx.team(id), ctx.season).pct;
 
+  /* An added league can set its own requirements for an award (site/leagues/criteria.js reads them into a plan): what counts
+     and how much, and who can be picked. Each thing that counts is rated 0 to 1 against everyone else who can be picked.
+     MPFFL has none, so for MPFFL everything below this goes by the site's own way. */
+  let trial = null; // { award, plan }: requirements being tried out before they are saved
+  const planFor = (award) => {
+    const unit = unitOf(award);
+    return trial?.award === unit ? trial.plan : window.GUEST?.criteria?.(unit) || null;
+  };
+  function rated(rows, plan, parts) {
+    const used = Object.entries(plan.weights).filter(([key]) => parts[key]).map(([key, weight]) => {
+      const values = rows.map(parts[key]);
+      const real = values.filter((v) => Number.isFinite(v));
+      const lo = Math.min(...real), hi = Math.max(...real);
+      const flip = plan.turned?.includes(key);
+      return values.map((v) => (!Number.isFinite(v) || hi === lo ? 0 : weight * (flip ? hi - v : v - lo) / (hi - lo)));
+    });
+    return rows.map((row, i) => ({ row, score: used.reduce((sum, list) => sum + list[i], 0) })).sort((a, b) => b.score - a.score).map(({ row }) => row);
+  }
+  const gamesOf = (p) => (p.average > 0 ? Math.round((p.total || 0) / p.average) : 0);
+  // The players a plan lets in. "playoffs" is whether a playoff team is needed when the plan doesn't say.
+  function allowed(plan, playoffs, trades = true) {
+    const set = inPlayoffs();
+    const out = plan.traded === "any" ? new Set() : plan.traded === "none" ? traded(Infinity) : trades ? traded() : new Set();
+    const pos = (p) => (/^(d\/?st|def)$/i.test(p.pos) ? "DEF" : p.pos);
+    return (p) => (!(plan.playoffs ?? playoffs) || set.has(p.club)) && !out.has(plain(p.name)) && !plan.no?.includes(pos(p)) && (!plan.only || plan.only.includes(pos(p)))
+      && gamesOf(p) >= (plan.games || 0) && (p.total || 0) >= (plan.points || 0) && (p.average || 0) >= (plan.ppg || 0);
+  }
+  const playedWeeks = () => STRETCH.filter((week) => stretch[week]);
+  const lateAverage = (p) => {
+    const scores = playedWeeks().map((week) => stretch[week][p.name]).filter(known);
+    return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+  };
+  function ratedPlayers(rows, plan) {
+    const typical = {};
+    for (const [pos, place] of Object.entries(STARTER)) typical[pos] = everyPlayer().find((p) => p.pos === pos && p.rank === place)?.average;
+    return rated(rows, plan, {
+      points: (p) => p.total || 0, ppg: (p) => p.average || 0, wins: (p) => pct(p.club), games: gamesOf, late: lateAverage,
+      edge: (p) => (known(typical[p.pos]) ? (p.average || 0) - typical[p.pos] : NaN),
+      value: (p) => (known(p.rank) && STARTER[p.pos] && preseason(p) !== null ? Math.max(0, preseason(p) - p.rank) : NaN),
+    });
+  }
+  // The teams a plan lets in, best first, each { t, r (this season), before (last season) }.
+  function ratedTeams(plan, usual) {
+    const set = inPlayoffs();
+    const rows = ctx.teams().map((t) => ({ t, r: ctx.record(t, ctx.season), before: ctx.record(t, ctx.season - 1) }))
+      .filter(({ t, r }) => r.w + r.l + r.t > 0 && (!plan.playoffs || set.has(t.id)) && r.w >= (plan.wins || 0) && (!plan.winning || r.w > r.l) && r.pf >= (plan.points || 0));
+    const streak = ({ t }) => { let best = 0, run = 0; for (const g of regular(t, ctx.season)) { run = g.pf > g.pa ? run + 1 : 0; best = Math.max(best, run); } return best; };
+    return rated(rows, { ...plan, weights: plan.weights || usual }, { wins: ({ r }) => r.pct, pf: ({ r }) => r.pf, pa: ({ r }) => r.pa, diff: ({ r }) => r.pf - r.pa, streak,
+      improve: ({ r, before }) => (before.w + before.l + before.t ? r.pct - before.pct : NaN) });
+  }
+
   // The top scorers on the best teams: only players on playoff teams, and a better team counts for more.
   function mvp() {
     const set = inPlayoffs();
+    const plan = planFor("MVP");
+    if (plan) {
+      const rows = everyPlayer().filter((p) => p.total > 0).filter(allowed(plan, true));
+      const best = plan.weights ? ratedPlayers(rows, plan) : rows.sort((a, b) => b.total * (0.5 + pct(b.club)) - a.total * (0.5 + pct(a.club)));
+      return best.slice(0, NOMINEES).map((p) => player(p, scoring(p)));
+    }
     return eligible().filter((p) => known(p.total) && set.has(p.club))
       .map((p) => ({ p, score: p.total * (0.5 + pct(p.club)) })).sort((a, b) => b.score - a.score).slice(0, NOMINEES)
       .map(({ p }) => player(p, scoring(p)));
@@ -118,6 +175,9 @@
 
   // Wins, points scored and points allowed all count: each is rated against the rest of the league.
   function coach() {
+    const plan = planFor("Coach of the Year");
+    if (plan) return ratedTeams(plan, { wins: 1, pf: 1, pa: 1 }).slice(0, NOMINEES)
+      .map(({ t, r }) => team(t.id, [[standing(t.id), "Record"], [points(r.pf), "Points For"], [points(r.pa), "Points Against"]]));
     const rows = ctx.teams().map((t) => ({ t, r: ctx.record(t, ctx.season) })).filter(({ r }) => r.w + r.l + r.t > 0);
     const scale = (get) => { const v = rows.map(get); const lo = Math.min(...v), hi = Math.max(...v); return (x) => (hi === lo ? 0 : (x - lo) / (hi - lo)); };
     const wins = scale(({ r }) => r.pct), scored = scale(({ r }) => r.pf), allowed = scale(({ r }) => r.pa);
@@ -144,6 +204,13 @@
   function leagueWinner() {
     const taken = new Set(nomineesOf("MVP").map((n) => n.name));
     const set = inPlayoffs();
+    const plan = planFor("League Winner of the Year");
+    if (plan?.weights) {
+      const rows = everyPlayer().filter((p) => p.total > 0 && !taken.has(p.name) && p.slot !== "IR").filter(allowed(plan, true));
+      return ratedPlayers(rows, plan).slice(0, NOMINEES).map((p) => player(p, [preseason(p) !== null ? [`${p.pos}${preseason(p)}`, "Preseason"] : [points(p.total), "Points"],
+        [known(p.rank) ? `${p.pos}${p.rank}` : "—", "Rank Now"], [points(p.average || 0), "PPG"], [standing(p.club), "Record"]]));
+    }
+    const lets = plan && allowed(plan, true);
     const all = everyPlayer().filter((p) => STARTER[p.pos] && known(p.rank) && p.average > 0);
     const top = Math.max(1, ...all.map((p) => (p.total || 0) / p.average)); // the most games anyone has played
     const typical = {};
@@ -155,7 +222,7 @@
       return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
     };
     const out = traded();
-    const pool = all.filter((p) => set.has(p.club) && !out.has(plain(p.name)) && !taken.has(p.name) && p.slot !== "IR" && preseason(p) !== null)
+    const pool = all.filter((p) => (lets ? lets(p) : set.has(p.club) && !out.has(plain(p.name))) && !taken.has(p.name) && p.slot !== "IR" && preseason(p) !== null)
       .map((p) => ({ p, before: preseason(p), edge: p.average - typical[p.pos], games: Math.min(1, ((p.total || 0) / p.average) / top), late: finish(p) }))
       .map((x) => ({ ...x, jump: Math.max(0, x.before - x.p.rank), made: (x.p.total || 0) * (1 - Math.min(x.p.rank, STARTER[x.p.pos]) / (STARTER[x.p.pos] + 1)) }))
       .filter((x) => x.jump > 0);
@@ -174,18 +241,25 @@
   // High scoring, close games that matter: at least one team is in the playoffs, and a playoff game counts the most.
   function gameOfTheYear() {
     const set = inPlayoffs();
+    const plan = planFor("Game of the Year");
     const games = ctx.teams().flatMap((t) => (t.seasons[ctx.season] || []).filter((g) => g.pf !== null && g.pf > g.pa && ctx.team(g.opponent))
       .map((g) => ({ winner: t.id, loser: g.opponent, week: g.week, round: g.round, pf: g.pf, pa: g.pa, margin: g.pf - g.pa, total: g.pf + g.pa })))
-      .filter((g) => set.has(g.winner) || set.has(g.loser));
+      .filter((g) => (plan?.playoffs === false || set.has(g.winner) || set.has(g.loser)) && (!plan?.playoffGame || g.round) && (!plan?.both || (set.has(g.winner) && set.has(g.loser)))
+        && g.margin <= (plan?.within ?? Infinity) && g.total >= (plan?.combined || 0));
     if (!games.length) return [];
     const most = Math.max(...games.map((g) => g.total));
     const rate = (g) => (1 - Math.min(g.margin, 30) / 30) + g.total / most + 0.7 * (g.round || (set.has(g.winner) && set.has(g.loser)) ? 1 : 0.5);
-    return games.sort((a, b) => rate(b) - rate(a)).slice(0, NOMINEES)
+    const best = plan?.weights ? rated(games, plan, { close: (g) => -g.margin, total: (g) => g.total, late: (g) => g.week, upset: (g) => pct(g.loser) - pct(g.winner),
+      stakes: (g) => (g.round ? 2 : 0) + (set.has(g.winner) && set.has(g.loser) ? 1 : 0) }) : games.sort((a, b) => rate(b) - rate(a));
+    return best.slice(0, NOMINEES)
       .map((g) => ({ key: `w${g.week}|${g.winner}|${g.loser}`, name: `${name(g.winner)} over ${name(g.loser)}`, info: g.round ? [g.round, `Week ${g.week}`] : [`Week ${g.week}`],
         stats: [[g.pf.toFixed(2), name(g.winner)], [g.pa.toFixed(2), name(g.loser)], [g.margin.toFixed(2), "Won By"]], kind: "game", teams: [g.winner, g.loser] }));
   }
 
   function comeback() {
+    const plan = planFor("Comeback Team of the Year");
+    if (plan) return ratedTeams(plan, { improve: 1 }).filter(({ before }) => before.w + before.l + before.t > 0).slice(0, NOMINEES)
+      .map(({ t, r, before }) => team(t.id, [[recordText(before), "Last Season"], [recordText(r), "This Season"], [`${r.pct >= before.pct ? "+" : "-"}${Math.round(Math.abs(r.pct - before.pct) * 100)}%`, "Win Rate"]]));
     return ctx.teams().map((t) => ({ t, now: ctx.record(t, ctx.season), before: ctx.record(t, ctx.season - 1) }))
       .filter(({ now, before }) => now.w + now.l + now.t > 0 && before.w + before.l + before.t > 0)
       .sort((a, b) => (b.now.pct - b.before.pct) - (a.now.pct - a.before.pct) || b.now.pct - a.now.pct).slice(0, NOMINEES)
@@ -195,7 +269,9 @@
 
   // The nominees at a position: the rostered players with the most points.
   function allPro(pos, count) {
-    return everyPlayer().filter((p) => p.pos === pos && p.total > 0).sort((a, b) => b.total - a.total).slice(0, count)
+    const plan = planFor("All Pro");
+    const list = everyPlayer().filter((p) => p.pos === pos && p.total > 0).filter(plan ? allowed(plan, false, false) : () => true);
+    return (plan?.weights ? ratedPlayers(list, plan) : list.sort((a, b) => b.total - a.total)).slice(0, count)
       .map((p) => player(p, [...scoring(p).slice(0, 2), [known(p.rank) ? `${p.pos}${p.rank}` : "—", "Rank"]]));
   }
 
@@ -583,7 +659,8 @@
   }
 
   function render() {
-    const [, about] = AWARDS.find(([award]) => award === tab) || AWARDS[0];
+    const own = window.GUEST?.criteriaWords?.(unitOf(tab));
+    const about = own ? `Our league’s requirements: ${own}` : (AWARDS.find(([award]) => award === tab) || AWARDS[0])[1];
     const list = tab in ALL_PRO ? [] : nomineesOf(tab); // All Pro draws its own cards
     const total = list.reduce((n, x) => n + (remote?.counts?.[tab]?.[x.key] || 0), 0);
     const tabs = AWARDS.map(([award]) => `<button type="button" data-av-tab="${esc(award)}" aria-pressed="${award === tab}">${icon(TABS[award][1])}<span>${esc(TABS[award][0])}</span></button>`).join("");
@@ -691,5 +768,14 @@
     });
   }
 
-  window.AWARD_VOTING = { attach, render, load, allProTeams, winners };
+  /* Who an added league's requirements would pick right now, for the Branding page: [names], and null until the numbers are in.
+     locked: voting has opened, so the nominees no longer change. */
+  function preview(award, plan) {
+    if (!ctx || (!everyPlayer().length && /MVP|All Pro|Winner/.test(award))) return null;
+    trial = { award, plan };
+    try { return award === "All Pro" ? SPOTS.flatMap(([pos]) => allPro(pos, 1).map((n) => `${pos} ${n.name}`)) : MAKERS[award]().map((n) => n.name); } finally { trial = null; }
+  }
+  const locked = (award) => status(award) !== "off";
+
+  window.AWARD_VOTING = { attach, render, load, allProTeams, winners, preview, locked };
 })();

@@ -357,7 +357,7 @@ declare next jsonb; called text;
 begin
   perform public.x_admin(p_league);
   if p_change is null or jsonb_typeof(p_change) <> 'object' or exists (select 1 from jsonb_object_keys(p_change) k
-      where k not in ('name', 'color', 'banner', 'pages', 'labels', 'order', 'shows', 'teams', 'news', 'awards', 'champions', 'rules')) then
+      where k not in ('name', 'color', 'banner', 'pages', 'labels', 'order', 'shows', 'teams', 'news', 'awards', 'champions', 'rules', 'criteria')) then
     raise exception 'That cannot be saved.';
   end if;
   update public.leagues set settings = settings || p_change where id = p_league returning settings into next;

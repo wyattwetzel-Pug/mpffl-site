@@ -3,6 +3,7 @@
 
    Every word that came from somewhere else (team names, managers, what the admin typed) goes through clean(). */
 import * as look from "./look.js";
+import { read } from "./criteria.js";
 
 export const clean = (v, most = 80) => String(v ?? "").replace(/</g, "‹").replace(/>/g, "›").replace(/"/g, "”").replace(/'/g, "’").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, most);
 // A player's name keeps its apostrophe, which the player list is matched by.
@@ -161,6 +162,9 @@ export function build({ league, before, row, site }) {
     playoffTeams: spots, byes: nextPower(spots) - spots, roundWeeks: Array.from({ length: count }, (_, i) => i), pointsBreakTies: site.id === "sleeper",
     footer: `Standings, schedules and lineups come from ${site.name}.`,
     rules: () => (words(look.text("rules")) ? rulesPage(look.text("rules")) : rulesPage("", row.is_admin)),
+    // The league's own requirements for an award, as a plan for picking nominees, and as typed.
+    criteria: (award) => { const words = look.get("criteria")[award]; return typeof words === "string" && words ? read(award, words, { preseason: Boolean(window.PRESEASON) }).plan : null; },
+    criteriaWords: (award) => clean(String(look.get("criteria")[award] || "").trim().replace(/[ ,.]*\s*\n\s*/g, " · "), 1500),
     espn: site.id === "espn" ? { id: Number(league.id), season: year, rounds: roundNames(count), teams: Object.fromEntries(league.teams.map((t) => [Number(t.id), idOf(t.id)])) } : null,
   };
   return { LEAGUE, GUEST };

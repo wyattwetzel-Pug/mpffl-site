@@ -1,5 +1,6 @@
 /* The admin's settings for an added league: the people on the Account page, and the Branding page's subtabs. What an admin may do is checked by the database, not here. */
 import * as look from "./look.js";
+import { KINDS, example, read } from "./criteria.js";
 
 export const SUBTABS = { style: "Look", teams: "Teams & Photos", pages: "Pages", awards: "Awards", champions: "Champions", rules: "Rules" };
 // The two pages that are lists the admin fills in. (News is written on the News page.)
@@ -71,20 +72,28 @@ export function settingsPages({ esc, notice, logo, league, to, members, votes, w
       '<p class="note mid">Logos show beside team names all over the site, jerseys on the Kits tab of the team\'s page and behind matchups, and coaches on the Coaches page.</p>';
   };
 
+  const open = new Set(); // the awards whose ? is open, which stay open when the page is drawn again
+  // The box for the league's own requirements. What the site makes of them is drawn into .reqcheck as they are typed (check below).
+  const ownBox = (title, i) => {
+    const now = look.get("criteria")[title] || "";
+    return `<form data-form="criteria" data-award="${esc(title)}"><label for="own-${i}">Your own requirements</label><textarea id="own-${i}" rows="5" maxlength="1500" data-own="${esc(title)}" aria-describedby="check-${i}" placeholder="${esc(`For example:\n${example(title)}`)}">${esc(now)}</textarea>` +
+      `<div class="reqcheck" id="check-${i}" aria-live="polite"></div><div class="tools"><button class="button">Save</button>${now ? `<button type="button" class="quiet" data-lg="usual" data-award="${esc(title)}">Go back to the site's way</button>` : ""}</div></form>`;
+  };
   // Every award with who has it this season, and a ? that opens what decides it.
   const allAwards = () => {
     const known = new Set(AWARDS.map(([title]) => title.toLowerCase()));
     const own = [...new Map(look.list("awards").filter((x) => !known.has(x.title.toLowerCase())).map((x) => [x.title.toLowerCase(), x.title])).values()]
       .map((title) => [title, "An award you made up.", [], "You choose the winner yourself with the form below."]);
     const row = ([title, about, points, how, extra], i) => {
+      const own = Object.hasOwn(KINDS, title) && look.get("criteria")[title];
       const shown = title === "All Pro" ? "All-Pro Teams" : title === "Runner Up" ? "Runner-up" : title;
       const typed = [...look.list("awards"), ...look.list("champions").map((x) => ({ ...x, title: "Champion" }))]
         .filter((x) => x.title.toLowerCase() === title.toLowerCase() && Number(x.year) === league.season).map((x) => esc(league.teams.find((t) => t.id === x.team)?.name || x.who)).join(", ");
-      return `<li class="award"><div class="who"><b>${esc(shown)}</b> <button type="button" class="why" data-lg="why" aria-expanded="false" aria-controls="why-${i}" aria-label="How ${esc(shown)} is picked">?</button>` +
+      return `<li class="award"><div class="who"><b>${esc(shown)}</b> <button type="button" class="why" data-lg="why" data-award="${esc(title)}" aria-expanded="${open.has(title)}" aria-controls="why-${i}" aria-label="How ${esc(shown)} is picked">?</button>` +
         `<small>${league.season} · ${typed || winners(title) || "Not yet awarded"}</small></div>` +
-        `<div class="whybox" id="why-${i}" hidden><p>${esc(about)}</p>${points.length ? `<ul>${points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<p><b>Who decides:</b> ${esc(typed && known.has(title.toLowerCase()) ? "You added this season's winner yourself, so yours is the one that shows." : how)}</p>${extra && league.season !== 2026 ? `<p>${esc(extra)}</p>` : ""}</div></li>`;
+        `<div class="whybox" id="why-${i}"${open.has(title) ? "" : " hidden"}>${own ? "<p><b>Your league's own requirements are picking this one.</b> They're in the box below.</p>" : `<p>${esc(about)}</p>`}${points.length && !own ? `<ul>${points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<p><b>Who decides:</b> ${esc(typed && known.has(title.toLowerCase()) ? "You added this season's winner yourself, so yours is the one that shows." : how)}</p>${extra && !own && league.season !== 2026 ? `<p>${esc(extra)}</p>` : ""}${Object.hasOwn(KINDS, title) ? ownBox(title, i) : ""}</div></li>`;
     };
-    return `<section class="card set"><h2>All Awards</h2><p class="note">Press the ? to see what goes into each award.</p><ul class="rows">${[...AWARDS, ...own].map(row).join("")}</ul></section>`;
+    return `<section class="card set"><h2>All Awards</h2><p class="note">Press the ? to see what goes into each award, or to set your own requirements.</p><ul class="rows">${[...AWARDS, ...own].map(row).join("")}</ul></section>`;
   };
 
   const lists = async (part, id) => {
@@ -107,11 +116,27 @@ export function settingsPages({ esc, notice, logo, league, to, members, votes, w
 
   const rules = () => offNote(() => "rules") + `<section class="card set"><h2>League Rules</h2><form data-form="rules"><label class="sr" for="rules">Rules</label><textarea id="rules" rows="16" maxlength="30000" placeholder="Type or paste your rules here.">${esc(look.text("rules"))}</textarea><button class="button">Save rules</button></form><p class="note">Start a line with # to make it a heading.</p></section>`;
 
+  // What the site makes of the requirements in a box: each line marked, what counts, and who that picks right now.
+  const understood = (box) => read(box.dataset.own, box.value, { preseason: Boolean(window.PRESEASON) });
+  function check(box) {
+    const out = document.getElementById(box.getAttribute("aria-describedby"));
+    if (!box.value.trim()) { out.innerHTML = '<p class="note">Type or paste what should count, one thing on each line. The site checks each line here.</p>'; return; }
+    const { lines, plan, good, why, summary } = understood(box);
+    const MARKS = { use: "✓", ok: "–", cant: "!", off: "✗" };
+    const names = good ? window.AWARD_VOTING?.preview(box.dataset.own, plan) : null;
+    out.innerHTML = `<ul>${lines.map((l) => `<li class="${l.state}"><i>${MARKS[l.state]}</i><span><b>${esc(l.text)}</b><small>${esc(l.says)}</small></span></li>`).join("")}</ul>` +
+      (summary.length && good ? `<p><b>What counts:</b> ${summary.map(([n, name]) => `${n} ${esc(name.toLowerCase())}`).join(", ")}</p>` : "") +
+      (good ? (names ? `<p><b>Picks right now:</b> ${names.length ? names.map(esc).join(", ") : "Nobody fits these yet."}</p>` : "") +
+        (window.AWARD_VOTING?.locked(box.dataset.own) ? "<p>Voting has already opened for this award, so its choices are locked. These will be used if you turn voting off and open it again.</p>" : "") : `<p class="stop" role="alert">${esc(why)}</p>`);
+  }
+  const seen = (title, on) => (on ? open.add(title) : open.delete(title));
+
   // Only the admin gets here (club.js), and the database checks every change.
-  return async ([tab, id]) => {
+  const draw = async ([tab, id]) => {
     if (tab === "members") return await members() + votes();
     const bar = `<nav class="subtabs" aria-label="Branding">${Object.entries(SUBTABS).map(([k, name]) => `<a href="${esc(to("branding", k))}"${k === tab ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("")}</nav>`;
     const inside = { pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id) };
     return bar + await inside[tab]();
   };
+  return { draw, check, understood, seen };
 }
