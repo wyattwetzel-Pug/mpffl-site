@@ -104,18 +104,19 @@
   // The position label on a row: plain for other teams, a button on your own.
   function slotCell(edit, slot, p) {
     const label = h.esc(slot);
+    const text = slot === "SFLEX" ? "S FLEX" : label;
     const color = COLORS[slot] ? ` s-${COLORS[slot]}` : "";
-    if (!edit) return `<span class="slot${color}">${label}</span>`;
+    if (!edit) return `<span class="slot${color}">${text}</span>`;
     const { data, players, from } = edit;
-    const act = (attributes, cls, aria) => `<button type="button" class="slot${color} ${cls}" ${attributes} aria-label="${h.esc(aria)}">${label}</button>`;
+    const act = (attributes, cls, aria) => `<button type="button" class="slot${color} ${cls}" ${attributes} aria-label="${h.esc(aria)}">${text}</button>`;
     if (from) {
       if (p && p.name === from.name) return act(`data-move="${h.esc(p.name)}" aria-pressed="true"`, "moving", `Stop moving ${p.name}`);
       return canMove(data, players, from, slot, p)
         ? act(`data-to="${label}" data-with="${h.esc(p?.name || "")}"`, "target", `Move ${from.name} to ${slot}${p ? `, swapping with ${p.name}` : ""}`)
-        : `<span class="slot${color} off">${label}</span>`;
+        : `<span class="slot${color} off">${text}</span>`;
     }
-    if (!p) return `<span class="slot${color}">${label}</span>`;
-    return played(p) ? `<span class="slot${color} off" title="Locked: this game has started">${label}</span>`
+    if (!p) return `<span class="slot${color}">${text}</span>`;
+    return played(p) ? `<span class="slot${color} locked" title="Locked: this game has started">${text}</span>`
       : act(`data-move="${h.esc(p.name)}"`, "movable", `Move ${p.name} from ${slot}`);
   }
 
@@ -129,48 +130,28 @@
 
   const sum = (list, field) => list.reduce((total, p) => total + (p && number(p[field]) ? p[field] : 0), 0);
 
-  /* What each player on a roster is paid: the contract, or for a 1-year deal the auction bid ($0 for a player
-     who was not auctioned), which ends with this season. */
-  function deals(team) {
-    const single = new Map(h.oneYearPlayers(team.id).map((p) => [p.name, p.salary]));
-    return (p) => contract(team, p) || h.league.teams.map((other) => contract(h.team(other.id), p)).find(Boolean) ||
-      (single.has(p.name) ? { salary: single.get(p.name), through: h.league.season } : undefined);
-  }
-
-  function row(deal, slot, p, edit, scored) {
+  // One line of the Lineup tab, laid out like the owner's picture. "Rank" is how the opponent ranks against the position.
+  function row(slot, p, edit) {
     const label = `<td>${slotCell(edit, slot, p)}</td>`;
-    if (!p) return `<tr>${label}<td class="player vacant">Empty</td><td colspan="${scored ? 10 : 9}"></td></tr>`;
-    const held = deal(p);
+    if (!p) return `<tr>${label}<td class="player vacant">Empty</td><td colspan="4"></td></tr>`;
     const tough = !p.against ? "" : p.against <= 10 ? "loss" : p.against >= 21 ? "win" : "";
-    return `<tr>${label}<td class="player">${who(p)}</td>` +
-      `<td class="extra when">${p.game ? h.esc(p.game.opp) : "BYE"}<small>${h.esc(gameText(p))}</small></td>` +
-      `<td class="num">${one(p.proj)}</td>${scored ? `<td class="num points">${points(p)}</td>` : ""}` +
-      `<td class="num extra divide">${p.against ? `<span class="${tough}">${ordinal(p.against)}</span>` : dash}</td>` +
-      `<td class="num extra">${p.rank || dash}</td><td class="num extra">${score(p.total)}</td>` +
-      `<td class="num extra">${one(p.average)}</td><td class="num extra">${score(p.last)}</td>` +
-      `<td class="num divide">${held ? h.amount(held.salary) : dash}</td><td class="num extra">${held ? held.through : dash}</td></tr>`;
+    const id = p.sleeper ? ` data-sleeper="${h.esc(p.sleeper)}"` : "";
+    const injury = p.injury ? ` <span class="injury">${h.esc(p.injury)}</span>` : "";
+    return `<tr>${label}<td class="player"><button type="button" class="playerlink" data-player="${h.esc(p.name)}"${id}>${h.face(p.name)}` +
+      `<span><span class="pname">${h.esc(p.name)}</span>${injury}</span></button></td>` +
+      `<td class="lu-opp" title="${h.esc(gameText(p))}">${p.game ? h.esc(p.game.opp) : "BYE"}</td>` +
+      `<td class="num">${one(p.proj)}</td><td class="num points">${points(p)}</td>` +
+      `<td class="lu-rank">${p.against ? `<span class="${tough}">${ordinal(p.against)}</span>` : dash}</td></tr>`;
   }
+  const lineupTable = (rows) => h.table([["Pos"], ["Player"], ["Opp"], ["Proj", 1], ["Score", 1], ["Rank"]], rows);
 
-  function lineupTable(data, team, roster, edit) {
-    const first = starters(data, roster);
-    const chosen = first.map((s) => s.p).filter(Boolean);
-    const scored = roster.players.some(played);
-    const deal = deals(team);
-    const salary = (list) => list.reduce((total, p) => total + (deal(p)?.salary || 0), 0);
-    const totals = `<tr class="totals"><td></td><td>Starters</td><td class="extra"></td>` +
-      `<td class="num">${sum(chosen, "proj").toFixed(1)}</td>${scored ? `<td class="num">${score(sum(chosen.filter(played), "points"))}</td>` : ""}` +
-      `<td class="extra divide"></td><td class="extra"></td><td class="num extra">${sum(chosen, "total").toFixed(1)}</td>` +
-      `<td class="num extra">${sum(chosen, "average").toFixed(1)}</td><td class="num extra">${score(sum(chosen, "last"))}</td>` +
-      `<td class="num divide">${h.amount(salary(chosen))}</td><td class="extra"></td></tr>`;
-    const rest = ["Bench", "IR"].flatMap((slot) => {
-      const rows = roster.players.filter((p) => p.slot === slot).map((p) => row(deal, slot, p, edit, scored));
-      // While moving, show an open bench or injured reserve spot if the player can take it.
-      if (edit?.from && canMove(data, roster.players, edit.from, slot)) rows.push(row(deal, slot, undefined, edit, scored));
+  // Everyone not starting. While moving a player, an open bench or injured reserve spot shows if they can take it.
+  function benchRows(data, roster, edit) {
+    return ["Bench", "IR"].flatMap((slot) => {
+      const rows = roster.players.filter((p) => p.slot === slot).map((p) => row(slot, p, edit));
+      if (edit?.from && canMove(data, roster.players, edit.from, slot)) rows.push(row(slot, undefined, edit));
       return rows;
     });
-    const headings = [["Slot"], ["Player"], ["Opp", 0, 1], ["Proj", 1], ...(scored ? [["Score", 1]] : []), ["Opp<br>rank", 1, 1],
-      ["Pos<br>rank", 1, 1], ["Points", 1, 1], ["Avg", 1, 1], ["Last", 1, 1], ["Salary", 1], ["Thru", 1, 1]];
-    return h.table(headings, [...first.map((s) => row(deal, s.slot, s.p, edit, scored)), totals, ...rest]);
   }
 
   /* ---------- the Matchup tab ---------- */
@@ -270,10 +251,10 @@
       `${window.MPFFL_ONLINE ? "Try again in a few minutes." : 'Open the site with "Start MPFFL" while connected to the internet.'}</p></section>` };
   }
 
-  // The Lineup tab. "picker" is the year menu, which sits beside the title.
+  // The Lineup tab: the starters' card, and the bench's card that goes under it. "picker" is the year menu beside the title.
   function render(team, picker = "") {
     const { data, roster, missing } = loaded(team, "Lineup", picker);
-    if (missing) return missing;
+    if (missing) return { lineup: missing, bench: "" };
     const mine = team.id === h.signedIn();
     let shown = roster;
     let edit;
@@ -286,8 +267,13 @@
       edit = { data, players, from };
       notes = moveNotes(data, team, changed, from);
     }
-    return `<section class="card lineup"><div class="cardhead"><h2>Week ${data.week} Lineup</h2>${picker}</div>${notes}${lineupTable(data, team, shown, edit)}` +
-      `<p class="note"><span data-stamp>${h.esc(updatedText())}</span> Contract salaries come from your league sheet; 1-year salaries are the auction price, or $0 for a player who was not in the auction.<span class="extra"> “Thru” is the last year of the deal.</span></p></section>`;
+    const bench = benchRows(data, shown, edit);
+    return {
+      lineup: `<section class="card lineup"><div class="cardhead"><h2>Week ${data.week} Lineup</h2>${picker}</div>${notes}` +
+        `${lineupTable(starters(data, shown).map((s) => row(s.slot, s.p, edit)))}</section>`,
+      bench: (bench.length ? `<section class="card lineup bench"><div class="cardhead"><h2>Bench</h2></div>${lineupTable(bench)}</section>` : "") +
+        `<p class="note" data-stamp>${h.esc(updatedText())}</p>`,
+    };
   }
 
   // The Matchup tab: the scoreboard, then this week's two lineups side by side.

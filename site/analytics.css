@@ -1464,3 +1464,131 @@ html[data-theme="dark"] #page .gotw .gnotes { border-color: rgba(233, 220, 190, 
 .acctcode { margin: 6px 0 12px; color: var(--ink); font: 700 34px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .1em; text-align: center; }
 html[data-theme="dark"] .acctcode { color: #e3c878; }
 .acctpassbtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 12px; }
+
+/* My Team and every team's page, laid out and sized like the owner's picture (a 1555px wide window, where --u is .868px). */
+body[data-page="team"] .who h1::before { content: none; }
+#page .teamtabs a[aria-current="page"]::after { content: none; }
+html[data-theme="dark"] #page .teamtabs a[aria-current="page"] { background: #f3ead7; color: #14281c; box-shadow: none; }
+#page .teamhero .notebookbtn { background: rgba(13, 40, 26, .85); color: #6cc088; }
+#page .teamhero .notebookbtn:hover { background: #1d4a30; }
+@media (min-width: 1100px) {
+  body[data-page="team"] main#page { padding-right: calc(23 * var(--u)); padding-left: calc(30 * var(--u)); }
+  body[data-page="team"] #page .teamhero { align-items: flex-start; height: calc(204 * var(--u)); min-height: 0; padding: calc(20 * var(--u)) 0 0; }
+  body[data-page="team"] #page .teamhero .fullslot { width: calc(117 * var(--u)); height: auto; margin: 0 0 0 calc(37 * var(--u)); }
+  body[data-page="team"] #page .teamhero .fullslot.pair { width: calc(242 * var(--u)); }
+  body[data-page="team"] #page .teamhero .fullslot.pair .coach { flex-basis: calc(117 * var(--u)); }
+  body[data-page="team"] #page .teamhero img.fullphoto { width: 100%; height: auto; aspect-ratio: 117 / 155; border-width: calc(2.4 * var(--u)); border-radius: calc(12 * var(--u)); object-position: center top; }
+  body[data-page="team"] #page .teamhero .coach figcaption { margin-top: calc(4 * var(--u)); font-size: calc(16.5 * var(--u)); }
+  body[data-page="team"] #page .teamhero .who { align-self: flex-start; margin-left: calc(38 * var(--u)); padding-top: calc(50 * var(--u)); }
+  body[data-page="team"] #page .teamhero .who:not(:has(> .teamline)) { padding-top: calc(28 * var(--u)); } /* no team name yet: two lines */
+  body[data-page="team"] #page .teamhero .who h1:not(.long) { font-size: calc(62 * var(--u)); line-height: calc(88 * var(--u)); }
+  body[data-page="team"] #page .teamhero .who h1.long { font-size: calc(42 * var(--u)); line-height: calc(88 * var(--u)); }
+  body[data-page="team"] #page .teamhero h1.teamline:not(.long) .tlogo { height: 1.28em; max-width: 2em; vertical-align: -.36em; }
+  #page .teamhero .notebookbtn { width: calc(48 * var(--u)); height: calc(40 * var(--u)); }
+  #page .teamhero .notebookbtn svg { width: calc(27 * var(--u)); height: calc(27 * var(--u)); }
+  body[data-page="team"] #page .teamtabs { align-items: center; gap: calc(2 * var(--u)); height: auto; margin-bottom: calc(29 * var(--u)); padding: 0 0 calc(12 * var(--u)) calc(35 * var(--u)); }
+  body[data-page="team"] #page .teamtabs a, body[data-page="team"] #page .teamtabs a[aria-current="page"] { min-width: 0; padding: calc(8 * var(--u)) calc(24.5 * var(--u)) calc(9 * var(--u)); border-radius: calc(12 * var(--u)); font-size: calc(21 * var(--u)); line-height: calc(26 * var(--u)); }
+  html:not([data-theme="dark"]) #page .teamtabs a[aria-current="page"] { background: #f3ead7; color: #14281c; box-shadow: none; }
+
+  /* The Lineup and Contracts tabs: two cards side by side that end together, with the bench under the lineup. */
+  #page .teamcolumns.withlineup { grid-template-columns: minmax(0, 821fr) minmax(0, 445fr); gap: calc(24 * var(--u)); }
+  #page .teamcolumns.withlineup:not(.withcontracts, .past) { align-items: stretch; }
+  #page .withlineup:not(.withcontracts) > .roster { display: grid; }
+  #page .withlineup:not(.withcontracts) > .roster > .card, #page .withlineup:not(.withcontracts) > .schedule { margin: 0; }
+  #page .withlineup .benchslot { grid-column: 1; }
+}
+#page .withlineup .benchslot { min-width: 0; }
+#page .withlineup .benchslot .note { margin: calc(14 * var(--u)) 0 0; font-size: max(12px, calc(15 * var(--u))); }
+
+#page .withlineup .lineup { padding: calc(20 * var(--u)) calc(33 * var(--u)) calc(16 * var(--u)) calc(34 * var(--u)); }
+#page .withlineup .lineup .cardhead { margin: 0; min-height: calc(58 * var(--u)); }
+#page .withlineup .lineup h2 { font-size: calc(48 * var(--u)); line-height: 1.15; }
+#page .withlineup .lineup.bench h2 { font-size: calc(36 * var(--u)); }
+#page .withlineup .lineup .cardhead .yearpick { width: auto; min-width: calc(188 * var(--u)); height: calc(47 * var(--u)); padding: 0 calc(42 * var(--u)) 0 calc(28 * var(--u)); font-size: calc(19 * var(--u)); font-weight: 600; }
+#page .withlineup .lineup .movehint { margin: calc(9 * var(--u)) 0 0; font-size: calc(19 * var(--u)); line-height: calc(25 * var(--u)); }
+#page .withlineup .lineup .scroll { margin-top: calc(9 * var(--u)); }
+#page .withlineup .lineup table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+#page .withlineup .lineup :is(th, td) { width: auto; height: calc(53 * var(--u)); padding: 0; border-radius: 0; font-size: calc(21 * var(--u)); }
+#page .withlineup .lineup th { height: calc(42 * var(--u)); background: none; font: 700 calc(14.5 * var(--u)) var(--sans); letter-spacing: .02em; }
+#page .withlineup .lineup :is(th, td):first-child { width: 11.8%; padding-left: calc(5 * var(--u)); }
+#page .withlineup .lineup th:first-child { padding-left: calc(11 * var(--u)); }
+#page .withlineup .lineup :is(th, td):nth-child(3) { width: 14.5%; }
+#page .withlineup .lineup :is(th, td):nth-child(4) { width: 9%; }
+#page .withlineup .lineup :is(th, td):nth-child(5) { width: 14%; }
+#page .withlineup .lineup :is(th, td):nth-child(6) { width: 13.5%; padding-left: calc(28 * var(--u)); text-align: center; }
+#page .withlineup .lineup td.points { font-size: calc(23 * var(--u)); font-weight: 700; }
+#page .withlineup .lineup td.player { font-size: calc(23 * var(--u)); }
+#page .withlineup .lineup .playerlink { display: flex; align-items: center; max-width: 100%; }
+#page .withlineup .lineup .playerlink > span:last-child { min-width: 0; }
+#page .withlineup .lineup .face { flex: none; width: calc(43 * var(--u)); height: calc(43 * var(--u)); margin-right: calc(19 * var(--u)); }
+#page .withlineup .lineup .slot { min-width: calc(71 * var(--u)); padding: 0 calc(6 * var(--u)); font: 700 calc(15.5 * var(--u))/calc(33 * var(--u)) var(--sans); white-space: nowrap; }
+#page .withlineup .lineup .lu-rank span { display: inline-block; min-width: calc(71 * var(--u)); border-radius: 99px; background: #eee8dc; font-weight: 700; line-height: calc(35 * var(--u)); }
+#page .withlineup .lineup .lu-rank span.win { background: #dce8cf; color: #1f5c2c; }
+#page .withlineup .lineup .lu-rank span.loss { background: #f6ddd6; color: #a32a22; }
+
+#page .withlineup .schedule h2 { margin: 0; padding: calc(17 * var(--u)) calc(34 * var(--u)); gap: calc(22 * var(--u)); font-size: min(calc(38 * var(--u)), 9.2cqw); line-height: calc(48 * var(--u)); }
+#page .withlineup .schedule h2::before { width: calc(38 * var(--u)); height: calc(38 * var(--u)); }
+#page .withlineup .schedule h2 ~ * { margin-right: calc(31 * var(--u)); margin-left: calc(32 * var(--u)); }
+#page .withlineup .schedule table { width: 100%; }
+#page .withlineup .schedule :is(th, td) { height: calc(35.7 * var(--u)); padding-top: 0; padding-bottom: 0; font-size: min(calc(20 * var(--u)), 4.5cqw); }
+#page .withlineup .schedule th { height: calc(39 * var(--u)); font: 700 calc(14.5 * var(--u)) var(--sans); letter-spacing: .02em; }
+#page .withlineup .schedule :is(th, td):first-child { width: calc(50 * var(--u)); padding-left: calc(3 * var(--u)); }
+#page .withlineup .schedule :is(th, td):last-child { width: calc(64 * var(--u)); text-align: right; }
+#page .withlineup .schedule td.player a { font-weight: 600; }
+#page .withlineup .schedule td.num { white-space: nowrap; }
+#page .withlineup .schedule td :is(.win, .loss) { display: inline-grid; place-items: center; width: calc(28 * var(--u)); height: calc(23 * var(--u)); border-radius: 99px; background: #dce8cf; font: 700 calc(15 * var(--u))/1 var(--sans); }
+#page .withlineup .schedule td .loss { background: #f6ddd6; }
+
+html[data-theme="dark"] #page .withlineup :is(.lineup, .contracts, .schedule) { border-color: #3d5949; background: linear-gradient(160deg, #0d251a, #081a12); }
+html[data-theme="dark"] #page .withlineup .schedule h2 { background: linear-gradient(100deg, #1c3a27, #1f3f28); }
+html[data-theme="dark"] #page .withlineup .lineup .cardhead .yearpick { border-color: #45604f; background-color: #0c2218; }
+html[data-theme="dark"] #page .withlineup .lineup .movehint { color: #d9d3c2; }
+html[data-theme="dark"] #page .withlineup :is(.lineup, .schedule) :is(th, td) { border-color: #263f32; }
+html[data-theme="dark"] #page .withlineup .lineup .lu-rank span { background: #0d1f17; color: #f3ecdc; }
+html[data-theme="dark"] #page .withlineup .lineup .lu-rank span.win { background: #2f4a22; color: #b8e08f; }
+html[data-theme="dark"] #page .withlineup .lineup .lu-rank span.loss { background: #5b201c; color: #f6c3b8; }
+html[data-theme="dark"] #page .withlineup .schedule td .win { background: #1f4f2e; color: #a5e6b0; }
+html[data-theme="dark"] #page .withlineup .schedule td .loss { background: #3a1512; color: #f07b6e; }
+html[data-theme="dark"] #page .withlineup .lineup .slot { color: #f6f1e4; }
+html[data-theme="dark"] #page .withlineup .lineup .slot.s-qb { background: #2f506e; }
+html[data-theme="dark"] #page .withlineup .lineup .slot.s-rb { background: #2a5c36; }
+html[data-theme="dark"] #page .withlineup .lineup .slot.s-wr { background: #41375a; }
+html[data-theme="dark"] #page .withlineup .lineup .slot.s-te { background: #6d5227; }
+html[data-theme="dark"] #page .withlineup .lineup .slot.s-flex { background: #4c462a; }
+html[data-theme="dark"] #page .withlineup .lineup .slot.s-sflex { background: #2f4a61; }
+html[data-theme="dark"] #page .withlineup .lineup button.slot.target { background: #123a24; }
+
+@media (max-width: 640px) {
+  #page .withlineup .lineup { padding: 12px; }
+  #page .withlineup .lineup h2, #page .withlineup .lineup.bench h2 { font-size: 24px; }
+  #page .withlineup .lineup .cardhead .yearpick { width: 128px; height: 34px; padding: 0 28px 0 12px; font-size: 13px; }
+  #page .withlineup .lineup .movehint { font-size: 13px; line-height: 1.35; }
+  #page .withlineup .lineup :is(th, td) { height: 44px; font-size: 13px; }
+  #page .withlineup .lineup th { height: 30px; font-size: 9.5px; }
+  #page .withlineup .lineup :is(th, td):first-child { width: 50px; padding-left: 2px; }
+  #page .withlineup .lineup :is(th, td):nth-child(3) { width: 42px; }
+  #page .withlineup .lineup :is(th, td):nth-child(4) { width: 32px; }
+  #page .withlineup .lineup :is(th, td):nth-child(5) { width: 44px; }
+  #page .withlineup .lineup :is(th, td):nth-child(6) { width: 48px; padding-left: 8px; }
+  #page .withlineup .lineup td.player, #page .withlineup .lineup td.points { font-size: 13px; }
+  #page .withlineup .lineup .face { width: 26px; height: 26px; margin-right: 6px; }
+  #page .withlineup .lineup .slot { min-width: 44px; padding: 0 2px; font-size: 10px; line-height: 24px; }
+  #page .withlineup .lineup .lu-rank span { min-width: 40px; line-height: 24px; }
+  #page .withlineup .schedule h2 { gap: 10px; padding: 12px 14px; font-size: 20px; line-height: 1.3; }
+  #page .withlineup .schedule h2::before { width: 24px; height: 24px; }
+  #page .withlineup .schedule h2 ~ * { margin-right: 12px; margin-left: 12px; }
+  #page .withlineup .schedule :is(th, td) { height: 31px; font-size: 14px; }
+  #page .withlineup .schedule th { height: 28px; font-size: 10px; }
+  #page .withlineup .schedule :is(th, td):first-child { width: 34px; }
+  #page .withlineup .schedule :is(th, td):last-child { width: 48px; }
+  #page .withlineup .schedule td :is(.win, .loss) { width: 24px; height: 20px; font-size: 12px; }
+}
+/* Small laptop windows: every tab stays on one line, and the year and the schedule keep their room. */
+@media (min-width: 1100px) and (max-width: 1300px) {
+  body[data-page="team"] #page .teamtabs { padding-left: calc(20 * var(--u)); }
+  body[data-page="team"] #page .teamtabs a, body[data-page="team"] #page .teamtabs a[aria-current="page"] { padding-right: calc(20 * var(--u)); padding-left: calc(20 * var(--u)); }
+  #page .withlineup .schedule h2 ~ * { margin-right: calc(20 * var(--u)); margin-left: calc(20 * var(--u)); }
+  #page .withlineup .schedule :is(th, td) { font-size: min(calc(19 * var(--u)), 4.2cqw); }
+  #page .withlineup .schedule :is(th, td):first-child { width: calc(46 * var(--u)); }
+  #page .withlineup .schedule :is(th, td):last-child { width: calc(56 * var(--u)); }
+}

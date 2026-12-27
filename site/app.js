@@ -913,7 +913,7 @@
 
   const ROUND_NAMES = { "Round 1": "Wild Card", "Round 2": "Conference Championship", Title: "Super Bowl", Consolation: "Consolation" };
   // The schedules' Wk column has room for initials only; the full name shows on hover and to screen readers.
-  const ROUND_SHORT = { "Round 1": "WC", "Round 2": "CC", Title: "SB" };
+  const ROUND_SHORT = { "Round 1": "WC", "Round 2": "CC", Title: "SB", Consolation: "CON" };
   const weekCell = (g) => !g.round ? esc(g.week) : !ROUND_SHORT[g.round] ? esc(ROUND_NAMES[g.round])
     : `<abbr title="${ROUND_NAMES[g.round]}">${ROUND_SHORT[g.round]}</abbr>`;
 
@@ -924,7 +924,7 @@
       const outcome = !played ? (g === next ? '<span class="tag">Next</span>' : "")
         : g.pf > g.pa ? '<span class="win">W</span>' : g.pf < g.pa ? '<span class="loss">L</span>' : "T";
       return `<tr><td>${weekCell(g)}</td><td class="player">${link(g.opponent)}</td>` +
-        `<td class="num">${played ? `${g.pf.toFixed(2)}–${g.pa.toFixed(2)}` : "Upcoming"}</td><td class="num">${outcome}</td></tr>`;
+        `<td class="num">${played ? `${g.pf.toFixed(2)} – ${g.pa.toFixed(2)}` : "Upcoming"}</td><td class="num">${outcome}</td></tr>`;
     });
     return table([["Wk"], ["Opponent"], ["Score", 1], ["", 1]], rows);
   }
@@ -1209,8 +1209,8 @@
         return `<div class="teamcolumns withlineup past"><div class="roster">${auctionRoster(team, shown, picker)}</div>` +
           `${scheduleCard(team, shown)}</div>`;
       }
-      return `<div class="teamcolumns withlineup"><div class="roster">${window.LINEUP.render(team, picker)}</div>` +
-        `${scheduleCard(team, L.season)}</div>`;
+      const { lineup, bench } = window.LINEUP.render(team, picker);
+      return `<div class="teamcolumns withlineup"><div class="roster">${lineup}</div>${scheduleCard(team, L.season)}<div class="benchslot">${bench}</div></div>`;
     }
     if (tab === "matchup") {
       return `<div class="mu-page"><div class="mu-main">${window.LINEUP.versus(team)}</div>` +
