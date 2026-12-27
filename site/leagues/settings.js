@@ -1,14 +1,14 @@
-/* The Account page, and the admin's settings on it. What an admin may do is checked by the database, not here. */
+/* The admin's settings for an added league: the people on the Account page, and the Branding page's subtabs. What an admin may do is checked by the database, not here. */
 import * as look from "./look.js";
 
-export const SUBTABS = { members: "Members", pages: "Pages", style: "Look", teams: "Teams & Photos", votes: "Votes", awards: "Awards", champions: "Champions", rules: "Rules" };
+export const SUBTABS = { style: "Look", teams: "Teams & Photos", pages: "Pages", awards: "Awards", champions: "Champions", rules: "Rules" };
 // The two pages that are lists the admin fills in. (News is written on the News page.)
 export const LISTS = {
   awards: { one: "award", photo: "Photo", fields: [["title", "Award", "line", 80, "MVP"], ["who", "Winner", "team", 80, "A team or a name"], ["year", "Season", "year", 4], ["note", "Note (optional)", "line", 200]] },
   champions: { one: "champion", photo: "Photo", fields: [["who", "Champion", "team", 80, "A team or a name"], ["year", "Season", "year", 4], ["note", "Note (optional)", "line", 200, "Beat Team 2 in the final, 121-98"]] },
 };
 
-export function settingsPages({ esc, notice, logo, league, row, to, members, votes }) {
+export function settingsPages({ esc, notice, logo, league, to, members, votes }) {
   const flip = (act, on, label, data = "") => `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-lg="${act}" ${data}><i></i></button>`;
   // One place for a photo: what is there now, and buttons to change it.
   const spot = (name, title, kind) => {
@@ -42,13 +42,13 @@ export function settingsPages({ esc, notice, logo, league, row, to, members, vot
       const row = (x) => {
         const kits = look.KITS.filter(([k]) => look.has(`team-${x.id}-${k}`)).length;
         const done = [look.has(`team-${x.id}-logo`) ? "Logo ✓" : "No logo", look.has(`team-${x.id}-coach`) ? "Coach ✓" : "No coach photo", `${kits} of 3 jerseys`];
-        return `<li><a class="card" href="${esc(to("account", "teams", x.id))}">${logo(x, "big")}<span><b>${esc(x.name)}</b><small>${done.join(" · ")}</small></span></a></li>`;
+        return `<li><a class="card" href="${esc(to("branding", "teams", x.id))}">${logo(x, "big")}<span><b>${esc(x.name)}</b><small>${done.join(" · ")}</small></span></a></li>`;
       };
       return `<p class="note mid">Press a team to add its logo, jerseys and coach.</p><ul class="pickteam">${[...league.teams].sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</ul>`;
     }
     const at = (part) => `team-${t.id}-${part}`;
     await look.fetchPhotos([at("coach"), ...look.KITS.map(([k]) => at(k))]);
-    return `<p class="back set"><a href="${esc(to("account", "teams"))}">← All teams</a></p><section class="card set"><h2>${esc(t.name)}</h2><form data-form="team" data-team="${esc(t.id)}">` +
+    return `<p class="back set"><a href="${esc(to("branding", "teams"))}">← All teams</a></p><section class="card set"><h2>${esc(t.name)}</h2><form data-form="team" data-team="${esc(t.id)}">` +
       field("team-name", "Team name", t.name, 'maxlength="60"') + field("team-coach", "Coach", t.coach, `maxlength="60" placeholder="${esc(t.owner || "Coach's name")}"`) + `<button class="button">Save names</button></form></section>` +
       `<section class="card set"><h2>Logo and Coach</h2><div class="spots">${spot(at("logo"), "Logo", "logo")}${spot(at("coach"), "Coach photo", "coach")}</div></section>` +
       `<section class="card set"><h2>Jerseys</h2><div class="spots">${look.KITS.map(([k, name]) => spot(at(k), name, "kit")).join("")}</div></section>` +
@@ -68,17 +68,18 @@ export function settingsPages({ esc, notice, logo, league, row, to, members, vot
     };
     return (part === "awards" ? offNote(() => part) : "") + `<section class="card set"><h2>${old ? `Change this ${one}` : `Add ${one === "award" ? "an" : "a"} ${one}`}</h2><form data-form="item" data-part="${part}" data-id="${esc(old?.id || "")}">${fields.map(input).join("")}` +
       `<datalist id="team-names">${league.teams.map((t) => `<option value="${esc(t.name)}">`).join("")}</datalist>${old ? "" : `<label for="f-photo">${photo} (optional)</label><input id="f-photo" type="file" accept="image/*">`}` +
-      `<div class="tools"><button class="button">${old ? "Save" : `Add ${one}`}</button>${old ? `<a class="quiet" href="${esc(to("account", part))}">Cancel</a>` : ""}</div></form>${old ? `<div class="spots">${spot(`${part}-${old.id}`, photo, "post")}</div>` : ""}</section>` +
+      `<div class="tools"><button class="button">${old ? "Save" : `Add ${one}`}</button>${old ? `<a class="quiet" href="${esc(to("branding", part))}">Cancel</a>` : ""}</div></form>${old ? `<div class="spots">${spot(`${part}-${old.id}`, photo, "post")}</div>` : ""}</section>` +
       (all.length && !old ? `<section class="card set"><h2>${part === "awards" ? esc(look.label(part)) : "Champions"}</h2><ul class="rows">${all.map((x) => `<li><div class="who"><b>${esc(x.title || league.teams.find((t) => t.id === x.team)?.name || x.who)}</b><small>${esc(part === "awards" ? `${x.year} · ${league.teams.find((t) => t.id === x.team)?.name || x.who}` : x.year)}</small></div>` +
-        `<span><a class="quiet" href="${esc(to("account", part, x.id))}">Change</a><button type="button" class="quiet" data-lg="unlist" data-part="${part}" data-id="${esc(x.id)}">Delete</button></span></li>`).join("")}</ul></section>` : "");
+        `<span><a class="quiet" href="${esc(to("branding", part, x.id))}">Change</a><button type="button" class="quiet" data-lg="unlist" data-part="${part}" data-id="${esc(x.id)}">Delete</button></span></li>`).join("")}</ul></section>` : "");
   };
 
   const rules = () => offNote(() => "rules") + `<section class="card set"><h2>League Rules</h2><form data-form="rules"><label class="sr" for="rules">Rules</label><textarea id="rules" rows="16" maxlength="30000" placeholder="Type or paste your rules here.">${esc(look.text("rules"))}</textarea><button class="button">Save rules</button></form><p class="note">Start a line with # to make it a heading.</p></section>`;
 
   // Only the admin gets here (club.js), and the database checks every change.
   return async ([tab, id]) => {
-    const bar = `<nav class="subtabs" aria-label="Admin">${Object.entries(SUBTABS).map(([k, name]) => `<a href="${esc(to("account", k))}"${k === tab ? ' aria-current="page"' : ""}>${esc(name)}${k === "members" && row.waiting ? ` <b class="count">${row.waiting}</b>` : ""}</a>`).join("")}</nav>`;
-    const inside = { members, pages, style, rules, teams: () => teams(id), votes, awards: () => lists("awards", id), champions: () => lists("champions", id) };
+    if (tab === "members") return await members() + votes();
+    const bar = `<nav class="subtabs" aria-label="Branding">${Object.entries(SUBTABS).map(([k, name]) => `<a href="${esc(to("branding", k))}"${k === tab ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("")}</nav>`;
+    const inside = { pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id) };
     return bar + await inside[tab]();
   };
 }

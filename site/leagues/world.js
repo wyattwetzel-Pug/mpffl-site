@@ -175,5 +175,5 @@ function rulesPage(text, admin) {
     if (lines.every((l) => /^[-•]\s/.test(l))) return `<ul>${lines.map((l) => `<li>${esc(l.slice(2))}</li>`).join("")}</ul>`;
     return `<p>${lines.map(esc).join("<br>")}</p>`;
   });
-  return `<h1>Rules</h1><section class="card">${parts.join("") || `<p>No rules yet.</p>${admin ? '<p><a href="#account/rules">Add your league’s rules</a></p>' : ""}`}</section>`;
+  return `<h1>Rules</h1><section class="card">${parts.join("") || `<p>No rules yet.</p>${admin ? '<p><a href="#branding/rules">Add your league’s rules</a></p>' : ""}`}</section>`;
 }

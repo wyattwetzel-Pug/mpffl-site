@@ -1893,6 +1893,8 @@
   }
   function drawPage() {
     let [name, id, tab] = location.hash.slice(1).split("/");
+    const branding = name === "branding" && Boolean(G); // an added league's Branding page is laid out like Account
+    if (branding) name = "account";
     if (name === "biggame") name = "gotw"; // the Other Big Game tab is gone; the Game of the Week page is all that is left
     // "cap" and "picks" were separate pages once; old links to them still work.
     const old = name === "cap" || name === "picks";
@@ -1934,7 +1936,7 @@
       }
     }
     else if (current === "rules") page.innerHTML = G ? G.rules() : window.RULES;
-    else if (current === "account") page.innerHTML = window.ACCOUNT.render();
+    else if (current === "account") page.innerHTML = branding ? window.ACCOUNT.branding() : window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "coaches") page.innerHTML = coachesPage();
     else if (current === "news") page.innerHTML = window.NEWS.render();
@@ -1950,9 +1952,9 @@
     else if (current === "transactions") page.innerHTML = window.TRANSACTIONS_PAGE.render();
     else page.innerHTML = home();
     // A team's page counts as Standings, and one matchup as Matchups.
-    const marked = current === "teams" || current === "playoffs" ? "home" : current === "matchup" ? "league" : current === "notebook" ? "my" : current;
+    const marked = current === "teams" || current === "playoffs" ? "home" : current === "matchup" ? "league" : current === "notebook" ? "my" : branding ? "branding" : current;
     for (const a of document.querySelectorAll("#sidebar nav a")) {
-      if ((a.id ? "account" : a.dataset.page) === marked) a.setAttribute("aria-current", "page");
+      if ((a.dataset.page || "account") === marked) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }
     // The group holding the page being looked at is open.

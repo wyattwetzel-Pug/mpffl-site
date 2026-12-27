@@ -10,6 +10,7 @@ import { idOf, numberOf } from "./world.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ICON = {
+  brush: '<path d="M20 4c-5 1.500-9.500 5.500-11.500 9.500l2.500 2.500C15 14 18.500 9 20 4Z"/><path d="M8 14.500c-2.500 0-3.500 1.800-3.500 3.500 0 1-.5 1.700-1.500 2 4 1 8-.5 7.500-4"/>',
   crown: '<path d="M3.500 8 8 12l4-6 4 6 4.500-4L19 18H5z"/><path d="M5 20.500h14"/>', out: '<path d="M14 4.500H6.500v15H14M10 12h10M16.500 8.500 20 12l-3.500 3.500"/>',
   doc: '<path d="M6 3.500h8.500L19 8v12.500H6z"/><path d="M14 3.500V8h5M9 12h7M9 15.500h7"/>', chevron: '<path d="M9 5l7 7-7 7"/>', gear: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.2"/>',
 };
@@ -23,8 +24,12 @@ const explain = (error) => {
 
 export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   const ADMIN = `league-site.${row.id}.admin`;
+  // The settings were tabs on the Account page once; those addresses open the Branding page.
+  const moved = () => { const [base, tab] = location.hash.slice(1).split("/"); if (base === "account" && Object.hasOwn(SUBTABS, tab || "")) history.replaceState(null, "", location.hash.replace("#account", "#branding")); };
   let adminOn = /^#account\/./.test(location.hash); // the link in an email, or a league just added, opens the admin's tabs
   try { adminOn ||= localStorage.getItem(ADMIN) === "on"; } catch { /* off */ }
+  moved();
+  window.addEventListener("hashchange", moved, true);
   let ctx = null;
   let pane = { hash: "", html: "" }; // what the admin's part of the page last showed
   let stale = false; // a setting changed that the other pages were not drawn with
@@ -33,7 +38,12 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
 
   const team = () => (account.signedIn() && row.team && GUEST.names[idOf(row.team)] ? idOf(row.team) : "");
   const isAdmin = () => account.signedIn() && row.is_admin && adminOn;
-  const rest = () => location.hash.slice(1).split("/").slice(1).map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
+  // The part of the settings an address shows: Account has the people, and Branding opens on its first subtab.
+  const rest = () => {
+    const [base, ...more] = location.hash.slice(1).split("/").map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
+    return base === "branding" ? [more[0] || "style", ...more.slice(1)] : ["members"];
+  };
+  const settingsOpen = () => /^#(account|branding)(\/|$)/.test(location.hash);
   const to = (...parts) => `#${parts.map(encodeURIComponent).join("/")}`;
 
   /* ---------- the news, kept with the league's settings; its pictures with the league's photos ---------- */
@@ -94,25 +104,34 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
 
   /* ---------- the Account page ---------- */
 
+  const adminPart = () => { queueMicrotask(fill); return `<div class="lgset nohelm" id="lgset">${pane.hash === location.hash ? pane.html : '<p class="note mid" role="status">Loading…</p>'}</div>`; };
+  const top = (title, sub) => `<header class="accttop"><p class="acctkick"><img src="${esc(league.logo || "art/laurel.svg")}" alt="">${esc(GUEST.name)}</p><h1>${title}</h1><p class="acctsub">${sub}</p></header>`;
+  // The Branding page: how the admin makes the league their own.
+  const branding = () => `<div class="acct">${top("Branding", "Make this site look like your league.")}${isAdmin() ? adminPart()
+    : `<section class="card account"><p>${account.signedIn() && row.is_admin ? 'Turn Admin on, on the <a href="#account">Account page</a>, to change how your league looks.' : "Only the commissioner can change how the league looks."}</p></section>`}</div>`;
+  // Its link in the left menu, under Account, shows only while Admin is on.
+  const menu = () => {
+    const under = document.getElementById("account-link");
+    if (!document.getElementById("branding-link")) under.insertAdjacentHTML("afterend", `<a id="branding-link" href="#branding" data-page="branding">${icon("brush")}<span>Branding</span></a>`);
+    document.getElementById("branding-link").hidden = !isAdmin();
+  };
+
   function render() {
     if (!account.signedIn()) return `<div class="acct"><header class="accttop"><h1>Account</h1></header><section class="card account"><p>You were signed out.</p><p><a href="leagues/#l/${esc(row.id)}/account">Sign in again</a></p></section></div>`;
-    const [tab] = rest();
     const mine = team();
     const { email, name } = account.me();
     const who = clean(row.person || name || email);
     const [role, cls] = row.is_admin ? ["Commissioner", "boss"] : mine ? ["Member", ""] : ["No team yet", "waiting"];
     const photo = mine && look.photo(`team-${numberOf(mine)}-coach`);
-    const logo = league.logo || "art/laurel.svg";
     const admin = isAdmin();
-    if (admin && (tab || "members") in SUBTABS) queueMicrotask(fill);
-    return `<div class="acct"><header class="accttop"><p class="acctkick"><img src="${esc(logo)}" alt="">${esc(GUEST.name)}</p><h1>Account</h1><p class="acctsub">Manage your profile, team, league settings, and administration.</p></header>` +
+    return `<div class="acct">${top("Account", "Manage your profile, team, league settings, and administration.")}` +
       `<section class="card account acctprofile"><div class="acctme"><span class="acctface">${esc([...(who || "?")][0].toUpperCase())}${photo ? `<img src="${esc(photo)}" alt="">` : ""}</span><div><h2 class="nohelm" data-own>${esc(who)} <span class="acctrole ${cls}">${role}</span></h2><p>${esc(email)}</p></div></div>` +
-      `<div class="acctmine"><small>Your Team</small>${mine ? `<a class="acctteam nohelm" href="#my"><img class="accthelmet" src="${esc(GUEST.logo(mine))}" alt=""><b>${esc(GUEST.names[mine])}</b></a>` : `<p class="acctwait">${row.is_admin ? "Turn Admin on, then pick your team under Members." : "Waiting for the commissioner to give you a team."}</p>`}</div>` +
+      `<div class="acctmine"><small>Your Team</small>${mine ? `<a class="acctteam nohelm" href="#my"><img class="accthelmet" src="${esc(GUEST.logo(mine))}" alt=""><b>${esc(GUEST.names[mine])}</b></a>` : `<p class="acctwait">${row.is_admin ? "Turn Admin on, then pick your team under In the League." : "Waiting for the commissioner to give you a team."}</p>`}</div>` +
       `<button type="button" class="acctout" data-lg="out">${icon("out")}Sign out</button></section>` +
       (row.is_admin ? panel("League Administration", "crown", `<div class="acctstatus"><b>Admin Status</b><button type="button" class="acctpill" data-lg="adminflip" aria-pressed="${adminOn}" aria-label="Admin">${adminOn ? "On" : "Off"}</button></div>` +
-        (admin ? `<a class="acctrow link nohelm" href="#news">${icon("doc")}<span>News Editor</span>${icon("chevron", "go")}</a><a class="acctrow link nohelm" href="#voting">${icon("doc")}<span>Awards Voting</span>${icon("chevron", "go")}</a>`
+        (admin ? `<a class="acctrow link nohelm" href="#news">${icon("doc")}<span>News Editor</span>${icon("chevron", "go")}</a><a class="acctrow link nohelm" href="#voting">${icon("doc")}<span>Awards Voting</span>${icon("chevron", "go")}</a><a class="acctrow link nohelm" href="#branding">${icon("brush")}<span>Branding</span>${icon("chevron", "go")}</a>`
           : '<p class="note">Turn this on to run your league: members, pages, colors, logos, jerseys, news and votes.</p>')) : "") +
-      (admin ? `<div class="lgset nohelm" id="lgset">${pane.hash === location.hash ? pane.html : '<p class="note mid" role="status">Loading…</p>'}</div>` : "") +
+      (admin ? adminPart() : "") +
       panel("Your League", "gear", `<ul class="lgfacts"><li><span>League site</span><b>${esc(site.name)}</b></li><li><span>Season</span><b>${league.season}</b></li><li><span>Teams</span><b>${league.teams.length}</b></li>` +
         `<li><span>Playoffs</span><b>${league.playoffTeams ? `${league.playoffTeams} teams` : "None"}</b></li><li><span>Lineup</span><b>${esc(league.slots.map(([l, n]) => `${n} ${l}`).join(", ")) || "—"}</b></li></ul>${league.notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}` +
         `<div class="picturebuttons"><a class="lgbutton" href="leagues/#">My Leagues</a><a class="lgbutton" href="${esc(league.url)}" target="_blank" rel="noopener">Open on ${esc(site.name)}</a><button type="button" data-lg="${row.is_admin ? "drop" : "leave"}">${row.is_admin ? "Delete this league" : "Leave this league"}</button></div>`) +
@@ -136,16 +155,15 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       `<section class="card people"><h2>Waiting to Join</h2>${requests.length ? `<ul>${requests.map((r) => `<li>${person(r)}${pick(r.name, r.id)}<span><button type="button" class="button" data-lg="accept" data-id="${esc(r.id)}">Let in</button><button type="button" class="quiet" data-lg="decline" data-id="${esc(r.id)}" data-name="${esc(r.name)}">Decline</button></span></li>`).join("")}</ul>` : '<p class="note">Nobody is waiting.</p>'}</section>` +
       `<section class="card people"><h2>In the League</h2><ul>${people.map((m) => `<li>${person(m, m.me ? " (you)" : m.is_admin ? " (admin)" : "")}${pick(m.name, m.id, m.team)}<span>${m.is_admin ? "" : `<button type="button" class="quiet" data-lg="kick" data-id="${esc(m.id)}" data-name="${esc(m.name)}">Remove</button>`}</span></li>`).join("")}</ul></section>`;
   }
-  const votes = () => `<section class="card set"><h2>Game of the Week Votes</h2>${window.GOTW?.adminCard() || '<p class="note">The votes show here once voting opens.</p>'}</section>` +
-    '<section class="card set"><h2>Awards Voting</h2><p class="note">Open and close the voting on the Awards Voting page while Admin is on.</p><a class="button" href="#voting">Awards Voting</a></section>';
+  const votes = () => window.GOTW?.adminCard() || "";
 
   const settings = settingsPages({ esc, notice, logo: logoOf, league, row, to, members, votes });
   // Draws the admin's part of the page. What someone is typing stays, unless it has just been saved.
   async function fill({ forget = false } = {}) {
     const hash = location.hash;
     const mine = ++turn;
-    const [tab = "members", ...more] = rest();
-    if (!isAdmin() || !hash.startsWith("#account") || !Object.hasOwn(SUBTABS, tab)) return;
+    const [tab, ...more] = rest();
+    if (!isAdmin() || !settingsOpen() || (tab !== "members" && !Object.hasOwn(SUBTABS, tab))) return;
     let html;
     try { html = await settings([tab, ...more]); } catch (error) { html = notice(explain(error), true); }
     const box = document.getElementById("lgset");
@@ -193,7 +211,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     stale = true;
   }, done);
   const savePhoto = (spot, data) => call("save_photo", { p_league: row.id, p_spot: spot, p_data: data });
-  window.addEventListener("hashchange", () => { if (stale && !location.hash.startsWith("#account")) location.reload(); });
+  window.addEventListener("hashchange", () => { if (stale && !settingsOpen()) location.reload(); });
 
   const ACTS = {
     out: async () => { await account.signOut(); location.href = "leagues/#"; },
@@ -201,6 +219,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       adminOn = !adminOn;
       try { localStorage.setItem(ADMIN, adminOn ? "on" : "off"); } catch { /* lasts until the page closes */ }
       if (location.hash !== "#account") history.replaceState(null, "", "#account");
+      menu();
       ctx.changed();
     },
     page: (b) => change({ pages: { ...look.get("pages"), [b.dataset.tab]: !look.isOn(b.dataset.tab) } }, `${look.label(b.dataset.tab)} is ${look.isOn(b.dataset.tab) ? "off" : "on"}.`),
@@ -264,7 +283,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       change(null, id ? "Saved." : "Added.", async () => {
         const data = file && await look.shrink(file, "post"); // a photo that can't be used stops here, before anything is saved
         await call("save_look", { p_league: row.id, p_change: { [part]: id ? old.map((x) => (x.id === id ? { ...x, ...typed } : x)) : [{ id: next, at: new Date().toISOString(), ...typed }, ...old] } });
-        if (id) history.replaceState(null, "", to("account", part));
+        if (id) history.replaceState(null, "", to("branding", part));
         if (data) await savePhoto(`${part}-${next}`, data);
       });
     },
@@ -272,6 +291,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
 
   function attach(helpers) {
     ctx = helpers;
+    menu();
     document.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-lg]");
       if (button && !working) ACTS[button.dataset.lg](button);
@@ -292,12 +312,12 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       if (label) change({ labels: { ...look.get("labels"), [label]: event.target.value.trim() } });
       if (member) run(() => call("assign_team", { p_league: row.id, p_member: member, p_team: event.target.value }).then(refresh), "Team saved.");
     });
-    // People asking to join show up by themselves while the Members tab is open.
+    // People asking to join show up by themselves while the Account page is open.
     setInterval(() => { if (document.visibilityState === "visible" && !working && /^#account(\/members)?$/.test(location.hash) && isAdmin()) fill(); }, 65 * 1000);
   }
 
   return {
-    on: true, attach, render, rpc, team, isAdmin, isEditor: isAdmin, signedIn: () => account.signedIn(), member: () => Boolean(team() || row.is_admin),
+    on: true, attach, render, branding, rpc, team, isAdmin, isEditor: isAdmin, signedIn: () => account.signedIn(), member: () => Boolean(team() || row.is_admin),
     user: () => (account.signedIn() ? `${row.id}.${row.team || "none"}` : ""), // keeps this league's notebook apart from any other
     choices: async () => [], putChoice: async () => { throw new AccountError("That isn't ready for added leagues yet."); }, dropChoice: async () => {},
     state: async () => null, saveState: async () => { throw new AccountError("That isn't ready for added leagues yet."); }, startText: () => "", startTime: () => 0,

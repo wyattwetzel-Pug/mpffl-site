@@ -51,3 +51,4 @@ html[data-theme="dark"] .lgset { --field: #0b1710; --card2: #17352a; --gold: #d4
 html[data-look="navy"] { --tab: #2c4f86; } html[data-look="maroon"] { --tab: #7c2a38; } html[data-look="purple"] { --tab: #573a8a; } html[data-look="teal"] { --tab: #1f6a6e; } html[data-look="orange"] { --tab: #9a4a16; } html[data-look="black"] { --tab: #4a4a50; } 
 /* Without a coach photo, the logo alone stands for the team on the big matchup cards. */
 .mt-fside .face:not(:has(img)) { display: none; }
+.sidebar nav #branding-link { margin: 6px 0 0; }
