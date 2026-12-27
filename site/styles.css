@@ -1927,6 +1927,7 @@ main > .starts, #auction-page > .starts { margin-left: calc(40 * var(--u)); }
 .account button:disabled { opacity: .6; cursor: default; }
 .account .or { margin: 14px 0; text-align: center; color: var(--muted); }
 .account .google { width: 100%; }
+.account .google svg { width: 1.1em; height: 1.1em; margin-left: .5em; vertical-align: -.18em; }
 .account form ~ .note { margin-top: 14px; }
 
 
