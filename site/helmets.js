@@ -36,7 +36,8 @@
   const EXTRA = { pickle: ["away", "alt"], rotty: ["away", "alt"], laurel: ["alt"], monarchs: ["away", "alt"], dalt: ["away", "alt"], xo: ["away", "alt"], doggers: ["away", "alt"], bukkak: ["away", "alt"], swift: ["away", "alt"], bb: ["away", "alt"], xmen: ["away", "alt"], bulls: ["away", "alt"], dnd: ["away", "alt"], strib: ["away", "alt"], pug: ["away", "alt"], aw: ["away", "alt"], cero: ["away", "alt"], pigskin: ["away", "alt"], elite: ["away", "alt"] };
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
-  const has = (id) => Object.hasOwn(COLORS, id);
+  const G = window.GUEST; // a league someone added (league.html) has its own logos and jerseys, and none of these pictures
+  const has = (id) => Boolean(G) || Object.hasOwn(COLORS, id);
   // The choices a team can make, besides Auto.
   const options = (id) => (has(id) && EXTRA[COLORS[id]] ? ["home", ...EXTRA[COLORS[id]]] : []);
   // The picture for one named helmet: "home", "away" or "alt".
@@ -45,6 +46,7 @@
   // the words are mirrored in it, so they read correctly once the page flips the helmet.
   const WORDS = new Set(["pickle", "pickle-away", "pickle-alt", "rotty", "rotty-away", "rotty-alt", "laurel", "laurel-alt", "monarchs", "monarchs-away", "monarchs-alt", "dalt", "dalt-away", "dalt-alt", "xo", "xo-away", "xo-alt", "doggers", "doggers-away", "doggers-alt", "swift", "swift-away", "swift-alt", "dnd", "dnd-away", "dnd-alt", "strib", "strib-away", "strib-alt", "xmen", "xmen-away", "xmen-alt", "bulls", "bulls-away", "bulls-alt", "bukkak", "bukkak-away", "bukkak-alt", "pug", "pug-away", "pug-alt", "aw", "aw-away", "aw-alt", "cero", "cero-away", "cero-alt", "pigskin", "pigskin-away", "pigskin-alt"]);
   const file = (id, kind = "home", flip = false) => {
+    if (G) return G.logo(id);
     const color = has(id) ? COLORS[id] : "blank";
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
     return `art/helmets/${name}${flip && WORDS.has(name) ? "-r" : ""}.png`;
@@ -84,6 +86,7 @@
     monarchs: { home: { jersey: "monarchs-home-jersey" }, away: { jersey: "monarchs-away-jersey" }, alt: { jersey: "monarchs-alt-jersey" } }, // Griff x Lucca (LG Monarchs)
   };
   const uniform = (id, away = false) => {
+    if (G) return G.uniform(id, away);
     const set = has(id) && UNIFORMS[COLORS[id]];
     if (!set) return null;
     const look = set[chosen(id) || (away ? "away" : "home")] || set.home;
@@ -175,8 +178,8 @@
   // A team's logo (art/logos/<team id>.png), for the places that show logos instead of helmets: the playoff bracket and the
   // awards voting cards. List a team here once its logo is added; until then it shows its helmet.
   const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco", "will-t", "zane-x-charlie", "dalton", "ludda", "griff-x-lucca", "dylan", "qasim", "rob-t"];
-  const hasLogo = (id) => LOGOS.includes(id) && !(waiting.has(id) && !OLD_LOGOS[id]); // a team with an old logo shows it meanwhile
-  const logo = (id) => (hasLogo(id) ? `art/logos/${waiting.has(id) ? OLD_LOGOS[id] : id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
+  const hasLogo = (id) => Boolean(G) || LOGOS.includes(id) && !(waiting.has(id) && !OLD_LOGOS[id]); // a team with an old logo shows it meanwhile
+  const logo = (id) => (G ? G.logo(id) : hasLogo(id) ? `art/logos/${waiting.has(id) ? OLD_LOGOS[id] : id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
   // A team's own color, for the background behind its logo: the color of its helmet.
   const SHADES = { pigskin: "#16233f", dalt: "#26282c", xo: "#062720", bukkak: "#4f97d6", cero: "#1f48b3", pug: "#0f3320", aw: "#15130d", elite: "#0d1730", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#3b8fe0", dnd: "#12192b", strib: "#1a1210",
     lime: "#6f9f1a", yellow: "#c9a40f", red: "#a8232b", brown: "#5c3a21", pink: "#b8508a", black: "#1a1a1a", blue: "#1e4fb0",
@@ -369,5 +372,5 @@
     team = "";
   }
 
-  window.HELMETS = { rebrands, renamed, has, src, now, uniform, kit, kitYears: KIT_YEARS, logo, hasLogo, shade, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { rebrands, renamed, has, src, now, uniform, kit: G ? G.kit : kit, kitYears: G ? G.kitYears : KIT_YEARS, logo, hasLogo, shade, setAway, watch, card, attach, load, leave, options };
 })();

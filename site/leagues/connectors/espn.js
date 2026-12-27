@@ -30,10 +30,10 @@ async function find(typed) {
   return [{ site: "espn", id, name: found.settings.name, logo: "", season: year, teams: found.teams.length }];
 }
 
-const details = (id, year) => cached(`espn-${id}`, MINUTE, () => read(id, year, ["mTeam", "mSettings", "mStatus", "mMatchupScore", "mScoreboard"].map((v) => `view=${v}`).join("&")));
+const details = (id, year) => cached(`espn-${id}-${year}`, MINUTE, () => read(id, year, ["mTeam", "mSettings", "mStatus", "mMatchupScore", "mScoreboard"].map((v) => `view=${v}`).join("&")));
 
-async function load(id) {
-  const year = await season();
+async function load(id, { season: asked } = {}) {
+  const year = asked || await season();
   const raw = await details(id, year);
   const { scheduleSettings: plan, rosterSettings } = raw.settings;
   const regularWeeks = plan.matchupPeriodCount;
@@ -51,7 +51,7 @@ async function load(id) {
     return {
       id: String(t.id), name: (t.name || `${t.location || ""} ${t.nickname || ""}`).trim() || `Team ${t.id}`, owner: !owner ? "" : /^ESPNFAN\d+$/i.test(owner.displayName || "") ? owner.firstName || "" : owner.displayName || "",
       logo: picture(t.logo), division: divisions.find((d) => d.id === t.divisionId)?.name || "", w: r.wins || 0, l: r.losses || 0, t: r.ties || 0,
-      pf: round2(r.pointsFor || 0), pa: round2(r.pointsAgainst || 0), seed: t.playoffSeed || 0,
+      pf: round2(r.pointsFor || 0), pa: round2(r.pointsAgainst || 0), seed: t.playoffSeed || 0, person: t.primaryOwner || t.owners?.[0] || "",
       url: `https://fantasy.espn.com/football/team?leagueId=${id}&teamId=${t.id}`,
     };
   });
@@ -77,7 +77,7 @@ async function load(id) {
     site: "espn", id, name: raw.settings.name, logo: "", season: year, url: `https://fantasy.espn.com/football/league?leagueId=${id}`,
     week: Math.min(now, last || now), finished, regularWeeks, playoffTeams, divisions: divisions.map((d) => d.name),
     slots: SLOTS.filter(([n, name]) => counts[n] && !["Bench", "IR"].includes(name)).map(([n, name]) => [name, counts[n]]),
-    notes: [], teams, games, bracket: bracket(games, regularWeeks, playoffTeams, last), periods: plan.matchupPeriods || {},
+    notes: [], teams, games, previous: { id, season: year - 1 }, rounds: Array.from({ length: Math.max(0, last - regularWeeks) }, (_, i) => [regularWeeks + 1 + i]), bracket: bracket(games, regularWeeks, playoffTeams, last), periods: plan.matchupPeriods || {},
   };
 }
 

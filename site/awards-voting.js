@@ -50,7 +50,7 @@
   let said = null; // the result of the last action: { text, bad }
   let busy = false;
   let checked = 0;
-  const STRETCH = [15, 16, 17]; // the weeks that count toward the League Winner's finish
+  const STRETCH = window.GUEST ? window.GUEST.roundWeeks.map((i) => window.LEAGUE.regularWeeks + 1 + i) : [15, 16, 17]; // the weeks that count toward the League Winner's finish
   let stretch = {}; // { week: { player name: points } } for the weeks of the stretch that have been played
 
   const esc = (v) => ctx.esc(v);
@@ -85,7 +85,7 @@
   const plain = (n) => n.toLowerCase().replace(/-/g, " ").replace(/[^a-z ]/g, "").trim().replace(/\s+(jr|sr|ii|iii|iv|v)$/, "");
   // A traded player can win MVP or League Winner only with at least 75% of the regular season on the team he was traded to.
   const SHARE = 0.75;
-  const SEASON_START = new Date(2026, 8, 9).getTime(); // the day of the first NFL game
+  const SEASON_START = new Date(window.GUEST ? window.LEAGUE.season : 2026, 8, 9).getTime(); // the day of the first NFL game
   const WEEK = 7 * 24 * 60 * 60 * 1000;
   // The first week a new team has all of: a trade before a week's Thursday counts for that week.
   const firstWeek = (at) => Math.max(1, Math.floor((at - (SEASON_START + WEEK / 7)) / WEEK) + 2);
@@ -134,6 +134,7 @@
   }
   // The typical starter at each position: the player at this place in the ranking (teams x starting spots, superflex counted).
   const STARTER = { QB: 24, RB: 32, WR: 32, TE: 16 };
+  if (window.GUEST) for (const pos of Object.keys(STARTER)) STARTER[pos] = Math.max(1, Math.round((STARTER[pos] * window.LEAGUE.teams.length) / 16));
 
   /* The league winner is rated on five things, each from 0 to 1 against the other players on playoff teams:
      ADP value 37.5% (how far above his draft position he finished), fantasy production 27.5% (points and position rank),
@@ -293,7 +294,10 @@
 
   function banner() {
     // The title, season and sentence are part of the picture (the season is 2026 for now).
-    const art = '<image href="art/awards-banner-2.jpg" width="1328" height="288"/>';
+    // An added league in another season has that season written over the picture's.
+    const other = window.GUEST && Number(ctx.season) !== 2026;
+    const art = '<image href="art/awards-banner-2.jpg" width="1328" height="288"/>' + (other ? '<defs><filter id="av-soft" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="5"/></filter></defs>' +
+      `<rect x="502" y="197" width="280" height="30" rx="6" fill="#13241c" filter="url(#av-soft)"/><text x="642" y="220" text-anchor="middle" textLength="258" lengthAdjust="spacing" style="font: 600 24px var(--serif); fill: #f0ebe0">${ctx.season} SEASON</text>` : "");
     const words = "Cast your votes for the league’s biggest awards. Nominees are updated throughout the season.";
     return `<header class="avbanner"><h1 class="sr-only">Awards Voting, ${ctx.season} season</h1>` +
       `<svg class="avwide" viewBox="0 30 1328 258" aria-hidden="true">${art}</svg>` +
@@ -311,7 +315,7 @@
   }
 
   const photoOf = (t) => {
-    const circle = (src) => `<span class="avowner">${esc(t.name[0])}${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ""}</span>`;
+    const circle = (src) => `<span class="avowner">${esc([...t.name][0])}${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ""}</span>`;
     // A team with two coaches shows both circles side by side.
     const duo = ctx.coCoaches?.(t.id) || [];
     if (duo.length > 1) return `<span class="avduo">${duo.map(([, src]) => circle(src)).join("")}</span>`;

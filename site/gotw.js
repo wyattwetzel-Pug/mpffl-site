@@ -229,7 +229,7 @@
     // A team's round picture, on the side of its name nearest the VS. Its initial shows when it has no picture.
     const circle = (id, at) => {
       const photo = ctx.coachPhoto?.(id) || ctx.team(id)?.photo;
-      return `<circle class="gface" cx="${at}" cy="189" r="28"/><text class="ginitial" x="${at}" y="199">${esc(name(id)[0])}</text>` +
+      return `<circle class="gface" cx="${at}" cy="189" r="28"/><text class="ginitial" x="${at}" y="199">${esc([...name(id)][0])}</text>` +
         (photo ? `<image class="gphoto" href="${esc(photo)}" x="${at - 26}" y="163" width="52" height="52" preserveAspectRatio="xMidYMin slice"/>` : "");
     };
     // "at" is where the name starts on the left plate and where it ends on the right one.

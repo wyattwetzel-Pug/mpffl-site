@@ -55,6 +55,27 @@ create table if not exists public.league_photos (
   at timestamptz not null default clock_timestamp(),
   primary key (league_id, spot)
 );
+-- Voting in an added league: the Game of the Week and the awards, like MPFFL's (gotw.sql, award_voting.sql) but kept apart from it.
+-- Teams are written the way the pages write them: "t" and the team's number.
+create table if not exists public.league_votes (
+  league_id uuid not null references public.leagues (id) on delete cascade,
+  season int not null,
+  kind text not null check (kind in ('gotw', 'award')),
+  item text not null check (length(item) between 1 and 60), -- the week, or the award
+  team text not null check (team ~ '^t[0-9]{1,10}$'),
+  pick text not null check (length(pick) between 1 and 120),
+  by_admin boolean not null default false,
+  at timestamptz not null default clock_timestamp(),
+  primary key (league_id, season, kind, item, team)
+);
+-- What is being voted on: each week's game ({a, b, setBy}), and under 'awards' the nominees and which awards are open.
+create table if not exists public.league_ballots (
+  league_id uuid not null references public.leagues (id) on delete cascade,
+  season int not null,
+  item text not null check (length(item) between 1 and 60),
+  detail jsonb not null check (length(detail::text) <= 70000),
+  primary key (league_id, season, item)
+);
 -- site_url: the site's address; sender_email: the address the emails come from. Filled in by leagues_email.sql.
 -- mpffl_password: MPFFL's own league password, made the first time the commissioner opens their Account page.
 create table if not exists public.site_settings (key text primary key, value text not null);
@@ -66,7 +87,9 @@ alter table public.join_requests enable row level security;
 alter table public.password_tries enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.league_photos enable row level security;
-revoke all on public.league_photos, public.leagues, public.members, public.join_requests, public.password_tries, public.site_settings from public, anon, authenticated;
+alter table public.league_votes enable row level security;
+alter table public.league_ballots enable row level security;
+revoke all on public.league_votes, public.league_ballots, public.league_photos, public.leagues, public.members, public.join_requests, public.password_tries, public.site_settings from public, anon, authenticated;
 
 /* ---------- helpers, not callable from the site ---------- */
 
@@ -367,6 +390,191 @@ begin
     on conflict (league_id, spot) do update set data = excluded.data, size = excluded.size, at = clock_timestamp();
 end $$;
 
+/* ---------- voting in an added league ---------- */
+
+-- The asker's team in this league, as the pages write it, or null.
+create or replace function public.x_my_team(p_league uuid) returns text language sql stable security definer set search_path = '' as $$
+  select 't' || team_id from public.members where league_id = p_league and user_id = auth.uid() and team_id is not null
+$$;
+create or replace function public.x_is_admin(p_league uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.members where league_id = p_league and user_id = auth.uid() and is_admin)
+$$;
+create or replace function public.x_millis(p_at timestamptz) returns bigint language sql immutable set search_path = '' as $$
+  select floor(extract(epoch from p_at) * 1000)::bigint
+$$;
+
+-- The weeks and kickoffs are the NFL's, so they are the ones MPFFL uses. Until kickoff a team sees only its own vote; the admin sees all.
+create or replace function public.league_gotw_view(p_league uuid, p_season int) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := public.x_member(p_league);
+  mine text := coalesce(public.x_my_team(p_league), '');
+  boss boolean := public.x_is_admin(p_league);
+  right_now timestamptz := clock_timestamp();
+begin
+  return jsonb_build_object('now', public.x_millis(right_now), 'weeks', coalesce((
+    select jsonb_agg(jsonb_build_object('week', w.week, 'opens', public.x_millis(public.gotw_opens(w.week, w.kickoff)), 'kickoff', public.x_millis(w.kickoff),
+      'a', b.detail ->> 'a', 'b', b.detail ->> 'b', 'setBy', case when boss or w.kickoff <= right_now then b.detail ->> 'setBy' end,
+      'voted', (select count(*) from public.league_votes v where v.league_id = p_league and v.season = p_season and v.kind = 'gotw' and v.item = w.week::text),
+      'votes', coalesce((select jsonb_agg(jsonb_build_object('team', v.team, 'pick', v.pick, 'at', public.x_millis(v.at), 'entered', v.by_admin) order by v.at, v.team)
+        from public.league_votes v where v.league_id = p_league and v.season = p_season and v.kind = 'gotw' and v.item = w.week::text
+          and (boss or w.kickoff <= right_now or v.team = mine)), '[]'::jsonb)) order by w.week)
+    from public.gotw_weeks w left join public.league_ballots b on b.league_id = p_league and b.season = p_season and b.item = w.week::text
+    where w.season = p_season), '[]'::jsonb));
+end $$;
+
+-- Writes one vote down, once the week is open and only for the week's game. The first vote settles which game it is.
+create or replace function public.x_gotw_cast(p_league uuid, p_season int, p_week int, p_a text, p_b text, p_pick text, p_team text, p_by_admin boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+declare w public.gotw_weeks; g jsonb;
+begin
+  select * into w from public.gotw_weeks x where x.season = p_season and x.week = p_week;
+  if not found then raise exception 'There is no voting for that week.'; end if;
+  if clock_timestamp() < public.gotw_opens(w.week, w.kickoff) then raise exception 'Voting for that week is not open yet.'; end if;
+  if clock_timestamp() >= w.kickoff then raise exception 'Voting for that week is closed. The games have started.'; end if;
+  perform pg_advisory_xact_lock(hashtext('league_votes' || p_league::text), p_season * 100 + p_week);
+  if not p_by_admin and exists (select 1 from public.league_votes v where v.league_id = p_league and v.season = p_season and v.kind = 'gotw' and v.item = p_week::text and v.team = p_team) then
+    raise exception 'Your team already voted. A vote cannot be changed.';
+  end if;
+  if p_by_admin and coalesce(p_pick, '') = '' then
+    delete from public.league_votes v where v.league_id = p_league and v.season = p_season and v.kind = 'gotw' and v.item = p_week::text and v.team = p_team;
+    delete from public.league_ballots b where b.league_id = p_league and b.season = p_season and b.item = p_week::text
+      and not exists (select 1 from public.league_votes v where v.league_id = p_league and v.season = p_season and v.kind = 'gotw' and v.item = p_week::text);
+    return;
+  end if;
+  if p_a is null or p_b is null or p_a = p_b or p_a !~ '^t[0-9]{1,10}$' or p_b !~ '^t[0-9]{1,10}$' then raise exception 'That game could not be read.'; end if;
+  if p_pick is distinct from p_a and p_pick is distinct from p_b then raise exception 'Pick one of the two teams in the game.'; end if;
+  select b.detail into g from public.league_ballots b where b.league_id = p_league and b.season = p_season and b.item = p_week::text;
+  if not found then
+    insert into public.league_ballots (league_id, season, item, detail) values (p_league, p_season, p_week::text, jsonb_build_object('a', p_a, 'b', p_b, 'setBy', p_team));
+  elsif not ((g ->> 'a' = p_a and g ->> 'b' = p_b) or (g ->> 'a' = p_b and g ->> 'b' = p_a)) then
+    raise exception 'The game of the week has changed. Reload the page and vote again.';
+  end if;
+  insert into public.league_votes (league_id, season, kind, item, team, pick, by_admin) values (p_league, p_season, 'gotw', p_week::text, p_team, p_pick, p_by_admin)
+    on conflict (league_id, season, kind, item, team) do update set pick = excluded.pick, by_admin = true, at = clock_timestamp();
+end $$;
+
+create or replace function public.league_gotw_vote(p_league uuid, p_season int, p_week int, p_a text, p_b text, p_pick text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := public.x_member(p_league); mine text := public.x_my_team(p_league);
+begin
+  if mine is null then raise exception 'Your account does not have a team yet.'; end if;
+  perform public.x_gotw_cast(p_league, p_season, p_week, p_a, p_b, p_pick, mine, false);
+end $$;
+
+-- The admin enters, changes or (with no pick) removes a team's vote. Such a vote is marked. Their own team's works like anyone's.
+create or replace function public.league_gotw_admin_vote(p_league uuid, p_season int, p_week int, p_team text, p_a text, p_b text, p_pick text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := public.x_admin(p_league);
+begin
+  if p_team is null or p_team !~ '^t[0-9]{1,10}$' then raise exception 'Choose a team.'; end if;
+  perform public.x_gotw_cast(p_league, p_season, p_week, p_a, p_b, p_pick, p_team, p_team is distinct from public.x_my_team(p_league));
+end $$;
+
+create or replace function public.league_gotw_reset(p_league uuid, p_season int, p_week int) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.x_admin(p_league);
+  delete from public.league_votes where league_id = p_league and season = p_season and kind = 'gotw' and item = p_week::text;
+  delete from public.league_ballots where league_id = p_league and season = p_season and item = p_week::text;
+end $$;
+
+-- "All Pro QB" and the like are opened together, as All Pro.
+create or replace function public.x_unit(p_award text) returns text language sql immutable set search_path = '' as $$
+  select case when p_award like 'All Pro%' then 'All Pro' else p_award end
+$$;
+create or replace function public.x_awards(p_league uuid, p_season int) returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce((select detail from public.league_ballots where league_id = p_league and season = p_season and item = 'awards'), '{"status": "off", "states": {}, "nominees": {}}'::jsonb)
+$$;
+
+-- Totals show to everyone once an award's voting is over, and to the admin all along.
+create or replace function public.league_award_view(p_league uuid, p_season int) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := public.x_member(p_league);
+  mine text := coalesce(public.x_my_team(p_league), '');
+  boss boolean := public.x_is_admin(p_league);
+  s jsonb := public.x_awards(p_league, p_season);
+begin
+  return s || jsonb_build_object(
+    'mine', coalesce((select jsonb_object_agg(v.item, v.pick) from public.league_votes v where v.league_id = p_league and v.season = p_season and v.kind = 'award' and v.team = mine), '{}'::jsonb),
+    'voted', coalesce((select jsonb_object_agg(x.item, x.n) from (select v.item, count(*) as n from public.league_votes v
+      where v.league_id = p_league and v.season = p_season and v.kind = 'award' group by v.item) x), '{}'::jsonb),
+    'counts', coalesce((select jsonb_object_agg(x.item, x.by) from (select y.item, jsonb_object_agg(y.pick, y.n) as by from (select v.item, v.pick, count(*) as n from public.league_votes v
+      where v.league_id = p_league and v.season = p_season and v.kind = 'award' and (boss or coalesce(s -> 'states' ->> public.x_unit(v.item), s ->> 'status') = 'done')
+      group by v.item, v.pick) y group by y.item) x), '{}'::jsonb),
+    'ballots', case when boss then coalesce((select jsonb_agg(jsonb_build_object('award', v.item, 'team', v.team, 'voter', v.team, 'nominee', v.pick) order by v.item, v.team)
+      from public.league_votes v where v.league_id = p_league and v.season = p_season and v.kind = 'award'), '[]'::jsonb) else '[]'::jsonb end);
+end $$;
+
+create or replace function public.x_award_cast(p_league uuid, p_season int, p_award text, p_nominee text, p_team text, p_by_admin boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s jsonb := public.x_awards(p_league, p_season);
+begin
+  if coalesce(s -> 'states' ->> public.x_unit(p_award), s ->> 'status') is distinct from 'open' then raise exception 'Voting is not open.'; end if;
+  if not exists (select 1 from jsonb_array_elements(coalesce(s -> 'nominees' -> p_award, '[]'::jsonb)) n where n ->> 'key' = p_nominee) then raise exception 'That is not one of the nominees.'; end if;
+  if exists (select 1 from jsonb_array_elements(s -> 'nominees' -> p_award) n where n ->> 'key' = p_nominee and n ->> 'team' = p_team) then
+    raise exception 'A team cannot vote for itself or its own players.';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('league_votes' || p_league::text), p_season);
+  if exists (select 1 from public.league_votes v where v.league_id = p_league and v.season = p_season and v.kind = 'award' and v.item = p_award and v.team = p_team) then
+    raise exception 'That team already voted for this award. A vote cannot be changed.';
+  end if;
+  if p_award like 'All Pro %' and exists (select 1 from public.league_votes v where v.league_id = p_league and v.season = p_season and v.kind = 'award' and v.team = p_team
+      and v.item like 'All Pro %' and v.pick = p_nominee) then raise exception 'That team already picked that player.'; end if;
+  insert into public.league_votes (league_id, season, kind, item, team, pick, by_admin) values (p_league, p_season, 'award', p_award, p_team, p_nominee, p_by_admin);
+end $$;
+
+create or replace function public.league_award_vote(p_league uuid, p_season int, p_award text, p_nominee text) returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := public.x_member(p_league); mine text := public.x_my_team(p_league);
+begin
+  if mine is null then raise exception 'Your account does not have a team yet.'; end if;
+  perform public.x_award_cast(p_league, p_season, p_award, p_nominee, mine, false);
+end $$;
+create or replace function public.league_award_vote_for(p_league uuid, p_season int, p_award text, p_nominee text, p_voter text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.x_admin(p_league);
+  if p_voter is null or p_voter !~ '^t[0-9]{1,10}$' then raise exception 'Pick who is voting.'; end if;
+  perform public.x_award_cast(p_league, p_season, p_award, p_nominee, p_voter, true);
+end $$;
+
+-- Opens, closes or reopens the voting: one award (p_award), or all of them (null). The nominees are fixed when it first opens.
+create or replace function public.x_award_set(p_league uuid, p_season int, p_award text, p_status text, p_nominees jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s jsonb; was text; k text;
+begin
+  perform public.x_admin(p_league);
+  if p_status is null or p_status not in ('off', 'open', 'done') or (p_award is not null and p_award not in ('MVP', 'Coach of the Year', 'League Winner of the Year', 'Game of the Year',
+      'Comeback Team of the Year', 'All Pro')) then raise exception 'That setting could not be read.'; end if;
+  perform pg_advisory_xact_lock(hashtext('league_votes' || p_league::text), p_season);
+  s := public.x_awards(p_league, p_season);
+  was := case when p_award is null then s ->> 'status' else coalesce(s -> 'states' ->> p_award, s ->> 'status') end;
+  if p_status = 'done' and was = 'off' and p_award is not null then raise exception 'Open voting for this award first.'; end if;
+  if p_status = 'open' and was = 'off' then
+    if p_nominees is null or jsonb_typeof(p_nominees) <> 'object' or length(p_nominees::text) > 60000 then raise exception 'There are no nominees to open voting with.'; end if;
+    for k in select jsonb_object_keys(p_nominees) loop
+      if length(k) not between 1 and 60 or (p_award is not null and public.x_unit(k) <> p_award) or jsonb_typeof(p_nominees -> k) <> 'array' or jsonb_array_length(p_nominees -> k) > 8
+        or exists (select 1 from jsonb_array_elements(p_nominees -> k) n where jsonb_typeof(n) <> 'object' or length(coalesce(n ->> 'key', '')) not between 1 and 120) then
+        raise exception 'The nominees could not be read.';
+      end if;
+    end loop;
+    if not exists (select 1 from jsonb_each(p_nominees) e where jsonb_array_length(e.value) > 0) then raise exception 'There are no nominees to open voting with.'; end if;
+    s := jsonb_set(s, '{nominees}', case when p_award is null then p_nominees else
+      coalesce((select jsonb_object_agg(e.key, e.value) from jsonb_each(s -> 'nominees') e where public.x_unit(e.key) <> p_award), '{}'::jsonb) || p_nominees end);
+  end if;
+  if p_award is null then s := s || jsonb_build_object('status', p_status, 'states', '{}'::jsonb);
+  else s := jsonb_set(s, array['states', p_award], to_jsonb(p_status)); end if;
+  insert into public.league_ballots (league_id, season, item, detail) values (p_league, p_season, 'awards', s)
+    on conflict (league_id, season, item) do update set detail = excluded.detail;
+end $$;
+create or replace function public.league_award_set(p_league uuid, p_season int, p_status text, p_nominees jsonb default null) returns void language sql security definer set search_path = '' as $$
+  select public.x_award_set(p_league, p_season, null, p_status, p_nominees)
+$$;
+create or replace function public.league_award_set_one(p_league uuid, p_season int, p_award text, p_status text, p_nominees jsonb default null) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_award is null then raise exception 'That setting could not be read.'; end if;
+  perform public.x_award_set(p_league, p_season, p_award, p_status, p_nominees);
+end $$;
+
 -- Called by MPFFL when someone without an account row signs in there: from then on the commissioner sees them as usual.
 create or replace function public.mpffl_arrive() returns void language sql security definer set search_path = '' as $$
   insert into public.profiles (id, email) select id, coalesce(email, '') from auth.users where id = auth.uid() on conflict (id) do nothing
@@ -392,18 +600,21 @@ do $$
 declare f record;
 begin
   for f in select p.oid::regprocedure as name, p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in
-    ('x_me', 'x_admin', 'x_member', 'league_look', 'league_photos', 'save_look', 'save_photo', 'x_password', 'x_name', 'x_team', 'x_email_admins', 'x_email_mpffl', 'mpffl_password', 'my_home', 'add_league', 'join_league', 'cancel_request', 'league_people',
+    ('x_my_team', 'x_is_admin', 'x_millis', 'x_gotw_cast', 'x_unit', 'x_awards', 'x_award_cast', 'x_award_set', 'league_gotw_view', 'league_gotw_vote', 'league_gotw_admin_vote', 'league_gotw_reset',
+     'league_award_view', 'league_award_vote', 'league_award_vote_for', 'league_award_set', 'league_award_set_one', 'x_me', 'x_admin', 'x_member', 'league_look', 'league_photos', 'save_look', 'save_photo', 'x_password', 'x_name', 'x_team', 'x_email_admins', 'x_email_mpffl', 'mpffl_password', 'my_home', 'add_league', 'join_league', 'cancel_request', 'league_people',
      'answer_request', 'assign_team', 'remove_member', 'new_password', 'leave_league', 'delete_league', 'mpffl_arrive') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.name);
     if f.proname not like 'x\_%' then execute format('grant execute on function %s to authenticated', f.name); end if;
   end loop;
 end $$;
 
-select case when count(*) = 6 and bool_and(relrowsecurity) then 'OK' else 'PROBLEM' end || ' tables are locked' as result
-  from pg_class where relnamespace = 'public'::regnamespace and relname in ('leagues', 'members', 'join_requests', 'password_tries', 'site_settings', 'league_photos')
+select case when count(*) = 8 and bool_and(relrowsecurity) then 'OK' else 'PROBLEM' end || ' tables are locked' as result
+  from pg_class where relnamespace = 'public'::regnamespace and relname in ('leagues', 'members', 'join_requests', 'password_tries', 'site_settings', 'league_photos', 'league_votes', 'league_ballots')
 union all
 select case when not has_table_privilege('authenticated', 'public.leagues', 'select') and not has_table_privilege('anon', 'public.leagues', 'select')
-  and not has_table_privilege('authenticated', 'public.league_photos', 'select') and not has_table_privilege('anon', 'public.league_photos', 'select') then 'OK' else 'PROBLEM' end || ' passwords and photos cannot be read directly'
+  and not has_table_privilege('authenticated', 'public.league_photos', 'select') and not has_table_privilege('anon', 'public.league_photos', 'select')
+  and not has_table_privilege('authenticated', 'public.league_votes', 'select, insert, update') and not has_table_privilege('authenticated', 'public.league_ballots', 'select, insert, update') then 'OK' else 'PROBLEM' end || ' passwords, photos and votes cannot be read directly'
 union all
 select case when has_function_privilege('authenticated', 'public.join_league(text, text)', 'execute') and not has_function_privilege('anon', 'public.join_league(text, text)', 'execute')
-  and not has_function_privilege('authenticated', 'public.x_email_admins(uuid)', 'execute') and not has_function_privilege('anon', 'public.mpffl_password(boolean)', 'execute') then 'OK' else 'PROBLEM' end || ' only signed-in people can use the site';
+  and not has_function_privilege('authenticated', 'public.x_email_admins(uuid)', 'execute') and not has_function_privilege('authenticated', 'public.x_award_cast(uuid, integer, text, text, text, boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.league_gotw_vote(uuid, integer, integer, text, text, text)', 'execute') and not has_function_privilege('anon', 'public.mpffl_password(boolean)', 'execute') then 'OK' else 'PROBLEM' end || ' only signed-in people can use the site';

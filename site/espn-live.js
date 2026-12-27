@@ -6,10 +6,11 @@
 (function () {
   "use strict";
 
-  const LEAGUE_ID = 1865381540;
-  const SEASON = 2026;
+  const G = window.GUEST?.espn || null; // set only for a league someone added (site/leagues/world.js)
+  const LEAGUE_ID = G ? G.id : 1865381540;
+  const SEASON = G ? G.season : 2026;
   // ESPN team number -> the team's id on this site.
-  const TEAMS = {
+  const TEAMS = G ? G.teams : {
     1: "wyatt", 2: "xavier", 3: "leif", 4: "zane-x-charlie", 5: "adrian", 6: "dalton", 7: "rob-t", 8: "trey",
     9: "robby", 10: "griff-x-lucca", 11: "marco", 12: "ludda", 13: "qasim", 14: "dylan", 15: "will-t", 16: "diego",
   };
@@ -181,7 +182,7 @@
       let playoff = "";
       if (week > regular) {
         // Only the winners' bracket counts toward the title; the site names these three rounds.
-        const rounds = ["Round 1", "Round 2", "Title"];
+        const rounds = G ? G.rounds : ["Round 1", "Round 2", "Title"];
         playoff = match.playoffTierType === "WINNERS_BRACKET" && week - regular <= rounds.length ? rounds[week - regular - 1] : "Consolation";
       }
       for (const [mine, theirs] of [[match.home, match.away], [match.away, match.home]]) {
@@ -278,6 +279,10 @@
   }
 
   const published = async (file) => {
+    if (G) { // an added league has no published copy
+      if (file === "transactions") return { entries: [], missingTrades: 0 };
+      throw new Error("ESPN did not answer");
+    }
     const response = await fetch(`${file}.json?at=${Date.now()}`, { cache: "no-store" });
     if (!response.ok) throw new Error();
     return response.json();
@@ -358,7 +363,7 @@
     const base = previous || await published("transactions");
     const status = await fetchJson(`${LEAGUE_URL}?view=mStatus`);
     const week = Math.min(status.scoringPeriodId, status.status.finalScoringPeriod ?? 18);
-    const weeks = [week - 1, week].filter((n) => n > 0);
+    const weeks = G && !base.entries.length ? Array.from({ length: week }, (_, i) => i + 1) : [week - 1, week].filter((n) => n > 0);
     const lists = await Promise.all(weeks.map((n) => fetchJson(`${LEAGUE_URL}?view=mTransactions2&scoringPeriodId=${n}`)));
     const records = new Map(lists.flatMap((list) => list.transactions || []).map((r) => [r.id, r]));
     const known = new Set(base.entries.map((e) => e.id));

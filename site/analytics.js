@@ -184,19 +184,19 @@
     const years = played(), first = years[0], last = years[years.length - 1];
     const avg = (y) => mean(teams().map((t) => payroll(t, y)));
     const items = [];
-    if (years.length > 1) {
+    if (years.length > 1 && avg(first)) {
       const change = (avg(last) - avg(first)) / avg(first) * 100;
       items.push(["trend", `Spending is ${change < 0 ? "down" : "up"} ${pct(change)} since ${first}`,
         `Teams are averaging ${cash(avg(last))} in ${last} vs. ${cash(avg(first))} in ${first}.`]);
     }
     const lines = teams().map((t) => teamLine(t, years)).sort((a, b) => b.spend - a.spend);
     const big = lines[0];
-    if (big) {
+    if (big && (big.spend || !window.GUEST)) {
       const ofCap = big.spend / (h.league.cap * years.length) * 100;
       items.push(["trophy", `${h.esc(big.team.name)} has the highest total spend`,
         `${cash(big.spend)} across ${years.length} season${years.length === 1 ? "" : "s"} (${pct(ofCap)} of cap).`]);
     }
-    if (years.length > 1) {
+    if (years.length > 1 && spread(teams().map((t) => payroll(t, first)))) {
       const sd = (y) => spread(teams().map((t) => payroll(t, y)));
       const change = (sd(last) - sd(first)) / sd(first) * 100;
       items.push(["pie", `The league is getting ${change < 0 ? "more" : "less"} balanced`,

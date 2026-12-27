@@ -1,12 +1,12 @@
 /* Sleeper (sleeper.com). Its leagues can be read by anyone who has the league number, with no password. */
 import { LeagueError, getJson, cached, MINUTE, FOREVER, round2, nflState, picture } from "./shared.js";
 
-const API = "https://api.sleeper.app/v1";
-const DATA = "https://api.sleeper.com";
+export const API = "https://api.sleeper.app/v1";
+export const DATA = "https://api.sleeper.com";
 const SLOTS = { DEF: "D/ST", SUPER_FLEX: "SFLEX", REC_FLEX: "WR/TE", WRRB_FLEX: "RB/WR", WRRB_WRT: "FLEX", IDP_FLEX: "IDP" };
-const RESERVED = ["BN", "IR", "TAXI"];
-const POSITIONS = ["QB", "RB", "WR", "TE", "K", "DEF"];
-const label = (slot) => SLOTS[slot] || slot;
+export const RESERVED = ["BN", "IR", "TAXI"];
+export const POSITIONS = ["QB", "RB", "WR", "TE", "K", "DEF"];
+export const label = (slot) => SLOTS[slot] || slot;
 const avatar = (id) => (id ? `https://sleepercdn.com/avatars/thumbs/${encodeURIComponent(id)}` : "");
 const NO_LEAGUE = "Sleeper has no league with that number. Check it and try again.";
 
@@ -36,7 +36,7 @@ function checked(found) {
 const summary = (l) => ({ site: "sleeper", id: l.league_id, name: l.name, logo: avatar(l.avatar), season: Number(l.season), teams: l.total_rosters });
 
 // The last week whose scores are final, and the week being played.
-function weeksOf(league, state) {
+export function weeksOf(league, state) {
   const now = Number(state.season);
   const season = Number(league.season);
   const end = lastWeek(league.settings);
@@ -58,10 +58,10 @@ function roundWeeks(settings) {
     return weeks;
   });
 }
-const lastWeek = (settings) => roundWeeks(settings).flat().pop() || settings.last_scored_leg || 17;
+export const lastWeek = (settings) => roundWeeks(settings).flat().pop() || settings.last_scored_leg || 17;
 
-const matchups = (id, week, final) => cached(`sleeper-${id}-${week}-${final}`, final ? FOREVER : MINUTE, () => getJson(`${API}/league/${id}/matchups/${week}`));
-const details = (id) => cached(`sleeper-${id}`, MINUTE, async () => {
+export const matchups = (id, week, final) => cached(`sleeper-${id}-${week}-${final}`, final ? FOREVER : MINUTE, () => getJson(`${API}/league/${id}/matchups/${week}`));
+export const details = (id) => cached(`sleeper-${id}`, MINUTE, async () => {
   const [league, rosters, users, state] = await Promise.all([
     getJson(`${API}/league/${id}`, { missing: NO_LEAGUE }), getJson(`${API}/league/${id}/rosters`), getJson(`${API}/league/${id}/users`), nflState()]);
   return { league: checked(league), rosters: rosters || [], users: users || [], state };
@@ -90,12 +90,11 @@ async function load(id) {
       owner: owner?.display_name || "No owner", logo: picture(owner?.metadata?.avatar) || avatar(owner?.avatar),
       division: divisions[(n.division || 0) - 1] || "", w: n.wins || 0, l: n.losses || 0, t: n.ties || 0,
       pf: round2((n.fpts || 0) + (n.fpts_decimal || 0) / 100), pa: round2((n.fpts_against || 0) + (n.fpts_against_decimal || 0) / 100),
-      seed: 0, url: `https://sleeper.com/roster/${id}/${r.roster_id}`,
+      seed: 0, person: r.owner_id || "", url: `https://sleeper.com/roster/${id}/${r.roster_id}`,
     };
   });
 
-  // The title games (not the games for third place and so on): "p" is the place a game decides.
-  const title = (drawn || []).filter((m) => m.p === undefined || m.p === null || m.p === 1);
+  const title = titleGames(drawn || []);
   const pairs = new Set(title.filter((m) => m.t1 && m.t2).flatMap((m) => (rounds[m.r - 1] || []).map((w) => `${w}|${[m.t1, m.t2].sort((a, b) => a - b).join("-")}`)));
   const scored = new Map();
   const games = [];
@@ -120,8 +119,17 @@ async function load(id) {
     week, finished: done >= lastWeek(s), regularWeeks, playoffTeams: rounds.length ? s.playoff_teams : 0, divisions,
     slots: count((league.roster_positions || []).filter((p) => !RESERVED.includes(p)).map(label)),
     notes: s.league_average_match ? ["Every team also plays the league's middle score each week, so records count two results a week."] : [],
-    teams, games, bracket: bracket(title, rounds, scored, done),
+    teams, games, previous: Number(league.previous_league_id) ? { id: league.previous_league_id } : null, rounds, bracket: bracket(title, rounds, scored, done),
   };
+}
+
+/* The games that lead to the title. "p" is the place a game decides (1 is the title); the others say where their teams come from.
+   A game for teams that already lost is left out, and so is any game its teams go on to. */
+export function titleGames(drawn) {
+  const byNumber = new Map(drawn.map((m) => [m.m, m]));
+  const inside = (m) => (m.p === undefined || m.p === null || m.p === 1) && [m.t1_from, m.t2_from].every((from) =>
+    !from || (!from.l && (!byNumber.has(from.w) || inside(byNumber.get(from.w)))));
+  return drawn.filter(inside);
 }
 
 const count = (labels) => [...labels.reduce((map, l) => map.set(l, (map.get(l) || 0) + 1), new Map())];
@@ -150,11 +158,11 @@ function bracket(title, rounds, scored, done) {
 
 /* ---------- lineups ---------- */
 
-const projections = (season, week) => cached(`sleeper-proj-${season}-${week}`, 15 * MINUTE, async () => {
+export const projections = (season, week) => cached(`sleeper-proj-${season}-${week}`, 15 * MINUTE, async () => {
   const list = await getJson(`${DATA}/projections/nfl/${season}/${week}?season_type=regular&${POSITIONS.map((p) => `position[]=${p}`).join("&")}`);
   return new Map(list.map((row) => [String(row.player_id), row]));
 });
-const person = (id) => cached(`sleeper-player-${id}`, FOREVER, () => getJson(`${DATA}/players/nfl/${encodeURIComponent(id)}`));
+export const person = (id) => cached(`sleeper-player-${id}`, FOREVER, () => getJson(`${DATA}/players/nfl/${encodeURIComponent(id)}`));
 
 async function lineups(league, week) {
   const { league: raw, rosters, state } = await details(league.id);

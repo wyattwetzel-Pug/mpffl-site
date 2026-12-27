@@ -1,17 +1,21 @@
 /* How a league looks here: what its admin has set, and the photos they have added. A new league starts plain, with no photos. */
 import { call } from "./account.js";
 
-// Pages that can be turned on and off, in their usual order. A new league starts with all of them on, and its admin turns off what
-// they don't want.
+// Pages that can be turned on and off. A new league starts with all of them on, and its admin turns off what they don't want.
+// MENU: where each is in the left bar. PAGE: its address on MPFFL's pages, which every league uses (league.html).
 export const TABS = {
-  standings: "Standings", matchups: "Matchups", playoffs: "Playoffs", teams: "Teams",
-  news: "News", kits: "Kits", coaches: "Coaches", awards: "Awards", champions: "Champions", rules: "Rules",
+  standings: "Standings", playoffs: "Playoffs", gotw: "GOTW", news: "News", stats: "Legacy", coaches: "Coaches", auction: "Auction", draft: "Draft", awards: "Awards", voting: "Awards Voting",
+  matchups: "Matchups", free: "Players", transactions: "Transactions", divisions: "Division Stats", analytics: "Analytics", rules: "Rules",
 };
+export const MENU = {
+  "Menu": ["standings", "playoffs", "gotw", "news", "stats", "coaches"], "Future": ["auction", "draft"], "Awards": ["awards", "voting"],
+  "League": ["matchups", "free", "transactions", "divisions", "analytics", "rules"],
+};
+export const PAGE = { ...Object.fromEntries(Object.keys(TABS).map((t) => [t, t])), standings: "home", playoffs: "bracket", matchups: "league" };
 export const SHOWS = {
   sitelogos: ["Team logos from the league's own site", "Used for teams you haven't added a logo for.", false],
-  faces: ["Player photos", "The small pictures in lineups.", true],
-  owners: ["Manager names", "Shown under team names.", true],
-  proj: ["Projected points", "In matchups and lineups.", true],
+  faces: ["Player photos", "The small pictures beside players.", true],
+  owners: ["Manager names", "Used as the coach's name until you type one.", true],
 };
 export const COLORS = { green: "Green", navy: "Navy", maroon: "Maroon", purple: "Purple", teal: "Teal", orange: "Orange", black: "Black" };
 export const KITS = [["kit1", "Home"], ["kit2", "Away"], ["kit3", "Alternate"]];
@@ -25,7 +29,7 @@ const object = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {})
 export const get = (part) => object(set[part]);
 export const list = (part) => (Array.isArray(set[part]) ? set[part].filter((x) => x && typeof x === "object" && typeof x.id === "string") : []);
 export const text = (part) => (typeof set[part] === "string" ? set[part] : "");
-export const isOn = (tab) => get("pages")[tab] ?? true;
+export const isOn = (tab) => get("pages")[tab] !== false;
 export const label = (tab) => get("labels")[tab] || TABS[tab];
 export const shows = (what) => get("shows")[what] ?? SHOWS[what][2];
 export const order = () => {
@@ -104,6 +108,7 @@ export function paint() {
   const banner = text("banner");
   const own = banner === "photo" && photo("banner");
   if (banner === "plain") root.dataset.banner = "plain"; else delete root.dataset.banner;
+  root.toggleAttribute("data-nofaces", !shows("faces"));
   if (own) root.style.setProperty("--banner", `url("${own}")`); else root.style.removeProperty("--banner");
 }
 // Puts the admin's names and logos on the league read from Sleeper or ESPN.

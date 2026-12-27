@@ -54,6 +54,44 @@ await call(db, admin, "assign_team", { p_league: id, p_member: joe, p_team: "5" 
 await call(db, admin, "assign_team", { p_league: id, p_member: admin, p_team: "1" });
 say((await home(joe)).leagues[0].team === "5", "the admin can change a team");
 
+// Voting: the Game of the Week and the awards
+await db.query("insert into public.gotw_weeks (season, week, kickoff) values (2099, 1, now() + interval '1 day'), (2099, 2, now() - interval '1 day')");
+const S = { p_league: id, p_season: 2099 };
+const game = { ...S, p_week: 1, p_a: "t1", p_b: "t5" };
+await no("someone outside the league: seeing the votes", eve, "league_gotw_view", S, "not in this league");
+await no("someone outside the league: voting", eve, "league_gotw_vote", { ...game, p_pick: "t1" }, "not in this league");
+await no("signed out: voting", null, "league_gotw_vote", { ...game, p_pick: "t1" });
+await no("a vote for a team not in the game", joe, "league_gotw_vote", { ...game, p_pick: "t3" }, "one of the two");
+await no("a vote after kickoff", joe, "league_gotw_vote", { ...game, p_week: 2, p_pick: "t1" }, "closed");
+await call(db, joe, "league_gotw_vote", { ...game, p_pick: "t1" });
+await no("a second vote", joe, "league_gotw_vote", { ...game, p_pick: "t5" }, "already voted");
+await no("a member entering a vote for a team", joe, "league_gotw_admin_vote", { ...game, p_team: "t2", p_pick: "t5" }, "Only the league's admin");
+await call(db, admin, "league_gotw_admin_vote", { ...game, p_team: "t2", p_pick: "t5" });
+await no("a vote on another game that week", admin, "league_gotw_vote", { ...game, p_b: "t4", p_pick: "t4" }, "changed");
+const week = async (me) => (await call(db, me, "league_gotw_view", S)).weeks.find((w) => w.week === 1);
+say((await week(joe)).voted === 2 && (await week(joe)).votes.length === 1 && (await week(admin)).votes.length === 2, "before kickoff a member sees only their own vote, the admin all of them", JSON.stringify([await week(joe), await week(admin)]));
+await no("a member clearing a week", joe, "league_gotw_reset", { ...S, p_week: 1 }, "Only the league's admin");
+await call(db, admin, "league_gotw_reset", { ...S, p_week: 1 });
+say((await week(admin)).voted === 0 && !(await week(admin)).a, "the admin can clear a week");
+const list = { MVP: [{ key: "s1", team: "t5" }, { key: "s2", team: "t9" }], "All Pro RB 1": [{ key: "s7" }], "All Pro RB 2": [{ key: "s7" }, { key: "s8" }] };
+await no("a member opening the awards", joe, "league_award_set", { ...S, p_status: "open", p_nominees: list }, "Only the league's admin");
+await no("voting before it opens", joe, "league_award_vote", { ...S, p_award: "MVP", p_nominee: "s2" }, "not open");
+await call(db, admin, "league_award_set_one", { ...S, p_award: "MVP", p_status: "open", p_nominees: { MVP: list.MVP } });
+await no("an award that is not open yet", joe, "league_award_vote", { ...S, p_award: "All Pro RB 1", p_nominee: "s7" }, "not open");
+await no("a vote for their own player", joe, "league_award_vote", { ...S, p_award: "MVP", p_nominee: "s1" }, "itself");
+await no("a vote for someone not nominated", joe, "league_award_vote", { ...S, p_award: "MVP", p_nominee: "zz" }, "nominees");
+await call(db, joe, "league_award_vote", { ...S, p_award: "MVP", p_nominee: "s2" });
+await no("voting twice for an award", joe, "league_award_vote", { ...S, p_award: "MVP", p_nominee: "s2" }, "already voted");
+await call(db, admin, "league_award_set_one", { ...S, p_award: "All Pro", p_status: "open", p_nominees: { "All Pro RB 1": list["All Pro RB 1"], "All Pro RB 2": list["All Pro RB 2"] } });
+await call(db, joe, "league_award_vote", { ...S, p_award: "All Pro RB 1", p_nominee: "s7" });
+await no("the same player twice", joe, "league_award_vote", { ...S, p_award: "All Pro RB 2", p_nominee: "s7" }, "already picked");
+const awards = (me) => call(db, me, "league_award_view", S);
+say((await awards(joe)).mine.MVP === "s2" && !(await awards(joe)).counts.MVP && !(await awards(joe)).ballots.length && (await awards(admin)).counts.MVP.s2 === 1, "totals stay hidden from members while voting is open", JSON.stringify(await awards(joe)));
+await call(db, admin, "league_award_set_one", { ...S, p_award: "MVP", p_status: "done" });
+say((await awards(joe)).counts.MVP.s2 === 1 && !(await awards(joe)).counts["All Pro RB 1"], "once an award is over, everyone sees its totals");
+await no("someone outside the league: seeing the awards", eve, "league_award_view", S, "not in this league");
+say((await db.query("select count(*)::int as n from public.gotw_votes")).rows[0].n === 0, "none of it touched MPFFL's votes");
+
 // What the admin sets, and photos
 const PIC = "data:image/png;base64,iVBORw0KGgo=";
 const look = (me) => call(db, me, "league_look", { p_league: id });

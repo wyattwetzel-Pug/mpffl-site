@@ -8,8 +8,9 @@
 (function () {
   "use strict";
 
-  const LEAGUE_STARTED = 2025;
-  const REBRANDS_FROM = 2027; // teams start choosing logos and helmets this season; earlier seasons read N/A
+  const G = window.GUEST; // a league someone added: its seasons are the ones its site has
+  const LEAGUE_STARTED = G ? 0 : 2025;
+  const REBRANDS_FROM = G ? G.kitYears[0] : 2027; // teams start choosing logos and helmets this season; earlier seasons read N/A
   // The 2027 look a team has sent, off its uniform sheet. The table shows 2027 before that season starts.
   const next = (name, city, logo, helmet, abbr) => ({ from: REBRANDS_FROM, name, city, abbr,
     logo: logo && `art/logos/${logo}.png`, helmet: helmet && `art/helmets/${helmet}.png` });

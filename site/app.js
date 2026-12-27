@@ -4,6 +4,11 @@
   const L = window.LEAGUE;
   const CURRENT_SEASON = L.season; // the season being played; the Playoffs page can look back at others
   const E = window.ENGINE;
+  // Set only when these pages are showing a league someone added (league.html); MPFFL never has it. See site/leagues/world.js.
+  const G = window.GUEST || null;
+  const SPOTS = G ? G.playoffTeams : 7; // playoff teams
+  const BYES = G ? G.byes : 1; // of those, the ones that sit out the first round
+  const WILD = Math.max(0, SPOTS - L.divisions.length); // places for teams that did not win a division
   const seasons = [L.season, L.season - 1];
   const page = document.getElementById("page");
   const movesHost = document.getElementById("moves-page");
@@ -11,7 +16,7 @@
   let shownSeason = L.season;
   let records = window.MOVES || { revision: 0, moves: [] };
   // "owner" keeps a team's real name; "name" is whichever the page being drawn shows (nameTeams).
-  for (const t of L.teams) t.owner = t.name;
+  for (const t of L.teams) t.owner = G?.owners[t.id] || t.name;
   let built = E.build(L, records.moves);
   let teams = built.state.teams; // team data with recorded moves applied
   let editable = false; // true when "Start MPFFL" is running and can save
@@ -20,8 +25,8 @@
   const allTeams = () => L.teams.map((t) => teams[t.id]);
 
   // There are no logins yet, so "My Team" is a choice remembered in this browser.
-  const DEFAULT_TEAM = "wyatt";
-  const MY_TEAM_KEY = "mpffl.myTeam";
+  const DEFAULT_TEAM = G ? G.team || L.teams[0].id : "wyatt";
+  const MY_TEAM_KEY = G ? `league-site.${G.id}.myTeam` : "mpffl.myTeam";
   let myTeam = DEFAULT_TEAM;
   // Only this team may choose its toppers and holdovers. Online it is the team the signed-in account was
   // given (none when signed out). On this computer it is the "Your team" choice, which anyone here can change.
@@ -43,13 +48,13 @@
   // "long" is for a column whose figures reach four digits.
   const amount = (n, long) => `<span class="usd${long ? " long" : ""}">${n < 0 ? "<i>-</i>" : ""}$${Math.abs(n)}</span>`;
   const link = (id) => `<a href="#teams/${id}">${esc(teams[id].name)}</a>`;
-  const tone = (division) => `style="--tone: var(--${esc(division)})"`;
+  const tone = (division) => `style="--tone: ${G ? G.tones[division] : `var(--${esc(division)})`}"`;
 
   // A photo of a team's owner: the coach photo from League > Coaches (the first coach of a team with two) once it has
   // come in, otherwise the older team photo.
   const ownerPhoto = (team) => (COACHES[team.id] ? COACHES[team.id][0][1] : COACHED.includes(team.id) && team.photoFull ? team.photoFull : team.photo || "");
   // The owner's photo in a small circle; the team's initial shows until a photo is added.
-  const avatar = (team) => `<span class="face team-face" aria-hidden="true">${esc(team.name[0])}` +
+  const avatar = (team) => `<span class="face team-face" aria-hidden="true">${esc([...team.name][0])}` +
     (ownerPhoto(team) ? `<img src="${esc(ownerPhoto(team))}" alt="" onerror="this.remove()">` : "") + "</span>";
 
   function table(headings, rows) {
@@ -85,14 +90,15 @@
 
   /* Tie-breakers after the record. 2026: head-to-head, then points scored. Every other season (2027 on, and 2025)
      puts the record within the division between the two. */
-  const divisionBreaksTies = (season) => (Number(season) || L.season) !== 2026; // a copy of this season has a word for a name
-  const tieRule = (season) => `head-to-head, then ${divisionBreaksTies(season) ? "division record, then " : ""}points scored ` +
-    "(with three or more tied, head-to-head counts only if one team beat, or lost to, all the others)";
+  const divisionBreaksTies = (season) => !G && (Number(season) || L.season) !== 2026; // a copy of this season has a word for a name
+  const tieRule = (season) => (G?.pointsBreakTies ? "points scored" : `head-to-head, then ${divisionBreaksTies(season) ? "division record, then " : ""}points scored ` +
+    "(with three or more tied, head-to-head counts only if one team beat, or lost to, all the others)");
 
   /* Orders teams with the same record. Head-to-head settles it for a team that beat all the others, or lost to all
      of them; otherwise the next tie-breaker picks the first team. Whoever is left starts again at head-to-head. */
   function breakTie(rows, season) {
     if (rows.length < 2) return rows;
+    if (G?.pointsBreakTies) return rows.sort((a, b) => b.r.pf - a.r.pf);
     const net = (a, b) => (a.r.beat[b.team.id] || 0) - (b.r.beat[a.team.id] || 0);
     const without = (row) => breakTie(rows.filter((o) => o !== row), season);
     const swept = (sign) => rows.find((row) => rows.every((o) => o === row || sign * net(row, o) > 0));
@@ -151,14 +157,15 @@
     /* 2026 only follows ESPN (from 2027 the league's own rules decide): once the regular season is over (in the real results, and in the copy asked about), the seeds
        are the ones ESPN gives, with its own tie-breakers. */
     // (A copy of the season, such as "asof" or "sim", is named by a word; a number is a real season and must be this one.)
-    if (espn && L.season === 2026 && espn.season === L.season && (typeof season === "string" || season === L.season) && regularDone(season) && regularDone(L.season)) {
+    if (espn && (G || L.season === 2026) && espn.season === L.season && (typeof season === "string" || season === L.season) && regularDone(season) && regularDone(L.season)) {
       const given = allTeams().filter((t) => espn.teams[t.id]?.seed > 0).sort((a, b) => espn.teams[a.id].seed - espn.teams[b.id].seed)
-        .slice(0, 7);
-      if (given.length === 7 && given.every((t, i) => espn.teams[t.id].seed === i + 1)) return given;
+        .slice(0, SPOTS);
+      if (given.length === SPOTS && given.every((t, i) => espn.teams[t.id].seed === i + 1)) return given;
     }
     const order = (list) => standings(list, season).map((row) => row.team);
     const winners = order(L.divisions.map((d) => order(allTeams().filter((t) => t.division === d))[0]));
-    return [...winners, ...order(allTeams().filter((t) => !winners.includes(t))).slice(0, 3)];
+    if (winners.length > SPOTS) return winners.slice(0, SPOTS);
+    return [...winners, ...order(allTeams().filter((t) => !winners.includes(t))).slice(0, WILD)];
   }
 
   /* Each team's letter: "*" clinched its division and the bye, "Z" clinched its division, "Y" clinched a playoff
@@ -168,7 +175,7 @@
      rows: every team with its record, best first; seeds: the playoff teams, first seed first. */
   function clinchLetters(rows, season, done, seeds) {
     if (done) {
-      return Object.fromEntries(rows.map(({ team }) => [team.id, !seeds.includes(team) ? "E" : team === seeds[0] ? "*"
+      return Object.fromEntries(rows.map(({ team }) => [team.id, !seeds.includes(team) ? "E" : seeds.indexOf(team) < BYES ? "*"
         : seeds.indexOf(team) < L.divisions.length ? "Z" : "Y"]));
     }
     const wins = (r) => r.w + r.t / 2;
@@ -207,7 +214,7 @@
       const could = new Set(catching.map((o) => o.team.id));
       return some((a, b) => (a === me ? b : b === me ? a : could.has(a) && could.has(b) ? "" : could.has(a) ? a : b), (final) => {
         const ahead = catching.filter((o) => final.get(o.team.id) >= floor);
-        return ahead.some((o) => o.team.division === row.team.division) && placesTaken(ahead) >= 3;
+        return ahead.some((o) => o.team.division === row.team.division) && placesTaken(ahead) >= WILD;
       }) !== false;
     }
     // Could the team still get in, counting every tie for it? It wins out in the best case.
@@ -222,13 +229,13 @@
         : !could.has(a) ? a : !could.has(b) ? b : "");
       return some(decide, (final) => {
         const ahead = passing.filter((o) => final.get(o.team.id) > ceiling);
-        return !ahead.some((o) => o.team.division === row.team.division) || placesTaken(ahead) < 3;
+        return !ahead.some((o) => o.team.division === row.team.division) || placesTaken(ahead) < WILD;
       }) !== false;
     }
     // Nobody in the list can even tie the team.
     const clear = (row, others) => others.every((o) => o === row || wins(o.r) + left(o.r) < wins(row.r));
 
-    return Object.fromEntries(rows.map((row) => [row.team.id, !couldMakeIt(row) ? "E" : clear(row, rows) ? "*"
+    return Object.fromEntries(rows.map((row) => [row.team.id, !couldMakeIt(row) ? "E" : BYES && clear(row, rows) ? "*"
       : clear(row, rows.filter((o) => o.team.division === row.team.division)) ? "Z" : !couldMiss(row) ? "Y" : ""]));
   }
 
@@ -258,15 +265,40 @@
       .sort((a, b) => a.out - b.out)
       .map(({ row, out }, i) => ({ ...entry(row, inside.length + i + 1), out, gb: Math.max(0, (last.w - row.r.w + row.r.l - last.l) / 2) }));
     return {
-      season, week: lastWeek(season) + 1, final: regularDone(season), byes: 1, seeds: inside,
+      season, week: lastWeek(season) + 1, final: regularDone(season), byes: BYES, seeds: inside,
       hunt: chasing.filter((t) => !t.out), out: chasing.filter((t) => t.out),
     };
   }
 
   /* ---------- the Playoffs page in the left bar (bracket.js) ---------- */
 
-  const PLAYOFF_WEEKS = 3;
+  const PLAYOFF_WEEKS = G ? G.roundWeeks.length : 3;
   const lastPlayoffWeek = () => L.regularWeeks + PLAYOFF_WEEKS;
+  // The three rounds shown are 1 wild card, 2 conference championship and 3 Super Bowl. A league with only two rounds starts at 2.
+  const ROUND_ONE = 4 - Math.min(3, PLAYOFF_WEEKS);
+  const weekOf = (round) => L.regularWeeks + PLAYOFF_WEEKS - 3 + round;
+  // The wild card games by seed, in the order drawn: 4 v 5, 3 v 6, 2 v 7 in MPFFL.
+  const PAIRS = Array.from({ length: Math.max(0, Math.floor((SPOTS - BYES) / 2)) }, (_, i) => i).reverse().map((i) => [BYES + 1 + i, SPOTS - i]);
+  /* An added league's two semifinals. The games really on its schedule come first; before that, its bracket stays as drawn
+     (1 plays the winner of 4 and 5) with the places still open left empty. */
+  function guestSemis(final, seeds, byId, winners, game) {
+    const team = (t) => t && teams[t.id];
+    const found = [];
+    for (const t of final ? allTeams() : []) {
+      const g = t.seasons[L.season].find((x) => x.round === "Round 2");
+      if (g && t.id < g.opponent) found.push([t, teams[g.opponent]]);
+    }
+    const place = (t) => seeds.findIndex((s) => s.id === t.id);
+    const show = (t) => (byId ? byId[t.id] : t);
+    if (found.length === 2) {
+      return found.map((pair) => pair.sort((a, b) => place(a) - place(b))).sort((a, b) => place(a[0]) - place(b[0])).map(([a, b]) => game(2, show(a), show(b)));
+    }
+    const won = (seed) => { // whoever stands in for a seed after the first round
+      if (seed <= BYES || !PAIRS.length) return seeds[seed - 1];
+      return winners[PAIRS.findIndex((pair) => pair.includes(seed))];
+    };
+    return [[1, 4], [2, 3]].map((pair) => pair.map((s) => team(won(s)))).map(([a, b]) => game(2, a && show(a), b && show(b)));
+  }
 
   // The week being played or coming up; one past the championship once that has its score.
   const nextWeek = () => Math.min(lastPlayoffWeek() + 1,
@@ -338,13 +370,17 @@
           mine.pa = theirs.pf = y;
         }
         const seeds = playoffSeeds(sim);
-        seeds.forEach((t, i) => { counts[t.id].playoffs++; if (i < 4) counts[t.id].division++; });
-        counts[seeds[0].id].bye++;
+        seeds.forEach((t, i) => { counts[t.id].playoffs++; if (i < L.divisions.length) counts[t.id].division++; });
+        for (const t of seeds.slice(0, BYES)) counts[t.id].bye++;
         // Reseeded each round: the best seed left always plays the worst.
         const rank = (list) => list.sort((a, b) => seeds.indexOf(a) - seeds.indexOf(b));
-        const left = rank([seeds[0], winner(seeds[1], seeds[6]), winner(seeds[2], seeds[5]), winner(seeds[3], seeds[4])]);
-        const two = rank([winner(left[0], left[3]), winner(left[1], left[2])]);
-        counts[winner(two[0], two[1]).id].title++;
+        let left = [...seeds];
+        for (let rest = BYES; left.length > 1; rest = 0) {
+          const next = left.slice(0, rest);
+          for (let i = rest, j = left.length - 1; i < j; i++, j--) next.push(winner(left[i], left[j]));
+          left = rank(next);
+        }
+        if (left[0]) counts[left[0].id].title++;
       }
     } finally {
       for (const t of allTeams()) delete t.seasons[sim];
@@ -487,11 +523,11 @@
         return { teams: [a, b], scores: found ? [found.pf, found.pa] : null, winner };
       };
       // Wild card, in the order drawn: 4 v 5, 3 v 6, 2 v 7.
-      const wildCard = [[4, 5], [3, 6], [2, 7]].map(([a, b]) => game(1, seeds[a - 1], seeds[b - 1]));
+      const wildCard = PAIRS.map(([a, b]) => game(1, seeds[a - 1], seeds[b - 1]));
       const first = picture.final ? wildCard.map((g) => g.winner) : [];
       // Reseeding: once the wild card games are over, the semifinal pairs are known.
       const left = first.every(Boolean) && first.length ? first.sort((a, b) => a.seed - b.seed) : [];
-      const semis = [game(2, byId[seeds[0].id], left[2]), game(2, left[0], left[1])];
+      const semis = G ? guestSemis(picture.final, seeds, byId, first, game) : [game(2, byId[seeds[0].id], left[2]), game(2, left[0], left[1])];
       const through = semis.map((g) => g.winner).sort((a, b) => (a?.seed || 99) - (b?.seed || 99));
       const final = game(3, semis[0].winner || undefined, semis[1].winner || undefined);
       if (!final.winner && through.every(Boolean)) final.teams = [semis[0].winner, semis[1].winner];
@@ -505,7 +541,7 @@
       });
       return {
         season: L.season, week, weeks, lastWeek: lastPlayoffWeek(), done: picture.final,
-        seeds, hunt: picture.hunt, out: picture.out, table, tieRule: tieRule(L.season), wildCard, semis, final,
+        byeCount: BYES, inCount: SPOTS, seeds, hunt: picture.hunt, out: picture.out, table, tieRule: tieRule(L.season), wildCard, semis, final,
         runs: SIMULATIONS, espn: week === latest && espn?.week === week,
         odds: () => playoffOdds(week, letters),
       };
@@ -534,11 +570,11 @@
       const result = (a, b, n) => a && b && a.seasons[L.season]
         .find((g) => g.round === ["Round 1", "Round 2", "Title"][n - 1] && g.opponent === b.id && g.pf !== null);
       const winner = ([a, b], n) => { const g = result(a, b, n); return g ? (g.pf >= g.pa ? a : b) : null; };
-      const first = [[4, 5], [3, 6], [2, 7]].map(([a, b]) => [seeds[a - 1], seeds[b - 1]]);
+      const first = PAIRS.map(([a, b]) => [seeds[a - 1], seeds[b - 1]]);
       // Reseeded: once the wild card games are over, #1 plays the lowest seed left.
       const through = done ? first.map((pair) => winner(pair, 1)) : [];
       const left = through.length && through.every(Boolean) ? through.sort((a, b) => seed(a) - seed(b)) : null;
-      const semis = left ? [[seeds[0], left[2]], [left[0], left[1]]] : [[null, null], [null, null]];
+      const semis = G ? guestSemis(done, seeds, null, through, (n, a, b) => [a || null, b || null]) : left ? [[seeds[0], left[2]], [left[0], left[1]]] : [[null, null], [null, null]];
       const champs = semis.map((pair) => winner(pair, 2));
       const pairs = round === 1 ? first : round === 2 ? semis : [champs.every(Boolean) ? champs : [null, null]];
 
@@ -552,25 +588,26 @@
       };
       const games = pairs.map(([a, b]) => {
         const played = result(a, b, round);
-        const going = !played && espn?.week === reg + round && a && b && now[a.id] && now[b.id];
+        const going = !played && espn?.week === weekOf(round) && a && b && now[a.id] && now[b.id];
         const both = (name) => [now[a.id][name], now[b.id][name]];
         return {
           sides: [entry(a), entry(b)],
           // ESPN has this week's games, so the full matchup (both lineups) can be opened.
-          link: !!(a && b && espn?.season === L.season && espn.week === reg + round && now[a.id] && now[b.id]),
+          link: !!(a && b && espn?.season === L.season && espn.week === weekOf(round) && now[a.id] && now[b.id]),
           final: played ? [played.pf, played.pa] : null,
           live: going && (now[a.id].score || now[b.id].score) ? both("score") : null,
           proj: going && now[a.id].proj !== null && now[b.id].proj !== null ? both("proj") : null,
         };
       });
-      return { round, week: reg + round, lastRegular: reg, projected: round === 1 && !done, bye: round === 1 ? entry(seeds[0]) : null, games };
+      return { round, week: weekOf(round), lastRegular: reg, projected: round === ROUND_ONE && !done, bye: round === 1 && !G ? entry(seeds[0]) : null,
+        ...(G ? { byes: round === ROUND_ONE ? seeds.slice(0, BYES).map(entry) : [] } : {}), games };
     } finally {
       for (const t of allTeams()) delete t.seasons[key];
     }
   }
 
   // The playoff round being played or coming up. A finished season's Games tab opens at its first round.
-  const thisRound = () => (L.season !== CURRENT_SEASON ? 1 : Math.min(PLAYOFF_WEEKS, Math.max(1, nextWeek() - L.regularWeeks)));
+  const thisRound = () => (L.season !== CURRENT_SEASON ? 1 : Math.min(3, Math.max(1, nextWeek() - L.regularWeeks) + ROUND_ONE - 1));
 
   /* A season's honors for a team, worked out from the scores and the awards given. "—" until decided.
      Seasons the sheet covers use the sheet instead. */
@@ -597,7 +634,7 @@
       highScorer: done ? Number(record(team, season).pf === most) : "—",
       oneSeed: done ? Number(first === teamId) : "—",
       // The four division winners are the top four seeds.
-      divisionTitles: done ? Number(playoffSeeds(season).slice(0, 4).includes(team)) : "—",
+      divisionTitles: done && G && !G.divided ? 0 : done ? Number(playoffSeeds(season).slice(0, L.divisions.length).includes(team)) : "—",
       playoffs: !done ? "—"
         : Number(bracket ? mine.length > 0 || first === teamId : playoffSeeds(season).includes(team)),
       playoffRecord: played.length ? `${played.filter((g) => g.pf > g.pa).length}-${played.filter((g) => g.pf < g.pa).length}` : "",
@@ -632,7 +669,7 @@
   }
 
   // Who won each division in a season once its regular season is over (the four division winners are the top four seeds).
-  const divisionWinners = (season) => (regularDone(season) ? playoffSeeds(season).slice(0, 4).map((t) => t.id) : []);
+  const divisionWinners = (season) => (regularDone(season) && (!G || G.divided) ? playoffSeeds(season).slice(0, L.divisions.length).map((t) => t.id) : []);
 
   function champion(season) {
     return allTeams().find((t) => t.seasons[season].some((g) => g.round === "Title" && g.pf > g.pa));
@@ -709,7 +746,7 @@
         return `<tr${style(team)}><td>${i + 1}</td>${name(team, team === leader.team, false)}<td>${spaced(r)}</td>` +
           `<td>${within.played ? spaced(within) : "—"}</td><td>${points(r.pf)}</td><td>${points(r.pa)}</td></tr>`;
       });
-      return `<section class="card division" data-division="${esc(division)}"><h2>${esc(division)} Division</h2>` +
+      return `<section class="card division" data-division="${esc(division)}"><h2>${esc(G ? G.divisionTitle(division) : `${division} Division`)}</h2>` +
         `<div class="scroll"><table class="standings"><thead><tr><th>#</th><th>Team</th><th>W-L</th><th>Div</th><th>PF</th><th>PA</th></tr></thead>` +
         `<tbody>${rows.join("")}</tbody></table></div></section>`;
     });
@@ -974,7 +1011,7 @@
     `data-sleeper="${esc(sleeperIds[name] || "")}">${esc(SPELLING[name] || name)}</button>`;
   // Action photos with the background cut away, which stand out of the top of the banner, listed left to right.
   // Keyed by the sheet's spelling.
-  const ACTION_PHOTOS = {
+  const ACTION_PHOTOS = G ? {} : {
     "Travis Eitienne": ["photos/awards/travis-etienne.png"],
     "Jaxon Smith-Njigba": ["photos/awards/jaxon-smith-njigba-1.png", "photos/awards/jaxon-smith-njigba-black.png",
       "photos/awards/jaxon-smith-njigba-home.png"],
@@ -1213,7 +1250,7 @@
 
   // The line under a team's name: its team name if one has been given, or else its division.
   function subtitle(team) {
-    return teamName(team.id) || `${team.division} Division`;
+    return teamName(team.id) || (G ? G.divisionTitle(team.division) : `${team.division} Division`);
   }
 
   // A coach photo with the person's name under it.
@@ -1224,7 +1261,7 @@
     "griff-x-lucca": [["Griff", "photos/griff-full.jpg"], ["Lucca", "photos/lucca-full.jpg"]],
   };
   // Teams whose coach photo has come in (League > Coaches). The others show an empty spot until theirs does.
-  const COACHED = ["wyatt", "trey", "adrian", "marco", "will-t", "diego", "dalton", "ludda", "xavier", "robby", "zane-x-charlie",
+  const COACHED = G ? G.coached : ["wyatt", "trey", "adrian", "marco", "will-t", "diego", "dalton", "ludda", "xavier", "robby", "zane-x-charlie",
     "dylan", "qasim", "rob-t", "griff-x-lucca", "leif"];
 
   // League > Coaches: every team's logo with its coach photos under it and each person's name under their photo.
@@ -1260,7 +1297,7 @@
         `<img class="coachlogo" src="${esc(window.HELMETS.logo(t.id))}" alt=""><p class="coachteam nohelm">${esc(club(t))}</p><div class="coachphotos">${photos}</div></a>`;
     };
     // One row per division.
-    const cards = divisions.map((d) => `<section class="coachdiv" ${tone(d)}><h2 class="nohelm">${esc(d)} Division</h2>` +
+    const cards = divisions.map((d) => `<section class="coachdiv" ${tone(d)}><h2 class="nohelm">${esc(G ? G.divisionTitle(d) : `${d} Division`)}</h2>` +
       `<div class="coachrow">${members(d).sort(best).map(card).join("")}</div></section>`).join("");
     return `<header class="coachtop"><p class="coachkick"><img src="art/laurel.svg" alt="">MPFFL</p><h1>Coaches</h1>` +
       `<p class="coachsub">The coaches of every MPFFL team</p></header><div class="coachgrid">${cards}</div>`;
@@ -1824,7 +1861,7 @@
     diego: "Cero Fears", dalton: "Dalt and Pep", "will-t": "Aiken Win", "griff-x-lucca": "LG Monarchs", dylan: "Dyl", qasim: "Qasanova", "rob-t": "Robweilers" };
   // Names for 2027: each arrives with the team's new look, once its 2026 is over (seasonOver below).
   const NEW_NAMES = { wyatt: "West District", "zane-x-charlie": "Elite", adrian: "Dick N Delly" };
-  const teamName = (id) => (NEW_NAMES[id] && seasonOver(id) ? NEW_NAMES[id] : TEAM_NAMES[id]);
+  const teamName = (id) => (G ? G.names[id] : NEW_NAMES[id] && seasonOver(id) ? NEW_NAMES[id] : TEAM_NAMES[id]);
   // The name a team goes by: the one given, or else its owner's. ESPN's names carry the city, so they are not shown.
   const clubName = (team) => teamName(team.id) || team.owner;
   // A team's own page (My Team and #teams/<id>) calls it by its owner; everywhere else a given team name is used.
@@ -1842,7 +1879,7 @@
     return done ? L.season + 1 : L.season;
   }
   function seasonOver(id) {
-    if (L.season > 2026) return true;
+    if (G || L.season > 2026) return true;
     const games = (t) => (t.seasons[2026] || []).filter((g) => g.round && g.round !== "Consolation" && g.pf !== null);
     if (allTeams().some((t) => games(t).some((g) => g.round === "Title"))) return true;
     if (games(teams[id]).some((g) => g.pf < g.pa)) return true;
@@ -1873,13 +1910,14 @@
     if (current !== "auction" || past) document.body.classList.remove("auctionwide");
     // The Draft Room uses the whole width for its three columns.
     document.body.classList.toggle("draftroom", current === "draft" && !past && !["picks", "prospects"].includes(id));
-    page.hidden = current === "moves" || (current === "auction" && !past);
-    movesHost.hidden = current !== "moves";
-    auctionHost.hidden = current !== "auction" || past;
+    page.hidden = !G?.isOff(current) && (current === "moves" || (current === "auction" && !past));
+    movesHost.hidden = Boolean(G) || current !== "moves"; // the moves editor is MPFFL's own
+    auctionHost.hidden = current !== "auction" || past || Boolean(G?.isOff(current));
     if (past) {
       page.innerHTML = current === "auction" && window.PAST_AUCTION.has(eventYear)
         ? window.PAST_AUCTION.render(eventYear) : noRecord(current);
     }
+    else if (G?.isOff(current)) page.innerHTML = G.offPage(current);
     else if (current === "moves") window.MOVES_PAGE.open(editable);
     else if (current === "auction") window.AUCTION.open();
     else if (current === "my") page.innerHTML = teamPage(teams[myTeam], id, true); // here the tab follows "my/"
@@ -1895,7 +1933,7 @@
         if (element) window.DRAFT.open(element, part);
       }
     }
-    else if (current === "rules") page.innerHTML = window.RULES;
+    else if (current === "rules") page.innerHTML = G ? G.rules() : window.RULES;
     else if (current === "account") page.innerHTML = window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "coaches") page.innerHTML = coachesPage();
@@ -1920,7 +1958,7 @@
     // The group holding the page being looked at is open.
     const group = sidebar.querySelector(".subitems [aria-current]")?.closest(".subitems");
     if (group) openGroup(sidebar.querySelector(`[aria-controls="${group.id}"]`), true);
-    document.title = (teamShown ? teams[teamShown].name + " · " : "") + "MPFFL";
+    document.title = (teamShown ? teams[teamShown].name + " · " : "") + (G ? G.name : "MPFFL");
   }
 
   page.addEventListener("change", (event) => {
@@ -2151,7 +2189,7 @@
     // "2026-11-25" reads as "Nov 25, 2026", the way the rest of the site writes dates.
     const day = new Date(`${L.updated}T12:00:00`);
     const asOf = isNaN(day) ? L.updated : day.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-    document.getElementById("footer").textContent = (schedulesIn(espn)[0]
+    document.getElementById("footer").textContent = G ? G.footer : (schedulesIn(espn)[0]
       ? `${L.season} standings, schedules and lineups come from ESPN. Contracts, picks and ${L.season - 1} results come from ` +
         `the league sheet as of ${asOf}, plus recorded moves.`
       : `Data from the league sheet as of ${asOf}, plus recorded moves.`);

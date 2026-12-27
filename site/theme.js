@@ -1,7 +1,7 @@
 // Dark Mode is the site's normal look. A switch on the Account page lets each person pick light on their own device.
 // This file is loaded in the page <head>, so the choice is applied before anything is drawn.
 (function () {
-  const KEY = "mpffl-theme";
+  const KEY = document.currentScript?.dataset.key || "mpffl-theme"; // added leagues (league.html) keep their own choice
   const root = document.documentElement;
 
   function saved() {

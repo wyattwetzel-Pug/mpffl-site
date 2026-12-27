@@ -96,13 +96,14 @@
 
   function render(data, escape) {
     esc = escape;
+    const G = window.GUEST; // a league someone added has its own name written over MPFFL's
     const defs = '<defs><linearGradient id="pp-green" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#173a26"/>' +
       '<stop offset="1" stop-color="#07180f"/></linearGradient><linearGradient id="pp-gold" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="#f0d68f"/><stop offset=".55" stop-color="#d4b063"/><stop offset="1" stop-color="#b58f45"/></linearGradient><filter id="pp-shadow" x="-10%" y="-10%" width="120%" height="125%">' +
-      '<feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity=".28"/></filter></defs>';
+      '<feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity=".28"/></filter><filter id="pp-soft" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="7"/></filter></defs>';
     const season = data.season === PRINTED ? ""
       : box(640, 208, 392, 42, 21, "#0d2418") + text(836, 238, `${data.season} SEASON`, { size: 26, fill: PALE, anchor: "middle", spacing: 10 });
-    const whole = `${defs}<image href="art/playoffs.jpg" width="${WIDTH}" height="${HEIGHT}"/>${season}${badge(data)}${playoffs(data)}${format(data)}${chasing(data)}`;
+    const whole = `${defs}<image href="art/playoffs.jpg" width="${WIDTH}" height="${HEIGHT}"/>${G ? `<rect x="764" y="32" width="228" height="58" rx="10" fill="#15301f" filter="url(#pp-soft)"/>` + text(878, 60 + Math.min(44, 380 / [...G.name].length) * 0.34, esc(G.name), { size: Math.min(44, 380 / [...G.name].length), fill: PALE, anchor: "middle" }) : ""}${season}${badge(data)}${playoffs(data)}${format(data)}${chasing(data)}`;
     /* One view of the poster: all of it, or one part of it for a narrow screen. Each view names its colours and
        shadow for itself, because those defined in a hidden drawing do not show in another. */
     let views = 0;

@@ -60,7 +60,7 @@
         `<img src="${ART}${art}.webp" alt=""><img class="hofgold" src="${ART}${art}-gold.webp" alt="">${inside(art, player)}</button>`;
     }).join("");
     const info = players.map(details).join("");
-    return `<div class="hof${players.length ? " filled" : ""}${players.some((p) => p.cap === chosen) ? " showing" : ""}"><img class="goatpicture" src="${ART}wall.jpg" width="${STAGE.w}" height="${STAGE.h}" alt="Hall of Fame, MPFFL Franchise Legends: a hall of glass capsules.">` +
+    return `<div class="hof${players.length ? " filled" : ""}${players.some((p) => p.cap === chosen) ? " showing" : ""}"><img class="goatpicture" src="${ART}wall.jpg" width="${STAGE.w}" height="${STAGE.h}" alt="Hall of Fame, MPFFL Franchise Legends: a hall of glass capsules.">${window.GUEST ? '<span class="hofown" aria-hidden="true">FRANCHISE LEGENDS</span>' : ""}` +
       `${capsules}<div class="hofbar" style="${place(BAR)}"><img src="${ART}bar.webp" alt="">${info}</div>` +
       `<button type="button" class="hofarrow" data-step="-1" style="${place([30, 450, 65, 65])}" aria-label="Previous capsule">${arrow("M19 12H5M12 5l-7 7 7 7")}</button>` +
       `<button type="button" class="hofarrow" data-step="1" style="${place([1741, 450, 65, 65])}" aria-label="Next capsule">${arrow("M5 12h14M12 5l7 7-7 7")}</button></div>` +

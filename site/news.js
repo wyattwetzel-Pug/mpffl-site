@@ -49,7 +49,7 @@
   let loading = false;
   let loadedAt = 0;
   const full = new Map(); // a post's full pictures, once fetched (null while on the way)
-  const DRAFT_KEY = "mpffl-news-draft";
+  const DRAFT_KEY = window.GUEST ? `league-site.${window.GUEST.id}.news-draft` : "mpffl-news-draft";
   let draft = null; // the post being written: { id, kind, also, title, body, pictures: [{ full, thumb }], pinned }
   let busy = false;
   let said = ""; // a message under the writing form

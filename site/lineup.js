@@ -46,7 +46,7 @@
 
   /* ---------- your own moves ---------- */
 
-  const storageKey = (teamId) => `mpffl.lineup.${teamId}`;
+  const storageKey = (teamId) => `${window.GUEST ? `league-site.${window.GUEST.id}` : "mpffl"}.lineup.${teamId}`;
   function readPlan(teamId, week) {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey(teamId)));
@@ -498,6 +498,7 @@
     const color = (H && H.shade(id)) || "#4b5d52";
     const helmet = H && H.has(id) ? `<image href="${h.esc(H.src(id, right, right))}" x="42" y="0" width="216" height="173"${right ? ' transform="translate(300 0) scale(-1 1)"' : ""}/>` : "";
     const u = H && H.uniform(id, right);
+    if (window.GUEST && !u?.jersey) return ""; // an added league has jerseys only once its admin uploads them
     const jersey = u?.jersey ? `<image href="${h.esc(u.jersey)}" x="35" y="166" width="230" height="230" preserveAspectRatio="xMidYMin meet"/>`
       : `<g transform="translate(0 -22)"><path d="M92 196 L62 214 L8 290 L40 330 L76 300 L84 470 L216 470 L224 300 L260 330 L292 290 L238 214 L208 196 Q150 240 92 196Z" fill="${color}"/>` +
         '<path d="M92 196 Q150 240 208 196" fill="none" stroke="#fff" stroke-width="5" opacity=".55"/>' +
@@ -539,7 +540,7 @@
       const club = h.team(s.team);
       const [w, l, t] = data.teams[s.team].record;
       return `<div class="boxside">${h.avatar(club)}<div><h1>${h.link(s.team)}</h1>` +
-        `<p>${w}-${l}-${t}, ${ordinal(h.place(s.team))} in ${h.esc(club.division)} Division</p></div></div>`;
+        `<p>${w}-${l}-${t}, ${ordinal(h.place(s.team))} in ${window.GUEST && !window.GUEST.divided ? "the league" : `${h.esc(club.division)} Division`}</p></div></div>`;
     });
     const [left, right] = sides.map((s) => `<b>${s.score.toFixed(1)}</b>`);
     const state = match.decided ? "Final" : live ? "Live" : "vs";

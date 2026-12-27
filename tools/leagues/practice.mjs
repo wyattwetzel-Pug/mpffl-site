@@ -26,6 +26,7 @@ export async function database() {
       returns bigint language sql as $$ insert into net.sent (url, body, headers) values (url, body, headers) returning id $$;
     create table vault.decrypted_secrets (name text, decrypted_secret text); insert into vault.decrypted_secrets values ('brevo_key', 'practice');`);
   await db.exec(sql("setup.sql")); // MPFFL's own
+  await db.exec(sql("gotw.sql").split("-- The test.")[0]); // the weeks and kickoffs, which added leagues use too
   const setup = await db.exec(sql("leagues.sql"));
   const email = await db.exec(sql("leagues_email.sql").replace("create extension if not exists pg_net;", "")
     .replace("https://pugfantasy.com/leagues/", `http://mpffl.localhost:${PORT}/leagues/`));
@@ -45,7 +46,7 @@ export async function call(db, me, name, args) {
 }
 
 const PEOPLE = ["alex.admin@practice.test", "jordan.joiner@practice.test", "sam.second@practice.test"];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".json": "application/json" };
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 async function serve() {

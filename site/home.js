@@ -24,7 +24,11 @@
 
   // The header art is 1329 by 322; the season is written into the space left for it.
   function header() {
-    const art = `<image href="art/hub-header.jpg" width="1329" height="322"/><text x="664" y="268" textLength="197" lengthAdjust="spacing">${ctx.season} SEASON</text>`;
+    // MPFFL is part of the picture; a league someone added has its own name written over it.
+    const G = window.GUEST;
+    const size = G && Math.min(38, 800 / [...G.name].length);
+    const own = G ? `<defs><filter id="hub-soft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect x="586" y="131" width="156" height="38" rx="8" fill="#0b2519" filter="url(#hub-soft)"/><text x="664" y="${149 + size * 0.34}" style="font: italic 600 ${size}px var(--serif); letter-spacing: 1px; fill: #f0e4cf">${esc(G.name)}</text>` : "";
+    const art = `<image href="art/hub-header.jpg" width="1329" height="322"/>${own}<text x="664" y="268" textLength="197" lengthAdjust="spacing">${ctx.season} SEASON</text>`;
     const button = (href, icon, title) => `<a href="${href}">${ICONS[icon]}<span>${title} ${arrow}</span></a>`;
     return `<div class="hbanner"><h1 class="sr-only">MPFFL League Hub, ${ctx.season} season</h1>` +
       `<svg class="hwide" viewBox="0 0 1329 322" aria-hidden="true">${art}</svg><svg class="hnarrow" viewBox="364 0 600 300" aria-hidden="true">${art}</svg></div>` +
