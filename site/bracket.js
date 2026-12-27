@@ -20,7 +20,7 @@
   const text = (x, y, value, cls, anchor = "start") => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${value}</text>`;
   const path = (d) => `<path class="bk-line" d="${d}"/>`;
 
-  /* Every team name is drawn in one size, on one line, between the seed and the logo. A name too long for that is
+  /* Every team name is drawn in one size, on one line, after the seed and the logo. A name too long for that is
      squeezed a little. NAME_WIDTH is about how wide one letter is drawn. A score goes on the record's line. */
   const NAME_WIDTH = 9;
   const MARK = 36; // how big a team's logo is drawn in its box
@@ -35,9 +35,9 @@
     if (!t) return `<rect class="bk-box" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>`;
     return `<a href="#teams/${h.esc(t.id)}"><rect class="bk-box${t.clinched ? " clinched" : ""}${won ? " won" : ""}" x="${x}" y="${y}" width="${w}" height="54" rx="9"/>` +
       `<rect x="${x + 8}" y="${y + 9}" width="32" height="36" rx="6" fill="${t.clinched ? "url(#bk-gold)" : "#e9e2cf"}"/>${text(x + 24, y + 35, t.seed, "bk-seed", "middle")}` +
-      `${named(x + 49, y, t.name, w - 49 - MARK - 8)}${text(x + 49, y + 45, record(t), "bk-record")}` +
-      `<image href="${helmet(t.id)}" x="${x + w - MARK - 6}" y="${y + 9}" width="${MARK}" height="${MARK}"/>` +
-      (scored ? text(x + w - MARK - 10, y + 46, score.toFixed(2), "bk-score", "end") : "") +
+      `<image href="${helmet(t.id)}" x="${x + 44}" y="${y + 9}" width="${MARK}" height="${MARK}"/>` +
+      `${named(x + 49 + MARK, y, t.name, w - 49 - MARK - 8)}${text(x + 49 + MARK, y + 45, record(t), "bk-record")}` +
+      (scored ? text(x + w - 10, y + 46, score.toFixed(2), "bk-score", "end") : "") +
       (t.clinched ? `<title>${h.esc(t.name)} has clinched a playoff spot</title>` : "") + "</a>";
   }
 
