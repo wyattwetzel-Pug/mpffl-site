@@ -2392,6 +2392,9 @@
   const typingTime = () => document.activeElement?.type === "datetime-local";
   window.ACCOUNT.attach({
     season: L.season + 1, esc, teams: allTeams, changed: accountChanged, coaches: (id) => COACHES[id],
+    // Who won an award this season, as text safe to put on a page ("" until someone has). For an added league's Branding page.
+    awardWinners: (title) => (title === "All Pro" ? window.AWARD_VOTING.allProTeams(L.season).flat().flatMap(([, p]) => (p ? [esc(p.name)] : []))
+      : winners(title, L.season).map((w) => w.name.replace(/<[^>]*>/g, ""))).join(", "),
     // Redraws the Account page only, so a form being filled in elsewhere is left alone.
     redraw: () => { if (location.hash.startsWith("#account") && !typingTime()) render(); },
     // The start times arrived or changed: redraw the pages that show them.

@@ -110,10 +110,10 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   const branding = () => `<div class="acct">${top("Branding", "Make this site look like your league.")}${isAdmin() ? adminPart()
     : `<section class="card account"><p>${account.signedIn() && row.is_admin ? 'Turn Admin on, on the <a href="#account">Account page</a>, to change how your league looks.' : "Only the commissioner can change how the league looks."}</p></section>`}</div>`;
   // Its link in the left menu, under Account, shows only while Admin is on.
+  // (It is taken out rather than hidden: styles.css hides the whole account corner when anything in it is hidden.)
   const menu = () => {
-    const under = document.getElementById("account-link");
-    if (!document.getElementById("branding-link")) under.insertAdjacentHTML("afterend", `<a id="branding-link" href="#branding" data-page="branding">${icon("brush")}<span>Branding</span></a>`);
-    document.getElementById("branding-link").hidden = !isAdmin();
+    document.getElementById("branding-link")?.remove();
+    if (isAdmin()) document.getElementById("account-link").insertAdjacentHTML("afterend", `<a id="branding-link" href="#branding" data-page="branding">${icon("brush")}<span>Branding</span></a>`);
   };
 
   function render() {
@@ -157,7 +157,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   }
   const votes = () => window.GOTW?.adminCard() || "";
 
-  const settings = settingsPages({ esc, notice, logo: logoOf, league, row, to, members, votes });
+  const settings = settingsPages({ esc, notice, logo: logoOf, league, row, to, members, votes, winners: (title) => ctx.awardWinners(title) });
   // Draws the admin's part of the page. What someone is typing stays, unless it has just been saved.
   async function fill({ forget = false } = {}) {
     const hash = location.hash;
@@ -221,6 +221,11 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       if (location.hash !== "#account") history.replaceState(null, "", "#account");
       menu();
       ctx.changed();
+    },
+    why: (b) => {
+      const box = document.getElementById(b.getAttribute("aria-controls"));
+      box.hidden = !box.hidden;
+      b.setAttribute("aria-expanded", String(!box.hidden));
     },
     page: (b) => change({ pages: { ...look.get("pages"), [b.dataset.tab]: !look.isOn(b.dataset.tab) } }, `${look.label(b.dataset.tab)} is ${look.isOn(b.dataset.tab) ? "off" : "on"}.`),
     show: (b) => change({ shows: { ...look.get("shows"), [b.dataset.what]: !look.shows(b.dataset.what) } }),

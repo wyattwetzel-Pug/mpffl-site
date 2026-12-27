@@ -8,7 +8,23 @@ export const LISTS = {
   champions: { one: "champion", photo: "Photo", fields: [["who", "Champion", "team", 80, "A team or a name"], ["year", "Season", "year", 4], ["note", "Note (optional)", "line", 200, "Beat Team 2 in the final, 121-98"]] },
 };
 
-export function settingsPages({ esc, notice, logo, league, to, members, votes }) {
+// Every award the site gives out, and what decides it. Keep these in step with how awards-voting.js and app.js work them out.
+const VOTE = "The site picks the top 3. Then your league votes in Awards Voting, and the most votes wins. A team can't vote for itself or its own players.";
+const TRADED = "A traded player has to be with the new team for 75% of the regular season.";
+export const AWARDS = [
+  ["Champion", "The team that wins the championship game.", [], "Nobody votes on this. It fills in once the final is over."],
+  ["Runner Up", "The team that loses the championship game.", [], "Nobody votes on this. It fills in once the final is over."],
+  ["MVP", "The top scorers on the best teams.", ["Total points this season", "His team's record: a better record makes his points count for more", "His team has to be in a playoff spot", TRADED], VOTE],
+  ["Coach of the Year", "The team that won and scored a lot against a hard schedule. These three count the same:", ["Win percentage", "Points scored", "Points scored against them: more means a harder schedule"], VOTE],
+  ["Super Bowl MVP", "The champion's starter who scores the most points in the championship game.", [], "Nobody votes on this. It fills in once the final is over."],
+  ["League Winner of the Year", "A player on a playoff team who did much better than where he was drafted.", ["37.5%: how far he beat his preseason rank", "27.5%: total points and his rank at his position", "17.5%: points a game above a typical starter at his position", "10%: how he plays in the playoff weeks", "7.5%: how many games he played",
+    "The 3 MVP nominees, kickers, defenses and players on IR can't be picked", TRADED], VOTE, "The site only has preseason ranks for 2026, so it can't pick anyone for this award in this season."],
+  ["Game of the Year", "A close, high scoring game that mattered.", ["How close the final score was", "How many points both teams scored together", "How much it mattered: playoff games, and games between two playoff teams, count the most", "At least one team has to be in a playoff spot"], VOTE],
+  ["Comeback Team of the Year", "The team that improved the most from last season.", ["This season's win percentage compared with last season's", "If two teams improved the same, the better record this season goes first"], VOTE],
+  ["All Pro", "The best QB, RB, WR, TE and K, on a 1st Team and a 2nd Team.", ["The choices at each position are the players with the most points", "Each team picks a 1st Team and a 2nd Team, and can't pick its own players", "A 1st Team pick counts 2 and a 2nd Team pick counts 1"], "The highest totals at each position make the 1st Team, and the next highest make the 2nd Team."],
+];
+
+export function settingsPages({ esc, notice, logo, league, to, members, votes, winners }) {
   const flip = (act, on, label, data = "") => `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-lg="${act}" ${data}><i></i></button>`;
   // One place for a photo: what is there now, and buttons to change it.
   const spot = (name, title, kind) => {
@@ -55,6 +71,22 @@ export function settingsPages({ esc, notice, logo, league, to, members, votes })
       '<p class="note mid">Logos show beside team names all over the site, jerseys on the Kits tab of the team\'s page and behind matchups, and coaches on the Coaches page.</p>';
   };
 
+  // Every award with who has it this season, and a ? that opens what decides it.
+  const allAwards = () => {
+    const known = new Set(AWARDS.map(([title]) => title.toLowerCase()));
+    const own = [...new Map(look.list("awards").filter((x) => !known.has(x.title.toLowerCase())).map((x) => [x.title.toLowerCase(), x.title])).values()]
+      .map((title) => [title, "An award you made up.", [], "You choose the winner yourself with the form below."]);
+    const row = ([title, about, points, how, extra], i) => {
+      const shown = title === "All Pro" ? "All-Pro Teams" : title === "Runner Up" ? "Runner-up" : title;
+      const typed = [...look.list("awards"), ...look.list("champions").map((x) => ({ ...x, title: "Champion" }))]
+        .filter((x) => x.title.toLowerCase() === title.toLowerCase() && Number(x.year) === league.season).map((x) => esc(league.teams.find((t) => t.id === x.team)?.name || x.who)).join(", ");
+      return `<li class="award"><div class="who"><b>${esc(shown)}</b> <button type="button" class="why" data-lg="why" aria-expanded="false" aria-controls="why-${i}" aria-label="How ${esc(shown)} is picked">?</button>` +
+        `<small>${league.season} · ${typed || winners(title) || "Not yet awarded"}</small></div>` +
+        `<div class="whybox" id="why-${i}" hidden><p>${esc(about)}</p>${points.length ? `<ul>${points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<p><b>Who decides:</b> ${esc(typed && known.has(title.toLowerCase()) ? "You added this season's winner yourself, so yours is the one that shows." : how)}</p>${extra && league.season !== 2026 ? `<p>${esc(extra)}</p>` : ""}</div></li>`;
+    };
+    return `<section class="card set"><h2>All Awards</h2><p class="note">Press the ? to see what goes into each award.</p><ul class="rows">${[...AWARDS, ...own].map(row).join("")}</ul></section>`;
+  };
+
   const lists = async (part, id) => {
     const { one, fields, photo } = LISTS[part];
     const all = look.list(part);
@@ -66,10 +98,10 @@ export function settingsPages({ esc, notice, logo, league, to, members, votes })
       if (kind === "area") return `<label for="f-${key}">${esc(label)}</label><textarea id="f-${key}" rows="7" maxlength="${max}"${need}>${esc(now)}</textarea>`;
       return field(`f-${key}`, esc(label), now, `maxlength="${max}" placeholder="${esc(hint)}"${need}${kind === "team" ? ' list="team-names"' : ""}${kind === "year" ? ' inputmode="numeric" pattern="[0-9]{4}"' : ""}`);
     };
-    return (part === "awards" ? offNote(() => part) : "") + `<section class="card set"><h2>${old ? `Change this ${one}` : `Add ${one === "award" ? "an" : "a"} ${one}`}</h2><form data-form="item" data-part="${part}" data-id="${esc(old?.id || "")}">${fields.map(input).join("")}` +
+    return (part === "awards" ? offNote(() => part) + (old ? "" : allAwards()) : "") + `<section class="card set"><h2>${old ? `Change this ${one}` : `Add ${one === "award" ? "an" : "a"} ${one}`}</h2><form data-form="item" data-part="${part}" data-id="${esc(old?.id || "")}">${fields.map(input).join("")}` +
       `<datalist id="team-names">${league.teams.map((t) => `<option value="${esc(t.name)}">`).join("")}</datalist>${old ? "" : `<label for="f-photo">${photo} (optional)</label><input id="f-photo" type="file" accept="image/*">`}` +
       `<div class="tools"><button class="button">${old ? "Save" : `Add ${one}`}</button>${old ? `<a class="quiet" href="${esc(to("branding", part))}">Cancel</a>` : ""}</div></form>${old ? `<div class="spots">${spot(`${part}-${old.id}`, photo, "post")}</div>` : ""}</section>` +
-      (all.length && !old ? `<section class="card set"><h2>${part === "awards" ? esc(look.label(part)) : "Champions"}</h2><ul class="rows">${all.map((x) => `<li><div class="who"><b>${esc(x.title || league.teams.find((t) => t.id === x.team)?.name || x.who)}</b><small>${esc(part === "awards" ? `${x.year} · ${league.teams.find((t) => t.id === x.team)?.name || x.who}` : x.year)}</small></div>` +
+      (all.length && !old ? `<section class="card set"><h2>${part === "awards" ? "Awards You Added" : "Champions"}</h2><ul class="rows">${all.map((x) => `<li><div class="who"><b>${esc(x.title || league.teams.find((t) => t.id === x.team)?.name || x.who)}</b><small>${esc(part === "awards" ? `${x.year} · ${league.teams.find((t) => t.id === x.team)?.name || x.who}` : x.year)}</small></div>` +
         `<span><a class="quiet" href="${esc(to("branding", part, x.id))}">Change</a><button type="button" class="quiet" data-lg="unlist" data-part="${part}" data-id="${esc(x.id)}">Delete</button></span></li>`).join("")}</ul></section>` : "");
   };
 

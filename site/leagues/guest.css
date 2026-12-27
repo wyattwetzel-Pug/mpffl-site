@@ -52,3 +52,9 @@ html[data-look="navy"] { --tab: #2c4f86; } html[data-look="maroon"] { --tab: #7c
 /* Without a coach photo, the logo alone stands for the team on the big matchup cards. */
 .mt-fside .face:not(:has(img)) { display: none; }
 .sidebar nav #branding-link { margin: 6px 0 0; }
+/* The ? beside an award on the Branding page, and what it opens. */
+.lgset .award { flex-wrap: wrap; } .lgset .award .who { flex: 1 1 100%; }
+.lgset .award .who > b { display: inline; } .lgset .why { width: 28px; height: 28px; margin-left: 8px; padding: 0; border: 1px solid var(--gold); border-radius: 50%; background: none; color: var(--goldtext); font-size: 16px; font-weight: 700; line-height: 1; cursor: pointer; }
+.lgset .why:hover, .lgset .why[aria-expanded="true"] { background: #d4ae5c; color: #1a1d10; }
+.lgset .whybox { flex: 1 1 100%; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card2); font-size: 17px; } .lgset .whybox[hidden] { display: none; }
+.lgset .whybox p { margin: 0; } .lgset .whybox ul { margin: 8px 0; padding-left: 22px; list-style: disc; } .lgset .whybox ul li { display: list-item; padding: 3px 0; border: 0; } .lgset .whybox p + p { margin-top: 8px; }
