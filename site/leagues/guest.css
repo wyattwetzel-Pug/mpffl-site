@@ -66,3 +66,9 @@ html[data-look="navy"] { --tab: #2c4f86; } html[data-look="maroon"] { --tab: #7c
 .lgset .reqcheck .use i { background: #2f8a55; color: #fff; } .lgset .reqcheck .cant i { background: #d4ae5c; color: #1a1d10; } .lgset .reqcheck .off i { background: #b3372f; color: #fff; }
 .lgset .whybox .reqcheck li > span { display: block; min-width: 0; overflow-wrap: anywhere; } .lgset .reqcheck b, .lgset .reqcheck small { display: block; } .lgset .reqcheck p b { display: inline; } .lgset .reqcheck small { color: var(--muted); } .lgset .reqcheck .stop { color: var(--bad); font-weight: 700; }
 .lgset .set form select { width: 100%; height: auto; padding: 9px 14px; border: 1px solid var(--muted); border-radius: 12px; background-color: var(--field); }
+/* Add Past Awards: the players that pop up as a name is typed. */
+.lgset .pick { position: relative; }
+.lgset .popup { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; left: 0; max-height: 380px; margin: 0; padding: 6px; overflow-y: auto; border: 1px solid var(--gold); border-radius: 14px; background: var(--card2); box-shadow: 0 14px 34px rgba(0, 0, 0, .45); list-style: none; } .lgset .popup[hidden] { display: none; }
+.lgset .popup li { display: flex; align-items: center; gap: 14px; padding: 7px 10px; border: 0; border-radius: 10px; cursor: pointer; } .lgset .popup li.none { color: var(--muted); cursor: default; }
+.lgset .popup li:not(.none):hover, .lgset .popup [aria-selected="true"] { background: var(--tab, #2f6540); color: #fff; } .lgset .popup small { margin-left: auto; color: inherit; opacity: .75; white-space: nowrap; }
+.lgset .pface { position: relative; flex: none; display: grid; place-items: center; width: 46px; height: 46px; overflow: hidden; border-radius: 50%; background: var(--field); color: var(--muted); font-size: 15px; font-weight: 700; } .lgset .pface img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }

@@ -1,15 +1,18 @@
 /* The admin's settings for an added league: the people on the Account page, and the Branding page's subtabs. What an admin may do is checked by the database, not here. */
 import * as look from "./look.js";
 import { KINDS, example, read } from "./criteria.js";
+import { attach as pickPlayer } from "./pick-player.js";
 
 export const SUBTABS = { style: "Look", teams: "Teams & Photos", pages: "Pages", awards: "Awards", champions: "Champions", rules: "Rules" };
 // The two pages that are lists the admin fills in. (News is written on the News page.)
 export const LISTS = {
-  awards: { one: "award", photo: "Photo", fields: [["title", "Award", "line", 80, "MVP"], ["who", "Winner", "team", 80, "A team or a name"], ["year", "Season", "pick"]] },
+  awards: { one: "award", photo: "Photo", fields: [] }, // (it has a form of its own: awardFields)
   champions: { one: "champion", photo: "Photo", fields: [["who", "Champion", "team", 80, "A team or a name"], ["year", "Season", "year", 4], ["note", "Note (optional)", "line", 200, "Beat Team 2 in the final, 121-98"]] },
 };
 
 // Every award the site gives out, and what decides it. Keep these in step with how awards-voting.js and app.js work them out.
+const PLAYER_AWARDS = ["MVP", "Super Bowl MVP", "League Winner of the Year", "All Pro 1st Team", "All Pro 2nd Team"];
+const shownTitle = (title) => title.replace(/^Runner Up$/, "Runner-up").replace(/^All Pro\b/, "All-Pro"); // as on the Awards page
 const VOTE = "The site picks the top 3. Then your league votes in Awards Voting, and the most votes wins. A team can't vote for itself or its own players.";
 const TRADED = "A traded player has to be with the new team for 75% of the regular season.";
 export const AWARDS = [
@@ -82,13 +85,13 @@ export function settingsPages({ esc, notice, logo, league, to, members, votes, w
   // Every award with who has it this season, and a ? that opens what decides it.
   const allAwards = () => {
     const known = new Set(AWARDS.map(([title]) => title.toLowerCase()));
-    const own = [...new Map(look.list("awards").filter((x) => !known.has(x.title.toLowerCase())).map((x) => [x.title.toLowerCase(), x.title])).values()]
+    const own = ownTitles()
       .map((title) => [title, "An award you made up.", [], "You choose the winner yourself with the form below."]);
     const row = ([title, about, points, how, extra], i) => {
       const own = Object.hasOwn(KINDS, title) && look.get("criteria")[title];
-      const shown = title === "All Pro" ? "All-Pro Teams" : title === "Runner Up" ? "Runner-up" : title;
+      const shown = title === "All Pro" ? "All-Pro Teams" : shownTitle(title);
       const typed = [...look.list("awards"), ...look.list("champions").map((x) => ({ ...x, title: "Champion" }))]
-        .filter((x) => x.title.toLowerCase() === title.toLowerCase() && Number(x.year) === league.season).map((x) => esc(league.teams.find((t) => t.id === x.team)?.name || x.who)).join(", ");
+        .filter((x) => (x.title.toLowerCase() === title.toLowerCase() || (title === "All Pro" && /^All Pro /.test(x.title))) && Number(x.year) === league.season).map((x) => esc(x.player || teamName(x))).join(", ");
       return `<li class="award"><div class="who"><b>${esc(shown)}</b> <button type="button" class="why" data-lg="why" data-award="${esc(title)}" aria-expanded="${open.has(title)}" aria-controls="why-${i}" aria-label="How ${esc(shown)} is picked">?</button>` +
         `<small>${league.season} · ${typed || winners(title) || "Not yet awarded"}</small></div>` +
         `<div class="whybox" id="why-${i}"${open.has(title) ? "" : " hidden"}>${own ? "<p><b>Your league's own requirements are picking this one.</b> They're in the box below.</p>" : `<p>${esc(about)}</p>`}${points.length && !own ? `<ul>${points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<p><b>Who decides:</b> ${esc(typed && known.has(title.toLowerCase()) ? "You added this season's winner yourself, so yours is the one that shows." : how)}</p>${extra && !own && league.season !== 2026 ? `<p>${esc(extra)}</p>` : ""}${Object.hasOwn(KINDS, title) ? ownBox(title, i) : ""}</div></li>`;
@@ -96,25 +99,49 @@ export function settingsPages({ esc, notice, logo, league, to, members, votes, w
     return `<section class="card set"><h2>All Awards</h2><p class="note">Press the ? to see what goes into each award, or to set your own requirements.</p><ul class="rows">${[...AWARDS, ...own].map(row).join("")}</ul></section>`;
   };
 
+  // The awards a winner can be added for: the site's own, then the ones the admin made up. A player's award asks for the player and his team.
+  const ownTitles = () => [...new Map(look.list("awards").filter((x) => !AWARDS.some(([t]) => x.title.toLowerCase() === t.toLowerCase()) && !/^All Pro /.test(x.title)).map((x) => [x.title.toLowerCase(), x.title])).values()];
+  const forPlayer = (title) => PLAYER_AWARDS.includes(title) || look.list("awards").some((x) => x.title === title && x.player);
+  const teamName = (x) => league.teams.find((t) => t.id === x.team)?.name || x.who;
+  function awardFields(old) {
+    const titles = [...AWARDS.flatMap(([t]) => (t === "All Pro" ? ["All Pro 1st Team", "All Pro 2nd Team"] : [t])), ...ownTitles()];
+    const pick = (t) => `<option value="${esc(t)}" data-who="${forPlayer(t) ? "player" : "team"}"${old?.title.toLowerCase() === t.toLowerCase() ? " selected" : ""}>${esc(shownTitle(t))}</option>`;
+    const year = old ? Number(old.year) : league.season - 1;
+    const years = [...new Set([...Array.from({ length: 16 }, (_, i) => league.season - i), year])];
+    const typedName = old && !old.player && !old.team && forPlayer(old.title); // added before there was a player box
+    return `<label for="f-title">Award</label><select id="f-title" required><option value="">Choose an award</option>${titles.map(pick).join("")}<option value="new">Make up a new award…</option></select>` +
+      `<div data-when="new" hidden>${field("f-new", "Name of the new award", "", 'maxlength="60"')}<label for="f-kind">Who wins it</label><select id="f-kind"><option value="team">A team</option><option value="player">A player</option></select></div>` +
+      `<div data-when="player" hidden><label for="f-player">Player who won</label><div class="pick"><input id="f-player" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="player-list" value="${esc(typedName ? old.who : old?.player || "")}" data-pid="${esc(old?.pid || "")}" maxlength="60" placeholder="Start typing a name" autocomplete="off" spellcheck="false"><ul class="popup" id="player-list" role="listbox" aria-label="Players" hidden></ul></div></div>` +
+      `<div data-when="winner" hidden>${field("f-who", '<span id="who-label">Team that won</span>', old && !typedName ? teamName(old) : "", 'maxlength="80" placeholder="Pick a team or type one" list="team-names"')}</div>` +
+      `<label for="f-year">Season</label><select id="f-year">${years.map((y) => `<option${y === year ? " selected" : ""}>${y}</option>`).join("")}</select>`;
+  }
+  // Shows the boxes the chosen award needs.
+  function awardForm() {
+    const award = document.getElementById("f-title");
+    if (award?.tagName !== "SELECT") return;
+    const fresh = award.value === "new";
+    const who = !award.value ? "" : fresh ? document.getElementById("f-kind").value : award.selectedOptions[0].dataset.who;
+    const show = (name, on) => { const part = award.form.querySelector(`[data-when="${name}"]`); part.hidden = !on; part.querySelectorAll("input").forEach((x) => { x.required = on; }); };
+    show("new", fresh); show("player", who === "player"); show("winner", Boolean(who));
+    document.getElementById("who-label").textContent = who === "player" ? "Team that had the player" : "Team that won";
+    pickPlayer(document.getElementById("f-player"));
+  }
+
   const lists = async (part, id) => {
     const { one, fields, photo } = LISTS[part];
     const all = look.list(part);
     const old = all.find((x) => x.id === id);
     await look.fetchPhotos(all.map((x) => `${part}-${x.id}`));
     const input = ([key, label, kind, max, hint = ""]) => {
-      const now = old ? (key === "who" ? league.teams.find((t) => t.id === old.team)?.name || old.who : old[key]) ?? "" : kind === "year" || kind === "pick" ? league.season : "";
+      const now = old ? (key === "who" ? league.teams.find((t) => t.id === old.team)?.name || old.who : old[key]) ?? "" : kind === "year" ? league.season : "";
       const need = key === "note" ? "" : " required";
-      if (kind === "pick") { // this season and the 15 before it, and the one already saved if it is older
-        const years = [...new Set([...Array.from({ length: 16 }, (_, i) => league.season - i), Number(now)])];
-        return `<label for="f-${key}">${esc(label)}</label><select id="f-${key}">${years.map((y) => `<option${y === Number(now) ? " selected" : ""}>${y}</option>`).join("")}</select>`;
-      }
       if (kind === "area") return `<label for="f-${key}">${esc(label)}</label><textarea id="f-${key}" rows="7" maxlength="${max}"${need}>${esc(now)}</textarea>`;
       return field(`f-${key}`, esc(label), now, `maxlength="${max}" placeholder="${esc(hint)}"${need}${kind === "team" ? ' list="team-names"' : ""}${kind === "year" ? ' inputmode="numeric" pattern="[0-9]{4}"' : ""}`);
     };
-    return (part === "awards" ? offNote(() => part) + (old ? "" : allAwards()) : "") + `<section class="card set"><h2>${old ? `Change this ${one}` : `Add ${one === "award" ? "an" : "a"} ${one}`}</h2><form data-form="item" data-part="${part}" data-id="${esc(old?.id || "")}">${fields.map(input).join("")}` +
+    return (part === "awards" ? offNote(() => part) + (old ? "" : allAwards()) : "") + `<section class="card set"><h2>${old ? `Change this ${one}` : part === "awards" ? "Add Past Awards" : `Add a ${one}`}</h2><form data-form="item" data-part="${part}" data-id="${esc(old?.id || "")}">${part === "awards" ? awardFields(old) : fields.map(input).join("")}` +
       `<datalist id="team-names">${league.teams.map((t) => `<option value="${esc(t.name)}">`).join("")}</datalist>${old ? "" : `<label for="f-photo">${photo} (optional)</label><input id="f-photo" type="file" accept="image/*">`}` +
       `<div class="tools"><button class="button">${old ? "Save" : `Add ${one}`}</button>${old ? `<a class="quiet" href="${esc(to("branding", part))}">Cancel</a>` : ""}</div></form>${old ? `<div class="spots">${spot(`${part}-${old.id}`, photo, "post")}</div>` : ""}</section>` +
-      (all.length && !old ? `<section class="card set"><h2>${part === "awards" ? "Awards You Added" : "Champions"}</h2><ul class="rows">${all.map((x) => `<li><div class="who"><b>${esc(x.title || league.teams.find((t) => t.id === x.team)?.name || x.who)}</b><small>${esc(part === "awards" ? `${x.year} · ${league.teams.find((t) => t.id === x.team)?.name || x.who}` : x.year)}</small></div>` +
+      (all.length && !old ? `<section class="card set"><h2>${part === "awards" ? "Awards You Added" : "Champions"}</h2><ul class="rows">${all.map((x) => `<li><div class="who"><b>${esc(x.title ? shownTitle(x.title) : teamName(x))}</b><small>${esc(part === "awards" ? [x.year, x.player, teamName(x)].filter(Boolean).join(" · ") : x.year)}</small></div>` +
         `<span><a class="quiet" href="${esc(to("branding", part, x.id))}">Change</a><button type="button" class="quiet" data-lg="unlist" data-part="${part}" data-id="${esc(x.id)}">Delete</button></span></li>`).join("")}</ul></section>` : "");
   };
 
@@ -142,5 +169,5 @@ export function settingsPages({ esc, notice, logo, league, to, members, votes, w
     const inside = { pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id) };
     return bar + await inside[tab]();
   };
-  return { draw, check, understood, seen };
+  return { draw, check, understood, seen, awardForm };
 }

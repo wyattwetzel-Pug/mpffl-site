@@ -96,6 +96,7 @@ const sum = (list, key) => Math.round((list || []).filter((g) => !g.round && g.p
 
 // The awards and champions the admin added, set out the way MPFFL's awards are.
 const COLUMNS = {
+  "Runner Up": ["Year", "Team"],
   Champion: ["Year", "Team", "Record"], MVP: ["Year", "Player", "Points Scored", "Team"], "Coach of the Year": ["Year", "Coach", "Record"],
   "Super Bowl MVP": ["Year", "Player", "Fantasy Points", "Owner"], "League Winner of the Year": ["Year", "Player", "Preseason", "End of season", "Owner"],
   "Game of the Year": ["Year", "Winner", "Game", "Loser"], "Comeback Team of the Year": ["Year", "Team", "This Season", "Last Season"],
@@ -104,9 +105,16 @@ function awards(owners) {
   const all = Object.entries(COLUMNS).map(([title, columns]) => ({ title, columns, rows: [] }));
   const add = (title, item) => {
     const same = all.find((a) => a.title.toLowerCase() === title.toLowerCase());
-    const award = same || { title, columns: ["Year", item.team ? "Team" : "Player", "Note"], rows: [] };
+    const award = same || { title, columns: ["Year", "Player", "Team", "Note"], rows: [] };
     if (!same) all.push(award);
     const who = item.team ? owners[idOf(item.team)] || clean(item.who) : clean(item.who);
+    const player = item.player ? cleanPlayer(item.player) : ""; // a player's award: who is then the team that had them
+    // An award the admin made up, or one added before there was a player box, may have only a name.
+    if (player || !same) {
+      const row = { Player: player || (item.team ? "" : who), [award.columns.find((c) => c === "Team" || c === "Owner") || "Team"]: player || item.team ? who : "" };
+      award.rows.push(award.columns.map((c) => (c === "Year" ? String(Number(item.year) || "") : c === "Note" ? clean(item.note) : row[c] || "")));
+      return;
+    }
     const spot = { Year: String(Number(item.year) || ""), Record: clean(item.note), Game: clean(item.note), Note: clean(item.note) };
     award.rows.push(award.columns.map((c) => spot[c] ?? (["Team", "Player", "Coach", "Winner"].includes(c) && c === award.columns[1] ? who : "")));
   };
@@ -149,7 +157,7 @@ export function build({ league, before, row, site }) {
       return { id, name: names[id], division: divided ? clean(t.division, 30) || divisions[0] : divisions[0], players: [], photo: photo(id), photoFull: photo(id), seasons: { [year]: now[id], [year - 1]: played === year - 1 ? old[id] || [] : [] } };
     }),
     picks: Object.fromEntries([1, 2, 3].map((n) => [year + n, [1, 2].flatMap((round) => ids.map((id) => ({ round, from: id, holder: id })))])),
-    awards: awards(owners), photos: {},
+    awards: awards(owners), photos: Object.fromEntries(look.list("awards").filter((x) => x.player && /^\d{1,9}$/.test(x.pid)).map((x) => [cleanPlayer(x.player), x.pid])),
     legacy: { through: year - 1, teams: lines },
     divisional: { through: year - 1, blocks: divisions.map((d) => league.teams.filter((t) => !divided || (clean(t.division, 30) || divisions[0]) === d).map((t) => idOf(t.id))), teams: lines },
   };

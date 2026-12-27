@@ -6,6 +6,7 @@ import { LeagueError } from "./connectors/index.js";
 import * as look from "./look.js";
 import { settingsPages, LISTS, SUBTABS } from "./settings.js";
 import { tint } from "./tint.js";
+import { numberFor } from "./pick-player.js";
 import { idOf, numberOf } from "./world.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -176,6 +177,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     box.dataset.drawn = "yes";
     for (const [id, value] of typed) { const field = document.getElementById(id); if (field && value) field.value = value; }
     box.querySelectorAll("textarea[data-own]").forEach(settings.check);
+    settings.awardForm();
     if (focus && !box.contains(document.activeElement)) box.querySelector(`#${CSS.escape(focus)}`)?.focus({ preventScroll: true });
   }
 
@@ -294,12 +296,26 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     },
     item: (form) => {
       const { part, id } = form.dataset;
-      const typed = Object.fromEntries(LISTS[part].fields.map(([key]) => [key, value(`f-${key}`).trim()]));
+      const typed = Object.fromEntries((part === "awards" ? ["title", "who", "year"] : LISTS[part].fields.map(([key]) => key)).map((key) => [key, value(`f-${key}`).trim()]));
+      let player = null;
+      if (part === "awards") {
+        const option = document.getElementById("f-title").selectedOptions[0];
+        const fresh = typed.title === "new";
+        if (fresh) {
+          typed.title = value("f-new").trim();
+          const there = [...document.getElementById("f-title").options].find((o) => o.value && [o.value, o.text].some((t) => t.toLowerCase() === typed.title.toLowerCase()));
+          if (there) return toast(`${there.text} is already in the list. Choose it under Award.`, true);
+        }
+        player = (fresh ? value("f-kind") : option.dataset.who) === "player" ? document.getElementById("f-player") : null;
+        typed.player = player ? player.value.trim() : "";
+        typed.pid = player?.dataset.pid || "";
+      }
       typed.team = league.teams.find((t) => t.name.toLowerCase() === typed.who.toLowerCase())?.id || "";
       const file = document.getElementById("f-photo")?.files[0];
       const old = look.list(part);
       const next = id || Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => "abcdefghijkmnpqrstuvwxyz23456789"[n % 32]).join("");
       change(null, id ? "Saved." : "Added.", async () => {
+        if (player && !typed.pid) typed.pid = await numberFor(typed.player); // typed out rather than picked
         const data = file && await look.shrink(file, "post"); // a photo that can't be used stops here, before anything is saved
         await call("save_look", { p_league: row.id, p_change: { [part]: id ? old.map((x) => (x.id === id ? { ...x, ...typed } : x)) : [{ id: next, at: new Date().toISOString(), ...typed }, ...old] } });
         if (id) history.replaceState(null, "", to("branding", part));
@@ -329,6 +345,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       if (file) change(null, "Photo saved.", async () => {
         await savePhoto(spot, await look.shrink(file, kind));
       });
+      if (["f-title", "f-kind"].includes(event.target.id)) settings.awardForm();
       if (label) change({ labels: { ...look.get("labels"), [label]: event.target.value.trim() } });
       if (member) run(() => call("assign_team", { p_league: row.id, p_member: member, p_team: event.target.value }).then(refresh), "Team saved.");
     });

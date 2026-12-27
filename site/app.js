@@ -2164,7 +2164,7 @@
     actions: (name, sleeper) => window.TEAM_MOVES.profile(name, sleeper), // Drop, Cut or Claim
     flag: (spec) => window.NOTEBOOK.flagRow(spec), // the Flag button
     awards: (name) => L.awards.flatMap((award) => award.rows
-      .filter((row) => row.some((value, i) => award.columns[i] === "Player" && sleeperIds[value] === sleeperIds[name]))
+      .filter((row) => row.some((value, i) => value && award.columns[i] === "Player" && sleeperIds[value] === sleeperIds[name]))
       .map((row) => `${row[0]} ${award.title}`)),
   });
   document.addEventListener("click", (event) => {
