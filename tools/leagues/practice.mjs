@@ -59,6 +59,7 @@ async function serve() {
     await db.query("insert into auth.identities values ($1, $2) on conflict do nothing", [rows[0].id, provider]);
     const access_token = randomUUID();
     tokens.set(access_token, rows[0]);
+    if (email === PEOPLE[0]) await db.query("update public.profiles set is_admin = true, team_id = 'wyatt' where id = $1", [rows[0].id]); // the pretend commissioner
     return { access_token, refresh_token: access_token, expires_in: 86400, user: rows[0] };
   };
   http.createServer(async (q, r) => {

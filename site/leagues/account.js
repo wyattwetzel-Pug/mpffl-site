@@ -65,6 +65,19 @@ export function google(after) {
   try { sessionStorage.setItem("league-site.after", after); } catch { /* lands on the start page */ }
   location.href = `${config.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(base())}`;
 }
+// Someone who typed MPFFL's password goes on to MPFFL without signing in again. The sign-in moves there: two pages renewing
+// the same one would sign each other out.
+export function goToMpffl() {
+  try {
+    if (!localStorage.getItem("mpffl.session")) {
+      const { access_token, refresh_token, expires_at } = session;
+      localStorage.setItem("mpffl.session", JSON.stringify({ access_token, refresh_token, expires_at: Math.floor(expires_at), user: null }));
+      keep(null);
+    }
+    localStorage.setItem("mpffl.door", "open");
+  } catch { /* storage is blocked: they sign in there */ }
+  location.href = "../#account";
+}
 export async function signOut() {
   const old = session?.access_token;
   keep(null);

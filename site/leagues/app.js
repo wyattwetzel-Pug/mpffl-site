@@ -378,6 +378,7 @@ const FORMS = {
     return run(async () => {
       const got = await call("join_league", { p_password: pass, p_person: person });
       if (got.problem) throw new AccountError(got.problem);
+      if (got.mpffl) { account.goToMpffl(); return "You're on MPFFL's list. Opening MPFFL…"; }
       history.pushState(null, "", "#");
       return `Your request to join ${got.league} was sent. The admin will choose your team, then the league shows up here.`;
     });

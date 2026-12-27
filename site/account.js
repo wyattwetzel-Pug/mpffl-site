@@ -175,6 +175,9 @@
     try { localStorage.setItem(EDITOR_KEY, "off"); } catch { /* nothing to undo */ }
     timesTyped = {};
     timesMessage = "";
+    joinPass = "";
+    joinSaid = "";
+    joinAsked = false;
     window.PICTURE?.leave();
     window.HELMETS?.leave();
     ctx.changed();
@@ -420,6 +423,30 @@
       "To remove a time, clear its box and save.</p>");
   }
 
+  // The password people type under Join a League to ask for a place in MPFFL. Only the commissioner is ever sent it.
+  let joinPass = "";
+  let joinSaid = "";
+  let joinAsked = false;
+  async function loadJoinPass(next = false) {
+    joinAsked = true;
+    try {
+      joinPass = await rpc("mpffl_password", { p_new: next });
+      joinSaid = next ? "Saved. The old password no longer works." : "";
+    } catch (error) {
+      joinSaid = error.status === 404 ? "Run database/leagues.sql first (it makes the password)." : error.message;
+    }
+    ctx.redraw(true);
+  }
+
+  function passwordCard() {
+    if (!profile?.is_admin || !adminOn) return "";
+    if (!joinAsked) loadJoinPass();
+    return panel("acct-pass", "MPFFL Password", "people", `<p class="acctcode">${ctx.esc(joinPass || "…")}</p>` +
+      (joinPass ? '<div class="acctpassbtns"><button type="button" class="primary" data-account="pass-copy">Copy password</button><button type="button" data-account="pass-new">Make a new one</button></div>' : "") +
+      (joinSaid ? `<p class="notice${joinSaid.startsWith("Saved") ? "" : " bad"}" role="status">${ctx.esc(joinSaid)}</p>` : "") +
+      '<p class="note">Give this to people you want in MPFFL. They open pugfantasy.com, press <b>Join a League</b> and type it. You get an email, and they show up under League Accounts, where you choose their team.</p>');
+  }
+
   let showAll = false;
   const opened = new Set(); // the League Administration rows left open, kept open when the page redraws
   const SHORT = 5;
@@ -467,7 +494,7 @@
     // Dark Mode fills the space under League Accounts when that column is there; otherwise it sits beside the helmet.
     const theme = `<div id="acct-theme">${window.THEME?.card() || ""}</div>`;
     const table = peopleTable();
-    const right = table ? table + theme : "";
+    const right = table ? passwordCard() + table + theme : "";
     const columns = left || right ? `<div class="acctgrid${right ? "" : " one"}"><div class="acctcol">${left}</div>${right ? `<div class="acctcol">${right}</div>` : ""}</div>` : "";
     return `<div class="acct">${masthead("Manage your profile, team, league settings, and administration.")}${profileBar(team)}${tiles()}${columns}` +
       `<div class="acctbottom${right ? " solo" : ""}"><div id="acct-helmet">${window.HELMETS?.card() || ""}</div>${right ? "" : theme}</div></div>`;
@@ -513,6 +540,11 @@
         ctx.redraw(true);
       } else if (button.dataset.account === "out") signOut();
       else if (button.dataset.account === "check") loadProfile();
+      else if (button.dataset.account === "pass-copy") {
+        navigator.clipboard.writeText(joinPass).then(() => { button.textContent = "Copied ✓"; }, () => { button.textContent = "Select it and copy"; });
+      } else if (button.dataset.account === "pass-new") {
+        if (confirm("Make a new MPFFL password? The old one will stop working. Everyone already in MPFFL stays in.")) loadJoinPass(true);
+      }
       else if (button.dataset.account === "all") { showAll = !showAll; ctx.redraw(true); }
       else if (button.dataset.account === "admin") {
         switchAdmin(!adminOn);

@@ -5,7 +5,7 @@
 insert into public.site_settings (key, value) values
   ('site_url', 'https://pugfantasy.com/leagues/'),
   ('sender_email', 'leagues@pugfantasy.com')
-on conflict (key) do update set value = excluded.value;
+on conflict (key) do nothing; -- running this again keeps the sender chosen before
 
 create extension if not exists pg_net;
 

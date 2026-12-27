@@ -42,8 +42,10 @@ create table if not exists public.password_tries (
   user_id uuid not null references auth.users (id) on delete cascade,
   at timestamptz not null default now()
 );
+alter table public.password_tries add column if not exists mpffl boolean not null default false; -- this try was MPFFL's right password
 create index if not exists password_tries_user on public.password_tries (user_id, at);
--- site_url: the site's address; sender_email: the address the emails come from. Filled in by email.sql.
+-- site_url: the site's address; sender_email: the address the emails come from. Filled in by leagues_email.sql.
+-- mpffl_password: MPFFL's own league password, made the first time the commissioner opens their Account page.
 create table if not exists public.site_settings (key text primary key, value text not null);
 
 -- Nobody can read or change a table directly. Everything goes through the functions below, which check who is asking.
@@ -84,7 +86,8 @@ begin
   loop
     bytes := uuid_send(gen_random_uuid());
     made := (select string_agg(substr(letters, 1 + get_byte(bytes, i) % 31, 1), '') from unnest(array[0, 1, 2, 3, 4, 5, 10, 11]) i);
-    exit when not exists (select 1 from public.leagues where password = made);
+    exit when not exists (select 1 from public.leagues where password = made)
+      and not exists (select 1 from public.site_settings where key = 'mpffl_password' and value = made);
   end loop;
   return made;
 end $$;
@@ -109,6 +112,30 @@ do $$ begin
   end if;
 end $$;
 
+-- Tells MPFFL's commissioner that someone typed MPFFL's password. Does nothing until leagues_email.sql has been run.
+create or replace function public.x_email_mpffl(p_user uuid, p_name text) returns void language plpgsql security definer set search_path = '' as $$
+declare
+  api_key text := (select decrypted_secret from vault.decrypted_secrets where name = 'brevo_key');
+  site_url text := (select value from public.site_settings where key = 'site_url');
+  sender text := (select value from public.site_settings where key = 'sender_email');
+  asker text := (select email from auth.users where id = p_user);
+  r record;
+begin
+  if api_key is null or site_url is null or sender is null then return; end if;
+  for r in select u.email from public.profiles p join auth.users u on u.id = p.id where p.is_admin loop
+    perform net.http_post(
+      url := 'https://api.brevo.com/v3/smtp/email',
+      headers := jsonb_build_object('Content-Type', 'application/json', 'api-key', api_key),
+      body := jsonb_build_object(
+        'sender', jsonb_build_object('name', 'Pug Fantasy', 'email', sender),
+        'to', jsonb_build_array(jsonb_build_object('email', r.email)),
+        'subject', p_name || ' wants to join MPFFL',
+        'htmlContent', '<html><body><p><b>' || public.x_html(p_name) || '</b> (' || public.x_html(asker) || ') typed the MPFFL password and wants to join.</p><p><a href="' ||
+          public.x_html(regexp_replace(site_url, 'leagues/$', '') || '#account') || '">Choose their team</a> (turn Admin on, then look under League Accounts)</p>' ||
+          '<p>Don''t know them? Leave them on No team. They cannot vote or make moves without one.</p></body></html>'));
+  end loop;
+end $$;
+
 /* ---------- what the site calls ---------- */
 
 -- The signed-in person's leagues, and the ones they are waiting to get into.
@@ -118,6 +145,7 @@ begin
   -- Signing up makes an MPFFL account row too. Someone who has only just signed up, here, is not waiting for an MPFFL team,
   -- so their empty row goes. mpffl_arrive makes it again if they ever sign in to MPFFL.
   delete from public.profiles p using auth.users u where p.id = me and u.id = me and u.created_at > now() - interval '10 minutes'
+    and not exists (select 1 from public.password_tries t where t.user_id = me and t.mpffl) -- they typed MPFFL's password
     and p.team_id is null and not p.is_admin and coalesce(to_jsonb(p) ->> 'is_editor', 'false') = 'false';
   return jsonb_build_object(
     'leagues', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'site', l.site, 'site_id', l.site_id, 'name', l.name, 'season', l.season,
@@ -153,11 +181,28 @@ declare
   typed text := upper(regexp_replace(coalesce(p_password, ''), '[^A-Za-z0-9]', '', 'g'));
   found public.leagues;
   asked public.join_requests;
+  told boolean;
 begin
   perform pg_advisory_xact_lock(hashtext(me::text));
   delete from public.password_tries where at < now() - interval '1 day';
   if (select count(*) from public.password_tries where user_id = me and at > now() - interval '1 hour') >= 10 then
     return jsonb_build_object('problem', 'Too many tries. Try again in an hour.');
+  end if;
+  if exists (select 1 from public.site_settings where key = 'mpffl_password' and value = typed) then
+    if exists (select 1 from public.profiles where id = me and (team_id is not null or is_admin)) then
+      return jsonb_build_object('problem', 'You are already in MPFFL. Press Open MPFFL on the Start page.');
+    end if;
+    told := exists (select 1 from public.password_tries where user_id = me and mpffl); -- asked already today: no second email
+    insert into public.password_tries (user_id, mpffl) values (me, true);
+    insert into public.profiles (id, email) select id, coalesce(email, '') from auth.users where id = me on conflict (id) do nothing;
+    if not told then
+      begin
+        perform public.x_email_mpffl(me, who);
+      exception when others then
+        raise warning 'The email was not sent: %', sqlerrm; -- they still show under League Accounts
+      end;
+    end if;
+    return jsonb_build_object('league', 'MPFFL', 'mpffl', true);
   end if;
   select * into found from public.leagues where password = typed;
   if found.id is null then
@@ -252,13 +297,27 @@ create or replace function public.mpffl_arrive() returns void language sql secur
   insert into public.profiles (id, email) select id, coalesce(email, '') from auth.users where id = auth.uid() on conflict (id) do nothing
 $$;
 
+-- MPFFL's password, for its commissioner only. Made the first time it is asked for; p_new makes another, and the old one stops working.
+create or replace function public.mpffl_password(p_new boolean default false) returns text language plpgsql security definer set search_path = '' as $$
+declare now_is text;
+begin
+  if not public.is_admin() then raise exception 'Only the commissioner can see the password.'; end if;
+  perform pg_advisory_xact_lock(hashtext('mpffl_password'));
+  select value into now_is from public.site_settings where key = 'mpffl_password';
+  if now_is is null or p_new then
+    now_is := public.x_password();
+    insert into public.site_settings (key, value) values ('mpffl_password', now_is) on conflict (key) do update set value = excluded.value;
+  end if;
+  return substr(now_is, 1, 4) || '-' || substr(now_is, 5);
+end $$;
+
 /* ---------- who may call what ---------- */
 
 do $$
 declare f record;
 begin
   for f in select p.oid::regprocedure as name, p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in
-    ('x_me', 'x_admin', 'x_password', 'x_name', 'x_team', 'x_email_admins', 'my_home', 'add_league', 'join_league', 'cancel_request', 'league_people',
+    ('x_me', 'x_admin', 'x_password', 'x_name', 'x_team', 'x_email_admins', 'x_email_mpffl', 'mpffl_password', 'my_home', 'add_league', 'join_league', 'cancel_request', 'league_people',
      'answer_request', 'assign_team', 'remove_member', 'new_password', 'leave_league', 'delete_league', 'mpffl_arrive') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.name);
     if f.proname not like 'x\_%' then execute format('grant execute on function %s to authenticated', f.name); end if;
@@ -271,4 +330,4 @@ union all
 select case when not has_table_privilege('authenticated', 'public.leagues', 'select') and not has_table_privilege('anon', 'public.leagues', 'select') then 'OK' else 'PROBLEM' end || ' passwords cannot be read directly'
 union all
 select case when has_function_privilege('authenticated', 'public.join_league(text, text)', 'execute') and not has_function_privilege('anon', 'public.join_league(text, text)', 'execute')
-  and not has_function_privilege('authenticated', 'public.x_email_admins(uuid)', 'execute') then 'OK' else 'PROBLEM' end || ' only signed-in people can use the site';
+  and not has_function_privilege('authenticated', 'public.x_email_admins(uuid)', 'execute') and not has_function_privilege('anon', 'public.mpffl_password(boolean)', 'execute') then 'OK' else 'PROBLEM' end || ' only signed-in people can use the site';

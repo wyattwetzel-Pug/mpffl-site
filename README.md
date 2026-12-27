@@ -330,6 +330,7 @@ Putting it online, bidding from each owner's device, turning auction results int
 - Whoever adds a Sleeper or public ESPN league is its admin and gets a league password made by the site. Someone who types it is
   put on the admin's Members page, and the admin picks their team. Nobody sees a league before that. Google sign-in only,
   because this project does not check email sign-ups.
+- MPFFL has a league password too, on the commissioner's Account page (Admin on). Typing it puts the person under League Accounts, waiting for a team, and emails the commissioner.
 - `database/leagues.sql` holds the rules. `database/leagues_email.sql` turns on the emails to admins (Brevo; key in Supabase's Vault as `brevo_key`).
 - A new league site is one file in `site/leagues/connectors/`, listed in its `index.js` and in the Content-Security-Policy line of `site/leagues/index.html`.
 - Try the whole website with pretend people: `cd tools/leagues && npm install`, then `node tools/leagues/practice.mjs`. Check the rules: `node tools/leagues/check.mjs`.

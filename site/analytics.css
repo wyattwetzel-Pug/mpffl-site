@@ -1459,3 +1459,8 @@ html[data-theme="dark"] #page .gotw .gnotes { border-color: rgba(233, 220, 190, 
 
 /* The Playoffs page's lists and tables: each team's logo beside its name. */
 #page .bk-page .bk-team img { width: 1.6em; height: 1.6em; margin-right: .4em; object-fit: contain; vertical-align: middle; }
+
+/* The MPFFL password on the commissioner's Account page */
+.acctcode { margin: 6px 0 12px; color: var(--ink); font: 700 34px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .1em; text-align: center; }
+html[data-theme="dark"] .acctcode { color: #e3c878; }
+.acctpassbtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 12px; }
