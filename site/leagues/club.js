@@ -159,7 +159,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   }
   const votes = () => window.GOTW?.adminCard() || "";
 
-  const settings = settingsPages({ esc, notice, logo: logoOf, league, site, row, to, members, votes, winners: (title) => ctx.awardWinners(title) });
+  const settings = settingsPages({ esc, notice, icon, logo: logoOf, league, site, row, to, members, votes, winners: (title) => ctx.awardWinners(title) });
   // Draws the admin's part of the page. What someone is typing stays, unless it has just been saved.
   async function fill({ forget = false } = {}) {
     const hash = location.hash;

@@ -80,3 +80,38 @@ html[data-look="navy"] { --tab: #2c4f86; } html[data-look="maroon"] { --tab: #7c
 [data-fit].antiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .lgset .either { display: flex; gap: 8px; } .lgset .set form .either select { flex: none; width: 74px; padding-right: 6px; } .lgset .set form .numbers label { font-size: 16px; } .lgset .lead { margin: 14px 0 0; font-weight: 700; } .lgset .note.after { margin: 6px 0 0; }
 .lgset .set .signlist select[data-part="tag"] { width: 150px; }
+
+/* Branding > Settings, as in the user's pictures. --p is 1 pixel of those pictures (1555 wide), so it grows and shrinks with the site. */
+.lgset { --p: calc(var(--u) / .8676); }
+.moneytab { --goldtext: #7a5a14; --edge: var(--line); }
+html[data-theme="dark"] .moneytab { --card: #132e20; --card2: #1a3a2a; --field: #1a3a2a; --edge: #4a6155; --line: #4a6155; --gold: #e8be61; --goldtext: #e9c25f; --text: #f7f3e8; --muted: #cdd6cc; color: var(--text); }
+html[data-theme="dark"] body:has(.moneytab) { background-color: #0a2016; }
+.moneytab .card { border: 1px solid var(--edge); background: var(--card); } html[data-theme="dark"] .moneytab .set { background: linear-gradient(#153022, #112c1f); }
+.moneytab h2 svg { flex: none; fill: none; stroke: var(--goldtext); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.moneytab .rows li, .moneytab .rows li + li { border: 1px solid var(--edge); background: var(--card2); }
+.moneytab .rows li { margin-bottom: 10px; padding: 11px 16px; border-radius: 14px; } .moneytab .rows li:last-child { margin-bottom: 0; }
+.moneytab .switch[aria-checked="true"] { border-color: var(--gold); background: #e8be61; } .moneytab .switch[aria-checked="true"] i { background: #1f2710; }
+.lgset .moneytab .ruled { display: flex; align-items: center; gap: 18px; } .moneytab .ruled::after { flex: 1; height: 1px; background: var(--goldtext); content: ""; }
+.lgset .moneytab .set :is(input, textarea, form select) { border-color: var(--edge); } html[data-theme="dark"] .lgset .moneytab .set :is(input, textarea, form select) { border-color: #a9bcae; } .moneytab ::placeholder { color: var(--muted); opacity: 1; }
+.moneytab .pickteam a.card { background: var(--card2); } .moneytab .pickteam a > span:not(.lglogo) { flex: 1; min-width: 0; } .moneytab .pickteam .go { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.moneytab h2 { display: flex; align-items: center; gap: 14px; } .moneytab h2 svg { width: 30px; height: 30px; }
+@media (min-width: 900px) {
+  .lgset .subtabs { gap: calc(12 * var(--p)); margin-bottom: calc(28 * var(--p)); } .lgset .subtabs a { padding: calc(9 * var(--p)) calc(23 * var(--p)); font-size: calc(21.3 * var(--p)); }
+  .moneytab { margin: 0 calc(-41 * var(--p)) 0 calc(-16 * var(--p)); }
+  .lgset .moneytab .set { margin-bottom: calc(26 * var(--p)); padding: calc(18 * var(--p)) calc(27 * var(--p)) calc(29 * var(--p)) calc(32 * var(--p)); border-radius: calc(22 * var(--p)); font-size: calc(21 * var(--p)); }
+  .lgset .moneytab h2 { gap: calc(28 * var(--p)); margin-bottom: calc(8 * var(--p)); font-size: calc(39.2 * var(--p)); line-height: 1.1; } .lgset .moneytab h2:has(svg) { font-size: calc(34 * var(--p)); } .moneytab h2 svg { width: calc(38 * var(--p)); height: calc(38 * var(--p)); margin-right: calc(-6 * var(--p)); }
+  .lgset .moneytab .note { margin-bottom: calc(24 * var(--p)); font-size: calc(22.4 * var(--p)); } .lgset .moneytab .words .note { margin-bottom: calc(14 * var(--p)); font-size: calc(20.4 * var(--p)); }
+  .moneytab .rows li { gap: calc(30 * var(--p)); min-height: calc(68 * var(--p)); margin-bottom: calc(10 * var(--p)); padding: calc(5 * var(--p)) calc(28 * var(--p)); } .moneytab .who b { font-size: calc(23.2 * var(--p)); line-height: 1.15; } .moneytab .who small { font-size: calc(20.1 * var(--p)); line-height: 1.25; }
+  .moneytab .switch { width: calc(62 * var(--p)); height: calc(34 * var(--p)); } .moneytab .switch i { top: 50%; left: calc(5 * var(--p)); width: calc(24 * var(--p)); height: calc(24 * var(--p)); transform: translateY(-50%); } .moneytab .switch[aria-checked="true"] i { left: calc(31 * var(--p)); }
+  .moneytab .switch + .who { padding-left: calc(30 * var(--p)); background: linear-gradient(var(--edge), var(--edge)) left / 1px calc(36 * var(--p)) no-repeat; }
+  .lgset .moneytab .ruled { margin: calc(14 * var(--p)) 0 calc(4 * var(--p)); font-size: calc(20.4 * var(--p)); }
+  .lgset .moneytab .numbers { gap: calc(9 * var(--p)) calc(36 * var(--p)); } .lgset .moneytab .wide1 { grid-template-columns: 1fr; } .lgset .moneytab .wide2 { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(45 * var(--p)); } .lgset .moneytab .wide3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lgset .moneytab .five { grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: calc(42 * var(--p)); }
+  .lgset .moneytab .set form .numbers label { margin: 0 0 calc(4 * var(--p)); font-size: calc(16.8 * var(--p)); line-height: 1.25; } .lgset .moneytab .lead { margin: calc(6 * var(--p)) 0 0; font-size: calc(16.8 * var(--p)); }
+  .lgset .moneytab .set :is(input, form select) { height: calc(38 * var(--p)); padding: 0 calc(15 * var(--p)); border-radius: calc(10 * var(--p)); font-size: calc(19 * var(--p)); } .lgset .moneytab .either { gap: calc(18 * var(--p)); } .lgset .moneytab .set form .either select { width: calc(82 * var(--p)); }
+  .lgset .moneytab .set form > .button { margin-top: calc(14 * var(--p)); padding: calc(10 * var(--p)) calc(32 * var(--p)); font-size: calc(21 * var(--p)); }
+  .lgset .moneytab .words form label, .lgset .moneytab .words form .numbers label { margin: 0 0 calc(7 * var(--p)); font-size: calc(21 * var(--p)); } .lgset .moneytab .words input { height: calc(45 * var(--p)); padding: 0 calc(20 * var(--p)); font-size: calc(20 * var(--p)); }
+  .lgset .moneytab .words .numbers { gap: calc(14 * var(--p)) calc(55 * var(--p)); margin-bottom: calc(14 * var(--p)); } .moneytab .words .numbers > div { position: relative; } .moneytab .words .numbers > :nth-child(-n + 3) + :nth-child(-n + 3)::before { position: absolute; top: 0; bottom: 0; left: calc(-28 * var(--p)); width: 1px; background: var(--edge); content: ""; } .moneytab .words .numbers > :nth-child(4) { grid-column: 1 / -1; width: 38.4%; }
+  .lgset .moneytab .words textarea { display: block; min-height: calc(112 * var(--p)); padding: calc(10 * var(--p)) calc(20 * var(--p)); border-radius: calc(12 * var(--p)); font-size: calc(19 * var(--p)); line-height: 1.5; } .lgset .moneytab .words .note.after { margin: calc(12 * var(--p)) 0 0; }
+  .lgset .moneytab .pickteam { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(15 * var(--p)) calc(19 * var(--p)); } .lgset .moneytab .pickteam a.card { gap: calc(22 * var(--p)); min-height: calc(80 * var(--p)); padding: calc(6 * var(--p)) calc(20 * var(--p)); border-radius: calc(14 * var(--p)); }
+  .moneytab .pickteam .lglogo img { width: calc(64 * var(--p)); height: calc(64 * var(--p)); } .moneytab .pickteam b { font-size: calc(22.5 * var(--p)); line-height: 1.2; } .moneytab .pickteam small { font-size: calc(19.4 * var(--p)); }
+}
