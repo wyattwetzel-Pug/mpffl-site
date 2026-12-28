@@ -301,11 +301,14 @@ html:not([data-theme="dark"]) body .auctop::before { -webkit-mask-image: linear-
 }
 
 /* Division Stats: the four long column names wrap onto two lines instead of running into each other. */
-:root body .dvcard thead th:nth-child(n+6) { white-space: normal; line-height: 1.1; }
+/* W and L give up a little room, and the names are set a size smaller. */
+:root body .dvcard thead th:nth-child(2), :root body .dvcard thead th:nth-child(3) { width: 5.4%; }
+:root body .dvcard thead th:nth-child(4), :root body .dvcard thead th:nth-child(5) { width: 11.6%; }
+:root body .dvcard thead th:nth-child(n+6) { white-space: normal; line-height: 1.1; font-size: calc(10 * var(--v)); letter-spacing: 0; }
 
-/* Analytics: the salary key wraps inside its card, and the number in the ring shrinks with the ring. */
-:root body .andonut li { grid-template-columns: 14px auto minmax(0, 1fr); }
-:root body .andonut li span { white-space: normal; }
+/* Analytics: each salary band shows its count on the line under it, so the key stays inside its card, and the number in the ring shrinks with the ring. */
+:root body .andonut li { grid-template-columns: 14px minmax(0, 1fr); row-gap: 1px; }
+:root body .andonut li span { grid-column: 2; text-align: left; white-space: nowrap; }
 :root body .andonutring { container-type: inline-size; }
-:root body .andonutring strong { font-size: clamp(16px, 22cqw, 30px); }
+:root body .andonutring strong { font-size: clamp(15px, 18cqw, 30px); }
 :root body .andonutring span { font-size: clamp(10px, 10cqw, 14px); }
