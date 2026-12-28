@@ -301,10 +301,9 @@ html:not([data-theme="dark"]) body .auctop::before { -webkit-mask-image: linear-
 }
 
 /* Division Stats: the four long column names wrap onto two lines instead of running into each other. */
-/* W and L give up a little room, and the names are set a size smaller. */
-:root body .dvcard thead th:nth-child(2), :root body .dvcard thead th:nth-child(3) { width: 5.4%; }
-:root body .dvcard thead th:nth-child(4), :root body .dvcard thead th:nth-child(5) { width: 11.6%; }
-:root body .dvcard thead th:nth-child(n+6) { white-space: normal; line-height: 1.1; font-size: calc(10 * var(--v)); letter-spacing: 0; }
+/* The column names are written in normal capitals, which take far less room than all capitals. */
+:root body .dvcard thead th { text-transform: none; letter-spacing: 0; font-size: calc(13 * var(--v)); }
+:root body .dvcard thead th:nth-child(n+6) { white-space: normal; line-height: 1.1; font-size: calc(11.5 * var(--v)); }
 
 /* Analytics: each salary band shows its count on the line under it, so the key stays inside its card, and the number in the ring shrinks with the ring. */
 :root body .andonut li { grid-template-columns: 14px minmax(0, 1fr); row-gap: 1px; }
