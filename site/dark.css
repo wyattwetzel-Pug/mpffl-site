@@ -280,7 +280,7 @@ html[data-theme="dark"] #page .bk-table { background: #0d1b14; }
 html[data-theme="dark"] #page .bk-table th, html[data-theme="dark"] #page .bk-table td { border-bottom: 1px solid #20372c; }
 html[data-theme="dark"] #page .bk-table tr.mine td { background: #252e1a; }
 html[data-theme="dark"] .bk-table .meter span { background: #11221a; }
-html[data-theme="dark"] body:has(.auctop.pool) { background: #0d1b14; --card: #0e1d15; --line: #1c3026; }
+html[data-theme="dark"] body:has(main:not([hidden]) .auctop.pool) { background: #0d1b14; --card: #0e1d15; --line: #1c3026; }
 html[data-theme="dark"] #auction-page .poolview .toggle.positions button { border: 1px solid #1e3328; background: #0d1b14; color: #b4dac4; }
 html[data-theme="dark"] #auction-page .poolball .laces { stroke: #abe3c3; }
 html[data-theme="dark"] #auction-page .poolfind { background: #0d1b14; }

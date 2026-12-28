@@ -2179,7 +2179,7 @@ body[data-page="playoffs"] main { max-width: 1672px; }
   :root { --m: clamp(.66px, min(.0565vw, .109vh), 1px); --side: calc(253 * var(--m)); }
   body { padding-left: var(--side); }
   /* The pages scale with the room left beside the bar. */
-  main, footer { --u: clamp(.64px, calc((100vw - var(--side)) / 1536), 1px); }
+  main, footer { --u: clamp(.64px, calc((100vw - var(--side)) / 1536), 1.4px); }
   .top, #scrim { display: none; }
   .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; width: var(--side); padding: 0 calc(12 * var(--m)) calc(14 * var(--m)); }
 }
@@ -2397,7 +2397,7 @@ body[data-page="voting"]::before { display: none; }
 body[data-page="voting"] main { max-width: none; margin-right: 0; padding: 0; }
 body[data-page="voting"] footer { color: #dcd4c4; }
 .votingpage { container: voting / inline-size; min-height: 100vh; background: linear-gradient(#0d2416 0, #0f2a1a 55%, #31503a 100%); }
-.avpage { --v: clamp(.6px, min(calc(100cqw / 1376), calc(100vh / 755)), 1.15px); max-width: calc(1376 * var(--v)); margin: 0 auto; padding-bottom: calc(12 * var(--v)); font-family: var(--serif); }
+.avpage { --v: clamp(.6px, min(calc(100cqw / 1376), calc(100vh / 755)), 1.4px); max-width: calc(1376 * var(--v)); margin: 0 auto; padding-bottom: calc(12 * var(--v)); font-family: var(--serif); }
 .avbanner svg { display: block; width: 100%; height: auto; }
 .avbanner { width: 100cqw; margin-left: calc(50% - 50cqw); }
 .avbanner .avwide { width: calc(1376 * var(--v)); margin: 0 auto; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
@@ -3392,7 +3392,7 @@ body[data-page="bracket"]::before { left: var(--side, 0px); width: auto; height:
 
 /* Auction Pool, drawn like the picture. Sizes are the picture's own pixels (k). */
 #auction-page { --k: calc(1.143 * var(--u)); }
-body:has(.auctop.pool) { background: #fbf9f4; --card: #faf5ec; --line: #eadfca; }
+body:has(main:not([hidden]) .auctop.pool) { background: #fbf9f4; --card: #faf5ec; --line: #eadfca; }
 #auction-page .poolhead::before { content: ""; position: absolute; z-index: 0; top: calc(-24 * var(--k)); right: calc(-20 * var(--k)); width: calc(1055 * var(--k)); height: calc(142 * var(--k)); pointer-events: none;
   background: url("art/auction-top.jpg") 0 0 / 100% 100% no-repeat;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%), linear-gradient(180deg, #000 72%, transparent); -webkit-mask-composite: source-in;
@@ -4187,8 +4187,8 @@ html:not([data-theme="dark"]) .teamtabs:has(+ .goatspage .hof) { background: non
 .groster h2.long { font-size: calc(23 * var(--c)); line-height: 1.05; overflow-wrap: break-word; white-space: normal; }
 
 /* Auction: the picture across the top. Sizes follow its width, from a 1576 wide drawing. */
-body:has(.auctop)::before { display: none; }
-body:has(.auctop) main:not([hidden]) { padding-top: 0; }
+body:has(main:not([hidden]) .auctop)::before { display: none; }
+body:has(main:not([hidden]) .auctop) main:not([hidden]) { padding-top: 0; }
 .auctop { container-type: inline-size; position: relative; aspect-ratio: 1576 / 216; margin: 0 calc(-16 * var(--u)) calc(18 * var(--u)) calc(-20 * var(--u)); background: linear-gradient(90deg, rgba(6, 22, 13, .3), rgba(6, 22, 13, 0) 40%), #0c2015 url("art/auction-top.jpg") center / cover no-repeat; }
 body:not(.auctionwide) .auctop { margin-left: calc(-45 * var(--u)); margin-right: calc(-41 * var(--u)); }
 .auctop .atwords { color: #fbf4e2; font-family: var(--serif); text-shadow: 0 1px 6px rgba(2, 12, 7, .65); }
