@@ -195,7 +195,13 @@ html[data-theme="dark"] #page .withlineup .lineup, html[data-theme="dark"] #page
 html[data-theme="dark"] .withlineup .lineup th { background: #11221a; }
 html[data-theme="dark"] .withlineup .lineup td.extra.divide span { background: #11221a; }
 html[data-theme="dark"] .withlineup .lineup td.extra.divide span.win { background: #252e1a; color: #abe3b7; }
-html[data-theme="dark"] .withlineup .slot.s-wr { background: #382f5a; }
+html[data-theme="dark"] .withlineup .slot.s-qb { background: var(--pos-qb); }
+html[data-theme="dark"] .withlineup .slot.s-rb { background: var(--pos-rb); }
+html[data-theme="dark"] .withlineup .slot.s-wr { background: var(--pos-wr); }
+html[data-theme="dark"] .withlineup .slot.s-te { background: var(--pos-te); }
+html[data-theme="dark"] .withlineup .slot.s-flex { background: var(--pos-flex); }
+html[data-theme="dark"] .withlineup .slot.s-sflex { background: var(--pos-sflex); }
+html[data-theme="dark"] .withlineup .slot.s-k { background: var(--pos-k); }
 html[data-theme="dark"] #page .withcontracts .roster > .card { border: 1px solid #20372c; background: #0d1b14; }
 html[data-theme="dark"] .withcontracts .contracts th { background: #11221a; }
 html[data-theme="dark"] .withcontracts .contracts td:nth-child(5) .usd { background: #11221a; }

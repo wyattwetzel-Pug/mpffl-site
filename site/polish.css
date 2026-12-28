@@ -33,6 +33,7 @@ html[data-theme="dark"], .votingpage, .an {
 }
 :root body :is(.standtabs a, .newstabs button, .bk-tabs button, .dvtabs button, .awardtabs a, .antabs a, .txtabs button, .afgtabs button, .avtabs button, .teamtabs a),
 :root body #page .gotw .gtabs button,
+:root body #page .avtabs button,
 :root body #page .txtabs button {
   border-color: transparent;
   background: transparent;
@@ -51,12 +52,14 @@ html[data-theme="dark"], .votingpage, .an {
 }
 /* Tabs that stand on their own (no strip around them) keep a thin edge, so they still read as buttons. */
 :root body :is(.txtabs button, .afgtabs button, .avtabs button),
-:root body #page .txtabs button { border: 1px solid var(--tabbar-edge); background: var(--tabbar-bg); }
+:root body #page .txtabs button, :root body #page .avtabs button { border: 1px solid var(--tabbar-edge); background: var(--tabbar-bg); }
 /* The chosen tab, the same green everywhere. */
 :root body :is(.standtabs a[aria-current], .newstabs button[aria-pressed="true"], .bk-tabs button[aria-pressed="true"], .dvtabs button[aria-pressed="true"],
   .awardtabs a[aria-current="page"], .antabs a[aria-current="page"], .txtabs button[aria-pressed="true"], .afgtabs button[aria-pressed="true"],
   .avtabs button[aria-pressed="true"], .teamtabs a[aria-current="page"]),
 :root body #page .gotw .gtabs button.on,
+:root body #page .teamtabs a[aria-current="page"],
+:root body #page .avtabs button[aria-pressed="true"],
 :root body #page .txtabs button[aria-pressed="true"],
 :root body #page .bk-page.games .bk-tabs button[aria-pressed="true"] {
   border-color: transparent;
