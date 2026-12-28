@@ -1,0 +1,265 @@
+/* One look for the pieces every page shares, loaded after the other style sheets.
+   1. Tab bars: every row of tabs (Standings, My Team, Playoffs, Game of the Week, News, Analytics, Awards, Division Stats,
+      Transactions, Legacy) has the same colours, type and pill shape, with the chosen tab in green.
+   2. Phones: a bar of the main pages along the bottom like an app, smaller page titles, tabs on one line that swipe
+      sideways, and the small print left off so the page shows the scores and tables first.
+   This file is not run through tools/make_dark.py, so both looks are set here. */
+
+:root {
+  --tabbar-bg: #fbf9f4;
+  --tabbar-edge: #d8cfbd;
+  --tab-ink: #12251a;
+  --tab-hover: #efe8da;
+  --tab-on: linear-gradient(#35603f, #2a5236);
+  --tab-on-ink: #fbf6ea;
+  --appbar-h: 62px;
+}
+/* Dark Mode, and the pages that are dark green in both looks (Awards Voting, Analytics). */
+html[data-theme="dark"], .votingpage, .an {
+  --tabbar-bg: rgba(8, 30, 18, .88);
+  --tabbar-edge: rgba(120, 140, 112, .55);
+  --tab-ink: #f3ecda;
+  --tab-hover: rgba(255, 255, 255, .06);
+}
+
+/* ---------- 1. Tab bars ---------- */
+
+/* Bars drawn as one rounded strip with the tabs inside it. */
+:root body :is(.standtabs, .newstabs, .bk-tabs, .dvtabs, .awardtabs, .antabs),
+:root body #page .gotw .gtabs {
+  border: 1px solid var(--tabbar-edge);
+  background: var(--tabbar-bg);
+  box-shadow: none;
+}
+:root body :is(.standtabs a, .newstabs button, .bk-tabs button, .dvtabs button, .awardtabs a, .antabs a, .txtabs button, .afgtabs button, .avtabs button, .teamtabs a),
+:root body #page .gotw .gtabs button,
+:root body #page .txtabs button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--tab-ink);
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: none;
+}
+:root body :is(.standtabs a, .newstabs button, .bk-tabs button, .dvtabs button, .awardtabs a, .antabs a, .txtabs button, .afgtabs button, .avtabs button, .teamtabs a):hover,
+:root body #page .gotw .gtabs button:hover:not(.on),
+:root body #page .txtabs button:hover {
+  background: var(--tab-hover);
+  text-decoration: none;
+}
+/* Tabs that stand on their own (no strip around them) keep a thin edge, so they still read as buttons. */
+:root body :is(.txtabs button, .afgtabs button, .avtabs button),
+:root body #page .txtabs button { border: 1px solid var(--tabbar-edge); background: var(--tabbar-bg); }
+/* The chosen tab, the same green everywhere. */
+:root body :is(.standtabs a[aria-current], .newstabs button[aria-pressed="true"], .bk-tabs button[aria-pressed="true"], .dvtabs button[aria-pressed="true"],
+  .awardtabs a[aria-current="page"], .antabs a[aria-current="page"], .txtabs button[aria-pressed="true"], .afgtabs button[aria-pressed="true"],
+  .avtabs button[aria-pressed="true"], .teamtabs a[aria-current="page"]),
+:root body #page .gotw .gtabs button.on,
+:root body #page .txtabs button[aria-pressed="true"],
+:root body #page .bk-page.games .bk-tabs button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--tab-on);
+  color: var(--tab-on-ink);
+  font-weight: 700;
+  box-shadow: none;
+}
+:root body .teamtabs a[aria-current="page"]::after { display: none; }
+:root body :is(.awardtabs a, .dvtabs button, .avtabs button) svg { stroke: currentColor; color: inherit; }
+:root body .awardtabs a + a::before { display: none; }
+
+/* ---------- 2. Phones ---------- */
+
+.appbar { display: none; }
+
+@media (max-width: 640px) {
+  /* The bar of main pages along the bottom; "More" opens the full list. The top strip keeps only the logo. */
+  .appbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 35;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: calc(var(--appbar-h) + env(safe-area-inset-bottom, 0px));
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(7, 28, 18, .96);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .appbar a, .appbar button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: #b9c4b2;
+    font: 600 11px/1.1 var(--sans);
+    letter-spacing: .01em;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .appbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .appbar a[aria-current="page"] { color: #f0cd74; }
+  .appbar a[aria-current="page"] svg { stroke-width: 2.1; }
+  .appbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body { padding-bottom: calc(var(--appbar-h) + env(safe-area-inset-bottom, 0px)); }
+  .menu-open .appbar { visibility: hidden; }
+
+  .top { height: 52px; padding-left: 14px; }
+  #menu-button { display: none !important; }
+  .top .brand { font-size: 25px; }
+  .top .brand img { width: 30px; height: 27px; }
+
+  /* Every row of tabs stays on one line and swipes sideways, with readable words. */
+  :root body :is(.standtabs, .newstabs, .bk-tabs, .dvtabs, .awardtabs, .antabs, .avtabs, .txtabs, .afgtabs),
+  :root body #page .gotw .gtabs,
+  :root body .awardtabs:first-child {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 2px;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 3px;
+    overflow-x: auto;
+    border-radius: 999px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  :root body :is(.standtabs, .newstabs, .bk-tabs, .dvtabs, .awardtabs, .antabs, .avtabs, .txtabs, .afgtabs)::-webkit-scrollbar,
+  :root body #page .gotw .gtabs::-webkit-scrollbar,
+  :root body .teamtabs::-webkit-scrollbar { display: none; }
+  :root body :is(.standtabs a, .newstabs button, .bk-tabs button, .dvtabs button, .awardtabs a, .antabs a, .avtabs button, .txtabs button, .afgtabs button),
+  :root body #page .gotw .gtabs button,
+  :root body #page .txtabs button {
+    display: inline-flex;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  :root body :is(.awardtabs a, .dvtabs button, .avtabs button) svg { width: 16px; height: 16px; }
+  :root body :is(.avtabs, .txtabs, .afgtabs) { border: 0; padding: 0; background: none; }
+  :root body .awardtabs, :root body .awardtabs:first-child { width: 100%; }
+  :root body #page .gotw .glive { padding: 1px 5px; font-size: 9px; }
+
+  /* My Team and team pages: the tabs swipe on one line; "Your team" sits on the line under them. */
+  :root body .teamtabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    justify-content: start;
+    gap: 2px;
+    margin: 0 0 14px;
+    padding: 0 0 8px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--tabbar-edge);
+    scrollbar-width: none;
+  }
+  :root body .teamtabs a, :root body .teamtabs a[aria-current="page"], :root body #page .teamtabs a, :root body #page .teamtabs a[aria-current="page"] {
+    grid-row: 1;
+    min-width: 0;
+    padding: 8px 13px;
+    border-radius: 999px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  :root body .teamtabs .myteam { grid-row: 2; grid-column: 1 / span 3; justify-content: flex-start; width: auto; margin: 6px 0 0; }
+
+  /* Page titles: one size and style on every page, and much shorter. */
+  :root body .teamhero { min-height: 0; padding: 12px 0 10px; }
+  :root body .teamhero .fullslot { width: 64px; height: auto; margin: 0; }
+  :root body .teamhero .fullslot.pair { width: 132px; gap: 4px; }
+  :root body .teamhero .fullslot.pair .coach { flex-basis: 64px; }
+  :root body .teamhero .fullphoto { max-height: none; border-width: 2px; border-radius: 10px; }
+  :root body .teamhero .fullslot figcaption { display: none; }
+  :root body .teamhero .crest { width: 64px; height: 64px; }
+  :root body .teamhero .who { margin-left: 14px; }
+  :root body[data-page] .teamhero .who h1:not(.long) { font-size: 32px; }
+  :root body[data-page] .teamhero .who h1::before { font-size: 11px; }
+  :root body[data-page] .teamhero .who p { font-size: 14px; }
+
+  :root body .standhero { padding: 14px 12px 12px; text-align: center; }
+  :root body .standtitle { height: auto; padding-left: 0; border-left: 0; }
+  :root body .standpage .standtitle h1 { font-size: 34px; }
+  :root body .standtitle h1 small { font-size: 11px; letter-spacing: .3em; }
+  :root body .standtitle p { margin-top: 6px; font-size: 11px; letter-spacing: .14em; }
+  :root body .standtabs { margin: 0 12px 14px; }
+
+  :root body .newstop { margin-bottom: 14px; padding-top: 14px; }
+  :root body .newstop h1 { font-size: 34px; }
+  :root body .newskick { font-size: 13px; }
+  :root body .newskick img { width: 18px; }
+  :root body :is(.newssub, .newsdate) { display: none; }
+  :root body .newsbar { gap: 10px; margin-bottom: 14px; }
+  :root body .newssearch { min-height: 40px; padding: 0 14px; }
+  :root body .newssearch input { font-size: 15px; }
+
+  :root body .coachtop { margin-bottom: 14px; padding-top: 14px; }
+  :root body .coachtop h1 { font-size: 34px; }
+  :root body .coachkick { font-size: 13px; }
+  :root body .coachkick img { width: 20px; }
+  :root body .coachsub { display: none; }
+
+  :root body .bk-head { padding-bottom: 10px; }
+  :root body .bk-page .bk-head h1 { font-size: 34px; }
+  :root body .bk-back, :root body .playoffpage > p:first-child { display: none; }
+  :root body .bk-head .yearpick { height: 34px; margin-top: 8px; font-size: 14px; }
+
+  /* Game of the Week: a short title, then both teams side by side under it, the helmets above their names. */
+  :root body #page .gotw .gtop { padding: 12px 10px 14px; }
+  :root body #page .gotw .gtop .gkick { font-size: 13px; }
+  :root body #page .gotw .gtop .gkick .glaurel { width: 18px; }
+  :root body #page .gotw .gtop .gbig { margin-top: 2px; font-size: 28px; }
+  :root body #page .gotw .gtop .gweek { margin-top: 4px; }
+  :root body #page .gotw .gtop .gweek i { width: 50px; }
+  :root body #page .gotw .gtop .gweek select { font-size: 13px; }
+  :root body #page .gotw .gtop .gplates { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); justify-items: stretch; gap: 6px; width: 100%; margin-top: 10px; }
+  :root body #page .gotw .gtop .gplate, :root body #page .gotw .gtop .gplate.gright { flex-direction: column-reverse; align-items: center; gap: 4px; width: auto; padding: 0; }
+  :root body #page .gotw .gtop .ghelm { width: 46px; }
+  :root body #page .gotw .gtop .gpn { gap: 2px; }
+  :root body #page .gotw .gtop .gpn b { font-size: 17px; }
+  :root body #page .gotw .gtop .gpn > span:last-child { font-size: 13px; }
+  :root body #page .gotw .gtop .gseedchip { padding: 1px 8px; font-size: 10px; }
+  :root body #page .gotw .gtop .gvs { width: 42px; height: 28px; border-width: 1.5px; border-radius: 9px; font-size: 15px; }
+  :root body #page .gotw .gtabs { width: auto; margin: 12px 10px 4px; }
+
+  /* Left off on a phone: where the numbers come from, when they were checked, and the longer explanations.
+     All of it is still on the same pages on a computer. */
+  :root body #footer, :root body .legal { display: none; }
+  :root body p.note[data-stamp], :root body p.sub.updated[data-stamp] { display: none; }
+  :root body .gwhy, :root body .bk-note, :root body .bk-glance, :root body .mt-note { display: none; }
+  :root body .movehint { font-size: 13px; }
+
+  /* Fewer columns in the standings and lineups: For/Against becomes just For, and the lineup drops its rank. */
+  :root body .divisions .standings th:nth-child(6), :root body .divisions .standings td:nth-child(6) { display: none; }
+  :root body .withlineup:not(.withcontracts) section.lineup th:last-child, :root body .withlineup:not(.withcontracts) section.lineup td:last-child { display: none; }
+
+  /* Cards: the same rounded corners and gaps between them on every page. */
+  :root body .card, :root body .stat { border-radius: 16px; }
+  :root body .grid, :root body .divisions { gap: 14px; margin-bottom: 14px; }
+  :root body .card { margin-bottom: 14px; }
+}

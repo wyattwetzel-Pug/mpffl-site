@@ -1849,9 +1849,11 @@
   const sidebar = document.getElementById("sidebar");
   const menuButton = document.getElementById("menu-button");
   const scrim = document.getElementById("scrim");
+  const moreButton = document.getElementById("appbar-more"); // "More" on the phone bar along the bottom
   function showMenu(open) {
     document.body.classList.toggle("menu-open", open);
     menuButton.setAttribute("aria-expanded", String(open));
+    moreButton?.setAttribute("aria-expanded", String(open));
     scrim.hidden = !open;
   }
   function openGroup(button, open) {
@@ -1859,6 +1861,7 @@
     document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
   }
   menuButton.addEventListener("click", () => showMenu(!document.body.classList.contains("menu-open")));
+  moreButton?.addEventListener("click", () => showMenu(true));
   scrim.addEventListener("click", () => showMenu(false));
   sidebar.addEventListener("click", (event) => {
     const group = event.target.closest(".group > button");
@@ -1870,7 +1873,7 @@
     if (event.key !== "Escape") return;
     if (document.body.classList.contains("menu-open")) {
       showMenu(false);
-      menuButton.focus();
+      (menuButton.offsetParent ? menuButton : moreButton || menuButton).focus();
     }
   });
   window.addEventListener("hashchange", () => { showMenu(false); });
@@ -1974,7 +1977,7 @@
     else page.innerHTML = home();
     // A team's page counts as Standings, and one matchup as Matchups.
     const marked = current === "teams" || current === "playoffs" ? "home" : current === "matchup" ? "league" : current === "notebook" ? "my" : branding ? "branding" : current;
-    for (const a of document.querySelectorAll("#sidebar nav a")) {
+    for (const a of document.querySelectorAll("#sidebar nav a, .appbar a")) {
       if ((a.dataset.page || "account") === marked) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     }

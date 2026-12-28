@@ -17,7 +17,7 @@ dialog.pp {
 }
 dialog.pp::backdrop { background: rgba(30, 28, 22, .5); }
 body:has(dialog.pp[open]) { overflow: hidden; }
-.pp h2, .pp h3 { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; letter-spacing: .005em; }
+.pp h2, .pp h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0; }
 .pp b { font-family: inherit; font-weight: 700; }
 .pp p { margin: 0 0 8px; }
 .pp a { color: #55745D; font-weight: 600; }
@@ -32,8 +32,8 @@ body:has(dialog.pp[open]) { overflow: hidden; }
 .pp-who { flex: 1; min-width: 240px; }
 .pp-who h2 { margin: 0; font-size: 46px; font-weight: 800; line-height: 1; }
 .pp-who p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; color: #4f4c44; font-size: 14px; }
-.pp-pos { padding: 2px 10px; border-radius: 8px; background: #8D8A80; color: #FBFAF6; font-size: 12.5px; font-weight: 700; }
-.pp-pos.QB { background: #4F7FD1; } .pp-pos.RB { background: #4F7F5C; } .pp-pos.WR { background: #8A63C7; } .pp-pos.TE { background: #C95757; } .pp-pos.K { background: #8B6B4A; }
+.pp-pos { padding: 2px 10px; border-radius: 8px; background: var(--pos-flex); color: #FBFAF6; font-size: 12.5px; font-weight: 700; }
+.pp-pos.QB { background: var(--pos-qb); } .pp-pos.RB { background: var(--pos-rb); } .pp-pos.WR { background: var(--pos-wr); } .pp-pos.TE { background: var(--pos-te); } .pp-pos.K { background: var(--pos-k); }
 .pp-rookie { padding: 1px 8px; border-radius: 4px; background: #b9deb9; color: #157f3b; font-size: 12px; }
 .pp-stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; width: 100%; }
 .pp-stat { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid #DEDAD0; border-radius: 14px; background: #FBFAF6; }
