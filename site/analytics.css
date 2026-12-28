@@ -1550,12 +1550,6 @@ html[data-theme="dark"] #page .withlineup .lineup .lu-rank span.loss { backgroun
 html[data-theme="dark"] #page .withlineup .schedule td .win { background: #1f4f2e; color: #a5e6b0; }
 html[data-theme="dark"] #page .withlineup .schedule td .loss { background: #3a1512; color: #f07b6e; }
 html[data-theme="dark"] #page .withlineup .lineup .slot { color: #f6f1e4; }
-html[data-theme="dark"] #page .withlineup .lineup .slot.s-qb { background: #2f506e; }
-html[data-theme="dark"] #page .withlineup .lineup .slot.s-rb { background: #2a5c36; }
-html[data-theme="dark"] #page .withlineup .lineup .slot.s-wr { background: #41375a; }
-html[data-theme="dark"] #page .withlineup .lineup .slot.s-te { background: #6d5227; }
-html[data-theme="dark"] #page .withlineup .lineup .slot.s-flex { background: #4c462a; }
-html[data-theme="dark"] #page .withlineup .lineup .slot.s-sflex { background: #2f4a61; }
 html[data-theme="dark"] #page .withlineup .lineup button.slot.target { background: #123a24; }
 
 @media (max-width: 640px) {
