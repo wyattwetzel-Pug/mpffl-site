@@ -115,3 +115,11 @@ html[data-theme="dark"] body:has(.moneytab) { background-color: #0a2016; }
   .lgset .moneytab .pickteam { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(15 * var(--p)) calc(19 * var(--p)); } .lgset .moneytab .pickteam a.card { gap: calc(22 * var(--p)); min-height: calc(80 * var(--p)); padding: calc(6 * var(--p)) calc(20 * var(--p)); border-radius: calc(14 * var(--p)); }
   .moneytab .pickteam .lglogo img { width: calc(64 * var(--p)); height: calc(64 * var(--p)); } .moneytab .pickteam b { font-size: calc(22.5 * var(--p)); line-height: 1.2; } .moneytab .pickteam small { font-size: calc(19.4 * var(--p)); }
 }
+
+/* A league with no divisions: its one standings table goes across the whole page. */
+@container standings (min-width: 820px) {
+  .standpage .divisions .division:only-child { grid-column: 1 / -1; }
+  .standpage .division:only-child h2::after { width: 26%; }
+  .standpage .division:only-child .standings td.team a.long span { font-size: 1em; }
+  .standpage .division:only-child .standings th:nth-child(1) { width: 7%; } .standpage .division:only-child .standings th:nth-child(2) { width: 37%; } .standpage .division:only-child .standings th:nth-child(n + 3) { width: 14%; }
+}
