@@ -4851,8 +4851,10 @@ body > #season { width: auto; min-width: calc(192 * var(--u)); background: url("
 .acctteam b { font: 700 34px/1.1 var(--serif); }
 .accthelmet { width: 72px; height: 56px; object-fit: contain; }
 .acctwait { margin: 0 0 8px; font-weight: 700; }
-.acct button.acctout { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; min-height: 46px; padding: 0 24px; font-size: 17px; }
-.acct button.acctout svg { width: 20px; height: 20px; }
+.acctdo { display: flex; flex-wrap: wrap; gap: 12px; margin-left: auto; }
+.acct .acctout { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 24px; font-size: 17px; }
+.acct a.acctout { border: 1px solid var(--green); border-radius: 99px; color: var(--green); text-decoration: none; }
+.acct .acctout svg { width: 20px; height: 20px; }
 
 /* Shortcut tiles */
 .accttiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 0 0 24px; }
@@ -4919,7 +4921,7 @@ a.acctrow:hover, .acctrow summary:hover { color: var(--accent, var(--green)); te
   .acctme h2 { font-size: 24px; }
   .acctme p { font-size: 15px; }
   .acctteam b { font-size: 26px; }
-  .acct button.acctout { margin-left: 0; }
+  .acctdo { flex-basis: 100%; margin-left: 0; } .acct .acctout { flex: 1; justify-content: center; padding: 0 12px; white-space: nowrap; }
   .accttiles { grid-template-columns: 1fr 1fr; gap: 10px; }
   .accttile { flex-direction: column; align-items: flex-start; gap: 8px; min-height: 0; padding: 14px; }
   .accttile svg.go { display: none; }

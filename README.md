@@ -328,7 +328,7 @@ Putting it online, bidding from each owner's device, turning auction results int
 
 ## Join / Add a League (other people's leagues)
 - `site/leagues/` is its own small website at pugfantasy.com/leagues/. It shares MPFFL's sign-in service, and nothing else.
-- `site/front-door.js` sends only new visitors there. Anyone who has signed in to MPFFL, pressed "Open MPFFL" or followed a link to a page gets MPFFL.
+- `site/front-door.js` sends only new visitors there. Anyone who has signed in to MPFFL, pressed "Open MPFFL" or followed a link to a page gets MPFFL. Everyone signed in has a **Leagues** button on their Account page that opens the Join / Add page (`leagues/`).
 - Whoever adds a Sleeper or public ESPN league is its admin and gets a league password made by the site. Someone who types it is
   put on the admin's Account page, and the admin picks their team. Nobody sees a league before that. Google sign-in only,
   because this project does not check email sign-ups.

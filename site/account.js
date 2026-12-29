@@ -324,6 +324,7 @@
     team: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.9-4.400 4.100-6.500 8-6.500s7.100 2.100 8 6.500"/>',
     out: '<path d="M14 4.500H6.500v15H14M10 12h10M16.500 8.500 20 12l-3.500 3.500"/>',
     chevron: '<path d="M9 5l7 7-7 7"/>',
+    leagues: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
   };
   const icon = (name, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
   const panel = (id, title, iconName, body, extra = "") =>
@@ -354,7 +355,7 @@
     return `<section class="card account acctprofile">${note()}<div class="acctme">${face}<div><h2 class="nohelm">${ctx.esc(name || "")}` +
       `${roleName ? ` <span class="acctrole ${roleClass}">${roleName}</span>` : ""}</h2><p>${ctx.esc(profile?.email || session.user?.email || "")}</p></div></div>` +
       `<div class="acctmine"><small>Your Team</small>${mine}</div>` +
-      `<button type="button" class="acctout" data-account="out">${icon("out")}Sign out</button></section>`;
+      `<div class="acctdo"><a class="acctout" href="leagues/">${icon("leagues")}Leagues</a><button type="button" class="acctout" data-account="out">${icon("out")}Sign out</button></div></section>`;
   }
 
   // The shortcut tiles under the profile. Each one scrolls to its part of the page.

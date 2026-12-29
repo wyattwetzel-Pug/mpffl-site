@@ -12,6 +12,7 @@ import { NUMBERS, POSITIONS, keyOf, money, same } from "./money.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ICON = {
+  leagues: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
   brush: '<path d="M20 4c-5 1.500-9.500 5.500-11.500 9.500l2.500 2.500C15 14 18.500 9 20 4Z"/><path d="M8 14.500c-2.500 0-3.500 1.800-3.500 3.500 0 1-.5 1.700-1.500 2 4 1 8-.5 7.500-4"/>',
   crown: '<path d="M3.500 8 8 12l4-6 4 6 4.500-4L19 18H5z"/><path d="M5 20.500h14"/>', out: '<path d="M14 4.500H6.500v15H14M10 12h10M16.500 8.500 20 12l-3.500 3.500"/>',
   doc: '<path d="M6 3.500h8.500L19 8v12.500H6z"/><path d="M14 3.500V8h5M9 12h7M9 15.500h7"/>', chevron: '<path d="M9 5l7 7-7 7"/>', gear: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.2"/>',
@@ -129,7 +130,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     return `<div class="acct">${top("Account", "Manage your profile, team, league settings, and administration.")}` +
       `<section class="card account acctprofile"><div class="acctme"><span class="acctface">${esc([...(who || "?")][0].toUpperCase())}${photo ? `<img src="${esc(photo)}" alt="">` : ""}</span><div><h2 class="nohelm" data-own>${esc(who)} <span class="acctrole ${cls}">${role}</span></h2><p>${esc(email)}</p></div></div>` +
       `<div class="acctmine"><small>Your Team</small>${mine ? `<a class="acctteam nohelm" href="#my"><img class="accthelmet" src="${esc(GUEST.logo(mine))}" alt=""><b>${esc(GUEST.names[mine])}</b></a>` : `<p class="acctwait">${row.is_admin ? "Turn Admin on, then pick your team under In the League." : "Waiting for the commissioner to give you a team."}</p>`}</div>` +
-      `<button type="button" class="acctout" data-lg="out">${icon("out")}Sign out</button></section>` +
+      `<div class="acctdo"><a class="acctout" href="leagues/#">${icon("leagues")}Leagues</a><button type="button" class="acctout" data-lg="out">${icon("out")}Sign out</button></div></section>` +
       (row.is_admin ? panel("League Administration", "crown", `<div class="acctstatus"><b>Admin Status</b><button type="button" class="acctpill" data-lg="adminflip" aria-pressed="${adminOn}" aria-label="Admin">${adminOn ? "On" : "Off"}</button></div>` +
         (admin ? `<a class="acctrow link nohelm" href="#news">${icon("doc")}<span>News Editor</span>${icon("chevron", "go")}</a><a class="acctrow link nohelm" href="#voting">${icon("doc")}<span>Awards Voting</span>${icon("chevron", "go")}</a><a class="acctrow link nohelm" href="#branding">${icon("brush")}<span>Branding</span>${icon("chevron", "go")}</a>`
           : '<p class="note">Turn this on to run your league: members, pages, colors, logos, jerseys, news and votes.</p>')) : "") +
