@@ -49,7 +49,7 @@ create index if not exists password_tries_user on public.password_tries (user_id
 -- Photos an admin uploads, made small by the site first. Kept here and not in public storage, so only the league's people see them.
 create table if not exists public.league_photos (
   league_id uuid not null references public.leagues (id) on delete cascade,
-  spot text not null check (spot ~ '^(logo|banner|team-[0-9]{1,10}-(logo|coach|kit[1-3])|(news|awards|champions)-[a-z0-9]{6,12})$'),
+  spot text not null check (spot ~ '^(logo|banner|team-[0-9]{1,10}-(logo|coach|(kit|helmet|pants)[1-3])|(news|awards|champions)-[a-z0-9]{6,12})$'),
   data text not null check (length(data) <= 400000 and data ~ '^data:image/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$'),
   size int not null,
   at timestamptz not null default clock_timestamp(),

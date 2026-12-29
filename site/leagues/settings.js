@@ -70,19 +70,19 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
       const row = (x) => {
         const kits = look.KITS.filter(([k]) => look.has(`team-${x.id}-${k}`)).length;
         const done = [look.has(`team-${x.id}-logo`) ? "Logo ✓" : "No logo", look.has(`team-${x.id}-coach`) ? "Coach ✓" : "No coach photo", `${kits} of 3 jerseys`];
-        const says = own && !kits && !look.has(`team-${x.id}-logo`) && !look.has(`team-${x.id}-coach`) ? "Using your current pictures" : done.join(" · ");
+        const says = own && !["logo", "coach", ...look.UNIFORM].some((k) => look.has(`team-${x.id}-${k}`)) ? "Using your current pictures" : done.join(" · ");
         return `<li><a class="card" href="${esc(to("branding", "teams", x.id))}">${logo(x, "big")}<span><b>${esc(x.name)}</b><small>${says}</small></span></a></li>`;
       };
-      return `${seasons()}<p class="note mid">Press a team to ${own ? "change its name, coach, logo or jerseys" : "add its logo, jerseys and coach"}.</p><ul class="pickteam">${[...league.teams].sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</ul>`;
+      return `${seasons()}<p class="note mid">Press a team to ${own ? "change its name, coach, logo or uniform" : "add its logo, uniform and coach"}.</p><ul class="pickteam">${[...league.teams].sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</ul>`;
     }
     const at = (part) => `team-${t.id}-${part}`;
-    await look.fetchPhotos([at("coach"), ...look.KITS.map(([k]) => at(k))]);
+    await look.fetchPhotos([at("coach"), ...look.UNIFORM.map(at)]);
     return `<p class="back set"><a href="${esc(to("branding", "teams"))}">← All teams</a></p><section class="card set"><h2>${esc(t.name)}</h2><form data-form="team" data-team="${esc(t.id)}">` +
       field("team-name", "Team name", t.name, 'maxlength="60"') + field("team-coach", "Coach", t.coach, `maxlength="60" placeholder="${esc(t.owner || "Coach's name")}"`) + `<button class="button">Save names</button></form></section>` +
       history(own ? t.id : idOf(t.id)) +
       `<section class="card set"><h2>Logo and Coach</h2><div class="spots">${spot(at("logo"), "Logo", "logo", current(t.id, "logo"))}${spot(at("coach"), "Coach photo", "coach", current(t.id, "coach"))}</div></section>` +
-      `<section class="card set"><h2>Jerseys</h2><div class="spots">${look.KITS.map(([k, name]) => spot(at(k), name, "kit", current(t.id, k))).join("")}</div></section>` +
-      '<p class="note mid">Logos show beside team names all over the site, jerseys on the Kits tab of the team\'s page and behind matchups, and coaches on the Coaches page.</p>';
+      [["Helmets", look.HELMETS], ["Jerseys", look.KITS], ["Pants", look.PANTS]].map(([title, all]) => `<section class="card set"><h2>${title}</h2><div class="spots">${all.map(([k, name]) => spot(at(k), name, "kit", current(t.id, k))).join("")}</div></section>`).join("") +
+      `<p class="note mid">${own ? "Helmets show on matchups and beside team names" : "Logos show beside team names all over the site"}. Helmets, jerseys and pants are on the Kits tab of the team's page. Jerseys are behind matchups too, and coaches are on the Coaches page. Pictures with a see-through background look best.</p>`;
   };
 
   // The seasons in every team's history, and the way to the page that adds one.

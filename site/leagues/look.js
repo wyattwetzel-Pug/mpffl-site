@@ -22,7 +22,10 @@ export const SHOWS = {
   owners: ["Manager names", "Used as the coach's name until you type one.", true],
 };
 export const COLORS = { green: "Green", navy: "Navy", maroon: "Maroon", purple: "Purple", teal: "Teal", orange: "Orange", black: "Black" };
-export const KITS = [["kit1", "Home"], ["kit2", "Away"], ["kit3", "Alternate"]];
+export const KITS = [["kit1", "Home"], ["kit2", "Away"], ["kit3", "Alternate"]]; // jerseys
+export const HELMETS = [["helmet1", "Home"], ["helmet2", "Away"], ["helmet3", "Alternate"]];
+export const PANTS = [["pants1", "Home"], ["pants2", "Away"], ["pants3", "Alternate"]];
+export const UNIFORM = [...HELMETS, ...KITS, ...PANTS].map(([k]) => k);
 
 let set = {}; // the admin's settings, exactly as saved
 let times = {}; // spot -> when its photo was saved

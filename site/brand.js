@@ -23,7 +23,7 @@ const usual = app.names(); // the names before any change
 const league = { name: "MPFFL", siteName: "MPFFL", season: L.season, teams: L.teams.map((t) => ({ id: t.id, owner: t.owner, name: usual[t.id] || t.owner, siteName: usual[t.id] || t.owner })) };
 const coaches = Object.fromEntries(L.teams.map((t) => [t.id, app.coachPhoto(t.id)])); // their photos before any change
 // The site's own picture for a spot nothing has been added to.
-const current = (id, part) => (part === "logo" ? H.logo(id) : part === "coach" ? coaches[id] : H.jersey(id, { kit1: "home", kit2: "away", kit3: "alt" }[part]));
+const current = (id, part) => (part === "logo" ? H.logo(id) : part === "coach" ? coaches[id] : H.piece(id, { h: "helmet", k: "jersey", p: "pants" }[part[0]], ["home", "away", "alt"][part.slice(-1) - 1]));
 let ready = false; // false until the database step has been run
 let pane = { hash: "", html: "" };
 let stale = false; // a change the other pages were not drawn with
@@ -170,7 +170,7 @@ function paint() {
 
 async function apply() {
   const ids = league.teams.map((t) => t.id);
-  await look.fetchPhotos(["logo", ...ids.flatMap((id) => [`team-${id}-logo`, `team-${id}-coach`, ...look.KITS.map(([k]) => `team-${id}-${k}`)])]);
+  await look.fetchPhotos(["logo", ...ids.flatMap((id) => [`team-${id}-logo`, `team-${id}-coach`, ...look.UNIFORM.map((k) => `team-${id}-${k}`)])]);
   league.name = look.text("name") || "MPFFL";
   for (const t of league.teams) {
     const mine = look.get("teams")[t.id] || {};
@@ -178,7 +178,8 @@ async function apply() {
     t.name = mine.name || usual[t.id] || t.owner;
     t.coach = mine.coach || "";
     app.team(t.id, { name: mine.name, coach: mine.coach, photo: at("coach") });
-    H.own(t.id, { logo: at("logo"), home: at("kit1"), away: at("kit2"), alt: at("kit3") });
+    H.own(t.id, { logo: at("logo"), home: at("kit1"), away: at("kit2"), alt: at("kit3"),
+      helmets: { home: at("helmet1"), away: at("helmet2"), alt: at("helmet3") }, pants: { home: at("pants1"), away: at("pants2"), alt: at("pants3") } });
   }
   if (look.photo("logo")) for (const img of document.querySelectorAll(".brand img")) { img.src = look.photo("logo"); img.style.objectFit = "contain"; }
   rename(league.name);

@@ -13,7 +13,7 @@ create table if not exists public.mpffl_photos (
 );
 -- (Run again after an update: these two replace the older limits.)
 alter table public.mpffl_photos drop constraint if exists mpffl_photos_spot_check;
-alter table public.mpffl_photos add constraint mpffl_photos_spot_check check (spot ~ '^(logo|team-[a-z0-9-]{1,30}-(logo|coach|kit[1-3])|(awards|champions)-[a-z0-9]{6,12})$');
+alter table public.mpffl_photos add constraint mpffl_photos_spot_check check (spot ~ '^(logo|team-[a-z0-9-]{1,30}-(logo|coach|(kit|helmet|pants)[1-3])|(awards|champions)-[a-z0-9]{6,12})$');
 alter table public.mpffl_look drop constraint if exists mpffl_look_settings_check;
 alter table public.mpffl_look add constraint mpffl_look_settings_check check (length(settings::text) <= 300000);
 -- Nobody reads or writes these tables directly. Only the functions below do.

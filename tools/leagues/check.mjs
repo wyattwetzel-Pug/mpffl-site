@@ -114,6 +114,11 @@ for (const [who, me] of [["a member", joe], ["another league's admin", eve], ["s
 await no("an unknown setting", admin, "save_look", { p_league: id, p_change: { password: "x" } }, "cannot be saved");
 await no("too much text", admin, "save_look", { p_league: id, p_change: { rules: "x".repeat(210000) } }, "too much");
 say((await look(joe)).settings.rules === "Be nice", "a refused save changes nothing");
+for (const spot of ["team-3-helmet2", "team-3-pants3"]) {
+  await call(db, admin, "save_photo", { p_league: id, p_spot: spot, p_data: PIC });
+  say((await look(admin)).photos[spot], `a photo at ${spot}`);
+  await call(db, admin, "save_photo", { p_league: id, p_spot: spot, p_data: null });
+}
 await no("a photo in an unknown place", admin, "save_photo", { p_league: id, p_spot: "team-3-hat", p_data: PIC });
 await no("a file that is not a photo", admin, "save_photo", { p_league: id, p_spot: "logo", p_data: "data:image/svg+xml;base64,AAAA" });
 await no("code dressed up as a photo", admin, "save_photo", { p_league: id, p_spot: "logo", p_data: 'data:image/png;base64,AA" onerror="x' });

@@ -37,9 +37,15 @@
   const NAMES = { home: "Home", away: "Away", alt: "Alternate" };
 
   const G = window.GUEST; // a league someone added (league.html) has its own logos and jerseys, and none of these pictures
+  // Pictures the commissioner has added on the Branding page (brand.js): { logo, helmets, pants }, and the jerseys as home, away
+  // and alt. They take the place of the site's own.
+  const added = {};
   const has = (id) => Boolean(G) || Object.hasOwn(COLORS, id);
   // The choices a team can make, besides Auto.
-  const options = (id) => (has(id) && EXTRA[COLORS[id]] ? ["home", ...EXTRA[COLORS[id]]] : []);
+  const options = (id) => {
+    const more = has(id) ? ["away", "alt"].filter((k) => (EXTRA[COLORS[id]] || []).includes(k) || added[id]?.helmets?.[k]) : [];
+    return more.length ? ["home", ...more] : [];
+  };
   // The picture for one named helmet: "home", "away" or "alt".
   // (Elite, from 2027, has no "-r" picture in use: its other side is the picture turned around.)
   // Helmets with words or a logo have an "-r" picture for when the site shows them turned around:
@@ -48,6 +54,9 @@
   const file = (id, kind = "home", flip = false) => {
     if (G) return G.logo(id);
     const color = has(id) ? COLORS[id] : "blank";
+    const mine = added[id]?.helmets;
+    if (mine?.[kind]) return mine[kind];
+    if (mine?.home && !(EXTRA[color] || []).includes(kind)) return mine.home; // no picture of its own for this one
     const name = `${color}${kind !== "home" && (EXTRA[color] || []).includes(kind) ? `-${kind}` : ""}`;
     return `art/helmets/${name}${flip && WORDS.has(name) ? "-r" : ""}.png`;
   };
@@ -85,8 +94,6 @@
     laurel: { home: { jersey: "laurel-home-jersey" }, alt: { jersey: "laurel-alt-jersey" } }, // Qasim (Qasanova); the white away kit is still to come
     monarchs: { home: { jersey: "monarchs-home-jersey" }, away: { jersey: "monarchs-away-jersey" }, alt: { jersey: "monarchs-alt-jersey" } }, // Griff x Lucca (LG Monarchs)
   };
-  // Logos and jerseys the commissioner has added on the Branding page (brand.js). They take the place of the site's own.
-  const added = {};
   const own = (id, pictures) => { added[id] = pictures; };
   const uniform = (id, away = false) => {
     if (G) return G.uniform(id, away);
@@ -98,8 +105,14 @@
     return { jersey: `art/uniforms/${look.jersey}.png` };
   };
 
-  // The site's own jersey picture for one look, "" when the team has none (for the Branding page).
-  const jersey = (id, look) => { const set = !G && has(id) ? UNIFORMS[COLORS[id]] : null; return set?.[look] ? `art/uniforms/${set[look].jersey}.png` : ""; };
+  // The site's own helmet, jersey or pants for one look, "" when the team has none (for the Branding page).
+  const piece = (id, kind, look) => {
+    const color = !G && has(id) ? COLORS[id] : "";
+    if (!color) return "";
+    if (kind === "helmet") return look === "home" || (EXTRA[color] || []).includes(look) ? `art/helmets/${color}${look === "home" ? "" : `-${look}`}.png` : "";
+    if (!UNIFORMS[color]?.[look]) return "";
+    return kind === "jersey" ? `art/uniforms/${UNIFORMS[color][look].jersey}.png` : PANTS.has(color) ? `art/kits/${color}-${look}-pants.png` : "";
+  };
 
   /* The Kits tab: helmet, jersey, pants and cleats for each look. Pants and cleats are art/kits/<color>-<look>-pants.png
      and -cleats.png: list a color here once its pictures are added. A look wears another look's helmet only where the
@@ -164,24 +177,32 @@
 
   // { logo, looks } for one season, or null when there is no kit to show.
   const kit = (id, year) => {
-    const then = wore(id, year);
+    // Pictures added on the Branding page go on the kit of this season and later.
+    const mine = year >= (window.LEAGUE?.season || year) ? added[id] : null;
+    const LOOKS = ["home", "away", "alt"];
+    const extra = LOOKS.filter((l) => mine?.[l] || mine?.helmets?.[l] || mine?.pants?.[l]);
+    const then = wore(id, year) || (extra.length && has(id) ? { color: COLORS[id], logo: hasLogo(id) ? logo(id) : "" } : null);
     if (!then) return null;
     const { color } = then;
     const jerseys = UNIFORMS[color];
-    const looks = (jerseys ? ["home", "away", "alt"].filter((l) => jerseys[l]) : ["home"]).map((look) => {
+    const looks = LOOKS.filter((l) => (jerseys ? jerseys[l] : l === "home") || extra.includes(l)).map((look) => {
       const helmet = NO_HELMET.has(color) ? "" : look === "home" || (EXTRA[color] || []).includes(look) ? look : SHARED[color]?.[look];
       const front = {
         helmet: helmet ? `art/helmets/${color}${helmet === "home" ? "" : `-${helmet}`}.png` : "",
-        jersey: TURNED.has(color) ? `art/kits/${color}-${look}-jersey.png` : jerseys ? `art/uniforms/${jerseys[look].jersey}.png` : "",
-        pants: PANTS.has(color) ? `art/kits/${color}-${look}-pants.png` : "",
+        jersey: !jerseys?.[look] ? "" : TURNED.has(color) ? `art/kits/${color}-${look}-jersey.png` : `art/uniforms/${jerseys[look].jersey}.png`,
+        pants: PANTS.has(color) && jerseys?.[look] ? `art/kits/${color}-${look}-pants.png` : "",
         cleats: CLEATS.has(color) ? `art/kits/${color}-${look}-cleats.png` : "",
       };
       const more = VARIANTS[`${color}-${look}`];
       return { look, name: NAMES[look], ...front, backs: backs(color, look, helmet, front),
         variants: more ? more.map((n) => ({ helmet: `art/helmets/${n}.png`, back: { src: `art/helmets/${n}-r.png`, flip: true } })) : null };
     });
-    // An added jersey goes on the kit of this season and later.
-    if (year >= (window.LEAGUE?.season || year)) for (const l of looks) if (added[id]?.[l.look]) Object.assign(l, { jersey: added[id][l.look], backs: { ...l.backs, jersey: null }, variants: null });
+    for (const l of looks) {
+      const [helmet, top, pants] = [mine?.helmets?.[l.look], mine?.[l.look], mine?.pants?.[l.look]];
+      if (helmet) Object.assign(l, { helmet, backs: { ...l.backs, helmet: { src: helmet, flip: true } }, variants: null });
+      if (top) Object.assign(l, { jersey: top, backs: { ...l.backs, jersey: null } });
+      if (pants) Object.assign(l, { pants, backs: { ...l.backs, pants: null } });
+    }
     return { logo: added[id]?.logo || then.logo, looks };
   };
 
@@ -382,5 +403,5 @@
     team = "";
   }
 
-  window.HELMETS = { jersey, own, rebrands, renamed, has, src, now, uniform, kit: G ? G.kit : kit, kitYears: G ? G.kitYears : KIT_YEARS, logo, hasLogo, shade, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { piece, own, rebrands, renamed, has, src, now, uniform, kit: G ? G.kit : kit, kitYears: G ? G.kitYears : KIT_YEARS, logo, hasLogo, shade, setAway, watch, card, attach, load, leave, options };
 })();

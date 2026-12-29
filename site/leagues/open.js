@@ -172,7 +172,10 @@ async function open() {
     logo: (team) => byId[team]?.logo || marks[team] || "art/laurel.svg",
     uniform: (team, away) => { const jersey = (away && kitPhoto(team, "kit2")) || kitPhoto(team, "kit1"); return jersey ? { jersey } : null; },
     kitYears: [league.season],
-    kit: (team) => ({ logo: GUEST.logo(team), looks: look.KITS.map(([k, name], i) => ({ look: ["home", "away", "alt"][i], name, helmet: null, jersey: kitPhoto(team, k) || null, pants: null, backs: { helmet: null, jersey: null, pants: null } })).filter((l) => l.jersey) }),
+    kit: (team) => ({ logo: GUEST.logo(team), looks: look.KITS.map(([k, name], i) => {
+      const helmet = kitPhoto(team, look.HELMETS[i][0]) || null;
+      return { look: ["home", "away", "alt"][i], name, helmet, jersey: kitPhoto(team, k) || null, pants: kitPhoto(team, look.PANTS[i][0]) || null, backs: { helmet: helmet && { src: helmet, flip: true }, jersey: null, pants: null } };
+    }).filter((l) => l.helmet || l.jersey || l.pants) }),
     isOff: (page) => { if (page === "moves") return true; const key = Object.keys(look.PAGE).find((k) => look.PAGE[k] === page); return Boolean(key) && !look.isOn(key); },
     offPage: (page) => `<h1>${clean(look.label(Object.keys(look.PAGE).find((k) => look.PAGE[k] === page)) || "Moves")}</h1><section class="card"><p>The league’s admin has turned this page off.</p></section>`,
   });
@@ -217,7 +220,7 @@ async function open() {
   if (league.season !== 2026) window.PRESEASON = null;
 
   // Pictures and figures no page has to wait for.
-  look.fetchPhotos(league.teams.flatMap((t) => look.KITS.map(([k]) => `team-${t.id}-${k}`))).catch(() => {});
+  look.fetchPhotos(league.teams.flatMap((t) => look.UNIFORM.map((k) => `team-${t.id}-${k}`))).catch(() => {});
   if (live) hall(live, league, before, LEAGUE).then((h) => { window.HALL = h; }).catch((e) => console.warn("No Hall of Fame figures:", e.message));
 }
 

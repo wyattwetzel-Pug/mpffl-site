@@ -17,7 +17,7 @@
     const year = season || (H.kitYears.includes(current) ? current : H.kitYears[0]);
     const kit = H.kit(team.id, year);
     const looks = kit?.looks || [];
-    const sent = looks.some((l) => l.jersey);
+    const sent = looks.length > 1 || looks.some((l) => l.jersey || l.pants);
     const years = `<label class="kitpick">Season <select class="yearpick" id="kit-year">${H.kitYears
       .map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y}</option>`).join("")}</select></label>`;
     const nowYear = H.kitYears.includes(current) ? current : H.kitYears[0];
