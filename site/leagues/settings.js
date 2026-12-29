@@ -71,7 +71,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
         const says = own && !kits && !look.has(`team-${x.id}-logo`) && !look.has(`team-${x.id}-coach`) ? "Using your current pictures" : done.join(" · ");
         return `<li><a class="card" href="${esc(to("branding", "teams", x.id))}">${logo(x, "big")}<span><b>${esc(x.name)}</b><small>${says}</small></span></a></li>`;
       };
-      return `<p class="note mid">Press a team to ${own ? "change its name, coach, logo or jerseys" : "add its logo, jerseys and coach"}.</p><ul class="pickteam">${[...league.teams].sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</ul>`;
+      return `${seasons()}<p class="note mid">Press a team to ${own ? "change its name, coach, logo or jerseys" : "add its logo, jerseys and coach"}.</p><ul class="pickteam">${[...league.teams].sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</ul>`;
     }
     const at = (part) => `team-${t.id}-${part}`;
     await look.fetchPhotos([at("coach"), ...look.KITS.map(([k]) => at(k))]);
@@ -83,13 +83,23 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
       '<p class="note mid">Logos show beside team names all over the site, jerseys on the Kits tab of the team\'s page and behind matchups, and coaches on the Coaches page.</p>';
   };
 
+  // The seasons in every team's history, and the button that adds one more.
+  const seasons = () => {
+    if (!window.HISTORY) return "";
+    const { played, added } = window.HISTORY.years();
+    const next = Math.min(...played, ...added) - 1;
+    const first = added[added.length - 1];
+    return `<section class="card set"><h2>Seasons</h2><p class="note">In every team's history now: ${[...played, ...added].join(", ")}. Add an older season here, then press a team to fill in its city, name and owner for that year.</p>` +
+      `<div class="tools"><button type="button" class="button" data-lg="addseason" data-year="${next}">Add season ${next}</button>${first ? `<button type="button" class="quiet" data-lg="dropseason" data-year="${first}">Remove ${first}</button>` : ""}</div></section>`;
+  };
+
   // What the team's History tab says about each season (history.js).
   const history = (id) => {
     const rows = window.HISTORY?.rows(id) || [];
     if (!rows.length) return "";
     const box = (r, key, label, max) => `<div>${field(`h-${key}-${r.year}`, `${label}<span class="sr"> in ${r.year}</span>`, r[key], `maxlength="${max}" data-year="${r.year}" data-part="${key}"`)}</div>`;
     return `<section class="card set"><h2>Team History</h2><p class="note">This is what the History tab on the team's page says for each season. If two people share the team, put a comma between their names.</p><form data-form="history" data-team="${esc(id)}">` +
-      rows.map((r) => `<h3>${r.year}${r.now ? " (this season)" : r.next ? " (next season)" : ""}</h3><div class="numbers two">${box(r, "city", "City", 40)}${box(r, "name", "Team name", 60)}${box(r, "abbr", "Abbreviation", 6)}${box(r, "owner", "Owner", 60)}</div>`).join("") +
+      rows.map((r) => `<h3>${r.year}${r.now ? " (this season)" : r.next ? " (next season)" : ""}</h3><div class="numbers four">${box(r, "city", "City", 40)}${box(r, "name", "Team name", 60)}${box(r, "abbr", "Abbreviation", 6)}${box(r, "owner", "Owner", 60)}</div>`).join("") +
       `<button class="button">Save history</button></form><p class="note after">Empty a team name or owner and save to go back to the original.</p></section>`;
   };
 

@@ -9,7 +9,15 @@ export function edits({ id, league, settings, change, savePhoto, toast, to }) {
   const save = (part) => look.call("save_look", { p_league: id, p_change: part });
   // For the History tab (history.js): what is saved for a team's seasons, and the name it was given.
   window.TEAM_HISTORY = (team) => ({ years: look.get("shows").history?.[team], name: look.get("teams")[team]?.name });
+  window.ADDED_SEASONS = () => look.get("shows").seasons;
   const ACTS = {
+    addseason: (b) => change({ shows: { ...look.get("shows"), seasons: [...window.HISTORY.years().added, Number(b.dataset.year)] } }, `${b.dataset.year} is added to every team.`),
+    dropseason: (b) => {
+      const { year } = b.dataset;
+      if (!confirm(`Remove ${year} from every team? What you typed for ${year} is deleted too.`)) return;
+      const history = Object.fromEntries(Object.entries(look.get("shows").history || {}).map(([team, { [year]: gone, ...left }]) => [team, left]));
+      change({ shows: { ...look.get("shows"), history, seasons: window.HISTORY.years().added.filter((y) => y !== Number(year)) } }, `${year} is removed.`);
+    },
     why: (b) => {
       const box = document.getElementById(b.getAttribute("aria-controls"));
       box.hidden = !box.hidden;
