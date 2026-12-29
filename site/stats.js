@@ -224,7 +224,7 @@
       (view === "all" ? `Honors are the ${through} Legacy Tab plus later results from ESPN. GOTW adds the Game of the Week picks made on this site.`
         : view === through ? "Honors are from your sheet’s Legacy Tab."
         : "Honors are worked out from ESPN scores and awards given; “—” is not decided yet.");
-    return `<section class="card statcard legacy"><div class="cardhead"><h2>League Standings</h2><div class="toggle">${toggle}</div></div>` +
+    return `<section class="card statcard legacy"><div class="cardhead"><h2>Legacy Ranking Table View</h2><div class="toggle">${toggle}</div></div>` +
       `<div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` +
       `<p class="note">${note} Tap a heading to sort best to worst, and again to reverse. ` +
       "For losses and points against, fewer is best. The # column is each team’s place in the Legacy rankings.</p></section>";
