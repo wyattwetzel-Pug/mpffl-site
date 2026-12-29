@@ -11,7 +11,6 @@ export function edits({ id, league, settings, change, savePhoto, toast, to }) {
   window.TEAM_HISTORY = (team) => ({ years: look.get("shows").history?.[team], name: look.get("teams")[team]?.name });
   window.ADDED_SEASONS = () => look.get("shows").seasons;
   const ACTS = {
-    addseason: (b) => change({ shows: { ...look.get("shows"), seasons: [...window.HISTORY.years().added, Number(b.dataset.year)] } }, `${b.dataset.year} is added to every team.`),
     dropseason: (b) => {
       const { year } = b.dataset;
       if (!confirm(`Remove ${year} from every team? What you typed for ${year} is deleted too.`)) return;
@@ -36,7 +35,22 @@ export function edits({ id, league, settings, change, savePhoto, toast, to }) {
       change({ [part]: look.list(part).filter((x) => x.id !== id) }, "Deleted.", async () => { if (look.has(`${part}-${id}`)) await savePhoto(`${part}-${id}`, null); });
     },
   };
+  for (const kind of ["input", "change"]) document.addEventListener(kind, (event) => settings.seasonTyped(event.target));
   const FORMS = {
+    newseason: (form) => {
+      const year = Number(value("new-year"));
+      const shows = look.get("shows");
+      const all = { ...shows.history };
+      for (const row of form.querySelectorAll("[data-team]")) {
+        const typed = Object.fromEntries([...row.querySelectorAll("[data-part]")].map((box) => [box.dataset.part, box.value.trim()]));
+        for (const part of ["name", "owner"]) if (!typed[part]) delete typed[part]; // left empty: the same as the season after it
+        all[row.dataset.team] = { ...all[row.dataset.team], [year]: typed };
+      }
+      change({ shows: { ...shows, history: all, seasons: [...window.HISTORY.years().added, year] } }, `${year} is added to every team.`, () => {
+        settings.seasonSaved();
+        history.replaceState(null, "", to("branding", "teams"));
+      });
+    },
     history: (form) => {
       const { team } = form.dataset;
       const usual = Object.fromEntries(window.HISTORY.rows(team).map((r) => [r.year, r.usual]));

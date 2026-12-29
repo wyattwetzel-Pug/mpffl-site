@@ -77,6 +77,9 @@
     return Array.isArray(saved) ? [...new Set(saved)].filter((y) => Number.isInteger(y) && y > 1900 && y < Math.min(...real)) : [];
   };
 
+  // The season listed after one that was added (years in between may have been left out).
+  const after = (year) => Math.min(...[...playedYears(), ...addedYears()].filter((y) => y > year));
+
   function usualOwners(team) {
     const given = OWNERS[team.id];
     const started = given?.joined || LEAGUE_STARTED || Math.min(...playedYears());
@@ -92,7 +95,7 @@
     if (mine.length) return mine;
     const now = h.league.season;
     if (year > now && changed(team, now).owner) return peopleIn(team, now);
-    if (addedYears().includes(year)) return peopleIn(team, year + 1);
+    if (addedYears().includes(year)) return peopleIn(team, after(year));
     const info = usualOwners(team);
     const owner = ownerIn(info, year);
     return owner ? [owner.name, ...info.coOwners.filter((o) => o.from <= year && (!o.to || year <= o.to)).map((o) => o.name)] : [];
@@ -100,14 +103,14 @@
   function ownersOf(team) {
     const info = usualOwners(team);
     const now = h.league.season;
-    const years = Array.from({ length: Math.max(0, now - info.joined + 1) }, (_, i) => info.joined + i);
+    const years = seasonsOf(team, info).reverse();
     if (!years.some((y) => changed(team, y).owner)) return info;
     const owners = [];
-    for (const year of years) {
+    for (const [i, year] of years.entries()) {
       const [name] = peopleIn(team, year);
       const last = owners[owners.length - 1];
       if (!name) continue;
-      if (last?.name === name && last.to === year - 1) last.to = year; else owners.push({ name, from: year, to: year });
+      if (last?.name === name && last.to === years[i - 1]) last.to = year; else owners.push({ name, from: year, to: year });
     }
     for (const o of owners) if (o.to === now) delete o.to;
     return { ...info, owners };
@@ -160,7 +163,7 @@
   // What the team was called, where it played from, and what its logo and helmet looked like, season by season.
   function lookOf(team, year, mine = changed(team, year)) {
     const set = IDENTITY[team.id] || [];
-    const { city, name, abbr } = addedYears().includes(year) ? lookOf(team, year + 1) : {};
+    const { city, name, abbr } = addedYears().includes(year) ? lookOf(team, after(year)) : {};
     const look = set.find((l) => l.from <= year && (!l.to || year <= l.to)) || { city, name, abbr };
     // Seasons before the rebrands have no logo or helmet picture unless IDENTITY gives one: they show N/A.
     const past = year < REBRANDS_FROM;
@@ -183,6 +186,13 @@
       const usual = lookOf(team, year, {});
       return { year, now: year === h.league.season, next: year > h.league.season, city, name, abbr, owner: peopleIn(team, year).join(", "), usual: { city: usual.city, name: usual.name, abbr: usual.abbr } };
     });
+  }
+
+  // What the Add New Season page starts a season with: the same as the season after it.
+  function preview(id, year) {
+    const team = h.league.teams.find((t) => t.id === id);
+    const { name, city, abbr } = lookOf(team, after(year));
+    return { city, name, abbr, owner: peopleIn(team, after(year)).join(", ") };
   }
 
   function identity(team, years) {
@@ -212,11 +222,11 @@
       const kind = ending(team, y).kind;
       return { w: n.w + r.w, l: n.l + r.l, t: n.t + r.t, titles: n.titles + (kind === "champ" ? 1 : 0), trips: n.trips + (["champ", "final", "playoff"].includes(kind) || (team.seasons[y] || []).some((g) => g.round) ? 1 : 0) };
     }, { w: 0, l: 0, t: 0, titles: 0, trips: 0 });
-    const spent = now - info.joined + 1;
+    const seasonsIn = (from, to) => years.filter((y) => y >= from && y <= to).length;
     const won = (y) => Boolean(team.seasons[y]?.length) && h.divisionWinners(y).includes(team.id);
     const divisionTitles = years.filter(won).length;
 
-    const tiles = tile("In the league since", info.joined, plural(spent, "season")) +
+    const tiles = tile("In the league since", info.joined, plural(seasonsIn(info.joined, now), "season")) +
       tile("Current owner", esc(current.name), `since ${since}`) +
       tile("Owners", info.owners.length, info.owners.length === 1 ? "has never changed hands" : "over the years") +
       tile("Regular season record", `${total.w}-${total.l}${total.t ? `-${total.t}` : ""}`, `${plural(total.titles, "title")}, ${plural(divisionTitles, "division title")}, ${plural(total.trips, "playoff trip")}`);
@@ -225,7 +235,7 @@
       const last = o.to || now;
       const span = o.to ? (o.to === o.from ? `${o.from}` : `${o.from} – ${o.to}`) : `${o.from} – Present`;
       return `<li${o.to ? "" : ' class="now"'}><span class="histdot" aria-hidden="true"></span><div><b>${esc(o.name)}</b>` +
-        `<small>${span} · ${plural(last - o.from + 1, "season")}${o.to ? "" : " · Current owner"}</small></div></li>`;
+        `<small>${span} · ${plural(seasonsIn(o.from, last), "season")}${o.to ? "" : " · Current owner"}</small></div></li>`;
     }).join("");
 
     const rows = years.map((y) => {
@@ -249,5 +259,5 @@
       `<p class="note">Finish is the regular season place among all ${h.league.teams.length} teams, by record and then points scored.</p></section></div></div>`;
   }
 
-  window.HISTORY = { attach: (helpers) => { h = helpers; }, render, rows, years: () => ({ played: playedYears().sort((a, b) => b - a), added: addedYears().sort((a, b) => b - a) }) };
+  window.HISTORY = { attach: (helpers) => { h = helpers; }, render, rows, preview, years: () => ({ played: playedYears().sort((a, b) => b - a), added: addedYears().sort((a, b) => b - a) }) };
 })();

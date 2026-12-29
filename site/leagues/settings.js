@@ -64,6 +64,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
 
   const teams = async (id) => {
     const t = league.teams.find((x) => x.id === id);
+    if (id === "new-season" && window.HISTORY) return newSeason();
     if (!t) {
       const row = (x) => {
         const kits = look.KITS.filter(([k]) => look.has(`team-${x.id}-${k}`)).length;
@@ -83,15 +84,46 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
       '<p class="note mid">Logos show beside team names all over the site, jerseys on the Kits tab of the team\'s page and behind matchups, and coaches on the Coaches page.</p>';
   };
 
-  // The seasons in every team's history, and the button that adds one more.
+  // The seasons in every team's history, and the way to the page that adds one.
   const seasons = () => {
     if (!window.HISTORY) return "";
     const { played, added } = window.HISTORY.years();
-    const next = Math.min(...played, ...added) - 1;
-    const first = added[added.length - 1];
-    return `<section class="card set"><h2>Seasons</h2><p class="note">In every team's history now: ${[...played, ...added].join(", ")}. A new season adds ${next} to every team. Then press a team to customize it.</p>` +
-      `<div class="tools"><button type="button" class="button" data-lg="addseason" data-year="${next}">Add New Season</button>${first ? `<button type="button" class="quiet" data-lg="dropseason" data-year="${first}">Remove ${first}</button>` : ""}</div></section>`;
+    return `<section class="card set"><h2>Seasons</h2><p class="note">In every team's history now: ${[...played, ...added].sort((a, b) => b - a).join(", ")}.</p>` +
+      `<div class="tools"><a class="button" href="${esc(to("branding", "teams", "new-season"))}">Add New Season</a>${added.map((y) => `<button type="button" class="quiet" data-lg="dropseason" data-year="${y}">Remove ${y}</button>`).join("")}</div></section>`;
   };
+  // The Add New Season page: the year, and every team's city, name, abbreviation and owner that year.
+  const PARTS = [["city", "City", 40], ["name", "Team name", 60], ["abbr", "Abbreviation", 6], ["owner", "Owner", 60]];
+  const newSeason = () => {
+    const { played, added } = window.HISTORY.years();
+    const have = [...played, ...added];
+    const years = Array.from({ length: 50 }, (_, i) => league.season - 1 - i).filter((y) => !have.includes(y));
+    const row = (t) => {
+      const id = own ? t.id : idOf(t.id);
+      const now = window.HISTORY.preview(id, years[0]);
+      return `<div class="seasonteam" data-team="${esc(id)}"><h3>${logo(t)}<span>${esc(t.name)}</span></h3><div class="numbers four">${PARTS.map(([key, label, max]) =>
+        `<div>${field(`n-${key}-${esc(id)}`, `${label}<span class="sr"> for ${esc(t.name)}</span>`, now[key], `maxlength="${max}" data-part="${key}"`)}</div>`).join("")}</div></div>`;
+    };
+    return `<p class="back set"><a href="${esc(to("branding", "teams"))}">← All teams</a></p><section class="card set"><h2>Add New Season</h2><form data-form="newseason"><label for="new-year">Season</label><select id="new-year">${years.map((y) => `<option>${y}</option>`).join("")}</select>` +
+      `<p class="note after">Each team starts out like the season after it. Change what was different. If two people shared a team, put a comma between their names.</p>${[...league.teams].sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}` +
+      `<div class="tools"><button class="button">Save season</button><a class="quiet" href="${esc(to("branding", "teams"))}">Cancel</a></div></form></section>`;
+  };
+  // What has been typed there so far, put back whenever the page is drawn again.
+  const draft = new Map();
+  const seasonTyped = (box) => {
+    if (!box.closest('[data-form="newseason"]')) return;
+    draft.set(box.id, box.value);
+    if (box.id === "new-year") seasonForm();
+  };
+  function seasonForm() {
+    const form = document.querySelector('[data-form="newseason"]');
+    if (!form) return;
+    const year = form.querySelector("#new-year");
+    if ([...year.options].some((o) => o.value === draft.get("new-year"))) year.value = draft.get("new-year");
+    for (const team of form.querySelectorAll("[data-team]")) {
+      const now = window.HISTORY.preview(team.dataset.team, Number(year.value));
+      for (const box of team.querySelectorAll("[data-part]")) box.value = draft.get(box.id) ?? now[box.dataset.part];
+    }
+  }
 
   // What the team's History tab says about each season (history.js).
   const history = (id) => {
@@ -147,6 +179,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
   }
   // Shows the boxes the chosen award needs.
   function awardForm() {
+    seasonForm();
     const award = document.getElementById("f-title");
     if (award?.tagName !== "SELECT") return;
     const who = award.value && award.selectedOptions[0].dataset.who;
@@ -271,5 +304,5 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
     const inside = { pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id), settings: () => (moneyPage ? moneyPage(id) : `<div class="moneytab">${options(id)}</div>`) };
     return bar + await inside[tab]();
   };
-  return { draw, check, understood, seen, awardForm };
+  return { draw, check, understood, seen, awardForm, seasonTyped, seasonSaved: () => draft.clear() };
 }
