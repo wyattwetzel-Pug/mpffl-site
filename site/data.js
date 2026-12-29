@@ -6476,9 +6476,9 @@ window.LEAGUE = {
    "rows": [
     [
      "2025",
-     "Marco",
-     "Week 6, 143.27\u2013143.00",
-     "Rob"
+     "Wyatt",
+     "Week 16, 115.09\u2013114.23",
+     "Will"
     ]
    ]
   },

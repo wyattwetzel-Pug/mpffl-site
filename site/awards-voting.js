@@ -238,17 +238,18 @@
   // What the team that has him pays on his contract; a dash for a player without one there.
   const paid = (p) => { const { owner, contract } = ctx.find(p.name); return owner?.id === p.club && known(contract.salary) ? `$${contract.salary}` : "—"; };
 
-  // High scoring, close games that matter: at least one team is in the playoffs, and a playoff game counts the most.
+  /* High scoring, close games that matter: at least one team is in the playoffs. A playoff game counts the most, then a game
+     between two playoff teams. Consolation games are played by teams already out, so they are left out. */
   function gameOfTheYear() {
     const set = inPlayoffs();
     const plan = planFor("Game of the Year");
-    const games = ctx.teams().flatMap((t) => (t.seasons[ctx.season] || []).filter((g) => g.pf !== null && g.pf > g.pa && ctx.team(g.opponent))
+    const games = ctx.teams().flatMap((t) => (t.seasons[ctx.season] || []).filter((g) => g.pf !== null && g.pf > g.pa && g.round !== "Consolation" && ctx.team(g.opponent))
       .map((g) => ({ winner: t.id, loser: g.opponent, week: g.week, round: g.round, pf: g.pf, pa: g.pa, margin: g.pf - g.pa, total: g.pf + g.pa })))
       .filter((g) => (plan?.playoffs === false || set.has(g.winner) || set.has(g.loser)) && (!plan?.playoffGame || g.round) && (!plan?.both || (set.has(g.winner) && set.has(g.loser)))
         && g.margin <= (plan?.within ?? Infinity) && g.total >= (plan?.combined || 0));
     if (!games.length) return [];
     const most = Math.max(...games.map((g) => g.total));
-    const rate = (g) => (1 - Math.min(g.margin, 30) / 30) + g.total / most + 0.7 * (g.round || (set.has(g.winner) && set.has(g.loser)) ? 1 : 0.5);
+    const rate = (g) => (1 - Math.min(g.margin, 30) / 30) + g.total / most + (g.round ? 1 : set.has(g.winner) && set.has(g.loser) ? 0.7 : 0.35);
     const best = plan?.weights ? rated(games, plan, { close: (g) => -g.margin, total: (g) => g.total, late: (g) => g.week, upset: (g) => pct(g.loser) - pct(g.winner),
       stakes: (g) => (g.round ? 2 : 0) + (set.has(g.winner) && set.has(g.loser) ? 1 : 0) }) : games.sort((a, b) => rate(b) - rate(a));
     return best.slice(0, NOMINEES)

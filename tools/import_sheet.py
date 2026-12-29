@@ -236,7 +236,7 @@ HEADINGS = {"Pre": "Preseason", "End": "End of season"}
 # entry, or add one where the sheet has none; remove one once the sheet says the same.
 AWARD_CHANGES = {
     ("League Winner of the Year", "2025"): {"Player": "Jaxon Smith-Njigba", "Preseason": "14", "End of season": "2"},
-    ("Game of the Year", "2025"): {"Winner": "Marco", "Game": "Week 6, 143.27\u2013143.00", "Loser": "Rob T"},
+    ("Game of the Year", "2025"): {"Winner": "Wyatt", "Game": "Week 16, 115.09\u2013114.23", "Loser": "Will T"},
 }
 RECORD_HEADINGS = ("Record", "This Season", "Last Season")
 
