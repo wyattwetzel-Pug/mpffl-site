@@ -89,8 +89,8 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
     const { played, added } = window.HISTORY.years();
     const next = Math.min(...played, ...added) - 1;
     const first = added[added.length - 1];
-    return `<section class="card set"><h2>Seasons</h2><p class="note">In every team's history now: ${[...played, ...added].join(", ")}. Add an older season here, then press a team to fill in its city, name and owner for that year.</p>` +
-      `<div class="tools"><button type="button" class="button" data-lg="addseason" data-year="${next}">Add season ${next}</button>${first ? `<button type="button" class="quiet" data-lg="dropseason" data-year="${first}">Remove ${first}</button>` : ""}</div></section>`;
+    return `<section class="card set"><h2>Seasons</h2><p class="note">In every team's history now: ${[...played, ...added].join(", ")}. A new season adds ${next} to every team. Then press a team to customize it.</p>` +
+      `<div class="tools"><button type="button" class="button" data-lg="addseason" data-year="${next}">Add New Season</button>${first ? `<button type="button" class="quiet" data-lg="dropseason" data-year="${first}">Remove ${first}</button>` : ""}</div></section>`;
   };
 
   // What the team's History tab says about each season (history.js).
