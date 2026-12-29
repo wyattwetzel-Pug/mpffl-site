@@ -93,7 +93,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
       `<div class="tools"><a class="button" href="${esc(to("branding", "teams", "new-season"))}">Add New Season</a>${added.map((y) => `<button type="button" class="quiet" data-lg="dropseason" data-year="${y}">Remove ${y}</button>`).join("")}</div></section>`;
   };
   // The Add New Season page: the year, and every team's city, name, abbreviation and owner that year.
-  const PARTS = [["city", "City", 40], ["name", "Team name", 60], ["abbr", "Abbreviation", 6], ["owner", "Owner", 60]];
+  const BOXES = [["city", "City", 40], ["name", "Team name", 60], ["abbr", "Abbreviation", 6], ["owner", "Owner", 60]];
   const newSeason = () => {
     const { played, added } = window.HISTORY.years();
     const have = [...played, ...added];
@@ -101,7 +101,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
     const row = (t) => {
       const id = own ? t.id : idOf(t.id);
       const now = window.HISTORY.preview(id, years[0]);
-      return `<div class="seasonteam" data-team="${esc(id)}"><h3>${logo(t)}<span>${esc(t.name)}</span></h3><div class="numbers four">${PARTS.map(([key, label, max]) =>
+      return `<div class="seasonteam" data-team="${esc(id)}"><h3>${logo(t)}<span>${esc(t.name)}</span></h3><div class="numbers four">${BOXES.map(([key, label, max]) =>
         `<div>${field(`n-${key}-${esc(id)}`, `${label}<span class="sr"> for ${esc(t.name)}</span>`, now[key], `maxlength="${max}" data-part="${key}"`)}</div>`).join("")}</div></div>`;
     };
     return `<p class="back set"><a href="${esc(to("branding", "teams"))}">← All teams</a></p><section class="card set"><h2>Add New Season</h2><form data-form="newseason"><label for="new-year">Season</label><select id="new-year">${years.map((y) => `<option>${y}</option>`).join("")}</select>` +

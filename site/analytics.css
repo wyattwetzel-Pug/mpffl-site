@@ -417,7 +417,7 @@ html:not([data-theme="dark"]) .rchead span { color: #4b5d51; }
 }
 
 /* Every Stats tab sits under the same mountain picture as the Standings page, fading into the page below it. */
-body[data-page="stats"]::before { left: var(--side, 0px); width: auto; height: clamp(280px, calc((100vw - var(--side, 0px)) * .2), 360px);
+body[data-page="stats"]::before { left: var(--side, 0px); width: auto; height: calc(var(--z, 1) * clamp(280px, calc((100vw - var(--side, 0px)) * .2), 360px));
   background: linear-gradient(rgba(6, 25, 15, .25), rgba(6, 25, 15, .35) 45%, rgba(8, 28, 17, .85) 80%, #081c11), url("art/team-mountains.jpg") center top / cover no-repeat;
   -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
 html:not([data-theme="dark"]) body[data-page="stats"]::before {
@@ -514,7 +514,7 @@ html:not([data-theme="dark"]) .pfkick { color: #16301f; text-shadow: none; }
 
 /* ---------- Matchups page (lineup.js), like the owner's picture ---------- */
 /* The Standings mountains across the top, a centered title, then dark green and gold cards in both looks. */
-body[data-page="league"]::before { left: var(--side, 0px); width: auto; height: clamp(280px, calc((100vw - var(--side, 0px)) * .2), 360px); opacity: 1;
+body[data-page="league"]::before { left: var(--side, 0px); width: auto; height: calc(var(--z, 1) * clamp(280px, calc((100vw - var(--side, 0px)) * .2), 360px)); opacity: 1;
   background: linear-gradient(rgba(6, 25, 15, .2), rgba(6, 25, 15, .35) 45%, rgba(8, 28, 17, .85) 80%, #081c11), url("art/team-mountains.jpg") center top / cover no-repeat;
   -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
 html[data-theme="dark"] body[data-page="league"] { background: #081c11; }

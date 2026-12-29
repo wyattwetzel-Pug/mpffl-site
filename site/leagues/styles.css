@@ -24,7 +24,7 @@ button, input, select { font: inherit; color: inherit; } button { cursor: pointe
 #side .count { display: grid; place-items: center; min-width: 24px; height: 24px; margin-left: auto; border-radius: 99px; background: #d4ae5c; color: #1a1d10; font-size: 15px; }
 .foot { display: grid; gap: 8px; margin-top: auto; padding-top: 16px; } .foot small { overflow: hidden; color: #a9b8ac; font-size: 13px; text-align: center; text-overflow: ellipsis; } .foot button { padding: 8px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 99px; background: none; font-size: 15px; }
 .top { display: none; }
-main { max-width: 1280px; margin: 0 0 0 220px; padding: 30px 34px 60px; }
+main { --z: .85; zoom: var(--z); max-width: calc(1280px / var(--z)); margin: 0 0 0 calc(220px / var(--z)); padding: 30px 34px 60px; } /* a little under full size, like the league pages (polish.css) */
 
 .head { margin-bottom: 24px; text-align: center; } .head h1 { font-size: clamp(34px, 5vw, 60px); font-style: italic; font-weight: 700; line-height: 1.08; overflow-wrap: anywhere; }
 .head p { margin-top: 6px; color: var(--goldtext); font-size: 19px; }
@@ -92,7 +92,7 @@ tr.mine td { background: var(--card2); } .w { color: var(--good); } .x { color: 
   .people li { grid-template-columns: 1fr; gap: 8px; } .people li > span { justify-content: flex-start; } p.code { font-size: 30px; }
   .top { position: sticky; z-index: 3; top: 0; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--side); color: #f3ede0; font-size: 19px; } .top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .top button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; }
   #side { visibility: hidden; transform: translateX(-100%); transition: transform .2s, visibility .2s; } .menu #side { visibility: visible; transform: none; } #scrim { position: fixed; z-index: 4; inset: 0; background: rgba(0, 0, 0, .55); } #scrim[hidden] { display: none; }
-  main { margin: 0; padding: 22px 14px 50px; } section.card { padding: 14px 12px; } td, th { padding-inline: 6px; } .find div { flex-direction: column; } .head.team .logo { width: 58px; height: 58px; }
+  main { --z: .9; margin: 0; padding: 22px 14px 50px; } section.card { padding: 14px 12px; } td, th { padding-inline: 6px; } .find div { flex-direction: column; } .head.team .logo { width: 58px; height: 58px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 [data-theme="light"] .head p, [data-theme="light"] .back { color: #14150f; font-weight: 600; }
