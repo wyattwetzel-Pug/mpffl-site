@@ -7,6 +7,8 @@ import { numberFor } from "./pick-player.js";
 export function edits({ id, league, settings, change, savePhoto, toast, to }) {
   const value = (field) => document.getElementById(field)?.value || "";
   const save = (part) => look.call("save_look", { p_league: id, p_change: part });
+  // For the History tab (history.js): what is saved for a team's seasons, and the name it was given.
+  window.TEAM_HISTORY = (team) => ({ years: look.get("shows").history?.[team], name: look.get("teams")[team]?.name });
   const ACTS = {
     why: (b) => {
       const box = document.getElementById(b.getAttribute("aria-controls"));
@@ -27,6 +29,21 @@ export function edits({ id, league, settings, change, savePhoto, toast, to }) {
     },
   };
   const FORMS = {
+    history: (form) => {
+      const { team } = form.dataset;
+      const usual = Object.fromEntries(window.HISTORY.rows(team).map((r) => [r.year, r.usual]));
+      const years = structuredClone(look.get("shows").history?.[team] || {});
+      // Only what was changed is kept, so everything else still follows the site.
+      for (const box of form.querySelectorAll("[data-year]")) {
+        const { year, part } = box.dataset;
+        const typed = box.value.trim();
+        if (typed === box.defaultValue) continue;
+        const mine = (years[year] ||= {});
+        if (typed === usual[year][part] || (!typed && (part === "name" || part === "owner"))) delete mine[part]; else mine[part] = typed;
+        if (!Object.keys(mine).length) delete years[year];
+      }
+      change({ shows: { ...look.get("shows"), history: { ...look.get("shows").history, [team]: years } } }, "History saved.");
+    },
     rules: () => change({ rules: value("rules") }),
     criteria: (form) => {
       const box = form.querySelector("textarea");

@@ -60,13 +60,47 @@
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const points = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  function ownersOf(team) {
+  // What the commissioner has changed under Branding > Teams & Photos: { years: { 2025: { city, name, abbr, owner } }, name: this season's name }.
+  const PARTS = ["city", "name", "abbr", "owner"];
+  const changed = (team, year) => {
+    const mine = window.TEAM_HISTORY?.(team.id)?.years?.[year];
+    return Object.fromEntries(PARTS.filter((k) => typeof mine?.[k] === "string").map((k) => [k, mine[k].slice(0, 60)]));
+  };
+  const split = (names) => names.split(",").map((n) => n.trim()).filter(Boolean);
+
+  function usualOwners(team) {
     const given = OWNERS[team.id];
     const seasons = Object.keys(team.seasons).map(Number).sort();
     const joined = given?.joined || LEAGUE_STARTED || seasons[0];
     return { joined, owners: given?.owners?.length ? given.owners : [{ name: team.owner || team.name, from: joined }], coOwners: given?.coOwners || [] };
   }
   const ownerIn = (info, year) => [...info.owners].sort((a, b) => b.from - a.from).find((o) => o.from <= year && (!o.to || year <= o.to));
+
+  // Everyone who had the team in a season, the owner first and then any co-owners. The season to come follows this one.
+  function peopleIn(team, year) {
+    const mine = split(changed(team, year).owner || "");
+    if (mine.length) return mine;
+    const now = h.league.season;
+    if (year > now && changed(team, now).owner) return peopleIn(team, now);
+    const info = usualOwners(team);
+    const owner = ownerIn(info, year);
+    return owner ? [owner.name, ...info.coOwners.filter((o) => o.from <= year && (!o.to || year <= o.to)).map((o) => o.name)] : [];
+  }
+  function ownersOf(team) {
+    const info = usualOwners(team);
+    const now = h.league.season;
+    const years = Array.from({ length: Math.max(0, now - info.joined + 1) }, (_, i) => info.joined + i);
+    if (!years.some((y) => changed(team, y).owner)) return info;
+    const owners = [];
+    for (const year of years) {
+      const [name] = peopleIn(team, year);
+      const last = owners[owners.length - 1];
+      if (!name) continue;
+      if (last?.name === name && last.to === year - 1) last.to = year; else owners.push({ name, from: year, to: year });
+    }
+    for (const o of owners) if (o.to === now) delete o.to;
+    return { ...info, owners };
+  }
 
   // Regular season results for one season.
   function regular(team, year) {
@@ -112,7 +146,7 @@
     `<div class="histtile"><span>${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ""}</div>`;
 
   // What the team was called, where it played from, and what its logo and helmet looked like, season by season.
-  function lookOf(team, year) {
+  function lookOf(team, year, mine = changed(team, year)) {
     const set = IDENTITY[team.id] || [];
     const look = set.find((l) => l.from <= year && (!l.to || year <= l.to)) || {};
     // Seasons before the rebrands have no logo or helmet picture unless IDENTITY gives one: they show N/A.
@@ -120,20 +154,32 @@
     const coming = year > h.league.season; // not started yet: only what the team has sent is shown
     const logo = look.logo || (!past && !coming && window.HELMETS?.hasLogo(team.id) ? window.HELMETS.logo(team.id) : "");
     const helmet = look.helmet || (!past && !coming && window.HELMETS?.has(team.id) ? window.HELMETS.src(team.id) : "");
-    return { past, name: look.name || (coming ? "" : h.clubName(team)), city: look.city || "", abbr: look.abbr || "", logo, helmet };
+    return { past, name: mine.name || (year === h.league.season && window.TEAM_HISTORY?.(team.id)?.name) || look.name || (coming ? "" : h.clubName(team)),
+      city: mine.city ?? look.city ?? "", abbr: mine.abbr ?? look.abbr ?? "", logo, helmet };
+  }
+  // The seasons the Team Identity table lists, newest first: every one played, and the one the new looks start in.
+  const listed = (years) => (years.includes(REBRANDS_FROM) ? years : [REBRANDS_FROM, ...years]);
+  const seasonsOf = (team, info) => Object.keys(team.seasons).map(Number).filter((y) => y >= info.joined).sort((a, b) => b - a);
+  // The same seasons for the Branding page to change, with what each would say if nothing had been changed.
+  function rows(id) {
+    const team = h.league.teams.find((t) => t.id === id);
+    if (!team) return [];
+    const info = usualOwners(team);
+    return listed(seasonsOf(team, info)).map((year) => {
+      const { name, city, abbr } = lookOf(team, year);
+      const usual = lookOf(team, year, {});
+      return { year, now: year === h.league.season, next: year > h.league.season, city, name, abbr, owner: peopleIn(team, year).join(", "), usual: { city: usual.city, name: usual.name, abbr: usual.abbr } };
+    });
   }
 
-  function identity(team, years, info) {
+  function identity(team, years) {
     const esc = h.esc;
     const picture = (src, kind, past) => (src ? `<img class="histpic ${kind}" src="${esc(src)}" alt="" onerror="this.remove()">` : past ? "N/A" : "–");
-    const all = years.includes(REBRANDS_FROM) ? years : [REBRANDS_FROM, ...years];
-    const rows = all.map((y) => {
+    const rows = listed(years).map((y) => {
       const l = lookOf(team, y);
-      const owner = ownerIn(info, y);
-      const partners = info.coOwners.filter((o) => o.from <= y && (!o.to || y <= o.to)).map((o) => o.name);
       const mark = y === h.league.season ? " <small>now</small>" : y > h.league.season ? " <small>next</small>" : "";
       return `<tr><td class="year">${y}${mark}</td><td>${l.city ? esc(l.city) : "–"}</td>` +
-        `<td><b class="nohelm">${esc(l.name || "–")}</b></td><td>${l.abbr ? esc(l.abbr) : "–"}</td><td>${owner ? esc([owner.name, ...partners].join(", ")) : "–"}</td><td class="pic">${picture(l.logo, "logo", l.past)}</td><td class="pic">${picture(l.helmet, "helmet", l.past)}</td></tr>`;
+        `<td><b class="nohelm">${esc(l.name || "–")}</b></td><td>${l.abbr ? esc(l.abbr) : "–"}</td><td>${esc(peopleIn(team, y).join(", ")) || "–"}</td><td class="pic">${picture(l.logo, "logo", l.past)}</td><td class="pic">${picture(l.helmet, "helmet", l.past)}</td></tr>`;
     }).join("");
     return `<section class="card histcard histseasons histidentity"><h2>Team Identity by Season</h2><div class="scroll"><table><thead><tr>` +
       `<th>Season</th><th>City</th><th>Team Name</th><th>Abbreviation</th><th>Owner</th><th class="pic">Logo</th><th class="pic">Helmet</th></tr></thead>` +
@@ -144,7 +190,7 @@
     const esc = h.esc;
     const info = ownersOf(team);
     const now = h.league.season;
-    const years = Object.keys(team.seasons).map(Number).filter((y) => y >= info.joined).sort((a, b) => b - a);
+    const years = seasonsOf(team, info);
     const current = ownerIn(info, now) || info.owners[info.owners.length - 1];
     const since = Math.min(...info.owners.filter((o) => o.name === current.name).map((o) => o.from));
     // Added up from the seasons listed below, so the tile always matches the table.
@@ -182,7 +228,7 @@
     }).join("");
 
     return `<div class="histpage nohelm"><section class="card histcard"><h2>${esc(team.name)} History</h2>` +
-      `<div class="histtiles">${tiles}</div></section>` + identity(team, years, info) +
+      `<div class="histtiles">${tiles}</div></section>` + identity(team, years) +
       `<div class="histcols"><section class="card histcard"><h2>Ownership</h2><ol class="histowners">${owners}</ol></section>` +
       `<section class="card histcard histseasons"><h2>Season by Season</h2><div class="scroll"><table><thead><tr>` +
       `<th>Season</th><th>Owner</th><th class="num">Record</th><th class="num">Points For</th><th class="num">Points Against</th><th class="num">Finish</th><th>Result</th>` +
@@ -190,5 +236,5 @@
       `<p class="note">Finish is the regular season place among all ${h.league.teams.length} teams, by record and then points scored.</p></section></div></div>`;
   }
 
-  window.HISTORY = { attach: (helpers) => { h = helpers; }, render };
+  window.HISTORY = { attach: (helpers) => { h = helpers; }, render, rows };
 })();

@@ -77,9 +77,20 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
     await look.fetchPhotos([at("coach"), ...look.KITS.map(([k]) => at(k))]);
     return `<p class="back set"><a href="${esc(to("branding", "teams"))}">← All teams</a></p><section class="card set"><h2>${esc(t.name)}</h2><form data-form="team" data-team="${esc(t.id)}">` +
       field("team-name", "Team name", t.name, 'maxlength="60"') + field("team-coach", "Coach", t.coach, `maxlength="60" placeholder="${esc(t.owner || "Coach's name")}"`) + `<button class="button">Save names</button></form></section>` +
+      history(own ? t.id : idOf(t.id)) +
       `<section class="card set"><h2>Logo and Coach</h2><div class="spots">${spot(at("logo"), "Logo", "logo")}${spot(at("coach"), "Coach photo", "coach")}</div></section>` +
       `<section class="card set"><h2>Jerseys</h2><div class="spots">${look.KITS.map(([k, name]) => spot(at(k), name, "kit")).join("")}</div></section>` +
       '<p class="note mid">Logos show beside team names all over the site, jerseys on the Kits tab of the team\'s page and behind matchups, and coaches on the Coaches page.</p>';
+  };
+
+  // What the team's History tab says about each season (history.js).
+  const history = (id) => {
+    const rows = window.HISTORY?.rows(id) || [];
+    if (!rows.length) return "";
+    const box = (r, key, label, max) => `<div>${field(`h-${key}-${r.year}`, `${label}<span class="sr"> in ${r.year}</span>`, r[key], `maxlength="${max}" data-year="${r.year}" data-part="${key}"`)}</div>`;
+    return `<section class="card set"><h2>Team History</h2><p class="note">This is what the History tab on the team's page says for each season. If two people share the team, put a comma between their names.</p><form data-form="history" data-team="${esc(id)}">` +
+      rows.map((r) => `<h3>${r.year}${r.now ? " (this season)" : r.next ? " (next season)" : ""}</h3><div class="numbers two">${box(r, "city", "City", 40)}${box(r, "name", "Team name", 60)}${box(r, "abbr", "Abbreviation", 6)}${box(r, "owner", "Owner", 60)}</div>`).join("") +
+      `<button class="button">Save history</button></form><p class="note after">Empty a team name or owner and save to go back to the original.</p></section>`;
   };
 
   const open = new Set(); // the awards whose ? is open, which stay open when the page is drawn again
