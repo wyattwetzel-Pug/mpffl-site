@@ -98,6 +98,9 @@
     return { jersey: `art/uniforms/${look.jersey}.png` };
   };
 
+  // The site's own jersey picture for one look, "" when the team has none (for the Branding page).
+  const jersey = (id, look) => { const set = !G && has(id) ? UNIFORMS[COLORS[id]] : null; return set?.[look] ? `art/uniforms/${set[look].jersey}.png` : ""; };
+
   /* The Kits tab: helmet, jersey, pants and cleats for each look. Pants and cleats are art/kits/<color>-<look>-pants.png
      and -cleats.png: list a color here once its pictures are added. A look wears another look's helmet only where the
      team's sheet shows that; otherwise a missing helmet is left empty. */
@@ -379,5 +382,5 @@
     team = "";
   }
 
-  window.HELMETS = { own, rebrands, renamed, has, src, now, uniform, kit: G ? G.kit : kit, kitYears: G ? G.kitYears : KIT_YEARS, logo, hasLogo, shade, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { jersey, own, rebrands, renamed, has, src, now, uniform, kit: G ? G.kit : kit, kitYears: G ? G.kitYears : KIT_YEARS, logo, hasLogo, shade, setAway, watch, card, attach, load, leave, options };
 })();

@@ -33,14 +33,15 @@ export const AWARDS = [
 // The colors behind the letters of teams with no logo, down the Player Contracts list.
 const DISCS = ["284f82", "265c32", "504d50", "59377c", "812a2f", "7c2a2f", "964410", "255e35", "0c6569", "896616"];
 
-export function settingsPages({ esc, notice, icon, logo, league, site, to, members, votes, winners, tabs = SUBTABS, own = false, more = [], usualRules = "", moneyPage }) {
+export function settingsPages({ esc, notice, icon, logo, league, site, to, members, votes, winners, tabs = SUBTABS, own = false, more = [], usualRules = "", moneyPage, current = () => "" }) {
   const known8 = [...AWARDS, ...more]; // MPFFL has awards of its own besides
   const flip = (act, on, label, data = "") => `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-lg="${act}" ${data}><i></i></button>`;
   // One place for a photo: what is there now, and buttons to change it.
-  const spot = (name, title, kind) => {
-    const now = look.photo(name);
-    return `<div class="spot"><div class="frame k-${kind}">${now ? `<img src="${esc(now)}" alt="${esc(title)}">` : `<span>${own ? "The one you have now" : "No photo"}</span>`}</div><b>${esc(title)}</b>` +
-      `<label class="quiet up">${now ? "Change" : "Add photo"}<span class="sr"> ${esc(title)}</span><input type="file" accept="image/*" data-spot="${esc(name)}" data-kind="${kind}"></label>` +
+  // "usual" is the picture the site shows until one is added.
+  const spot = (name, title, kind, usual = "") => {
+    const now = look.photo(name) || usual;
+    return `<div class="spot"><div class="frame k-${kind}">${now ? `<img src="${esc(now)}" alt="${esc(title)}">` : `<span>No photo</span>`}</div><b>${esc(title)}</b>` +
+      `<label class="quiet up">${now ? "Change photo" : "Add photo"}<span class="sr"> ${esc(title)}</span><input type="file" accept="image/*" data-spot="${esc(name)}" data-kind="${kind}"></label>` +
       (look.has(name) ? `<button type="button" class="link" data-lg="unphoto" data-spot="${esc(name)}">Remove<span class="sr"> ${esc(title)}</span></button>` : "") + "</div>";
   };
   const field = (id, label, value, extra = "") => `<label for="${id}">${label}</label><input id="${id}" value="${esc(value)}" autocomplete="off" ${extra}>`;
@@ -59,7 +60,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
     const color = look.text("color") || "green";
     return `<section class="card set"><h2>League Name</h2><form data-form="name" class="line-form"><label class="sr" for="league-name">League name</label><input id="league-name" value="${esc(league.name)}" maxlength="60" autocomplete="off"><button class="button">Save</button></form>` +
       `<p class="note">${own ? "Leave it empty to go back to MPFFL." : "Leave it empty to use the name from your league's site."}</p></section><section class="card set"><h2>Colors</h2><div class="swatches">${Object.entries(look.COLORS).map(([k, name]) => `<button type="button" data-lg="color" data-color="${k}" aria-pressed="${color === k}"><i class="sw-${k}"></i>${name}</button>`).join("")}</div></section>` +
-      `<section class="card set"><h2>League Logo</h2><div class="spots">${spot("logo", "League logo", "logo")}</div></section>`;
+      `<section class="card set"><h2>League Logo</h2><div class="spots">${spot("logo", "League logo", "logo", "art/laurel.svg")}</div></section>`;
   };
 
   const teams = async (id) => {
@@ -79,8 +80,8 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
     return `<p class="back set"><a href="${esc(to("branding", "teams"))}">← All teams</a></p><section class="card set"><h2>${esc(t.name)}</h2><form data-form="team" data-team="${esc(t.id)}">` +
       field("team-name", "Team name", t.name, 'maxlength="60"') + field("team-coach", "Coach", t.coach, `maxlength="60" placeholder="${esc(t.owner || "Coach's name")}"`) + `<button class="button">Save names</button></form></section>` +
       history(own ? t.id : idOf(t.id)) +
-      `<section class="card set"><h2>Logo and Coach</h2><div class="spots">${spot(at("logo"), "Logo", "logo")}${spot(at("coach"), "Coach photo", "coach")}</div></section>` +
-      `<section class="card set"><h2>Jerseys</h2><div class="spots">${look.KITS.map(([k, name]) => spot(at(k), name, "kit")).join("")}</div></section>` +
+      `<section class="card set"><h2>Logo and Coach</h2><div class="spots">${spot(at("logo"), "Logo", "logo", current(t.id, "logo"))}${spot(at("coach"), "Coach photo", "coach", current(t.id, "coach"))}</div></section>` +
+      `<section class="card set"><h2>Jerseys</h2><div class="spots">${look.KITS.map(([k, name]) => spot(at(k), name, "kit", current(t.id, k))).join("")}</div></section>` +
       '<p class="note mid">Logos show beside team names all over the site, jerseys on the Kits tab of the team\'s page and behind matchups, and coaches on the Coaches page.</p>';
   };
 

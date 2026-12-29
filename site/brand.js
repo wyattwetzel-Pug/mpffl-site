@@ -21,6 +21,9 @@ look.use((name, { p_league, ...args }) => account.rpc(NAMES[name], args));
 
 const usual = app.names(); // the names before any change
 const league = { name: "MPFFL", siteName: "MPFFL", season: L.season, teams: L.teams.map((t) => ({ id: t.id, owner: t.owner, name: usual[t.id] || t.owner, siteName: usual[t.id] || t.owner })) };
+const coaches = Object.fromEntries(L.teams.map((t) => [t.id, app.coachPhoto(t.id)])); // their photos before any change
+// The site's own picture for a spot nothing has been added to.
+const current = (id, part) => (part === "logo" ? H.logo(id) : part === "coach" ? coaches[id] : H.jersey(id, { kit1: "home", kit2: "away", kit3: "alt" }[part]));
 let ready = false; // false until the database step has been run
 let pane = { hash: "", html: "" };
 let stale = false; // a change the other pages were not drawn with
@@ -31,7 +34,7 @@ const shown = () => location.hash.split("/")[0] === "#branding";
 const rest = () => { const [, tab, ...more] = location.hash.slice(1).split("/"); return [tab || "style", ...more]; };
 const notice = (text, bad) => `<p class="notice${bad ? " bad" : ""}" role="${bad ? "alert" : "status"}">${esc(text)}</p>`;
 const logo = (t, cls = "") => `<span class="lglogo ${cls}"><img src="${esc(H.logo(t.id))}" alt=""></span>`;
-const settings = settingsPages({ esc, notice, icon: () => "", logo, league, site: { name: "ESPN" }, row: {}, to, tabs: TABS, own: true,
+const settings = settingsPages({ esc, notice, icon: () => "", logo, league, site: { name: "ESPN" }, row: {}, to, tabs: TABS, own: true, current,
   winners: (title) => app.awardWinners(title), usualRules: asText(window.RULES), moneyPage: (id) => moneyPage(id),
   more: [["The 8/9 Classic", "The winner of the games between the 8th and 9th pick teams.", [], "Nobody votes on this."]] });
 

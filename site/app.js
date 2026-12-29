@@ -2488,6 +2488,7 @@
     redraw: render,
     rebuild: () => { rebuild(); render(); },
     roster: (id) => teams[id].players, // with recorded trades and cuts
+    coachPhoto: (id) => (COACHES[id] ? COACHES[id][0][1] : COACHED.includes(id) ? teams[id].photoFull : ""),
     awardWinners: (title) => (title === "All Pro" ? window.AWARD_VOTING.allProTeams(L.season).flat().flatMap(([, p]) => (p ? [esc(p.name)] : []))
       : winners(title, L.season).map((w) => w.name.replace(/<[^>]*>/g, ""))).join(", "),
     names: () => ({ ...TEAM_NAMES, ...Object.fromEntries(Object.keys(NEW_NAMES).filter(seasonOver).map((id) => [id, NEW_NAMES[id]])) }),
