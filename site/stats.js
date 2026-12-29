@@ -155,6 +155,7 @@
     honor("oneSeed", "#1<br>seed", "oneSeed"),
     honor("divisionTitles", "Div<br>titles", "divisionTitles"),
     honor("titles", "Titles", "titles"),
+    honor("titleGames", "Title<br>app", "titleGames"),
     honor("bpoty", MVPS, "bpoty"),
     honor("coty", "COTY", "coty"),
     standing("gotw", "GOTW", "gotw"),
