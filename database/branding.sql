@@ -4,13 +4,18 @@
 
 create table if not exists public.mpffl_look (
   id int primary key default 1 check (id = 1),
-  settings jsonb not null default '{}'::jsonb check (length(settings::text) <= 100000)
+  settings jsonb not null default '{}'::jsonb check (length(settings::text) <= 300000)
 );
 create table if not exists public.mpffl_photos (
-  spot text primary key check (spot ~ '^(logo|team-[a-z0-9-]{1,30}-(logo|coach|kit[1-3]))$'),
+  spot text primary key,
   data text not null check (length(data) <= 230000 and data ~ '^data:image/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$'),
   at timestamptz not null default clock_timestamp()
 );
+-- (Run again after an update: these two replace the older limits.)
+alter table public.mpffl_photos drop constraint if exists mpffl_photos_spot_check;
+alter table public.mpffl_photos add constraint mpffl_photos_spot_check check (spot ~ '^(logo|team-[a-z0-9-]{1,30}-(logo|coach|kit[1-3])|(awards|champions)-[a-z0-9]{6,12})$');
+alter table public.mpffl_look drop constraint if exists mpffl_look_settings_check;
+alter table public.mpffl_look add constraint mpffl_look_settings_check check (length(settings::text) <= 300000);
 -- Nobody reads or writes these tables directly. Only the functions below do.
 alter table public.mpffl_look enable row level security;
 alter table public.mpffl_photos enable row level security;
@@ -51,5 +56,6 @@ select t.what as checked, case when t.ok then 'OK' else 'PROBLEM' end as result 
   ('visitors can see the look', has_function_privilege('anon', 'public.mpffl_view()', 'execute')),
   ('visitors cannot change it', not has_function_privilege('anon', 'public.mpffl_save(jsonb)', 'execute')),
   ('visitors cannot change photos', not has_function_privilege('anon', 'public.mpffl_save_photo(text, text)', 'execute')),
+  ('award photos can be kept', exists (select 1 from pg_constraint where conname = 'mpffl_photos_spot_check' and pg_get_constraintdef(oid) like '%champions%')),
   ('the tables are locked', not has_table_privilege('authenticated', 'public.mpffl_look', 'select'))
 ) t(what, ok);

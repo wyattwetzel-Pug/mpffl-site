@@ -6,7 +6,7 @@ import { LeagueError } from "./connectors/index.js";
 import * as look from "./look.js";
 import { settingsPages, LISTS, SUBTABS } from "./settings.js";
 import { tint } from "./tint.js";
-import { numberFor } from "./pick-player.js";
+import { edits } from "./edits.js";
 import { idOf, numberOf } from "./world.js";
 import { NUMBERS, POSITIONS, keyOf, money, same } from "./money.js";
 
@@ -224,7 +224,9 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     return change({ shows: { ...look.get("shows"), contracts: Object.fromEntries(next.map((c) => [keyOf(c), c])) } }, done);
   };
 
+  const shared = edits({ id: row.id, league, settings, change: (...a) => change(...a), savePhoto: (...a) => savePhoto(...a), toast: (...a) => toast(...a), to });
   const ACTS = {
+    ...shared.ACTS,
     out: async () => { await account.signOut(); location.href = "leagues/#"; },
     adminflip: () => {
       adminOn = !adminOn;
@@ -232,18 +234,6 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       if (location.hash !== "#account") history.replaceState(null, "", "#account");
       menu();
       ctx.changed();
-    },
-    why: (b) => {
-      const box = document.getElementById(b.getAttribute("aria-controls"));
-      box.hidden = !box.hidden;
-      b.setAttribute("aria-expanded", String(!box.hidden));
-      settings.seen(b.dataset.award, !box.hidden);
-      box.querySelectorAll("textarea[data-own]").forEach(settings.check);
-    },
-    usual: (b) => {
-      const { [b.dataset.award]: gone, ...left } = look.get("criteria");
-      const made = typeof gone === "object";
-      if (confirm(made ? `Remove ${b.dataset.award}? Any winners you added for it stay until you delete them.` : "Go back to the site's way of picking this award? Your requirements will be removed.")) change({ criteria: left }, made ? "Removed." : "Back to the site's way.");
     },
     page: (b) => change({ pages: { ...look.get("pages"), [b.dataset.tab]: !look.isOn(b.dataset.tab) } }, `${look.label(b.dataset.tab)} is ${look.isOn(b.dataset.tab) ? "off" : "on"}.`),
     show: (b) => change({ shows: { ...look.get("shows"), [b.dataset.what]: !look.shows(b.dataset.what) } }),
@@ -263,11 +253,6 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     },
     color: (b) => change({ color: b.dataset.color }),
     unphoto: (b) => { if (confirm("Remove this photo?")) change(null, "Photo removed.", () => savePhoto(b.dataset.spot, null)); },
-    unlist: (b) => {
-      const { part, id } = b.dataset;
-      if (!confirm(`Delete this ${LISTS[part].one}? This can't be undone.`)) return;
-      change({ [part]: look.list(part).filter((x) => x.id !== id) }, "Deleted.", async () => { if (look.has(`${part}-${id}`)) await savePhoto(`${part}-${id}`, null); });
-    },
     copy: async (b) => {
       try { await navigator.clipboard.writeText(document.getElementById("league-code").textContent); b.textContent = "Copied ✓"; } catch { b.textContent = "Select it and copy"; }
     },
@@ -294,25 +279,8 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
 
   const value = (id) => document.getElementById(id)?.value || "";
   const FORMS = {
+    ...shared.FORMS,
     name: () => change({ name: value("league-name").trim() || league.siteName }),
-    rules: () => change({ rules: value("rules") }),
-    criteria: (form) => {
-      const box = form.querySelector("textarea");
-      settings.check(box);
-      const { good, why } = settings.understood(box);
-      if (!good) { box.focus(); return toast(why, true); }
-      change({ criteria: { ...look.get("criteria"), [form.dataset.award]: box.dataset.made ? { kind: box.dataset.made, text: box.value.trim() } : box.value.trim() } }, box.dataset.made ? "Saved." : "Saved. This award now goes by your requirements.");
-    },
-    newaward: (form) => {
-      const name = value("n-name").trim();
-      const box = document.getElementById("n-text");
-      const there = [...document.getElementById("f-title").options].find((o) => o.value && [o.value, o.text].some((t) => t.toLowerCase() === name.toLowerCase()));
-      if (there || /^all[- ]pro\b/i.test(name)) return toast(`${there?.text || "All-Pro"} is already an award.`, true);
-      settings.check(box);
-      const { good, why } = settings.understood(box);
-      if (!good) { box.focus(); return toast(why, true); }
-      change({ criteria: { ...look.get("criteria"), [name]: { kind: value("n-kind"), text: box.value.trim() } } }, `${name} is added. It's now in the Add Past Awards list.`);
-    },
     money: () => {
       const typed = (id) => document.getElementById(id)?.valueAsNumber;
       const here = Object.keys(NUMBERS).filter((k) => document.getElementById(`m-${k}`));
@@ -358,28 +326,6 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       const t = league.teams.find((x) => x.id === form.dataset.team);
       const name = value("team-name").trim();
       change({ teams: { ...look.get("teams"), [t.id]: { name: name === t.siteName ? "" : name, coach: value("team-coach").trim() } } });
-    },
-    item: (form) => {
-      const { part, id } = form.dataset;
-      const typed = Object.fromEntries((part === "awards" ? ["title", "who", "year"] : LISTS[part].fields.map(([key]) => key)).map((key) => [key, value(`f-${key}`).trim()]));
-      let player = null;
-      if (part === "awards") {
-        const { who } = document.getElementById("f-title").selectedOptions[0].dataset;
-        player = who === "player" ? document.getElementById("f-player") : null;
-        typed.player = player ? player.value.trim() : "";
-        typed.pid = player?.dataset.pid || "";
-      }
-      typed.team = league.teams.find((t) => t.name.toLowerCase() === typed.who.toLowerCase())?.id || "";
-      const file = document.getElementById("f-photo")?.files[0];
-      const old = look.list(part);
-      const next = id || Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => "abcdefghijkmnpqrstuvwxyz23456789"[n % 32]).join("");
-      change(null, id ? "Saved." : "Added.", async () => {
-        if (player && !typed.pid) typed.pid = await numberFor(typed.player); // typed out rather than picked
-        const data = file && await look.shrink(file, "post"); // a photo that can't be used stops here, before anything is saved
-        await call("save_look", { p_league: row.id, p_change: { [part]: id ? old.map((x) => (x.id === id ? { ...x, ...typed } : x)) : [{ id: next, at: new Date().toISOString(), ...typed }, ...old] } });
-        if (id) history.replaceState(null, "", to("branding", part));
-        if (data) await savePhoto(`${part}-${next}`, data);
-      });
     },
   };
 

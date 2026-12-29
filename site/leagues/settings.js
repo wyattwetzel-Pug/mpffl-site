@@ -33,7 +33,8 @@ export const AWARDS = [
 // The colors behind the letters of teams with no logo, down the Player Contracts list.
 const DISCS = ["284f82", "265c32", "504d50", "59377c", "812a2f", "7c2a2f", "964410", "255e35", "0c6569", "896616"];
 
-export function settingsPages({ esc, notice, icon, logo, league, site, to, members, votes, winners, tabs = SUBTABS, own = false }) {
+export function settingsPages({ esc, notice, icon, logo, league, site, to, members, votes, winners, tabs = SUBTABS, own = false, more = [], usualRules = "", moneyPage }) {
+  const known8 = [...AWARDS, ...more]; // MPFFL has awards of its own besides
   const flip = (act, on, label, data = "") => `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-lg="${act}" ${data}><i></i></button>`;
   // One place for a photo: what is there now, and buttons to change it.
   const spot = (name, title, kind) => {
@@ -91,8 +92,8 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
   };
   // Every award with who has it this season, and a ? that opens what decides it.
   const allAwards = () => {
-    const known = new Set(AWARDS.map(([title]) => title.toLowerCase()));
-    const own = ownTitles()
+    const known = new Set(known8.map(([title]) => title.toLowerCase()));
+    const made = ownTitles()
       .map((title) => [title, textOf(title) ? "An award you made up. What it takes to win is in the box below." : "An award you made up.", [], "You choose the winner yourself, under Add Past Awards."]);
     const row = ([title, about, points, how, extra], i) => {
       const own = Object.hasOwn(KINDS, title) && textOf(title);
@@ -103,17 +104,17 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
         `<small>${league.season} · ${typed || winners(title) || "Not yet awarded"}</small></div>` +
         `<div class="whybox" id="why-${i}"${open.has(title) ? "" : " hidden"}>${own ? "<p><b>Your league's own requirements are picking this one.</b> They're in the box below.</p>" : `<p>${esc(about)}</p>`}${points.length && !own ? `<ul>${points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<p><b>Who decides:</b> ${esc(typed && known.has(title.toLowerCase()) ? "You added this season's winner yourself, so yours is the one that shows." : how)}</p>${extra && !own && league.season !== 2026 ? `<p>${esc(extra)}</p>` : ""}${Object.hasOwn(KINDS, title) || !known.has(title.toLowerCase()) ? ownBox(title, i) : ""}</div></li>`;
     };
-    return `<section class="card set"><h2>All Awards</h2><p class="note">Press the ? to see what goes into each award, or to set your own requirements.</p><ul class="rows">${[...AWARDS, ...own].map(row).join("")}</ul></section>`;
+    return `<section class="card set"><h2>All Awards</h2><p class="note">Press the ? to see what goes into each award, or to set your own requirements.</p><ul class="rows">${[...known8, ...made].map(row).join("")}</ul></section>`;
   };
 
   // The awards a winner can be added for: the site's own, then the ones the admin made up. A player's award asks for the player and his team.
   const madeUp = (title) => { const x = look.get("criteria")[title]; return x && typeof x === "object" ? x : null; };
   const textOf = (title) => madeUp(title)?.text || (typeof look.get("criteria")[title] === "string" ? look.get("criteria")[title] : "");
-  const ownTitles = () => [...new Map([...Object.keys(look.get("criteria")).filter(madeUp).map((title) => ({ title })), ...look.list("awards")].reverse().filter((x) => !AWARDS.some(([t]) => x.title.toLowerCase() === t.toLowerCase()) && !/^All Pro /.test(x.title)).map((x) => [x.title.toLowerCase(), x.title])).values()].reverse();
+  const ownTitles = () => [...new Map([...Object.keys(look.get("criteria")).filter(madeUp).map((title) => ({ title })), ...look.list("awards")].reverse().filter((x) => !known8.some(([t]) => x.title.toLowerCase() === t.toLowerCase()) && !/^All Pro /.test(x.title)).map((x) => [x.title.toLowerCase(), x.title])).values()].reverse();
   const forPlayer = (title) => PLAYER_AWARDS.includes(title) || madeUp(title)?.kind === "player" || look.list("awards").some((x) => x.title === title && x.player);
   const teamName = (x) => league.teams.find((t) => t.id === x.team)?.name || x.who;
   function awardFields(old) {
-    const titles = [...AWARDS.flatMap(([t]) => (t === "All Pro" ? ["All Pro 1st Team", "All Pro 2nd Team"] : [t])), ...ownTitles()];
+    const titles = [...known8.flatMap(([t]) => (t === "All Pro" ? ["All Pro 1st Team", "All Pro 2nd Team"] : [t])), ...ownTitles()];
     const pick = (t) => `<option value="${esc(t)}" data-who="${forPlayer(t) ? "player" : "team"}"${old?.title.toLowerCase() === t.toLowerCase() ? " selected" : ""}>${esc(shownTitle(t))}</option>`;
     const year = old ? Number(old.year) : league.season - 1;
     const years = [...new Set([...Array.from({ length: 16 }, (_, i) => league.season - i), year])];
@@ -157,7 +158,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
         `<span><a class="quiet" href="${esc(to("branding", part, x.id))}">Change</a><button type="button" class="quiet" data-lg="unlist" data-part="${part}" data-id="${esc(x.id)}">Delete</button></span></li>`).join("")}</ul></section>` : "");
   };
 
-  const rules = () => offNote(() => "rules") + `<section class="card set"><h2>League Rules</h2><form data-form="rules"><label class="sr" for="rules">Rules</label><textarea id="rules" rows="16" maxlength="30000" placeholder="Type or paste your rules here.">${esc(look.text("rules"))}</textarea><button class="button">Save rules</button></form><p class="note">Start a line with # to make it a heading.</p></section>`;
+  const rules = () => offNote(() => "rules") + `<section class="card set"><h2>League Rules</h2><form data-form="rules"><label class="sr" for="rules">Rules</label><textarea id="rules" rows="16" maxlength="30000" placeholder="Type or paste your rules here.">${esc(look.text("rules") || usualRules)}</textarea><button class="button">Save rules</button></form><p class="note">Start a line with # to make it a heading.${own ? " This is your rulebook as it is now. Empty the box and save to get the original page back." : ""}</p></section>`;
 
   /* Contracts and salaries: whether the league uses them, its numbers, and every player's contract (money.js). */
   const cash = (n) => `$${n.toLocaleString("en-US")}`;
@@ -246,7 +247,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
   const draw = async ([tab, id]) => {
     if (tab === "members") return await members() + votes();
     const bar = `<nav class="subtabs" aria-label="Branding">${Object.entries(tabs).map(([k, name]) => `<a href="${esc(to("branding", k))}"${k === tab ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("")}</nav>`;
-    const inside = { pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id), settings: () => `<div class="moneytab">${options(id)}</div>` };
+    const inside = { pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id), settings: () => (moneyPage ? moneyPage(id) : `<div class="moneytab">${options(id)}</div>`) };
     return bar + await inside[tab]();
   };
   return { draw, check, understood, seen, awardForm };

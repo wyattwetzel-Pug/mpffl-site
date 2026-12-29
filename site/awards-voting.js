@@ -114,7 +114,7 @@
   let trial = null; // { award, plan }: requirements being tried out before they are saved
   const planFor = (award) => {
     const unit = unitOf(award);
-    return trial?.award === unit ? trial.plan : window.GUEST?.criteria?.(unit) || null;
+    return trial?.award === unit ? trial.plan : (window.GUEST || window.BRAND)?.criteria?.(unit) || null;
   };
   function rated(rows, plan, parts) {
     const used = Object.entries(plan.weights).filter(([key]) => parts[key]).map(([key, weight]) => {
@@ -660,7 +660,7 @@
   }
 
   function render() {
-    const own = window.GUEST?.criteriaWords?.(unitOf(tab));
+    const own = (window.GUEST || window.BRAND)?.criteriaWords?.(unitOf(tab));
     const about = own ? `Our league’s requirements: ${own}` : (AWARDS.find(([award]) => award === tab) || AWARDS[0])[1];
     const list = tab in ALL_PRO ? [] : nomineesOf(tab); // All Pro draws its own cards
     const total = list.reduce((n, x) => n + (remote?.counts?.[tab]?.[x.key] || 0), 0);

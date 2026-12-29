@@ -1462,7 +1462,7 @@
   const awardTitles = (year) => [...AWARD_CARDS, ...L.awards.map((a) => a.title)
     .filter((t) => t !== "Champion" && !AWARD_CARDS.includes(t) && (year === undefined || winners(t, year).length || (year === L.season && Object.hasOwn(newAwards(), t))))];
   // Awards an added league's admin made up, which show this season before anyone has won them: { name: requirements }.
-  const newAwards = () => G?.madeUp() || {};
+  const newAwards = () => (G || window.BRAND)?.madeUp?.() || {};
 
   // The colour of the stripe under each card's title, by the award or the picture on the card.
   const AWARD_TONES = { "MVP": "#4a8bd8", "Coach of the Year": "#1f6b3a", "Super Bowl MVP": "#6a3d9c", "League Winner of the Year": "#6a3d9c",
@@ -1970,7 +1970,7 @@
         if (element) window.DRAFT.open(element, part);
       }
     }
-    else if (current === "rules") page.innerHTML = G ? G.rules() : window.RULES;
+    else if (current === "rules") page.innerHTML = G ? G.rules() : window.BRAND?.rules() || window.RULES;
     else if (current === "account") page.innerHTML = branding ? (window.BRAND ? window.BRAND.page() : window.ACCOUNT.branding()) : window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "coaches") page.innerHTML = coachesPage();
@@ -2486,6 +2486,10 @@
   // What the Branding page (brand.js) may change here: a team's name, coach and coach photo.
   if (!G) window.MPFFL_APP = {
     redraw: render,
+    rebuild: () => { rebuild(); render(); },
+    roster: (id) => teams[id].players, // with recorded trades and cuts
+    awardWinners: (title) => (title === "All Pro" ? window.AWARD_VOTING.allProTeams(L.season).flat().flatMap(([, p]) => (p ? [esc(p.name)] : []))
+      : winners(title, L.season).map((w) => w.name.replace(/<[^>]*>/g, ""))).join(", "),
     names: () => ({ ...TEAM_NAMES, ...Object.fromEntries(Object.keys(NEW_NAMES).filter(seasonOver).map((id) => [id, NEW_NAMES[id]])) }),
     team(id, { name, coach, photo }) {
       if (name) { TEAM_NAMES[id] = name; delete NEW_NAMES[id]; }

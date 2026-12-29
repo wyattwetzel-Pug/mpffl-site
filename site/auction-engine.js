@@ -19,8 +19,10 @@
   const ROOKIE_PICKS = 32;
 
   const added = (salary, n, by) => (by === "%" ? Math.round(salary * (1 + n / 100)) : salary + n);
-  const holdoverPrice = (pos, salary) => Math.max(HOLDOVER_MINIMUM[pos] || 0, added(salary, HOLDOVER_RAISE, OWN?.raiseBy));
-  const bukPrice = (pos, salary) => Math.max(HOLDOVER_MINIMUM[pos] || 0, added(salary, pos === "QB" && !OWN ? HOLDOVER_RAISE : BUK_RAISE, OWN?.tokenRaiseBy));
+  const set = () => (OWN ? null : window.LEAGUE_MONEY); // MPFFL's own changes on its Branding page (brand.js)
+  const floorFor = (pos) => set()?.minimums?.[pos] ?? HOLDOVER_MINIMUM[pos] ?? 0;
+  const holdoverPrice = (pos, salary) => Math.max(floorFor(pos), added(salary, set()?.raise ?? HOLDOVER_RAISE, OWN?.raiseBy));
+  const bukPrice = (pos, salary) => Math.max(floorFor(pos), added(salary, pos === "QB" && !OWN ? set()?.raise ?? HOLDOVER_RAISE : set()?.tokenRaise ?? BUK_RAISE, OWN?.tokenRaiseBy));
   const rookiePrice = (pos, pick) => Math.max(ROOKIE_FLOOR, ROOKIE_PICK_ONE[pos] - ROOKIE_STEP * (pick - 1));
 
   const plain = (name) => name.toLowerCase().replace(/[^a-z ]/g, "").split(" ")

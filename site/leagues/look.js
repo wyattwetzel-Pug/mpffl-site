@@ -1,7 +1,7 @@
 /* How a league looks here: what its admin has set, and the photos they have added. A new league starts plain, with no photos. */
 import { call as ask } from "./account.js";
 
-let call = ask;
+export let call = ask;
 // MPFFL keeps its own look in its own part of the database (brand.js).
 export const use = (other) => { call = other; };
 

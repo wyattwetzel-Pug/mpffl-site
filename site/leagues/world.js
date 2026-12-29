@@ -103,8 +103,8 @@ const COLUMNS = {
   "Game of the Year": ["Year", "Winner", "Game", "Loser"], "Comeback Team of the Year": ["Year", "Team", "This Season", "Last Season"],
 };
 // The awards made up under New Award, with what each takes to win: { name: requirements }.
-const madeUp = () => Object.fromEntries(Object.entries(look.get("criteria")).filter(([, v]) => v && typeof v === "object").map(([title, v]) => [clean(title), clean(String(v.text || "").trim().replace(/[ ,.]*\s*\n\s*/g, " · "), 1500)]));
-function awards(owners) {
+export const madeUp = () => Object.fromEntries(Object.entries(look.get("criteria")).filter(([, v]) => v && typeof v === "object").map(([title, v]) => [clean(title), clean(String(v.text || "").trim().replace(/[ ,.]*\s*\n\s*/g, " · "), 1500)]));
+export function awards(owners, key = idOf) {
   const all = Object.entries(COLUMNS).map(([title, columns]) => ({ title, columns, rows: [] }));
   const plain = (title) => ({ title, columns: ["Year", "Player", "Team", "Note"], rows: [] }); // an award the admin made up
   for (const title of Object.keys(madeUp())) if (!all.some((a) => a.title.toLowerCase() === title.toLowerCase())) all.push(plain(title));
@@ -112,7 +112,7 @@ function awards(owners) {
     const same = all.find((a) => a.title.toLowerCase() === title.toLowerCase());
     const award = same || plain(title);
     if (!same) all.push(award);
-    const who = item.team ? owners[idOf(item.team)] || clean(item.who) : clean(item.who);
+    const who = item.team ? owners[key(item.team)] || clean(item.who) : clean(item.who);
     const player = item.player ? cleanPlayer(item.player) : ""; // a player's award: who is then the team that had them
     // An award the admin made up, or one added before there was a player box, may have only a name.
     if (player || !Object.hasOwn(COLUMNS, award.title)) {
@@ -186,7 +186,7 @@ export function build({ league, before, row, site }) {
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // The admin's rules: a blank line starts a new paragraph, "# " a heading and "- " a list.
-function rulesPage(text, admin) {
+export function rulesPage(text, admin) {
   const parts = text.split(/\n\s*\n|\n(?=#)|(?<=^#[^\n]*)\n/m).filter((p) => p.trim()).map((p) => {
     const lines = p.trim().split("\n");
     if (/^#/.test(p)) return `<h2>${esc(p.replace(/^#+\s*/, ""))}</h2>`;

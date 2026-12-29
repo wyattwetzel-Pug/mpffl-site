@@ -1,0 +1,72 @@
+/* Saving the awards, champions and rules an admin types on the Branding page, for an added league (club.js) and for
+   MPFFL (brand.js). "change" saves what it is given and draws the page again; "toast" says something went wrong. */
+import * as look from "./look.js";
+import { LISTS } from "./settings.js";
+import { numberFor } from "./pick-player.js";
+
+export function edits({ id, league, settings, change, savePhoto, toast, to }) {
+  const value = (field) => document.getElementById(field)?.value || "";
+  const save = (part) => look.call("save_look", { p_league: id, p_change: part });
+  const ACTS = {
+    why: (b) => {
+      const box = document.getElementById(b.getAttribute("aria-controls"));
+      box.hidden = !box.hidden;
+      b.setAttribute("aria-expanded", String(!box.hidden));
+      settings.seen(b.dataset.award, !box.hidden);
+      box.querySelectorAll("textarea[data-own]").forEach(settings.check);
+    },
+    usual: (b) => {
+      const { [b.dataset.award]: gone, ...left } = look.get("criteria");
+      const made = typeof gone === "object";
+      if (confirm(made ? `Remove ${b.dataset.award}? Any winners you added for it stay until you delete them.` : "Go back to the site's way of picking this award? Your requirements will be removed.")) change({ criteria: left }, made ? "Removed." : "Back to the site's way.");
+    },
+    unlist: (b) => {
+      const { part, id } = b.dataset;
+      if (!confirm(`Delete this ${LISTS[part].one}? This can't be undone.`)) return;
+      change({ [part]: look.list(part).filter((x) => x.id !== id) }, "Deleted.", async () => { if (look.has(`${part}-${id}`)) await savePhoto(`${part}-${id}`, null); });
+    },
+  };
+  const FORMS = {
+    rules: () => change({ rules: value("rules") }),
+    criteria: (form) => {
+      const box = form.querySelector("textarea");
+      settings.check(box);
+      const { good, why } = settings.understood(box);
+      if (!good) { box.focus(); return toast(why, true); }
+      change({ criteria: { ...look.get("criteria"), [form.dataset.award]: box.dataset.made ? { kind: box.dataset.made, text: box.value.trim() } : box.value.trim() } }, box.dataset.made ? "Saved." : "Saved. This award now goes by your requirements.");
+    },
+    newaward: (form) => {
+      const name = value("n-name").trim();
+      const box = document.getElementById("n-text");
+      const there = [...document.getElementById("f-title").options].find((o) => o.value && [o.value, o.text].some((t) => t.toLowerCase() === name.toLowerCase()));
+      if (there || /^all[- ]pro\b/i.test(name)) return toast(`${there?.text || "All-Pro"} is already an award.`, true);
+      settings.check(box);
+      const { good, why } = settings.understood(box);
+      if (!good) { box.focus(); return toast(why, true); }
+      change({ criteria: { ...look.get("criteria"), [name]: { kind: value("n-kind"), text: box.value.trim() } } }, `${name} is added. It's now in the Add Past Awards list.`);
+    },
+    item: (form) => {
+      const { part, id: at } = form.dataset;
+      const typed = Object.fromEntries((part === "awards" ? ["title", "who", "year"] : LISTS[part].fields.map(([key]) => key)).map((key) => [key, value(`f-${key}`).trim()]));
+      let player = null;
+      if (part === "awards") {
+        const { who } = document.getElementById("f-title").selectedOptions[0].dataset;
+        player = who === "player" ? document.getElementById("f-player") : null;
+        typed.player = player ? player.value.trim() : "";
+        typed.pid = player?.dataset.pid || "";
+      }
+      typed.team = league.teams.find((t) => t.name.toLowerCase() === typed.who.toLowerCase())?.id || "";
+      const file = document.getElementById("f-photo")?.files[0];
+      const old = look.list(part);
+      const next = at || Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => "abcdefghijkmnpqrstuvwxyz23456789"[n % 32]).join("");
+      change(null, at ? "Saved." : "Added.", async () => {
+        if (player && !typed.pid) typed.pid = await numberFor(typed.player); // typed out rather than picked
+        const data = file && await look.shrink(file, "post"); // a photo that can't be used stops here, before anything is saved
+        await save({ [part]: at ? old.map((x) => (x.id === at ? { ...x, ...typed } : x)) : [{ id: next, at: new Date().toISOString(), ...typed }, ...old] });
+        if (at) history.replaceState(null, "", to("branding", part));
+        if (data) await savePhoto(`${part}-${next}`, data);
+      });
+    },
+  };
+  return { ACTS, FORMS };
+}
