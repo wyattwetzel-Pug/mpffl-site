@@ -27,6 +27,7 @@ export async function database() {
     create table vault.decrypted_secrets (name text, decrypted_secret text); insert into vault.decrypted_secrets values ('brevo_key', 'practice');`);
   await db.exec(sql("setup.sql")); // MPFFL's own
   await db.exec(sql("gotw.sql").split("-- The test.")[0]); // the weeks and kickoffs, which added leagues use too
+  await db.exec(sql("branding.sql"));
   const setup = await db.exec(sql("leagues.sql"));
   const email = await db.exec(sql("leagues_email.sql").replace("create extension if not exists pg_net;", "")
     .replace("https://pugfantasy.com/leagues/", `http://mpffl.localhost:${PORT}/leagues/`));

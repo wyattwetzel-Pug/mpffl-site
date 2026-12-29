@@ -12,7 +12,7 @@ import { NAMES, money, sign } from "./money.js";
 
 const id = new URLSearchParams(location.search).get("l") || "";
 // MPFFL's own data, sign-ins and pictures of its players. None of it is loaded here.
-const NOT_OURS = ["online-config.js", "data.js", "moves.js", "espn.js", "rules.js", "past.js", "owners.js", "hall.js", "transactions.js", "account.js"];
+const NOT_OURS = ["online-config.js", "data.js", "moves.js", "espn.js", "rules.js", "past.js", "owners.js", "hall.js", "transactions.js", "account.js", "brand.js"];
 
 const elsewhere = (where) => { location.replace(where); return new Promise(() => {}); }; // stops here while the next page opens
 function fail(message) {

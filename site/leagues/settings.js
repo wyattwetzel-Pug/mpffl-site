@@ -33,12 +33,12 @@ export const AWARDS = [
 // The colors behind the letters of teams with no logo, down the Player Contracts list.
 const DISCS = ["284f82", "265c32", "504d50", "59377c", "812a2f", "7c2a2f", "964410", "255e35", "0c6569", "896616"];
 
-export function settingsPages({ esc, notice, icon, logo, league, site, to, members, votes, winners }) {
+export function settingsPages({ esc, notice, icon, logo, league, site, to, members, votes, winners, tabs = SUBTABS, own = false }) {
   const flip = (act, on, label, data = "") => `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-lg="${act}" ${data}><i></i></button>`;
   // One place for a photo: what is there now, and buttons to change it.
   const spot = (name, title, kind) => {
     const now = look.photo(name);
-    return `<div class="spot"><div class="frame k-${kind}">${now ? `<img src="${esc(now)}" alt="${esc(title)}">` : "<span>No photo</span>"}</div><b>${esc(title)}</b>` +
+    return `<div class="spot"><div class="frame k-${kind}">${now ? `<img src="${esc(now)}" alt="${esc(title)}">` : `<span>${own ? "The one you have now" : "No photo"}</span>`}</div><b>${esc(title)}</b>` +
       `<label class="quiet up">${now ? "Change" : "Add photo"}<span class="sr"> ${esc(title)}</span><input type="file" accept="image/*" data-spot="${esc(name)}" data-kind="${kind}"></label>` +
       (look.has(name) ? `<button type="button" class="link" data-lg="unphoto" data-spot="${esc(name)}">Remove<span class="sr"> ${esc(title)}</span></button>` : "") + "</div>";
   };
@@ -50,14 +50,14 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
       `<span>${[[-1, "up", "↑", i], [1, "down", "↓", i < all.length - 1]].map(([by, way, arrow, can]) => `<button type="button" class="quiet" data-lg="move" data-tab="${t}" data-by="${by}" aria-label="Move ${esc(look.label(t))} ${way}"${can ? "" : " disabled"}>${arrow}</button>`).join("")}</span></li>`;
     return `<section class="card set"><h2>Pages</h2><p class="note">Turn pages on or off, rename them, and choose their order in the menu.</p>` +
       Object.entries(look.MENU).map(([name, keys]) => `${name === "Menu" ? "" : `<h3>${name}</h3>`}<ul class="rows">${look.order().filter((t) => keys.includes(t)).map(item).join("")}</ul>`).join("") +
-      `</section><section class="card set"><h2>What Shows</h2><ul class="rows">${Object.entries(look.SHOWS).map(([k, [a, b]]) => `<li>${flip("show", look.shows(k), a, `data-what="${k}"`)}<div class="who"><b>${esc(a)}</b><small>${esc(b)}</small></div></li>`).join("")}</ul></section>`;
+      `</section>` + (own ? "" : `<section class="card set"><h2>What Shows</h2><ul class="rows">${Object.entries(look.SHOWS).map(([k, [a, b]]) => `<li>${flip("show", look.shows(k), a, `data-what="${k}"`)}<div class="who"><b>${esc(a)}</b><small>${esc(b)}</small></div></li>`).join("")}</ul></section>`);
   };
 
   const style = async () => {
     await look.fetchPhotos(["logo"]);
     const color = look.text("color") || "green";
     return `<section class="card set"><h2>League Name</h2><form data-form="name" class="line-form"><label class="sr" for="league-name">League name</label><input id="league-name" value="${esc(league.name)}" maxlength="60" autocomplete="off"><button class="button">Save</button></form>` +
-      `<p class="note">Leave it empty to use the name from your league's site.</p></section><section class="card set"><h2>Colors</h2><div class="swatches">${Object.entries(look.COLORS).map(([k, name]) => `<button type="button" data-lg="color" data-color="${k}" aria-pressed="${color === k}"><i class="sw-${k}"></i>${name}</button>`).join("")}</div></section>` +
+      `<p class="note">${own ? "Leave it empty to go back to MPFFL." : "Leave it empty to use the name from your league's site."}</p></section><section class="card set"><h2>Colors</h2><div class="swatches">${Object.entries(look.COLORS).map(([k, name]) => `<button type="button" data-lg="color" data-color="${k}" aria-pressed="${color === k}"><i class="sw-${k}"></i>${name}</button>`).join("")}</div></section>` +
       `<section class="card set"><h2>League Logo</h2><div class="spots">${spot("logo", "League logo", "logo")}</div></section>`;
   };
 
@@ -67,9 +67,10 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
       const row = (x) => {
         const kits = look.KITS.filter(([k]) => look.has(`team-${x.id}-${k}`)).length;
         const done = [look.has(`team-${x.id}-logo`) ? "Logo ✓" : "No logo", look.has(`team-${x.id}-coach`) ? "Coach ✓" : "No coach photo", `${kits} of 3 jerseys`];
-        return `<li><a class="card" href="${esc(to("branding", "teams", x.id))}">${logo(x, "big")}<span><b>${esc(x.name)}</b><small>${done.join(" · ")}</small></span></a></li>`;
+        const says = own && !kits && !look.has(`team-${x.id}-logo`) && !look.has(`team-${x.id}-coach`) ? "Using your current pictures" : done.join(" · ");
+        return `<li><a class="card" href="${esc(to("branding", "teams", x.id))}">${logo(x, "big")}<span><b>${esc(x.name)}</b><small>${says}</small></span></a></li>`;
       };
-      return `<p class="note mid">Press a team to add its logo, jerseys and coach.</p><ul class="pickteam">${[...league.teams].sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</ul>`;
+      return `<p class="note mid">Press a team to ${own ? "change its name, coach, logo or jerseys" : "add its logo, jerseys and coach"}.</p><ul class="pickteam">${[...league.teams].sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</ul>`;
     }
     const at = (part) => `team-${t.id}-${part}`;
     await look.fetchPhotos([at("coach"), ...look.KITS.map(([k]) => at(k))]);
@@ -244,7 +245,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
   // Only the admin gets here (club.js), and the database checks every change.
   const draw = async ([tab, id]) => {
     if (tab === "members") return await members() + votes();
-    const bar = `<nav class="subtabs" aria-label="Branding">${Object.entries(SUBTABS).map(([k, name]) => `<a href="${esc(to("branding", k))}"${k === tab ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("")}</nav>`;
+    const bar = `<nav class="subtabs" aria-label="Branding">${Object.entries(tabs).map(([k, name]) => `<a href="${esc(to("branding", k))}"${k === tab ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("")}</nav>`;
     const inside = { pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id), settings: () => `<div class="moneytab">${options(id)}</div>` };
     return bar + await inside[tab]();
   };

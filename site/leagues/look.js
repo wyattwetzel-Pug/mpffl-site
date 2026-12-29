@@ -1,5 +1,9 @@
 /* How a league looks here: what its admin has set, and the photos they have added. A new league starts plain, with no photos. */
-import { call } from "./account.js";
+import { call as ask } from "./account.js";
+
+let call = ask;
+// MPFFL keeps its own look in its own part of the database (brand.js).
+export const use = (other) => { call = other; };
 
 // Pages that can be turned on and off. A new league starts with all of them on, and its admin turns off what they don't want.
 // MENU: where each is in the left bar. PAGE: its address on MPFFL's pages, which every league uses (league.html).
@@ -40,7 +44,7 @@ export const order = () => {
 export async function load(id) {
   let got;
   try { got = await call("league_look", { p_league: id }); } catch (error) {
-    if (error.status !== 404) throw error; // 404: the database does not have this yet
+    if (error.status !== 404 || id === "mpffl") throw error; // 404: the database does not have this yet
     got = {};
   }
   set = object(got.settings); times = object(got.photos); whose = id;

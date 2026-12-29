@@ -85,8 +85,13 @@
     laurel: { home: { jersey: "laurel-home-jersey" }, alt: { jersey: "laurel-alt-jersey" } }, // Qasim (Qasanova); the white away kit is still to come
     monarchs: { home: { jersey: "monarchs-home-jersey" }, away: { jersey: "monarchs-away-jersey" }, alt: { jersey: "monarchs-alt-jersey" } }, // Griff x Lucca (LG Monarchs)
   };
+  // Logos and jerseys the commissioner has added on the Branding page (brand.js). They take the place of the site's own.
+  const added = {};
+  const own = (id, pictures) => { added[id] = pictures; };
   const uniform = (id, away = false) => {
     if (G) return G.uniform(id, away);
+    const mine = added[id]?.[chosen(id) || (away ? "away" : "home")] || added[id]?.home;
+    if (mine) return { jersey: mine };
     const set = has(id) && UNIFORMS[COLORS[id]];
     if (!set) return null;
     const look = set[chosen(id) || (away ? "away" : "home")] || set.home;
@@ -172,14 +177,16 @@
       return { look, name: NAMES[look], ...front, backs: backs(color, look, helmet, front),
         variants: more ? more.map((n) => ({ helmet: `art/helmets/${n}.png`, back: { src: `art/helmets/${n}-r.png`, flip: true } })) : null };
     });
-    return { logo: then.logo, looks };
+    // An added jersey goes on the kit of this season and later.
+    if (year >= (window.LEAGUE?.season || year)) for (const l of looks) if (added[id]?.[l.look]) Object.assign(l, { jersey: added[id][l.look], backs: { ...l.backs, jersey: null }, variants: null });
+    return { logo: added[id]?.logo || then.logo, looks };
   };
 
   // A team's logo (art/logos/<team id>.png), for the places that show logos instead of helmets: the playoff bracket and the
   // awards voting cards. List a team here once its logo is added; until then it shows its helmet.
   const LOGOS = ["trey", "wyatt", "diego", "robby", "xavier", "adrian", "marco", "will-t", "zane-x-charlie", "dalton", "ludda", "griff-x-lucca", "dylan", "qasim", "rob-t"];
   const hasLogo = (id) => Boolean(G) || LOGOS.includes(id) && !(waiting.has(id) && !OLD_LOGOS[id]); // a team with an old logo shows it meanwhile
-  const logo = (id) => (G ? G.logo(id) : hasLogo(id) ? `art/logos/${waiting.has(id) ? OLD_LOGOS[id] : id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
+  const logo = (id) => (G ? G.logo(id) : added[id]?.logo ? added[id].logo : hasLogo(id) ? `art/logos/${waiting.has(id) ? OLD_LOGOS[id] : id}.png` : has(id) ? file(id, "home") : "art/laurel.svg");
   // A team's own color, for the background behind its logo: the color of its helmet.
   const SHADES = { pigskin: "#16233f", dalt: "#26282c", xo: "#062720", bukkak: "#4f97d6", cero: "#1f48b3", pug: "#0f3320", aw: "#15130d", elite: "#0d1730", doggers: "#5b8fc4", swift: "#1d6f7a", bb: "#4a2a14", xmen: "#4b2a7a", bulls: "#3b8fe0", dnd: "#12192b", strib: "#1a1210",
     lime: "#6f9f1a", yellow: "#c9a40f", red: "#a8232b", brown: "#5c3a21", pink: "#b8508a", black: "#1a1a1a", blue: "#1e4fb0",
@@ -372,5 +379,5 @@
     team = "";
   }
 
-  window.HELMETS = { rebrands, renamed, has, src, now, uniform, kit: G ? G.kit : kit, kitYears: G ? G.kitYears : KIT_YEARS, logo, hasLogo, shade, setAway, watch, card, attach, load, leave, options };
+  window.HELMETS = { own, rebrands, renamed, has, src, now, uniform, kit: G ? G.kit : kit, kitYears: G ? G.kitYears : KIT_YEARS, logo, hasLogo, shade, setAway, watch, card, attach, load, leave, options };
 })();

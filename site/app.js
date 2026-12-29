@@ -1923,10 +1923,11 @@
     nameTeams();
     drawPage();
     applySorts?.();
+    window.BRAND?.menu();
   }
   function drawPage() {
     let [name, id, tab] = location.hash.slice(1).split("/");
-    const branding = name === "branding" && Boolean(G); // an added league's Branding page is laid out like Account
+    const branding = name === "branding" && Boolean(G || window.BRAND); // the Branding page is laid out like Account
     if (branding) name = "account";
     if (name === "biggame") name = "gotw"; // the Other Big Game tab is gone; the Game of the Week page is all that is left
     // "cap" and "picks" were separate pages once; old links to them still work.
@@ -1945,14 +1946,15 @@
     if (current !== "auction" || past) document.body.classList.remove("auctionwide");
     // The Draft Room uses the whole width for its three columns.
     document.body.classList.toggle("draftroom", current === "draft" && !past && !["picks", "prospects"].includes(id));
-    page.hidden = !G?.isOff(current) && (current === "moves" || (current === "auction" && !past));
+    const off = (G || window.BRAND)?.isOff(current); // turned off on the Branding page
+    page.hidden = !off && (current === "moves" || (current === "auction" && !past));
     movesHost.hidden = Boolean(G) || current !== "moves"; // the moves editor is MPFFL's own
-    auctionHost.hidden = current !== "auction" || past || Boolean(G?.isOff(current));
+    auctionHost.hidden = current !== "auction" || past || Boolean(off);
     if (past) {
       page.innerHTML = current === "auction" && window.PAST_AUCTION.has(eventYear)
         ? window.PAST_AUCTION.render(eventYear) : noRecord(current);
     }
-    else if (G?.isOff(current)) page.innerHTML = G.offPage(current);
+    else if (off) page.innerHTML = (G || window.BRAND).offPage(current);
     else if (current === "moves") window.MOVES_PAGE.open(editable);
     else if (current === "auction") window.AUCTION.open();
     else if (current === "my") page.innerHTML = teamPage(teams[myTeam], id, true); // here the tab follows "my/"
@@ -1969,7 +1971,7 @@
       }
     }
     else if (current === "rules") page.innerHTML = G ? G.rules() : window.RULES;
-    else if (current === "account") page.innerHTML = branding ? window.ACCOUNT.branding() : window.ACCOUNT.render();
+    else if (current === "account") page.innerHTML = branding ? (window.BRAND ? window.BRAND.page() : window.ACCOUNT.branding()) : window.ACCOUNT.render();
     else if (current === "divisions") page.innerHTML = window.STATS.divisions();
     else if (current === "coaches") page.innerHTML = coachesPage();
     else if (current === "news") page.innerHTML = window.NEWS.render();
@@ -2481,6 +2483,18 @@
   window.HELMETS.load(); // helmets owners have picked
   window.NOTEBOOK.switchOwner(); // flagged players
   window.AWARD_VOTING.load(); // the awards voting
+  // What the Branding page (brand.js) may change here: a team's name, coach and coach photo.
+  if (!G) window.MPFFL_APP = {
+    redraw: render,
+    names: () => ({ ...TEAM_NAMES, ...Object.fromEntries(Object.keys(NEW_NAMES).filter(seasonOver).map((id) => [id, NEW_NAMES[id]])) }),
+    team(id, { name, coach, photo }) {
+      if (name) { TEAM_NAMES[id] = name; delete NEW_NAMES[id]; }
+      if ((!coach && !photo) || (!photo && COACHES[id]?.length > 1)) return; // a team with two coaches keeps both until a photo is added
+      const now = COACHES[id]?.[0];
+      COACHES[id] = [[coach || now?.[0] || teams[id].owner, photo || now?.[1] || teams[id].photoFull || ""]];
+      if (!COACHED.includes(id) && COACHES[id][0][1]) COACHED.push(id);
+    },
+  };
   if (!ONLINE && location.protocol.startsWith("http")) {
     fetch("/api/moves").then((r) => (r.ok ? r.json() : Promise.reject())).then((latest) => {
       useRecords(latest);
