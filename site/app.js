@@ -985,7 +985,15 @@
     for (const { award, nominee } of voted) {
       if (!listed.has(award)) rows.push({ title: award, row: votedRow(award, nominee) });
     }
+    for (const { title, row } of rows) if (title === "Game of the Year") row.Game = namedRound(row);
     return rows;
+  }
+  // A Game of the Year's "Week 16, 115.09–114.23" with the round in place of the week when it was a playoff game.
+  function namedRound(row) {
+    const week = Number(/^Week (\d+)/.exec(row.Game || "")?.[1]);
+    const winner = week && allTeams().find((t) => namesTeam(row.Winner, t));
+    const round = winner && (winner.seasons[row.Year] || []).find((g) => g.week === week && g.round && g.round !== "Consolation")?.round;
+    return round ? row.Game.replace(/^Week \d+/, ROUND_NAMES[round] || round) : row.Game;
   }
   // A winner of the vote, set out the way the sheet sets out that award. The figures are the nominee's.
   function votedRow(award, n) {
@@ -1419,7 +1427,8 @@
     if (row.Preseason) return [`Rank ${esc(row.Preseason)} → ${esc(row["End of season"])}`, row.Owner ? ownerLink(row.Owner) : ""];
     if (row.Loser) {
       const [week, ...score] = String(row.Game || "").split(", ");
-      return [`Beat ${ownerLink(row.Loser)}${week ? ` · ${esc(week)}` : ""}`,
+      const plain = /^Week /.test(week); // a playoff round's name is long, so it goes on its own line
+      return [`Beat ${ownerLink(row.Loser)}${week && plain ? ` · ${esc(week)}` : ""}`, week && !plain ? { under: esc(week) } : "",
         score.length ? { under: esc(score.join(", ").replace("–", " – ")) } : ""];
     }
     // The column that names the winner is already the card's heading.
@@ -2309,7 +2318,7 @@
     // The coach's photo from League > Coaches (the first coach of a team with two), and every coach of a team with more than one.
     coachPhoto: (id) => (COACHES[id] ? COACHES[id][0][1] : COACHED.includes(id) ? teams[id].photoFull : ""),
     coCoaches: (id) => COACHES[id] || [],
-    season: L.season, league: L, esc, face, avatar, team: (id) => teams[id], teams: allTeams, record, find: findPlayer, online: ONLINE,
+    season: L.season, league: L, esc, face, avatar, team: (id) => teams[id], teams: allTeams, record, find: findPlayer, online: ONLINE, roundNames: ROUND_NAMES,
     espn: () => espn, isAdmin, nflColors: NFL_COLORS, photoId: (name) => sleeperIds[name], playoffs: () => playoffSeeds(L.season), trades: () => window.TRANSACTIONS_PAGE.latest().rows, redraw: () => { if (!page.hidden && ["voting", "awards", "team"].includes(document.body.dataset.page)) render(); },
   });
   window.HOME.attach({

@@ -253,7 +253,7 @@
     const best = plan?.weights ? rated(games, plan, { close: (g) => -g.margin, total: (g) => g.total, late: (g) => g.week, upset: (g) => pct(g.loser) - pct(g.winner),
       stakes: (g) => (g.round ? 2 : 0) + (set.has(g.winner) && set.has(g.loser) ? 1 : 0) }) : games.sort((a, b) => rate(b) - rate(a));
     return best.slice(0, NOMINEES)
-      .map((g) => ({ key: `w${g.week}|${g.winner}|${g.loser}`, name: `${name(g.winner)} over ${name(g.loser)}`, info: g.round ? [g.round, `Week ${g.week}`] : [`Week ${g.week}`],
+      .map((g) => ({ key: `w${g.week}|${g.winner}|${g.loser}`, name: `${name(g.winner)} over ${name(g.loser)}`, info: [g.round ? ctx.roundNames[g.round] || g.round : `Week ${g.week}`],
         stats: [[g.pf.toFixed(2), name(g.winner)], [g.pa.toFixed(2), name(g.loser)], [g.margin.toFixed(2), "Won By"]], kind: "game", teams: [g.winner, g.loser] }));
   }
 
