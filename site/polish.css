@@ -13,13 +13,14 @@
   --tab-on: linear-gradient(#35603f, #2a5236);
   --tab-on-ink: #fbf6ea;
   --appbar-h: 62px;
-  /* How big everything inside a page is drawn: 1 is full size. The left bar keeps its size. Inside a page 100vw is drawn
-     this much smaller too, so parts as wide as the window divide by it. */
-  --z: .85;
+  /* How big everything inside a page is drawn: 1 is full size. Only the Branding pages are drawn smaller (app.js marks
+     them); the left bar keeps its size. Inside a page 100vw is drawn this much smaller too, so parts as wide as the
+     window divide by it. */
+  --z: 1;
 }
-@media (max-width: 640px) { :root { --z: .9; } }
-main, footer, .pp { zoom: var(--z); }
-.mu-page, .finpage { zoom: 1.1; } /* their print is small already */
+body.branding { --z: .85; }
+@media (max-width: 640px) { body.branding { --z: .9; } }
+body.branding :is(main, footer) { zoom: var(--z); }
 /* Dark Mode, and the pages that are dark green in both looks (Awards Voting, Analytics). */
 html[data-theme="dark"], .votingpage, .an {
   --tabbar-bg: rgba(8, 30, 18, .88);

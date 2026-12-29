@@ -1941,6 +1941,7 @@
     const past = Object.hasOwn(EVENTS, current) && eventYear !== UPCOMING;
     document.body.dataset.page = teamShown ? "team" : current;
     document.body.classList.toggle("mine", current === "my");
+    document.body.classList.toggle("branding", branding); // drawn a little smaller than the other pages (polish.css)
     document.body.classList.toggle("freewide", current === "free" || current === "transactions" || current === "notebook");
     // The Auction page sets its own wide layout when it draws; every other page turns it off.
     if (current !== "auction" || past) document.body.classList.remove("auctionwide");
