@@ -55,7 +55,7 @@ await call(db, admin, "assign_team", { p_league: id, p_member: admin, p_team: "1
 say((await home(joe)).leagues[0].team === "5", "the admin can change a team");
 
 // Voting: the Game of the Week and the awards
-await db.query("insert into public.gotw_weeks (season, week, kickoff) values (2099, 1, now() + interval '1 day'), (2099, 2, now() - interval '1 day')");
+await db.query("insert into public.gotw_weeks (season, week, kickoff) values (2099, 1, now() + interval '1 day'), (2099, 2, now() - interval '8 days')");
 const S = { p_league: id, p_season: 2099 };
 const game = { ...S, p_week: 1, p_a: "t1", p_b: "t5" };
 await no("someone outside the league: seeing the votes", eve, "league_gotw_view", S, "not in this league");

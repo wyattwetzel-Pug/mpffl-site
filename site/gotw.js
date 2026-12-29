@@ -442,7 +442,7 @@
     `<button type="button" role="tab" class="${tab === id ? "on" : ""}" aria-selected="${tab === id}" data-gotw="tab" data-tab="${id}">${label}` +
     `${id === "tracker" && live ? '<span class="glive">Live</span>' : ""}</button>`).join("")}</nav>`;
 
-  /* ---------- the figures under each lineup, and the matchup notes ---------- */
+  /* ---------- the figures under each lineup ---------- */
 
   // Every game these two have played before this week, oldest first, from the first team's side.
   function meetings(a, b, week) {
@@ -465,42 +465,6 @@
     const figure = (label, value) => `<span>${label}: <b>${value}</b></span>`;
     return `<p class="gfigs">${figure(end ? "Final" : "Proj. Total", end ? end.scores[id].toFixed(1) : proj)}` +
       `${figure("Season Avg", average === null ? "—" : average.toFixed(1))}${figure("Record vs Opp", record)}</p>`;
-  }
-
-  // One line on how a team has been playing.
-  function formNote(id, week) {
-    const r = basis(id, week);
-    const average = perGame(r);
-    if (average === null) return "no games played yet.";
-    if (r.run >= 2) return `${r.run}-game ${{ W: "win", L: "losing", T: "tie" }[r.streak]} streak, averaging ${average.toFixed(1)} PPG.`;
-    const recent = (ctx.team(id).seasons[r.season] || [])
-      .filter((g) => !g.round && g.pf !== null && g.week <= ctx.league.regularWeeks && (r.season !== ctx.season || g.week < week))
-      .sort((x, y) => x.week - y.week).slice(-4);
-    const won = recent.filter((g) => g.pf > g.pa).length;
-    const lost = recent.filter((g) => g.pf < g.pa).length;
-    const place = 1 + ctx.teams().filter((t) => (perGame(basis(t.id, week)) || 0) > average).length;
-    return `${won}-${lost} over the last ${recent.length}, and ${ordinal(place)} in PPG (${average.toFixed(1)}).`;
-  }
-
-  function notes(week, ids, current) {
-    const [a, b] = ids;
-    const past = meetings(a, b, week);
-    const last = past[past.length - 1];
-    let met = "these teams have never played before.";
-    if (last) {
-      const when = `Week ${last.week}${last.season === ctx.season ? "" : `, ${last.season}`}`;
-      met = last.pf === last.pa ? `a ${last.pf.toFixed(1)} tie in ${when}.`
-        : `${esc(name(last.pf > last.pa ? a : b))} won ${Math.max(last.pf, last.pa).toFixed(1)} – ${Math.min(last.pf, last.pa).toFixed(1)} in ${when}.`;
-    }
-    const round = ctx.team(a).seasons[ctx.season].find((g) => g.week === week)?.round;
-    let stakes = "";
-    if (round === "Title") stakes = "Championship game: the winner takes the title.";
-    else if (round && round !== "Consolation") stakes = "Playoff game: the winner moves on, and the loser is out of the title race.";
-    else if (current && ids.every((id) => seedText(id))) stakes = `In the standings: ${ids.map((id) => `${esc(name(id))} ${seedText(id)}`).join(", ")}.`;
-    const line = (label, text) => `<li><b>${label}:</b> ${text}</li>`;
-    return `<section class="gnotes"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5v17h14V4h-3M8 2.5h8V6H8zM8 11h8M8 14.5h8M8 18h5"/></svg>Matchup Notes</h2><ul>` +
-      ids.map((id) => line(esc(name(id)), formNote(id, week))).join("") +
-      line(past.length > 1 ? "Last meeting" : "First meeting", met) + (stakes ? `<li>${stakes}</li>` : "") + "</ul></section>";
   }
 
   // The page for the game of the week, or with other = true for the Other Big Game: the same page for the next best
@@ -548,7 +512,7 @@
     const live = Boolean(match) && !end && !match.decided && (match.sides.some((x) => x.score > 0) || playersNow.some(played));
     const part = {
       overview: `<div class="gcols gover">${rosterCard(ids[0], week, data, match, end, current, 0, false, ids[1])}${rosterCard(ids[1], week, data, match, end, current, 1, false, ids[0])}` +
-        `<div class="gmiddle gside">${other ? about : voteBox(week, ids, end)}</div>${notes(week, ids, current)}</div>`,
+        `<div class="gmiddle gside">${other ? about : voteBox(week, ids, end)}</div></div>`,
       rosters: `<div class="gcols gwo">${rosterCard(ids[0], week, data, match, end, current)}${rosterCard(ids[1], week, data, match, end, current, 1)}</div>`,
       tracker: `<div class="gcols gone"><div class="gmiddle">${tracker(week, ids, match, end)}</div></div>`,
       preview: `<div class="gcols gone"><div class="gmiddle">${preview(week, ids, match, end)}${trend(week, ids)}</div></div>`,
