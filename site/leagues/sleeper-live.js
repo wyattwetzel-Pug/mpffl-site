@@ -9,6 +9,26 @@ const LISTED = ["QB", "RB", "WR", "TE", "K"];
 const query = POSITIONS.map((p) => `position[]=${p}`).join("&");
 const NFL = { WSH: "WAS", JAC: "JAX", LA: "LAR" };
 
+// Which positions each starting spot takes. A spot not listed takes only its own position.
+const FITS = { FLEX: ["RB", "WR", "TE"], SFLEX: ["QB", "RB", "WR", "TE"], "WR/TE": ["WR", "TE"], "RB/WR": ["RB", "WR"], IDP: ["DL", "LB", "DB"] };
+
+/* Fills the empty spots of a best ball lineup with the players worth the most. "set" has a player number or nothing for each spot,
+   and whoever is already in one keeps it. Best players go first; one who finds no spot free may move an earlier one to another spot. */
+export function fillBest(slots, set, players) {
+  const chosen = slots.map((_, i) => set[i] || null);
+  const open = slots.map((_, i) => i).filter((i) => !chosen[i]);
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const place = (p, tried) => open.some((i) => {
+    if (tried.has(i) || !(FITS[slots[i]] || [slots[i]]).includes(p.pos)) return false;
+    tried.add(i);
+    if (chosen[i] && !place(byId.get(chosen[i]), tried)) return false;
+    chosen[i] = p.id;
+    return true;
+  });
+  for (const p of players.filter((x) => !set.includes(x.id)).sort((a, b) => b.worth - a.worth)) place(p, new Set());
+  return chosen;
+}
+
 export function make({ site, id, names }) {
   let scoring = {};
   const points = (row) => (row?.stats ? round2(Object.entries(row.stats).reduce((sum, [key, n]) => sum + n * (scoring[key] || 0), 0)) : null);
@@ -66,12 +86,23 @@ export function make({ site, id, names }) {
     };
     const byRoster = new Map((all || []).map((m) => [m.roster_id, m]));
     const when = schedules(league);
+    const bestBall = Boolean(raw.settings.best_ball);
+    // What a player is expected to finish the week with: real points once their game is over, and part of each during it.
+    const worth = (p) => (p.game?.state === "post" || week <= done ? p.points || 0 : p.game?.state === "in" ? (p.points || 0) + (p.proj || 0) * (p.game.left / 60) : p.proj || 0);
     const order = new Map(league.teams.map((t) => [t.id, t.seed]));
     const teams = {};
     for (const r of rosters) {
       const m = byRoster.get(r.roster_id) || { players: r.players, starters: r.starters };
       const live = week > done;
-      const starters = m.starters || [];
+      let starters = m.starters || [];
+      // Sleeper gives a best ball team no starters for the week until later. Until then: the lineup set on Sleeper, with the best projections in its empty spots.
+      if (bestBall && live) {
+        const held = m.players || r.players || [];
+        const set = [starters, r.starters || []].find((list) => list.some((p) => p && p !== "0")) || [];
+        const away = [...(r.reserve || []), ...(r.taxi || [])];
+        starters = fillBest(slots.map(label), slots.map((_, i) => (held.includes(set[i]) ? set[i] : null)),
+          held.filter((p) => !away.includes(p)).map((p) => { const x = player(p, "", m.players_points); return { id: p, pos: x.pos, worth: worth(x) }; }));
+      }
       const rest = (m.players || []).filter((p) => !starters.includes(p));
       const spot = (p) => (live && r.reserve?.includes(p) ? "IR" : "Bench");
       const t = league.teams.find((x) => x.id === String(r.roster_id));
@@ -83,7 +114,7 @@ export function make({ site, id, names }) {
     }
 
     const expected = (tid) => teams[idOf(tid)].players.filter((p) => !["Bench", "IR"].includes(p.slot))
-      .reduce((n, p) => n + (p.game?.state === "post" || week <= done ? p.points || 0 : p.game?.state === "in" ? (p.points || 0) + (p.proj || 0) * (p.game.left / 60) : p.proj || 0), 0);
+      .reduce((n, p) => n + worth(p), 0);
     const list = league.games.filter((g) => g.week === week && g.home && g.away).map((g) => {
       const over = g.state === "done";
       const [a, b] = [expected(g.home), expected(g.away)];
@@ -98,7 +129,7 @@ export function make({ site, id, names }) {
       free = [...new Set([...proj.keys(), ...total.keys()])].filter((p) => !taken.has(p) && !defense(p)).map((pid) => player(pid, "", null))
         .filter((p) => LISTED.includes(p.pos) && (p.proj > 0 || p.total > 0) && p.nfl !== "FA").sort((a, b) => b.proj - a.proj || (b.total || 0) - (a.total || 0)).slice(0, 600).map((p) => ({ ...p, waivers: false }));
     }
-    return { updated: new Date().toISOString().replace(/\.\d+Z$/, "Z"), season, week, slots: [...count], teams, matchups: list, rankings: {}, free };
+    return { updated: new Date().toISOString().replace(/\.\d+Z$/, "Z"), season, week, bestBall, slots: [...count], teams, matchups: list, rankings: {}, free };
   }
 
   let kept = null;
