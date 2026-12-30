@@ -184,8 +184,8 @@
       const shown = game.final || game.live;
       return { value: shown ? shown[i] : null, label: game.final ? "Final" : game.live ? "Live" : "Score" };
     };
-    const linked = game.link && a && b;
-    return `<section class="wc-game${linked ? " linked" : ""}"${linked ? ` data-matchup="${h.esc(a.id)}"` : ""}><h3>${tag}</h3><p class="wc-top">${top}</p>` +
+    const linked = (game.link || game.past) && a && b;
+    return `<section class="wc-game${linked ? " linked" : ""}"${linked ? ` data-matchup="${h.esc(a.id)}${game.link ? "" : `/${game.past}`}"` : ""}><h3>${tag}</h3><p class="wc-top">${top}</p>` +
       `<div class="wc-faceoff">${side(a, false, score(0))}<span class="wc-vs">VS</span>${side(b, true, score(1))}</div>` +
       `<div class="wc-nums">${numbers(game, 0)}${numbers(game, 1, true)}</div></section>`;
   }
@@ -268,9 +268,9 @@
       h.redraw();
       document.getElementById("bk-week")?.focus({ preventScroll: true });
     });
-    // Leaving the page goes back to the latest week and the bracket.
+    // Leaving the page goes back to the latest week and the bracket, but looking at a matchup and coming back does not.
     window.addEventListener("hashchange", () => {
-      if (!location.hash.startsWith("#bracket")) { chosen = 0; year = 0; tab = "bracket"; round = 0; }
+      if (!/^#(bracket|matchup)/.test(location.hash)) { chosen = 0; year = 0; tab = "bracket"; round = 0; }
     }, true);
   }
 

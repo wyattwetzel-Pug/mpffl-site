@@ -356,7 +356,7 @@
       const side = (team, score, against) => ({ team, score, record: recordBefore(team, week), proj: null, win: null,
         note: [g.round === "Consolation" ? "Consolation" : "", score === null ? "Not played" : score > against ? "Winner" : "Final"]
           .filter(Boolean).join(" · ") });
-      found.set(key, { sides: [side(id, g.pf, g.pa), side(g.opponent, g.pa, g.pf)] });
+      found.set(key, { past: score !== null && live ? week : 0, sides: [side(id, g.pf, g.pa), side(g.opponent, g.pa, g.pf)] });
     }
     return [...found.values()];
   }
@@ -379,6 +379,7 @@
     const [a, b] = game.sides;
     const helm = (s) => `<img class="mt-helm" src="${window.HELMETS.src(s.team, s.away)}" alt="">`;
     const num = (s) => { const f = figure(s); return `<span class="mt-num"><b>${f.big}</b><small>${f.small}</small></span>`; };
+    const open = game.live ? `#matchup/${a.team}` : game.past ? `#matchup/${a.team}/${game.past}` : "";
     const names = `${h.team(a.team).name} against ${h.team(b.team).name}`;
     let inside;
     if (size === "feature") {
@@ -391,12 +392,12 @@
       const badge = `<span class="mt-badge${gotw ? " laurels" : ""}">${labels.join(" · ")}</span>`;
       inside = `${badge}${side(a, "left")}<span class="mt-mid">${num(a)}<em class="mt-vs">VS</em>${num(b)}</span>${side(b, "right")}`;
       const classes = `mt-feature${gotw ? " gotw" : ""}`;
-      return game.live ? `<a class="${classes}" href="#matchup/${a.team}" aria-label="${h.esc(names)}: see both lineups">${inside}</a>` : `<div class="${classes}">${inside}</div>`;
+      return open ? `<a class="${classes}" href="${open}" aria-label="${h.esc(names)}: see both lineups">${inside}</a>` : `<div class="${classes}">${inside}</div>`;
     }
     const side = (s, where) => `<span class="mt-side ${where}"><span class="mt-team nohelm">${helm(s)}<b>${h.esc(h.team(s.team).name)}</b><small>${recordText(s.record)}</small></span>${num(s)}</span>`;
     inside = `${side(a, "left")}<em class="mt-vs">VS</em>${side(b, "right")}`;
     const classes = `mt-card${wide ? " wide" : ""}`;
-    return game.live ? `<a class="${classes}" href="#matchup/${a.team}" aria-label="${h.esc(names)}: see both lineups">${inside}</a>` : `<div class="${classes}">${inside}</div>`;
+    return open ? `<a class="${classes}" href="${open}" aria-label="${h.esc(names)}: see both lineups">${inside}</a>` : `<div class="${classes}">${inside}</div>`;
   }
 
   // Both starting lineups of this week's matchup, the signed-in team's with its unsent moves.
@@ -451,7 +452,7 @@
     const options = weeks.map((w) => `<option value="${w}"${w === week ? " selected" : ""}>Week ${w}</option>`).join("");
     const view = (value, label) => `<button type="button" data-mview="${value}" aria-pressed="${tab === (value === "mine")}">${label}</button>`;
     const note = games.some((g) => g.live) ? "Tap a matchup to view the lineups."
-      : week < now ? "Final scores." : week > now ? "Not played yet." : "This week’s lineups have not loaded yet.";
+      : week < now ? (games.some((g) => g.past) ? "Final scores. Tap a matchup to view the lineups." : "Final scores.") : week > now ? "Not played yet." : "This week’s lineups have not loaded yet.";
     return '<div class="mp-page mt-page"><header class="prtopbar"><p class="prkick"><img src="art/laurel.svg" alt="">MPFFL<img class="flip" src="art/laurel.svg" alt=""></p>' +
       `<h1>Matchups</h1><p class="prweek"><span>Week ${week}, ${h.league.season}</span></p></header><div class="mp-controls mt-controls">` +
       `<div class="mp-weeks">${step(weeks[at - 1], "Week before", "‹")}<select class="yearpick" id="match-week" aria-label="Week">${options}</select>` +
@@ -515,9 +516,42 @@
       item("Proj total", number(side.proj) ? side.proj.toFixed(1) : dash) + item("Mins left", minutes);
   }
 
-  function boxscore(teamId) {
+  /* The lineups of weeks that are over, read once when a finished matchup is opened: { week: { data } or { failed } }. */
+  const older = {};
+  function readWeek(week) {
+    const weeks = window.GUEST?.nflWeeks(week) || [week];
+    older[week] = {};
+    Promise.resolve().then(() => window.ESPN_LIVE.past(week, weeks[weeks.length - 1]))
+      .then((data) => { older[week] = { data, long: weeks.length > 1 }; }, (problem) => { console.warn("Could not read that week:", problem.message); older[week] = { failed: true }; })
+      .then(() => { if (new RegExp(`^#matchup/[^/]+/${week}$`).test(location.hash)) h.redraw(); });
+  }
+
+  // A finished matchup, with that week's lineups. The scores come from the schedule, as on the page it was opened from.
+  function finished(teamId, week, back) {
+    const box = (words) => `${back}<section class="card boxscore"><p class="sub">${words}</p></section>`;
+    const game = h.team(teamId)?.seasons[h.league.season]?.find((g) => g.week === week && g.pf !== null);
+    if (!game || !h.team(game.opponent)) return box("This matchup is not available.");
+    if (!older[week]) readWeek(week);
+    const { data, long, failed } = older[week];
+    if (failed) {
+      delete older[week]; // opening it again tries again
+      return box("That week’s lineups did not load. Check your internet, then open the matchup again.");
+    }
+    if (!data) return box("Loading that week’s lineups…");
+    const sides = [{ team: teamId, score: game.pf }, { team: game.opponent, score: game.pa }];
+    if (!sides.every((s) => data.teams[s.team])) return box("This matchup’s lineups are not available.");
+    const header = sides.map((s) => `<div class="boxside">${h.avatar(h.team(s.team))}<div><h1>${h.link(s.team)}</h1>` +
+      `<p>${s.score > (s === sides[0] ? sides[1] : sides[0]).score ? "Winner" : "Final"}</p></div></div>`);
+    const [left, right] = sides.map((s) => `<b>${s.score.toFixed(2)}</b>`);
+    return `${back}<section class="card boxscore"><div class="boxhead">${header[0]}<div class="boxscores">${left}<em>Final</em>${right}</div>${header[1]}</div></section>` +
+      `<section class="card boxscore"><div class="boxes">${sides.map((s, i) => boxScore(data, s, i)).join("")}</div>` +
+      `<p class="note">Week ${data.week} lineups from ESPN.${long ? " This round lasted more than one week: the score at the top counts all of it, and the lineups are from its last week." : ""}</p></section>`;
+  }
+
+  function boxscore(teamId, week) {
     const { data } = h.espn();
     const back = '<p class="back"><a href="#league">← All matchups</a></p>';
+    if (Number(week)) return finished(teamId, Number(week), back);
     const match = data?.season === h.league.season && data.matchups.find((m) => m.sides.length === 2 && m.sides.some((s) => s.team === teamId));
     if (!match) return `${back}<section class="card boxscore"><p class="sub">This matchup is not available.</p></section>`;
     // The team asked for goes on the left.

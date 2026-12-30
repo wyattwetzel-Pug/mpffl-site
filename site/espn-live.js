@@ -434,6 +434,35 @@
     });
   }
 
+  /* A week that is over, in the shape of latest(): both lineups of every game as they were, with each player's points and
+     projection. "week" is the league's own week; "nfl" is the NFL week its lineups come from (the last one of a long round). */
+  async function past(week, nfl = week) {
+    return cached(`past-${week}`, 30 * MINUTE, async () => {
+      const [league, { codes, games }] = await Promise.all([
+        fetchJson(`${LEAGUE_URL}?view=mMatchup&view=mMatchupScore&view=mSettings&scoringPeriodId=${nfl}`), nflWeek(nfl)]);
+      const idFor = sleeperIds(window.ESPN);
+      const teams = {};
+      const matchups = [];
+      for (const match of league.schedule || []) {
+        if (match.matchupPeriodId !== week || !match.home || !match.away) continue;
+        for (const side of [match.home, match.away]) {
+          teams[TEAMS[side.teamId]] = { players: ((side.rosterForCurrentScoringPeriod || {}).entries || []).map((entry) => {
+            const p = entry.playerPoolEntry.player;
+            const pos = POSITIONS[p.defaultPositionId] || "";
+            const nflTeam = codes[p.proTeamId] || "FA";
+            const { opponent, ...game } = games[p.proTeamId] || {};
+            return { id: p.id, name: p.fullName, slot: SLOTS[entry.lineupSlotId] || "Bench", pos, nfl: nflTeam, injury: "", sleeper: idFor(p.fullName, pos, nflTeam),
+              proj: points(stat(p, 1, nfl, 1)), points: points(stat(p, 0, nfl, 1)), ...(game.opp ? { game } : {}) };
+          }) };
+        }
+        matchups.push({ decided: true, sides: [match.home, match.away].map((side) => ({ team: TEAMS[side.teamId], score: round(side.totalPoints || 0) })) });
+      }
+      if (!matchups.some((m) => m.sides.every((s) => teams[s.team].players.length))) throw new Error("ESPN sent no lineups for that week");
+      const counts = league.settings.rosterSettings.lineupSlotCounts;
+      return { season: SEASON, week: nfl, slots: SLOT_ORDER.filter(([n]) => counts[String(n)]).map(([n, label]) => [label, counts[String(n)]]), teams, matchups };
+    });
+  }
+
   /* One player under the league's own scoring, for their profile: { weeks: {week: points}, total, rank, projected }.
      projected is ESPN's figure for the week asked about. null if ESPN does not list the player at that position. */
   async function player(name, pos, week) {
@@ -491,5 +520,5 @@
     return found;
   }
 
-  window.ESPN_LIVE = { latest, transactions, weekly, player, statlines, season: SEASON };
+  window.ESPN_LIVE = { latest, transactions, weekly, past, player, statlines, season: SEASON };
 })();
