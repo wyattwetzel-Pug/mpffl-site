@@ -188,7 +188,7 @@
     });
   }
 
-  // What the Add New Season page starts a season with: the same as the season after it.
+  // What the Add Past Season page starts a season with: the same as the season after it.
   function preview(id, year) {
     const team = h.league.teams.find((t) => t.id === id);
     const { name, city, abbr } = lookOf(team, after(year));
