@@ -69,7 +69,7 @@
   // The ESPN roster with your saved moves applied. Moves that no longer fit are discarded.
   function planned(data, teamId) {
     const espn = data.teams[teamId].players;
-    const slots = readPlan(teamId, data.week);
+    const slots = data.bestBall ? {} : readPlan(teamId, data.week); // nobody sets a best ball lineup here
     const players = espn.map((p) => ({ ...p, espnSlot: p.slot, slot: slots[p.name] || p.slot }));
     const changed = players.filter((p) => p.slot !== p.espnSlot);
     const count = (list, slot, field) => list.filter((p) => p[field] === slot).length;
@@ -259,7 +259,8 @@
     let shown = roster;
     let edit;
     let notes = "";
-    if (mine) {
+    if (data.bestBall) notes = '<p class="movehint">Best ball: this is the lineup on ESPN, with the best projections in any empty spots. The top scorers count once games are played.</p>';
+    else if (mine) {
       const { players, changed } = planned(data, team.id);
       const from = moving?.team === team.id ? players.find((p) => p.name === moving.name && !played(p)) : undefined;
       if (!from) moving = null;
