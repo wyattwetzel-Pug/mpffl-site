@@ -349,7 +349,7 @@ html:not([data-theme="dark"]) body .standhero::before { background: linear-gradi
   :root body .bk-side .bk-panel:has(> p.note) { display: none; }
 
   /* Game of the Week: the lineups are drawn at the same size as My Team's. */
-  :root body .gotw .groster { --c: .8px; }
+  :root body #page .gotw :is(.groster, .gshort) { --c: .85px; }
 
   /* Matchups: each game is a shorter card, so several fit on the screen. */
   :root body #page .mt-card { align-items: center; gap: 6px; padding: 10px 12px; }
@@ -372,7 +372,7 @@ html:not([data-theme="dark"]) body .standhero::before { background: linear-gradi
   /* Transactions: each move is a shorter card, and the filters box is just its two menus. */
   :root body .txicon { display: none; }
   :root body .txrow { row-gap: 6px; padding: 8px 10px; }
-  :root body .txtype > span { display: flex; align-items: baseline; gap: 8px; }
+  :root body .txtype > span:not(.txicon) { display: flex; align-items: baseline; gap: 8px; }
   :root body .txtype b { font-size: 14px; }
   :root body .txtype small { font-size: 12px; }
   :root body #page .txplayer .face { width: 36px; height: 36px; margin-right: 10px; }
@@ -394,4 +394,6 @@ html:not([data-theme="dark"]) body .standhero::before { background: linear-gradi
   :root body .auctop .atfacts { justify-content: center; }
   :root body #page .livehead { justify-content: center; padding-left: 0; text-align: center; }
   :root body .rules > :is(h1, .sub) { text-align: center; }
+  /* The gold bar beside a left-aligned title doesn't suit a centered one. */
+  :root body #page .livehead > div::before { display: none; }
 }
