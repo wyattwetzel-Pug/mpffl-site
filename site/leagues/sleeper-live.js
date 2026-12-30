@@ -170,6 +170,31 @@ export function make({ site, id, names }) {
     return found;
   }
 
+  /* A week that is over, in the shape of latest(): both lineups of every game as they were. "nfl" is the NFL week they come from
+     (the last one of a long playoff round). */
+  const past = (week, nfl = week) => cached(`sleeper-past-${id}-${week}`, 10 * MINUTE, async () => {
+    const [league, { league: raw }] = await Promise.all([site.load(id), details(id)]);
+    scoring = raw.scoring_settings || {};
+    const none = () => new Map();
+    const [all, proj, total, now, games] = await Promise.all([matchups(id, nfl, true), projections(league.season, nfl).catch(none),
+      stats(league.season).catch(none), stats(league.season, nfl).catch(none), nflWeek(league.season, nfl)]);
+    const slots = (raw.roster_positions || []).filter((p) => !RESERVED.includes(p)).map(label);
+    const teams = {};
+    for (const m of all || []) {
+      const player = (pid, slot) => {
+        const p = who(pid, now, proj, total);
+        return { id: pid, ...p, injury: "", slot, proj: points(proj.get(pid)), points: m.players_points?.[pid] ?? points(now.get(pid)), ...(games[p.nfl] ? { game: games[p.nfl] } : {}) };
+      };
+      const starters = m.starters || [];
+      teams[idOf(m.roster_id)] = { players: [...starters.map((p, i) => (p && p !== "0" ? player(p, slots[i] || "FLEX") : null)).filter(Boolean),
+        ...(m.players || []).filter((p) => !starters.includes(p)).map((p) => player(p, "Bench")).sort((a, b) => (b.points || 0) - (a.points || 0))] };
+    }
+    const list = league.games.filter((g) => g.week === nfl && g.state === "done" && g.home && g.away)
+      .map((g) => ({ decided: true, sides: [[g.home, g.hs], [g.away, g.as]].map(([t, score]) => ({ team: idOf(t), score: score ?? 0 })) }));
+    const count = slots.reduce((map, l) => map.set(l, (map.get(l) || 0) + 1), new Map());
+    return { season: league.season, week: nfl, slots: [...count, ["Bench", 0]], teams, matchups: list };
+  });
+
   async function player(name, pos, week) {
     const { league: raw, state } = await details(id);
     const year = Number(raw.season);
@@ -208,5 +233,5 @@ export function make({ site, id, names }) {
     })])));
   }
 
-  return { latest, transactions, weekly, player, statlines, rosterWeeks, stats, points, season: 0 };
+  return { latest, transactions, weekly, past, player, statlines, rosterWeeks, stats, points, season: 0 };
 }
