@@ -94,19 +94,24 @@ async function load(id) {
     };
   });
 
-  const title = titleGames(drawn || []);
-  const pairs = new Set(title.filter((m) => m.t1 && m.t2).flatMap((m) => (rounds[m.r - 1] || []).map((w) => `${w}|${[m.t1, m.t2].sort((a, b) => a - b).join("-")}`)));
   const scored = new Map();
+  weeks.forEach((w, i) => { for (const m of played[i] || []) scored.set(`${w}|${m.roster_id}`, m.custom_points ?? m.points ?? 0); });
+  const known = fillDraw(drawn || [], rounds, scored, done);
+  const title = titleGames(known);
+  const pairs = new Set(title.filter((m) => m.t1 && m.t2).flatMap((m) => (rounds[m.r - 1] || []).map((w) => `${w}|${[m.t1, m.t2].sort((a, b) => a - b).join("-")}`)));
   const games = [];
   weeks.forEach((w, i) => {
     const sides = new Map();
     for (const m of played[i] || []) {
       const points = m.custom_points ?? m.points ?? 0;
-      scored.set(`${w}|${m.roster_id}`, points);
       if (m.matchup_id) sides.set(m.matchup_id, [...(sides.get(m.matchup_id) || []), { id: m.roster_id, points }]);
     }
     const started = w <= done || (w === week && (played[i] || []).some((m) => m.points > 0));
-    for (const [a, b] of sides.values()) {
+    // A playoff game Sleeper has not put on the week's schedule yet, once both of its teams are known.
+    const paired = new Set([...sides.values()].filter((s) => s.length > 1).flat().map((s) => s.id));
+    const missing = known.filter((m) => m.t1 && m.t2 && rounds[m.r - 1]?.includes(w) && !paired.has(m.t1) && !paired.has(m.t2))
+      .map((m) => [m.t1, m.t2].map((t) => ({ id: t, points: scored.get(`${w}|${t}`) ?? 0 })));
+    for (const [a, b] of [...sides.values(), ...missing]) {
       if (!b) continue;
       const pair = `${w}|${[a.id, b.id].sort((x, y) => x - y).join("-")}`;
       games.push({ week: w, home: String(a.id), away: String(b.id), hs: started ? round2(a.points) : null, as: started ? round2(b.points) : null,
@@ -121,6 +126,27 @@ async function load(id) {
     notes: s.league_average_match ? ["Every team also plays the league's middle score each week, so records count two results a week."] : [],
     teams, games, previous: Number(league.previous_league_id) ? { id: league.previous_league_id } : null, rounds, bracket: bracket(title, rounds, scored, done),
   };
+}
+
+/* The playoff games as Sleeper has them, with the teams it has not filled in yet. Sleeper can take a day or more after a round
+   is over to say who won (longest in best ball leagues), so until then the winner is whoever scored more. A tie is left to Sleeper. */
+export function fillDraw(drawn, rounds, scored, done) {
+  const byNumber = new Map(drawn.map((m) => [m.m, { ...m }]));
+  const list = [...byNumber.values()].sort((a, b) => a.r - b.r);
+  const ended = (m) => { // [winner, loser], or nothing while that is not known
+    if (m?.w && m.l) return [m.w, m.l];
+    const weeks = rounds[m?.r - 1];
+    if (!m?.t1 || !m.t2 || !weeks || weeks[weeks.length - 1] > done) return [];
+    const [a, b] = [m.t1, m.t2].map((t) => round2(weeks.reduce((sum, w) => sum + (scored.get(`${w}|${t}`) || 0), 0)));
+    return a === b ? [] : a > b ? [m.t1, m.t2] : [m.t2, m.t1];
+  };
+  for (const m of list) {
+    for (const side of ["t1", "t2"]) {
+      const from = m[`${side}_from`];
+      if (!m[side] && from) m[side] = (from.w ? ended(byNumber.get(from.w))[0] : ended(byNumber.get(from.l))[1]) ?? null;
+    }
+  }
+  return list;
 }
 
 /* The games that lead to the title. "p" is the place a game decides (1 is the title); the others say where their teams come from.
