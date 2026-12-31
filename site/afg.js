@@ -449,6 +449,13 @@
 
   /* ---------- drawing ---------- */
 
+  // An added league can turn awards off: those are left out of the tables, and nobody is said to have few of them.
+  const gives = (title) => !window.GUEST || window.GUEST.gives(title);
+  const MVP = gives("MVP");
+  const COACHED = ["Coach of the Year", "Comeback Team of the Year", "Game of the Year"].some(gives);
+  const PLAYERS = MVP || ["All Pro", "Super Bowl MVP", "League Winner of the Year"].some(gives);
+  const SOME = COACHED || PLAYERS;
+
   const face = (team) => h.avatar(team);
   const teamName = (id) => h.teams().find((t) => t.id === id)?.name || id;
   const byIdTeam = (id) => h.teams().find((t) => t.id === id);
@@ -555,11 +562,11 @@
       return `<tr class="afgrow${medal}"><td class="afgrank"><b>${r.rank}</b></td>` +
         `<td class="afgteam"><span class="dvteam nohelm">${face(team)}<button type="button" class="afglink" data-afg="open:${r.id}">${esc(team.name)}</button></span></td>` +
         `<td class="num">${c.titles}</td><td class="num">${c.divTitles}</td><td class="num">${c.w}-${c.l}${c.t ? `-${c.t}` : ""}</td><td class="num">${c.poW}-${c.poL}</td>` +
-        `<td class="num">${pct3(c.pct)}</td><td class="num">${c.appearances}</td><td class="num">${c.mvps}</td><td class="afgacc">${esc(shown)}</td></tr>`;
+        `<td class="num">${pct3(c.pct)}</td><td class="num">${c.appearances}</td>${MVP ? `<td class="num">${c.mvps}</td>` : ""}<td class="afgacc">${esc(shown)}</td></tr>`;
     }).join("");
     return `<section class="card statcard afgcard"><div class="cardhead"><h2>All-Time Franchise Rankings</h2></div>` +
       `<div class="scroll"><table class="afgtable"><thead><tr><th class="afgrank">Rank</th><th>Franchise</th><th class="num">Championships</th><th class="num">Division titles</th><th class="num">All-time record</th>` +
-      `<th class="num">Playoff record</th><th class="num">Win %</th><th class="num">Playoff appearances</th><th class="num">MVP awards</th><th>Greatest accomplishments</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      `<th class="num">Playoff record</th><th class="num">Win %</th><th class="num">Playoff appearances</th>${MVP ? '<th class="num">MVP awards</th>' : ""}<th>Greatest accomplishments</th></tr></thead><tbody>${rows}</tbody></table></div>` +
       `<p class="note">The official order of the league's 16 franchises, greatest first. Click a franchise to see its story. Records are regular season; playoffs have their own column.</p></section>`;
   }
 
@@ -568,7 +575,7 @@
     const c = career(r, at), f = r.facts;
     const finished = f.list.filter((s) => s.complete).length;
     // Up to the four areas where it ranks best, and up to three where it ranks worst.
-    const rated = r.cats.map((cat) => ({ key: cat.key, ...r.catRank[cat.key] })).filter((x) => x.rank);
+    const rated = r.cats.map((cat) => ({ key: cat.key, ...r.catRank[cat.key] })).filter((x) => x.rank && (x.key !== "awards" || PLAYERS) && (x.key !== "coach" || COACHED));
     // A strength needs something real behind it, so teams level at zero are not praised.
     const real = { titles: c.titles + c.runnerUps > 0, playoffs: c.poW > 0, awards: c.mvps > 0 || accomplishments(r, at).some((a) => /MVP|Winner/.test(a)), consistency: c.winningSeasons > 0, coach: accomplishments(r, at).some((a) => /Coach of the Year|Game of the Year|Comeback/.test(a)) };
     const strong = rated.filter((x) => x.rank <= 4 && real[x.key] !== false).sort((a, b) => a.rank - b.rank).slice(0, 4).map((x) => x.key);
@@ -660,7 +667,7 @@
     const tile = (icon, value, label) => `<div class="pftile">${picon(icon, icon === "star")}<div><b>${value}</b><small>${label}</small></div></div>`;
     const tiles = [tile("trophy", c.titles, "Championships"), tile("laurel", c.runnerUps, "Runner-ups"), tile("crown", c.divTitles, "Division Titles"), tile("bars", `${c.w} – ${c.l}${c.t ? ` – ${c.t}` : ""}`, "Record"),
       tile("target", pct3(c.pct), "Win %"), tile("ball", c.pf.toLocaleString("en-US", { maximumFractionDigits: 0 }), "Points Scored"), tile("bars", one(c.ppg), "PPG"),
-      tile("star", c.mvps, "MVPs"), tile("calendar", c.winningSeasons, "Winning Seasons"),
+      ...(MVP ? [tile("star", c.mvps, "MVPs")] : []), tile("calendar", c.winningSeasons, "Winning Seasons"),
       tile("laurel", c.appearances, "Playoff Trips"), tile("check", c.poW + c.poL ? `${c.poW} \u2013 ${c.poL}` : "\u2014", "Playoff Record"),
       tile("ball", high ? high.pf.toFixed(1) : "\u2014", "Highest Score"), tile("trophy", bestYear ? `${bestYear.r.w} \u2013 ${bestYear.r.l}` : "\u2014", bestYear ? `Best Season (${bestYear.year})` : "Best Season")].join("");
     const bullets = (items, empty) => `<ul class="pflist">${items.length ? items.map((x) => `<li>${esc(x)}</li>`).join("") : `<li>${esc(empty)}</li>`}</ul>`;
@@ -684,10 +691,10 @@
         `<td>${s.r.played ? `${s.r.w} – ${s.r.l}${s.r.t ? ` – ${s.r.t}` : ""}` : "—"}</td>` +
         `<td>${s.r.played ? ordinal(s.r.finish) : "—"}</td><td>${s.qualified && pw + pl ? `${pw} – ${pl}` : s.qualified ? "In" : "—"}</td>` +
         `<td>${s.r.played ? s.r.pf.toLocaleString("en-US", { maximumFractionDigits: 0 }) : "—"}</td>` +
-        `<td class="pfaw">${awards.length ? esc(awards.join(", ")) : "—"}</td><td><b>#${after.data[r.id].rank}</b></td>` +
+        `${SOME ? `<td class="pfaw">${awards.length ? esc(awards.join(", ")) : "—"}</td>` : ""}<td><b>#${after.data[r.id].rank}</b></td>` +
         (full ? `<td>${esc(s.result)}${s.champion ? " 🏆" : ""}</td>` : "") + "</tr>";
     }).join("");
-    return `<div class="scroll"><table class="pftable"><thead><tr><th>Season</th><th>Record</th><th>Finish</th><th>Playoffs</th><th>Points</th><th>Awards</th><th>All-Time Rank</th>${full ? "<th>Result</th>" : ""}</tr></thead><tbody>${rows}</tbody></table></div>` +
+    return `<div class="scroll"><table class="pftable"><thead><tr><th>Season</th><th>Record</th><th>Finish</th><th>Playoffs</th><th>Points</th>${SOME ? "<th>Awards</th>" : ""}<th>All-Time Rank</th>${full ? "<th>Result</th>" : ""}</tr></thead><tbody>${rows}</tbody></table></div>` +
       (full ? '<p class="pfnone">All-Time Rank is where the franchise stood when that season ended (or now, for a season still going).</p>' : "");
   }
 
@@ -796,10 +803,10 @@
       const awards = Object.keys({ MVP: 1, ...CONFIG.otherAwards }).filter((title) => h.awardCount(r.id, title, s.year) > 0 && typeof h.awardCount(r.id, title, s.year) === "number");
       return `<tr><td>${s.year}${s.final ? "" : " <small>so far</small>"}</td><td class="num">${s.r.played ? `${s.r.w}-${s.r.l}${s.r.t ? `-${s.r.t}` : ""}` : "—"}</td>` +
         `<td class="num">${s.complete ? ordinal(s.r.finish) : s.r.played ? `${ordinal(s.r.finish)} so far` : "—"}</td><td>${esc(s.result)}${s.champion ? " 🏆" : ""}</td>` +
-        `<td class="num">${s.r.played ? s.r.pf.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—"}</td><td>${awards.length ? esc(awards.join(", ")) : "—"}</td>` +
+        `<td class="num">${s.r.played ? s.r.pf.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "—"}</td>${SOME ? `<td>${awards.length ? esc(awards.join(", ")) : "—"}</td>` : ""}` +
         `<td class="num">${now ? `#${now.rank}` : "—"}${move ? ` <small class="${move > 0 ? "up" : "down"}">${move > 0 ? "▲" : "▼"}${Math.abs(move)}</small>` : ""}</td></tr>`;
     }).join("");
-    return `<div class="scroll"><table class="afgtable"><thead><tr><th>Season</th><th class="num">Record</th><th class="num">Finish</th><th>Playoffs</th><th class="num">Points</th><th>Awards</th><th class="num">All-time rank after</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+    return `<div class="scroll"><table class="afgtable"><thead><tr><th>Season</th><th class="num">Record</th><th class="num">Finish</th><th>Playoffs</th><th class="num">Points</th>${SOME ? "<th>Awards</th>" : ""}<th class="num">All-time rank after</th></tr></thead><tbody>${rows}</tbody></table></div>` +
       `<p class="note">All-time rank after is where the franchise stood in the all-time ranking when that season ended. Past seasons keep their results permanently.</p>`;
   }
 
@@ -840,7 +847,7 @@
       `<div class="cmptop"><div><span class="cmprank">${svg("laurel")}<b>#${r.rank}</b></span><h3 class="nohelm${team.name.length > 7 ? " long" : ""}">${esc(team.name)}</h3><p class="cmprec">${rec(c)}</p></div>` +
       (window.HELMETS?.has?.(team.id) ? `<img class="cmphelm" src="${esc(window.HELMETS.src(team.id))}" alt="">` : "") + `</div>` +
       `<dl class="cmpfig"><div>${svg("trophy")}<dd>${c.titles}</dd><dt>Titles</dt></div><div>${svg("laurel")}<dd>${c.appearances}</dd><dt>Playoffs</dt></div>` +
-      `<div>${svg("crown")}<dd>${c.mvps}</dd><dt>MVPs</dt></div></dl></div></div>`;
+      `${MVP ? `<div>${svg("crown")}<dd>${c.mvps}</dd><dt>MVPs</dt></div>` : ""}</dl></div></div>`;
 
     // Key takeaways: who leads in each part, in words.
     const nameA = esc(ta.name), nameB = esc(tb.name);
@@ -1043,7 +1050,7 @@
     const table = `<section class="rcpanel"><h3>All-Time Records</h3><div class="scroll"><table class="rctable"><thead><tr><th></th><th>Record</th><th>Holder</th><th class="num">Mark</th></tr></thead><tbody>` +
       row("trophy", "Most Championships", titles) + row("crown", "Most All-Time Wins", wins) + row("bars", "Best All-Time Win %", winPct) +
       row("star", "Greatest Single Season", bestSeason) + row("people", "Most Playoff Wins", poWins) + row("target", "Most Consecutive Championships", consecutive) + row("crown", "Most Division Titles", divisionTitles) +
-      row("bolt", "Longest Playoff Streak", poStreak) + row("calendar", "Longest Winning-Season Streak", winStreak) + row("medal", "Most MVP Awards", mvps) +
+      row("bolt", "Longest Playoff Streak", poStreak) + row("calendar", "Longest Winning-Season Streak", winStreak) + (MVP ? row("medal", "Most MVP Awards", mvps) : "") +
       row("flame", "Most Points in a Season", seasonPts) + row("sum", "Most All-Time Points", allPts) +
       row("rocket", "Highest Single-Game Score", highGame) + row("hammer", "Biggest Blowout", blowout) +
       `</tbody></table></div></section>`;

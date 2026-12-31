@@ -177,7 +177,7 @@ const ACTS = {
     run(async () => {
       const id = await call("add_league", { p_site: l.site, p_site_id: l.id, p_name: l.name, p_season: l.season, p_person: person });
       adding = { ...NOTHING };
-      location.href = `../league.html?l=${encodeURIComponent(id)}#account/members`;
+      location.href = `../league.html?l=${encodeURIComponent(id)}#branding/setup`;
       return "Your league is added. Opening it…";
     });
   },

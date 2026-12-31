@@ -5,7 +5,7 @@ import { attach as pickPlayer } from "./pick-player.js";
 import { NAMES, NUMBERS, PARTS, POSITIONS, counts, extraFor, keyOf, money, placed, same } from "./money.js";
 import { idOf } from "./world.js";
 
-export const SUBTABS = { style: "Look", teams: "Teams & Photos", pages: "Pages", awards: "Awards", champions: "Champions", rules: "Rules", settings: "Settings" };
+export const SUBTABS = { setup: "Setup", style: "Look", teams: "Teams & Photos", pages: "Pages", awards: "Awards", champions: "Champions", rules: "Rules", settings: "Settings" };
 // The two pages that are lists the admin fills in. (News is written on the News page.)
 export const LISTS = {
   awards: { one: "award", photo: "Photo", fields: [] }, // (it has a form of its own: awardFields)
@@ -47,12 +47,35 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
   const field = (id, label, value, extra = "") => `<label for="${id}">${label}</label><input id="${id}" value="${esc(value)}" autocomplete="off" ${extra}>`;
   const offNote = (tab) => (look.isOn(tab()) ? "" : `<p class="notice">The ${esc(look.label(tab()))} page is turned off, so only you can see this. <button type="button" class="button" data-lg="page" data-tab="${tab()}">Turn it on</button></p>`);
 
+  // The first page an admin sees after adding a league: the big choices in one place. Every switch is the same one as on the other tabs.
+  const setup = () => {
+    const line = (act, on, name, about, data = "", more = "") => `<li>${flip(act, on, name, data)}<div class="who"><b>${esc(name)}</b><small>${esc(about)}</small></div>${more}</li>`;
+    const page = (t, about) => line("page", look.isOn(t), look.label(t), about, `data-tab="${t}"`);
+    const tab = (t, about) => line("teamtab", look.tabOn(t), look.TEAMTABS[t], about, `data-tab="${t}"`);
+    const link = (name, ...parts) => `<span><a class="quiet" href="${esc(to(...parts))}">${name}</a></span>`;
+    const on = money().on;
+    const next = (name, about, ...parts) => `<li><a class="card" href="${esc(to(...parts))}"><span><b>${name}</b><small>${about}</small></span>${icon("chevron", "go")}</a></li>`;
+    return `<section class="card set"><h2>What Does Your League Use?</h2><p class="note">Turn off what your league doesn't do, and it disappears from the site for everyone. Nothing is deleted, so you can turn it back on any time.</p><ul class="rows uses">` +
+      line("awards", look.awardsOn(), "Awards", "MVP, Coach of the Year, All-Pro and the rest. Off takes every award off the site, and champions still show.", "", look.awardsOn() ? link("Choose awards", "branding", "awards") : "") +
+      (look.awardsOn() ? page("voting", "Your league votes on the winners. Off means you add them yourself.") : "") +
+      line("money", on, "Contracts and salaries", "Player contracts, team finances and a salary cap.", 'data-what="on"', on ? link("Set the rules", "branding", "settings") : "") +
+      page("auction", "Shows the players for next season's auction. Bidding here isn't ready yet.") + page("draft", "Shows next season's rookie prospects. Drafting here isn't ready yet.") +
+      page("gotw", "Your league votes on the biggest game each week.") + (league.divisions?.length > 1 ? page("divisions", "How your divisions compare.") : "") +
+      page("stats", "Ranks every team's all-time history.") + page("news", "Stories you write about your league.") + page("coaches", "A page with a photo of every manager.") +
+      tab("goats", "The best players each team has had.") + tab("hofstats", "How close players are to a team's Hall of Fame.") + tab("kits", "Each team's helmets, jerseys and pants.") +
+      `</ul><p class="note after">Every other page and team tab is under <a href="${esc(to("branding", "pages"))}">Pages</a>.</p></section>` +
+      `<section class="card set yours"><h2>Make It Yours</h2><ul class="pickteam">${next("Name, colors and logo", "How the whole site looks", "branding", "style")}${next("Teams and photos", "Logos, managers and uniforms", "branding", "teams")}` +
+      `${next("Champions", "Add who won in past seasons", "branding", "champions")}${next("Rules", "Type or paste your rules", "branding", "rules")}${next("Invite your league", "Get the password to share", "account")}</ul></section>`;
+  };
+  const teamTabs = () => `<section class="card set"><h2>Team Page Tabs</h2><p class="note">The tabs on every team's page. Contracts and Finances are under <a href="${esc(to("branding", "settings"))}">Settings</a>.</p><ul class="rows">` +
+    Object.entries(look.TEAMTABS).map(([t, name]) => `<li>${flip("teamtab", look.tabOn(t), `${name} tab`, `data-tab="${t}"`)}<div class="who"><b>${esc(name)}</b>${t === "accolades" && !look.awardsOn() ? "<small>Off because awards are off.</small>" : ""}</div></li>`).join("") + "</ul></section>";
+
   const pages = () => {
     const item = (t, i, all) => `<li>${flip("page", look.isOn(t), `${look.label(t)} page`, `data-tab="${t}"`)}<input value="${esc(look.label(t))}" maxlength="24" data-label="${t}" aria-label="Name of the ${esc(look.TABS[t])} page">` +
       `<span>${[[-1, "up", "↑", i], [1, "down", "↓", i < all.length - 1]].map(([by, way, arrow, can]) => `<button type="button" class="quiet" data-lg="move" data-tab="${t}" data-by="${by}" aria-label="Move ${esc(look.label(t))} ${way}"${can ? "" : " disabled"}>${arrow}</button>`).join("")}</span></li>`;
     return `<section class="card set"><h2>Pages</h2><p class="note">Turn pages on or off, rename them, and choose their order in the menu.</p>` +
       Object.entries(look.MENU).map(([name, keys]) => `${name === "Menu" ? "" : `<h3>${name}</h3>`}<ul class="rows">${look.order().filter((t) => keys.includes(t)).map(item).join("")}</ul>`).join("") +
-      `</section>` + (own ? "" : `<section class="card set"><h2>What Shows</h2><ul class="rows">${Object.entries(look.SHOWS).map(([k, [a, b]]) => `<li>${flip("show", look.shows(k), a, `data-what="${k}"`)}<div class="who"><b>${esc(a)}</b><small>${esc(b)}</small></div></li>`).join("")}</ul></section>`);
+      `</section>` + (own ? "" : `${teamTabs()}<section class="card set"><h2>What Shows</h2><ul class="rows">${Object.entries(look.SHOWS).map(([k, [a, b]]) => `<li>${flip("show", look.shows(k), a, `data-what="${k}"`)}<div class="who"><b>${esc(a)}</b><small>${esc(b)}</small></div></li>`).join("")}</ul></section>`);
   };
 
   const style = async () => {
@@ -146,6 +169,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
   };
   // Every award with who has it this season, and a ? that opens what decides it.
   const allAwards = () => {
+    const mpffl = own; // ("own" is a different thing further down)
     const known = new Set(known8.map(([title]) => title.toLowerCase()));
     const made = ownTitles()
       .map((title) => [title, textOf(title) ? "An award you made up. What it takes to win is in the box below." : "An award you made up.", [], "You choose the winner yourself, under Add Past Awards."]);
@@ -154,11 +178,14 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
       const shown = title === "All Pro" ? "All-Pro Teams" : shownTitle(title);
       const typed = [...look.list("awards"), ...look.list("champions").map((x) => ({ ...x, title: "Champion" }))]
         .filter((x) => (x.title.toLowerCase() === title.toLowerCase() || (title === "All Pro" && /^All Pro /.test(x.title))) && Number(x.year) === league.season).map((x) => esc(x.player || teamName(x))).join(", ");
+      // An added league can turn each award off. The champion and runner-up are results, so they stay.
+      const can = !mpffl && !["Champion", "Runner Up"].includes(title);
+      const given = mpffl || look.picked(title);
       return `<li class="award"><div class="who"><b>${esc(shown)}</b> <button type="button" class="why" data-lg="why" data-award="${esc(title)}" aria-expanded="${open.has(title)}" aria-controls="why-${i}" aria-label="How ${esc(shown)} is picked">?</button>` +
-        `<small>${league.season} · ${typed || winners(title) || "Not yet awarded"}</small></div>` +
+        `<small>${given ? `${league.season} · ${typed || winners(title) || "Not yet awarded"}` : "Off. Your league doesn't give this one."}</small></div>${can ? flip("gives", given, `${shown} award`, `data-award="${esc(title)}"`) : ""}` +
         `<div class="whybox" id="why-${i}"${open.has(title) ? "" : " hidden"}>${own ? "<p><b>Your league's own requirements are picking this one.</b> They're in the box below.</p>" : `<p>${esc(about)}</p>`}${points.length && !own ? `<ul>${points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}<p><b>Who decides:</b> ${esc(typed && known.has(title.toLowerCase()) ? "You added this season's winner yourself, so yours is the one that shows." : how)}</p>${extra && !own && league.season !== 2026 ? `<p>${esc(extra)}</p>` : ""}${Object.hasOwn(KINDS, title) || !known.has(title.toLowerCase()) ? ownBox(title, i) : ""}</div></li>`;
     };
-    return `<section class="card set"><h2>All Awards</h2><p class="note">Press the ? to see what goes into each award, or to set your own requirements.</p><ul class="rows">${[...known8, ...made].map(row).join("")}</ul></section>`;
+    return `<section class="card set"><h2>All Awards</h2><p class="note">Press the ? to see what goes into each award, or to set your own requirements.${mpffl ? "" : " Turn off the ones your league doesn't give."}</p><ul class="rows">${[...known8, ...made].map(row).join("")}</ul></section>`;
   };
 
   // The awards a winner can be added for: the site's own, then the ones the admin made up. A player's award asks for the player and his team.
@@ -302,7 +329,7 @@ export function settingsPages({ esc, notice, icon, logo, league, site, to, membe
   const draw = async ([tab, id]) => {
     if (tab === "members") return await members() + votes();
     const bar = `<nav class="subtabs" aria-label="Branding">${Object.entries(tabs).map(([k, name]) => `<a href="${esc(to("branding", k))}"${k === tab ? ' aria-current="page"' : ""}>${esc(name)}</a>`).join("")}</nav>`;
-    const inside = { pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id), settings: () => (moneyPage ? moneyPage(id) : `<div class="moneytab">${options(id)}</div>`) };
+    const inside = { setup, pages, style, rules, teams: () => teams(id), awards: () => lists("awards", id), champions: () => lists("champions", id), settings: () => (moneyPage ? moneyPage(id) : `<div class="moneytab">${options(id)}</div>`) };
     return bar + await inside[tab]();
   };
   return { draw, check, understood, seen, awardForm, seasonTyped, seasonSaved: () => draft.clear() };

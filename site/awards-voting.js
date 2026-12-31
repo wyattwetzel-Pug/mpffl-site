@@ -23,6 +23,8 @@
     ["All Pro 1st Team", "Pick 1 QB, 1 RB, 1 WR, 1 TE and 1 K, then press Submit. A pick here counts 2 and a 2nd Team pick counts 1; the best averages make the 1st Team."],
     ["All Pro 2nd Team", "After your 1st Team is in, pick 1 QB, 1 RB, 1 WR, 1 TE and 1 K from the rest, then press Submit. The next best averages make the 2nd Team."],
   ];
+  // The ones this league votes on: an added league can turn some off.
+  const given = () => AWARDS.filter(([award]) => !window.GUEST || window.GUEST.gives(award));
   // The All Pro ballot: [position, picks a team makes, nominees, full name].
   const SPOTS = [["QB", 1, 6, "Quarterback"], ["RB", 1, 8, "Running back"], ["WR", 1, 8, "Wide receiver"], ["TE", 1, 5, "Tight end"], ["K", 1, 4, "Kicker"]];
   const ALL_PRO = { "All Pro 1st Team": 0, "All Pro 2nd Team": 1 };
@@ -660,11 +662,13 @@
   }
 
   function render() {
+    if (!given().length) return `<div class="votingpage"><div class="avpage">${banner()}<section class="avpanel"><p class="avnone">There are no awards to vote on.</p></section></div></div>`;
+    if (!given().some(([award]) => award === tab)) tab = given()[0][0];
     const own = (window.GUEST || window.BRAND)?.criteriaWords?.(unitOf(tab));
     const about = own ? `Our league’s requirements: ${own}` : (AWARDS.find(([award]) => award === tab) || AWARDS[0])[1];
     const list = tab in ALL_PRO ? [] : nomineesOf(tab); // All Pro draws its own cards
     const total = list.reduce((n, x) => n + (remote?.counts?.[tab]?.[x.key] || 0), 0);
-    const tabs = AWARDS.map(([award]) => `<button type="button" data-av-tab="${esc(award)}" aria-pressed="${award === tab}">${icon(TABS[award][1])}<span>${esc(TABS[award][0])}</span></button>`).join("");
+    const tabs = given().map(([award]) => `<button type="button" data-av-tab="${esc(award)}" aria-pressed="${award === tab}">${icon(TABS[award][1])}<span>${esc(TABS[award][0])}</span></button>`).join("");
     const cards = list.length ? list.map((n) => nomineeCard(tab, n, total)).join("")
       : '<p class="avnone">There are no nominees yet. They appear as the season goes on.</p>';
     if (!(tab in ALL_PRO)) slide = Math.min(slide, Math.max(0, list.length - 1));

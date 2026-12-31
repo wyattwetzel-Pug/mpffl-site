@@ -831,7 +831,7 @@
   // In the order shown. A team page opens on the first one.
   const TEAM_TABS = [["lineup", "Lineup"], ["matchup", "Matchup"], ["contracts", "Contracts"], ["finances", "Finances"], ["accolades", "Trophy Case"],
     ["stats", "Team Analytics"], ["history", "History"], ["goats", "Hall of Fame"], ["hofstats", "HOF Stats"], ["kits", "Kits"]]
-    .filter(([key]) => !G || G.money.on || !["contracts", "finances"].includes(key))
+    .filter(([key]) => !G || (G.tabOn(key) && (G.money.on || !["contracts", "finances"].includes(key))))
     .map(([key, label]) => [key, key === "contracts" && !TERMS ? "Salaries" : label]);
   const POSITIONS = ["QB", "RB", "WR", "TE", "K"];
   const posOrder = (p) => (POSITIONS.includes(p.pos) ? POSITIONS.indexOf(p.pos) : 99);
@@ -961,6 +961,7 @@
   const STAT_LABELS = { Preseason: "Preseason rank", "End of season": "End of season rank", Loser: "Beat" };
   const SPELLING = { "Travis Eitienne": "Travis Etienne" }; // as typed in the sheet
 
+  const gives = (title) => !G || G.gives(title); // an added league can turn awards off
   const listedRows = () => L.awards.flatMap((award) => award.rows.map((values) =>
     ({ title: award.title, row: Object.fromEntries(award.columns.map((c, i) => [c, values[i]])) })));
   // The awards in the sheet, plus a champion and a Super Bowl MVP for any later season whose Super Bowl has been played.
@@ -986,7 +987,7 @@
       if (!listed.has(award)) rows.push({ title: award, row: votedRow(award, nominee) });
     }
     for (const { title, row } of rows) if (title === "Game of the Year") row.Game = namedRound(row);
-    return rows;
+    return rows.filter(({ title }) => gives(title));
   }
   // A Game of the Year's "Week 16, 115.09–114.23" with the round in place of the week when it was a playoff game.
   function namedRound(row) {
@@ -1130,7 +1131,7 @@
       return { title, season, picture, name, note };
     });
     for (const s of seasons) {
-      (rankedAllPro(s) || window.AWARD_VOTING.allProTeams(s)).forEach((squad, which) => squad.forEach(([pos, p]) => {
+      allProOf(s).forEach((squad, which) => squad.forEach(([pos, p]) => {
         if (p && p.team === team.id) tiles.push({ title: "All Pro", season: s, picture: playerPicture(p.name, p.sleeper, team.id),
           name: tilePlayer(p.name, p.sleeper), note: `${pos} · ${ORDINALS[which]} Team`, label: `All-Pro ${ORDINALS[which]} Team` });
       }));
@@ -1459,7 +1460,7 @@
     });
   }
 
-  const awardTitles = (year) => [...AWARD_CARDS, ...L.awards.map((a) => a.title)
+  const awardTitles = (year) => [...AWARD_CARDS.filter(gives), ...L.awards.map((a) => a.title)
     .filter((t) => t !== "Champion" && !AWARD_CARDS.includes(t) && (year === undefined || winners(t, year).length || (year === L.season && Object.hasOwn(newAwards(), t))))];
   // Awards an added league's admin made up, which show this season before anyone has won them: { name: requirements }.
   const newAwards = () => (G || window.BRAND)?.madeUp?.() || {};
@@ -1530,12 +1531,15 @@
           sleeper: sleeperIds[p.name] || window.PLAYERS?.find((x) => x[1] === pos && plain(x[0]) === plain(p.name))?.[3] || "" }])));
   }
 
+  // A season's two All Pro teams, or none in a league that doesn't have them.
+  const allProOf = (year) => (gives("All Pro") ? rankedAllPro(year) || window.AWARD_VOTING.allProTeams(year) : []);
+
   // Looks up a player's All Pro picks, as { year, team: 1 or 2 }.
   function allProPicks() {
     const plain = (name) => name.toLowerCase().replace(/ (sr\.?|jr\.?|ii|iii|iv)$/, "");
     const picks = new Map();
     for (const year of seasons) {
-      (rankedAllPro(year) || window.AWARD_VOTING.allProTeams(year)).forEach((squad, which) => {
+      allProOf(year).forEach((squad, which) => {
         for (const [, p] of squad) if (p) picks.set(plain(p.name), [...(picks.get(plain(p.name)) || []), { year, team: which + 1 }]);
       });
     }
@@ -1544,7 +1548,7 @@
 
   // The All Pro 1st Team under the awards, and the 2nd under that. They fill in when Awards Voting is over.
   function allProSections(year) {
-    return (rankedAllPro(year) || window.AWARD_VOTING.allProTeams(year)).map((team, which) => {
+    return allProOf(year).map((team, which) => {
       const spots = team.map(([pos, p]) => {
         if (!p) return `<li><i>${pos}</i>${NOBODY}<b>Not yet awarded</b></li>`;
         const photo = /^\d+$/.test(p.sleeper) ? `<img src="https://sleepercdn.com/content/nfl/players/thumb/${p.sleeper}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
@@ -2168,8 +2172,7 @@
 
     // All Pro, by position rank or by the league's vote.
     for (const year of seasons) {
-      const ranked = rankedAllPro(year);
-      (ranked || window.AWARD_VOTING.allProTeams(year)).forEach((squad, which) => {
+      allProOf(year).forEach((squad, which) => {
         for (const [pos, p] of squad) {
           if (!p || !same(p.name)) continue;
           won.push({ year, icon: "⭐", title: `All-Pro ${ORDINALS[which]} Team`, team: p.team,
@@ -2347,7 +2350,7 @@
     },
     picks: (id, season) => window.GOTW.record(id, season), // Game of the Week picks made on this site
     // The All Pro teams shown on the Awards page for a season, as [{ team: id, which: 1 or 2 }] (for the AFG ranking).
-    allPro: (year) => (rankedAllPro(year) || window.AWARD_VOTING.allProTeams(year))
+    allPro: (year) => allProOf(year)
       .flatMap((squad, which) => squad.filter(([, p]) => p?.team).map(([, p]) => ({ team: p.team, which: which + 1 }))),
   });
 
