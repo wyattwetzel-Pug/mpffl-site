@@ -21,6 +21,8 @@ export const SHOWS = {
   faces: ["Player photos", "The small pictures beside players.", true],
   owners: ["Manager names", "Used as the coach's name until you type one.", true],
 };
+// The tabs of a team's page that can be turned off. (Contracts and Finances go with contracts and salaries: money.js.)
+export const TEAMTABS = { accolades: "Trophy Case", stats: "Team Analytics", history: "History", goats: "Hall of Fame", hofstats: "HOF Stats", kits: "Kits" };
 export const COLORS = { green: "Green", navy: "Navy", maroon: "Maroon", purple: "Purple", teal: "Teal", orange: "Orange", black: "Black" };
 export const KITS = [["kit1", "Home"], ["kit2", "Away"], ["kit3", "Alternate"]]; // jerseys
 export const HELMETS = [["helmet1", "Home"], ["helmet2", "Away"], ["helmet3", "Alternate"]];
@@ -36,7 +38,15 @@ const object = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {})
 export const get = (part) => object(set[part]);
 export const list = (part) => (Array.isArray(set[part]) ? set[part].filter((x) => x && typeof x === "object" && typeof x.id === "string") : []);
 export const text = (part) => (typeof set[part] === "string" ? set[part] : "");
-export const isOn = (tab) => get("pages")[tab] !== false;
+// Turning off the Awards page turns awards off: that takes both awards pages, the Trophy Case and every award with it. So can one award.
+// A champion is always shown. The All Pro teams go together.
+// (MPFFL's awards stay where they are when its page is off, as they always have.)
+export const awardsOn = () => whose === "mpffl" || get("pages").awards !== false;
+export const unitOf = (title) => (/^All Pro\b/i.test(title) ? "All Pro" : title);
+export const picked = (title) => object(get("shows").gives)[unitOf(title)] !== false;
+export const gives = (title) => title === "Champion" || (awardsOn() && picked(title));
+export const isOn = (tab) => get("pages")[tab] !== false && (tab !== "voting" || awardsOn());
+export const tabOn = (tab) => object(get("shows").tabs)[tab] !== false && (awardsOn() || tab !== "accolades");
 export const label = (tab) => get("labels")[tab] || TABS[tab];
 export const shows = (what) => get("shows")[what] ?? SHOWS[what][2];
 export const order = () => {

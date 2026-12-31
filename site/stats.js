@@ -111,10 +111,10 @@
       honor("trophy", "Championships", count(x.titles)), honor("star", "Title Appearances", count(x.titleGames)),
       honor("medal", "Division Titles", count(x.divisionTitles)), honor("laurel", "Playoff Appearances", count(x.playoffs)),
       honor("ribbon", "Playoff Record", x.playoffRecord || "—"), honor("crown", "#1 Seed Appearances", count(x.oneSeed)),
-      honor("trophy", "Highest Scorer Seasons", count(x.highScorer)), honor("medal", MVPS, count(x.bpoty)),
-      honor("ribbon", "Coach of the Year", count(x.coty)), honor("football", `Super Bowl ${MVPS}`, award("Super Bowl MVP")),
-      honor("bars", "Comeback Team of the Year", award("Comeback Team of the Year")), honor("gamepad", "Game of the Week Record", x.gotw || "—"),
-    ].join("");
+      honor("trophy", "Highest Scorer Seasons", count(x.highScorer)), gives("MVP") && honor("medal", MVPS, count(x.bpoty)),
+      gives("Coach of the Year") && honor("ribbon", "Coach of the Year", count(x.coty)), gives("Super Bowl MVP") && honor("football", `Super Bowl ${MVPS}`, award("Super Bowl MVP")),
+      gives("Comeback Team of the Year") && honor("bars", "Comeback Team of the Year", award("Comeback Team of the Year")), !NO_GOTW && honor("gamepad", "Game of the Week Record", x.gotw || "—"),
+    ].filter(Boolean).join("");
     return '<div class="stathead">' + icon("bars") + `<div><h2>${title}</h2><p>${note}</p></div>` +
       `<select class="yearpick" id="career-year" aria-label="Years for career and honors">${options}</select></div>` +
       `<div class="statstop"><section class="card statcard overview"><h2>${all ? "Career" : picked.year} Overview</h2>` +
@@ -140,6 +140,10 @@
   }
 
   // The league table's columns: what each shows, what it sorts by, and whether a low number is the good one.
+  // What an added league has turned off is left out of every table here.
+  const G = window.GUEST;
+  const gives = (title) => !G || G.gives(title);
+  const NO_GOTW = Boolean(G?.isOff("gotw"));
   const honor = (key, label, field) => ({ key, label, show: (x) => count(x[field]), value: (x) => numeric(count(x[field])) });
   const standing = (key, label, field) => ({ key, label, show: (x) => x[field] || "—", value: (x) => recordScore(x[field]) });
   const RANK = { key: "rank", label: "#", value: (x, team) => rankOf(team), low: true };
@@ -156,10 +160,12 @@
     honor("divisionTitles", "Div<br>titles", "divisionTitles"),
     honor("titles", "Titles", "titles"),
     honor("titleGames", "Title<br>app", "titleGames"),
-    honor("bpoty", MVPS, "bpoty"),
-    honor("coty", "COTY", "coty"),
-    standing("gotw", "GOTW", "gotw"),
-  ];
+    gives("MVP") && honor("bpoty", MVPS, "bpoty"),
+    gives("Coach of the Year") && honor("coty", "COTY", "coty"),
+    !NO_GOTW && standing("gotw", "GOTW", "gotw"),
+  ].filter(Boolean);
+  // The number of MVP and Coach of the Year awards, on Division Stats.
+  const counted = (list) => list.filter(([field]) => field !== "awards" || gives("MVP") || gives("Coach of the Year"));
 
   /* Wins, losses and points in playoff games (consolation games do not count). */
   function playoffLine(team, seasons) {
@@ -299,7 +305,7 @@
   // A division's card with its ridge line across the top, used by the first two views.
   const divisionCard = (division, body) => `<section class="dvcard" data-division="${h.esc(division.name)}"><h2>${h.esc(division.name)}</h2>${body}</section>`;
 
-  const BREAKDOWN = [["wins", "W"], ["losses", "L"], ["pf", "PF"], ["pa", "PA"], ["divisionTitles", "Div. Titles"], ["playoffs", "Playoffs"], ["titles", "Titles"], ["awards", "Awards"]];
+  const BREAKDOWN = counted([["wins", "W"], ["losses", "L"], ["pf", "PF"], ["pa", "PA"], ["divisionTitles", "Div. Titles"], ["playoffs", "Playoffs"], ["titles", "Titles"], ["awards", "Awards"]]);
 
   function breakdownView(divisions) {
     return `<div class="dvgrid">${divisions.map((d) => divisionCard(d,
@@ -310,8 +316,8 @@
   }
 
   // Who is best in each division; everyone level at the top is named.
-  const LEADERS = [["wins", "Most wins"], ["pf", "Most points scored"], ["pa", "Fewest points against", true],
-    ["divisionTitles", "Most division titles"], ["playoffs", "Most playoffs"], ["titles", "Most titles"], ["awards", "Most awards"]];
+  const LEADERS = counted([["wins", "Most wins"], ["pf", "Most points scored"], ["pa", "Fewest points against", true],
+    ["divisionTitles", "Most division titles"], ["playoffs", "Most playoffs"], ["titles", "Most titles"], ["awards", "Most awards"]]);
 
   function leadersView(divisions) {
     return `<div class="dvgrid">${divisions.map((d) => divisionCard(d, `<table class="dvleaders"><tbody>${LEADERS.map(([field, label, low]) => {
@@ -325,8 +331,8 @@
   }
 
   // The four divisions against each other, a bar apiece.
-  const COMPARED = [["wins", "Wins"], ["pf", "Points scored"], ["pa", "Points against"], ["divisionTitles", "Division titles"], ["playoffs", "Playoffs made"],
-    ["titles", "Titles won"], ["awards", "Awards won"]];
+  const COMPARED = counted([["wins", "Wins"], ["pf", "Points scored"], ["pa", "Points against"], ["divisionTitles", "Division titles"], ["playoffs", "Playoffs made"],
+    ["titles", "Titles won"], ["awards", "Awards won"]]);
 
   function compareView(divisions) {
     return `<div class="dvcompare">${COMPARED.map(([field, label]) => {
@@ -338,8 +344,8 @@
     }).join("")}</div>`;
   }
 
-  const TOTALS = [["wins", "W"], ["losses", "L"], ["share", "Win %"], ["pf", "PF"], ["pa", "PA"], ["divisionTitles", "Div. titles"], ["playoffs", "Playoffs"],
-    ["playoffRecord", "Playoff record"], ["titleGames", "Title games"], ["titles", "Titles"], ["awards", "Awards"]];
+  const TOTALS = counted([["wins", "W"], ["losses", "L"], ["share", "Win %"], ["pf", "PF"], ["pa", "PA"], ["divisionTitles", "Div. titles"], ["playoffs", "Playoffs"],
+    ["playoffRecord", "Playoff record"], ["titleGames", "Title games"], ["titles", "Titles"], ["awards", "Awards"]]);
 
   function totalsView(divisions) {
     const league = Object.fromEntries(TOTALS.map(([field]) => [field, field === "share" ? null

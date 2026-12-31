@@ -77,12 +77,12 @@ export function edits({ id, league, settings, change, savePhoto, toast, to }) {
     newaward: (form) => {
       const name = value("n-name").trim();
       const box = document.getElementById("n-text");
-      const there = [...document.getElementById("f-title").options].find((o) => o.value && [o.value, o.text].some((t) => t.toLowerCase() === name.toLowerCase()));
-      if (there || /^all[- ]pro\b/i.test(name)) return toast(`${there?.text || "All-Pro"} is already an award.`, true);
+      const there = settings.titles().find((t) => t.toLowerCase() === name.toLowerCase());
+      if (there || /^all[- ]pro\b/i.test(name)) return toast(`${there || "All-Pro"} is already an award.`, true);
       settings.check(box);
       const { good, why } = settings.understood(box);
       if (!good) { box.focus(); return toast(why, true); }
-      change({ criteria: { ...look.get("criteria"), [name]: { kind: value("n-kind"), text: box.value.trim() } } }, `${name} is added. It's now in the Add Past Awards list.`);
+      change({ criteria: { ...look.get("criteria"), [name]: { kind: value("n-kind"), text: box.value.trim() } } }, `${name} is added. You can give it winners under Past Winners.`);
     },
     item: (form) => {
       const { part, id: at } = form.dataset;
@@ -95,6 +95,7 @@ export function edits({ id, league, settings, change, savePhoto, toast, to }) {
         typed.pid = player?.dataset.pid || "";
       }
       typed.team = league.teams.find((t) => t.name.toLowerCase() === typed.who.toLowerCase())?.id || "";
+      if (typed.title === "Champion") typed.note = value("f-note").trim();
       const file = document.getElementById("f-photo")?.files[0];
       const old = look.list(part);
       const next = at || Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => "abcdefghijkmnpqrstuvwxyz23456789"[n % 32]).join("");
@@ -102,7 +103,7 @@ export function edits({ id, league, settings, change, savePhoto, toast, to }) {
         if (player && !typed.pid) typed.pid = await numberFor(typed.player); // typed out rather than picked
         const data = file && await look.shrink(file, "post"); // a photo that can't be used stops here, before anything is saved
         await save({ [part]: at ? old.map((x) => (x.id === at ? { ...x, ...typed } : x)) : [{ id: next, at: new Date().toISOString(), ...typed }, ...old] });
-        if (at) history.replaceState(null, "", to("branding", part));
+        if (at) history.replaceState(null, "", to("branding", "awards", "winners"));
         if (data) await savePhoto(`${part}-${next}`, data);
       });
     },

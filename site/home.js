@@ -20,6 +20,9 @@
   };
   const arrow = '<i aria-hidden="true">→</i>';
 
+  // An added league's admin can turn pages off; nothing here leads to one of those.
+  const off = (href) => Boolean(window.GUEST?.isOff(href.slice(1).split("/")[0]));
+
   /* ---------- the header and its four buttons ---------- */
 
   // The header art is 1329 by 322; the season is written into the space left for it.
@@ -29,7 +32,7 @@
     const size = G && Math.min(38, 800 / [...G.name].length);
     const own = G ? `<defs><filter id="hub-soft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect x="586" y="131" width="156" height="38" rx="8" fill="#0b2519" filter="url(#hub-soft)"/><text x="664" y="${149 + size * 0.34}" style="font: italic 600 ${size}px var(--serif); letter-spacing: 1px; fill: #f0e4cf">${esc(G.name)}</text>` : "";
     const art = `<image href="art/hub-header.jpg" width="1329" height="322"/>${own}<text x="664" y="268" textLength="197" lengthAdjust="spacing">${ctx.season} SEASON</text>`;
-    const button = (href, icon, title) => `<a href="${href}">${ICONS[icon]}<span>${title} ${arrow}</span></a>`;
+    const button = (href, icon, title) => (off(href) ? "" : `<a href="${href}">${ICONS[icon]}<span>${title} ${arrow}</span></a>`);
     return `<div class="hbanner"><h1 class="sr-only">MPFFL League Hub, ${ctx.season} season</h1>` +
       `<svg class="hwide" viewBox="0 0 1329 322" aria-hidden="true">${art}</svg><svg class="hnarrow" viewBox="364 0 600 300" aria-hidden="true">${art}</svg></div>` +
       '<nav class="hbuttons" aria-label="Pages">' + button("#my", "helmet", "My Team") + button("#home", "bars", "Standings") +
@@ -106,8 +109,8 @@
     const added = pickup ? `${name(pickup.moves[0].team)} added ${players(pickup.moves[0])}` : nothing;
     const item = (href, icon, title, text) => `<a href="${href}">${ICONS[icon]}<span><b>${title}</b><small>${esc(text)}</small></span></a>`;
     return `<section class="hupdates"><h2>${ICONS.bell}League Updates</h2>` +
-      item("#transactions", "swap", "Trade Completed", traded) +
-      item("#transactions", "plus", pickup?.kind === "free" ? "Free Agent Added" : "Waiver Claim", added) +
+      (off("#transactions") ? "" : item("#transactions", "swap", "Trade Completed", traded) +
+        item("#transactions", "plus", pickup?.kind === "free" ? "Free Agent Added" : "Waiver Claim", added)) +
       item("#my", "calendar", "Lineups Due", lineups()) + "</section>";
   }
 

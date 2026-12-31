@@ -125,7 +125,7 @@ export function awards(owners, key = idOf) {
   };
   for (const x of look.list("champions")) add("Champion", x);
   for (const x of look.list("awards")) add(clean(x.title), x);
-  return all;
+  return all.filter((a) => look.gives(a.title));
 }
 
 /* The league as MPFFL's pages know it (window.LEAGUE), and what they need to know about it being somebody else's (window.GUEST). */
@@ -179,7 +179,7 @@ export function build({ league, before, row, site }) {
     rules: () => (words(look.text("rules")) ? rulesPage(look.text("rules")) : rulesPage("", row.is_admin)),
     // The league's own requirements for an award, as a plan for picking nominees, and as typed.
     criteria: (award) => { const words = look.get("criteria")[award]; return typeof words === "string" && words ? read(award, words, { preseason: Boolean(window.PRESEASON) }).plan : null; },
-    madeUp, money: money(),
+    madeUp, money: money(), gives: look.gives, tabOn: look.tabOn, // what the admin turned off
     criteriaWords: (award) => clean(String(look.get("criteria")[award] || "").trim().replace(/[ ,.]*\s*\n\s*/g, " · "), 1500),
     espn: site.id === "espn" ? { id: Number(league.id), season: year, rounds: roundNames(count), teams: Object.fromEntries(league.teams.map((t) => [Number(t.id), idOf(t.id)])) } : null,
   };

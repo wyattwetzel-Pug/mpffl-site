@@ -1,4 +1,4 @@
-/* The player box on the Add Past Awards form: players pop up while a name is typed, each with their face. The list
+/* The player box on the Past Winners form: players pop up while a name is typed, each with their face. The list
    (all-players.js, retired players too) is only fetched once somebody uses the box. */
 const plain = (v) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[.'’`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

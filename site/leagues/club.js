@@ -4,7 +4,7 @@ import * as account from "./account.js";
 import { AccountError, call } from "./account.js";
 import { LeagueError } from "./connectors/index.js";
 import * as look from "./look.js";
-import { settingsPages, LISTS, SUBTABS } from "./settings.js";
+import { settingsPages, known, place, SUBTABS } from "./settings.js";
 import { tint } from "./tint.js";
 import { edits } from "./edits.js";
 import { idOf, numberOf } from "./world.js";
@@ -28,9 +28,10 @@ const explain = (error) => {
 export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   const ADMIN = `league-site.${row.id}.admin`;
   // The settings were tabs on the Account page once; those addresses open the Branding page.
-  const moved = () => { const [base, tab] = location.hash.slice(1).split("/"); if (base === "account" && Object.hasOwn(SUBTABS, tab || "")) history.replaceState(null, "", location.hash.replace("#account", "#branding")); };
-  let adminOn = /^#account\/./.test(location.hash); // the link in an email, or a league just added, opens the admin's tabs
-  try { adminOn ||= localStorage.getItem(ADMIN) === "on"; } catch { /* off */ }
+  const moved = () => { const [base, tab] = location.hash.slice(1).split("/"); if (base === "account" && known(tab || "")) history.replaceState(null, "", location.hash.replace("#account", "#branding")); };
+  let adminOn = /^#(account\/.|branding\/pages)/.test(location.hash); // the link in an email, or a league just added, opens the admin's tabs
+  // It is kept, so Admin is still on when the pages are opened fresh after a change.
+  try { if (adminOn && row.is_admin) localStorage.setItem(ADMIN, "on"); adminOn ||= localStorage.getItem(ADMIN) === "on"; } catch { /* off */ }
   moved();
   window.addEventListener("hashchange", moved, true);
   let ctx = null;
@@ -44,7 +45,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   // The part of the settings an address shows: Account has the people, and Branding opens on its first subtab.
   const rest = () => {
     const [base, ...more] = location.hash.slice(1).split("/").map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
-    return base === "branding" ? [more[0] || "style", ...more.slice(1)] : ["members"];
+    return base === "branding" ? place([more[0] || "style", ...more.slice(1)]) : ["members"];
   };
   const settingsOpen = () => /^#(account|branding)(\/|$)/.test(location.hash);
   const to = (...parts) => `#${parts.map(encodeURIComponent).join("/")}`;
@@ -132,7 +133,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       `<div class="acctmine"><small>Your Team</small>${mine ? `<a class="acctteam nohelm" href="#my"><img class="accthelmet" src="${esc(GUEST.logo(mine))}" alt=""><b>${esc(GUEST.names[mine])}</b></a>` : `<p class="acctwait">${row.is_admin ? "Turn Admin on, then pick your team under In the League." : "Waiting for the commissioner to give you a team."}</p>`}</div>` +
       `<div class="acctdo"><a class="acctout" href="leagues/#">${icon("leagues")}Leagues</a><button type="button" class="acctout" data-lg="out">${icon("out")}Sign out</button></div></section>` +
       (row.is_admin ? panel("League Administration", "crown", `<div class="acctstatus"><b>Admin Status</b><button type="button" class="acctpill" data-lg="adminflip" aria-pressed="${adminOn}" aria-label="Admin">${adminOn ? "On" : "Off"}</button></div>` +
-        (admin ? `<a class="acctrow link nohelm" href="#news">${icon("doc")}<span>News Editor</span>${icon("chevron", "go")}</a><a class="acctrow link nohelm" href="#voting">${icon("doc")}<span>Awards Voting</span>${icon("chevron", "go")}</a><a class="acctrow link nohelm" href="#branding">${icon("brush")}<span>Branding</span>${icon("chevron", "go")}</a>`
+        (admin ? `${look.isOn("news") ? `<a class="acctrow link nohelm" href="#news">${icon("doc")}<span>News Editor</span>${icon("chevron", "go")}</a>` : ""}${look.isOn("voting") ? `<a class="acctrow link nohelm" href="#voting">${icon("doc")}<span>Awards Voting</span>${icon("chevron", "go")}</a>` : ""}<a class="acctrow link nohelm" href="#branding">${icon("brush")}<span>Branding</span>${icon("chevron", "go")}</a>`
           : '<p class="note">Turn this on to run your league: members, pages, colors, logos, jerseys, news and votes.</p>')) : "") +
       (admin ? adminPart() : "") +
       panel("Your League", "gear", `<ul class="lgfacts"><li><span>League site</span><b>${esc(site.name)}</b></li><li><span>Season</span><b>${league.season}</b></li><li><span>Teams</span><b>${league.teams.length}</b></li>` +
@@ -166,7 +167,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     const hash = location.hash;
     const mine = ++turn;
     const [tab, ...more] = rest();
-    if (!isAdmin() || !settingsOpen() || (tab !== "members" && !Object.hasOwn(SUBTABS, tab))) return;
+    if (!isAdmin() || !settingsOpen() || (tab !== "members" && !known(tab))) return;
     let html;
     try { html = await settings.draw([tab, ...more]); } catch (error) { html = notice(explain(error), true); }
     const box = document.getElementById("lgset");
@@ -236,7 +237,18 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
       menu();
       ctx.changed();
     },
-    page: (b) => change({ pages: { ...look.get("pages"), [b.dataset.tab]: !look.isOn(b.dataset.tab) } }, `${look.label(b.dataset.tab)} is ${look.isOn(b.dataset.tab) ? "off" : "on"}.`),
+    page: (b) => {
+      const { tab } = b.dataset;
+      const on = !look.isOn(tab);
+      // Voting needs awards, so it brings them back.
+      change({ pages: { ...look.get("pages"), [tab]: on, ...(on && tab === "voting" ? { awards: true } : {}) } }, `${look.label(tab)} is ${on ? "on" : "off"}.`);
+    },
+    gives: (b) => change({ shows: { ...look.get("shows"), gives: { ...look.get("shows").gives, [b.dataset.award]: !look.picked(b.dataset.award) } } }),
+    teamtab: (b) => {
+      const { tab } = b.dataset;
+      if (tab === "accolades" && !look.awardsOn()) return toast("Turn on the Awards page first.", true);
+      change({ shows: { ...look.get("shows"), tabs: { ...look.get("shows").tabs, [tab]: !look.tabOn(tab) } } });
+    },
     show: (b) => change({ shows: { ...look.get("shows"), [b.dataset.what]: !look.shows(b.dataset.what) } }),
     money: (b) => saveMoney({ [b.dataset.what]: !money()[b.dataset.what] }),
     uncontract: (b) => {

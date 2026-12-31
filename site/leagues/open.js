@@ -96,6 +96,10 @@ function arrange() {
       spots[i][0].replaceWith(a);
     });
   }
+  for (const a of document.querySelectorAll(".appbar a[data-page]")) { // the bar along the bottom of a phone
+    const key = Object.keys(look.PAGE).find((k) => look.PAGE[k] === a.dataset.page);
+    if (key) a.hidden = !look.isOn(key);
+  }
   for (const group of nav.querySelectorAll(".group")) group.hidden = ![...group.querySelectorAll(".subitems a")].some((a) => !a.hidden);
 }
 
