@@ -905,7 +905,7 @@
       `<small>Salary color compares ${current ? "this season’s" : season} points with what that production costs in our league.</small></p>` : "";
     return rows.length
       ? table([["Pos"], ["Player"], ["NFL", 0, 1], ...(G ? [] : [["Age", 1, 1]]), ["Salary", 1], ...(TERMS ? [["Last year", 1]] : []), ...(G ? [] : [["Bye", 1, 1]])], rows) + key
-      : `<p class="sub">No contracts recorded for ${season}.${G && isAdmin() ? ' <a href="#branding/settings">Add them on the Branding page</a>.' : ""}</p>`;
+      : `<p class="sub">No contracts recorded for ${season}.${G && isAdmin() ? ' <a href="#branding/settings/players">Add them on the Branding page</a>.' : ""}</p>`;
   }
 
   // Contracts signed in the first season (2025) run through 2026 (two-year deals, since removed) or 2027.

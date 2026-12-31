@@ -77,12 +77,12 @@ export function edits({ id, league, settings, change, savePhoto, toast, to }) {
     newaward: (form) => {
       const name = value("n-name").trim();
       const box = document.getElementById("n-text");
-      const there = [...document.getElementById("f-title").options].find((o) => o.value && [o.value, o.text].some((t) => t.toLowerCase() === name.toLowerCase()));
-      if (there || /^all[- ]pro\b/i.test(name)) return toast(`${there?.text || "All-Pro"} is already an award.`, true);
+      const there = settings.titles().find((t) => t.toLowerCase() === name.toLowerCase());
+      if (there || /^all[- ]pro\b/i.test(name)) return toast(`${there || "All-Pro"} is already an award.`, true);
       settings.check(box);
       const { good, why } = settings.understood(box);
       if (!good) { box.focus(); return toast(why, true); }
-      change({ criteria: { ...look.get("criteria"), [name]: { kind: value("n-kind"), text: box.value.trim() } } }, `${name} is added. It's now in the Add Past Awards list.`);
+      change({ criteria: { ...look.get("criteria"), [name]: { kind: value("n-kind"), text: box.value.trim() } } }, `${name} is added. You can give it winners under Past Winners.`);
     },
     item: (form) => {
       const { part, id: at } = form.dataset;
@@ -103,7 +103,7 @@ export function edits({ id, league, settings, change, savePhoto, toast, to }) {
         if (player && !typed.pid) typed.pid = await numberFor(typed.player); // typed out rather than picked
         const data = file && await look.shrink(file, "post"); // a photo that can't be used stops here, before anything is saved
         await save({ [part]: at ? old.map((x) => (x.id === at ? { ...x, ...typed } : x)) : [{ id: next, at: new Date().toISOString(), ...typed }, ...old] });
-        if (at) history.replaceState(null, "", to("branding", "awards"));
+        if (at) history.replaceState(null, "", to("branding", "awards", "winners"));
         if (data) await savePhoto(`${part}-${next}`, data);
       });
     },
