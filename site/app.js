@@ -595,6 +595,7 @@
           sides: [entry(a), entry(b)],
           // ESPN has this week's games, so the full matchup (both lineups) can be opened.
           link: !!(a && b && espn?.season === L.season && espn.week === weekOf(round) && now[a.id] && now[b.id]),
+          past: played ? weekOf(round) : 0, // a finished game opens with that week's lineups
           final: played ? [played.pf, played.pa] : null,
           live: going && (now[a.id].score || now[b.id].score) ? both("score") : null,
           proj: going && now[a.id].proj !== null && now[b.id].proj !== null ? both("proj") : null,
@@ -1967,7 +1968,7 @@
     else if (current === "analytics") page.innerHTML = analyticsPage(old ? name : id);
     else if (current === "awards") page.innerHTML = awardsPage(id);
     else if (current === "league") page.innerHTML = window.LINEUP.league();
-    else if (current === "matchup") page.innerHTML = window.LINEUP.boxscore(id);
+    else if (current === "matchup") page.innerHTML = window.LINEUP.boxscore(id, tab);
     else if (current === "draft") {
       page.innerHTML = draftPage(id);
       for (const part of ["room", "prospects"]) {

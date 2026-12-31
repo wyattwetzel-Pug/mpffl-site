@@ -335,3 +335,65 @@ html:not([data-theme="dark"]) body .standhero::before { background: linear-gradi
 :root body .clockpanel .light, :root body #auction-page .live .lot .light {
   -webkit-mask-image: radial-gradient(closest-side at 50% 45%, #000 35%, transparent 100%); mask-image: radial-gradient(closest-side at 50% 45%, #000 35%, transparent 100%);
 }
+
+/* ---------- Phone fixes, round 2 (phones only; the computer view is untouched) ---------- */
+@media (max-width: 640px) {
+  /* League Hub: the bar along the bottom already has these pages, so the four big buttons go. */
+  :root body .hbuttons { display: none; }
+
+  /* Playoffs: the bracket swipes without a gray scrollbar and shows more of the later rounds at once;
+     a side card with nothing to list (In the Hunt once the season is over) is left off. */
+  :root body .bk-scroll { scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
+  :root body .bk-scroll::-webkit-scrollbar { display: none; }
+  :root body .bk-art { min-width: 620px; }
+  :root body .bk-side .bk-panel:has(> p.note) { display: none; }
+
+  /* Game of the Week: the lineups are drawn at the same size as My Team's. */
+  :root body #page .gotw :is(.groster, .gshort) { --c: .85px; }
+
+  /* Matchups: each game is a shorter card, so several fit on the screen. */
+  :root body #page .mt-card { align-items: center; gap: 6px; padding: 10px 12px; }
+  :root body .mt-card .mt-vs { margin-top: 0; width: 32px; height: 32px; font-size: 12px; }
+  :root body .mt-card .mt-side { gap: 2px; }
+  :root body .mt-card .mt-team .mt-helm { width: 46px; height: 36px; }
+  :root body .mt-card .mt-team b { min-height: 0; font-size: 15px; }
+  :root body .mt-card .mt-team small { font-size: 12px; }
+  :root body .mt-card .mt-num b { font-size: 20px; }
+  :root body .mt-card .mt-num small { margin-top: 0; font-size: 11px; }
+
+  /* Legacy: shorter photo cards for the top three. */
+  :root body .prcard.big { aspect-ratio: 1 / .6; }
+  :root body .prcard.small { aspect-ratio: 1 / .82; }
+
+  /* Legacy and Transactions: their tabs sit in one rounded strip, like every other page's. */
+  :root body :is(.afgtabs, .txtabs) { border: 1px solid var(--tabbar-edge); padding: 3px; background: var(--tabbar-bg); }
+  :root body :is(.afgtabs button, .txtabs button), :root body #page .txtabs button { border-color: transparent; background: transparent; }
+
+  /* Transactions: each move is a shorter card, and the filters box is just its two menus. */
+  :root body .txicon { display: none; }
+  :root body .txrow { row-gap: 6px; padding: 8px 10px; }
+  :root body .txtype > span:not(.txicon) { display: flex; align-items: baseline; gap: 8px; }
+  :root body .txtype b { font-size: 14px; }
+  :root body .txtype small { font-size: 12px; }
+  :root body #page .txplayer .face { width: 36px; height: 36px; margin-right: 10px; }
+  :root body .txplayer b { font-size: 15px; }
+  :root body #page .txfilters h2 { display: none; }
+
+  /* Awards: a shorter champion card. */
+  :root body .champcup { width: 110px; }
+  :root body #page .champbox h2 { font-size: 32px; }
+  :root body #page .champbox h2 img.helm { height: 34px; }
+  :root body .champshot { width: 76px; height: 76px; margin: 8px 0; font-size: 32px; }
+
+  /* Draft, Awards and Auction: the words in the tab strip are a readable size. */
+  :root body :is(#auction-page, #page) .auctop .subtabs :is(a, button[data-bk]) { gap: 6px; font-size: 13px; }
+  :root body :is(#auction-page, #page) .auctop .subtabs :is(a, button[data-bk]) svg { width: 17px; height: 17px; }
+
+  /* Page titles: centered on every page, as on Standings, Playoffs and the rest. */
+  :root body .auctop .atwords { text-align: center; }
+  :root body .auctop .atfacts { justify-content: center; }
+  :root body #page .livehead { justify-content: center; padding-left: 0; text-align: center; }
+  :root body .rules > :is(h1, .sub) { text-align: center; }
+  /* The gold bar beside a left-aligned title doesn't suit a centered one. */
+  :root body #page .livehead > div::before { display: none; }
+}

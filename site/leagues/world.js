@@ -173,6 +173,8 @@ export function build({ league, before, row, site }) {
     divisionTitle: (d) => (divided ? (/division$/i.test(d) ? d : `${d} Division`) : "League Standings"),
     coached: ids.filter(photo), tones: Object.fromEntries(divisions.map((d, i) => [d, TONES[i % 4]])),
     playoffTeams: spots, byes: nextPower(spots) - spots, roundWeeks: Array.from({ length: count }, (_, i) => i), pointsBreakTies: site.id === "sleeper",
+    // The NFL weeks one of the league's weeks covers: more than one only in a long playoff round.
+    nflWeeks: (week) => league.periods?.[week] || league.rounds[week - league.regularWeeks - 1] || [week],
     footer: `Standings, schedules and lineups come from ${site.name}.`,
     rules: () => (words(look.text("rules")) ? rulesPage(look.text("rules")) : rulesPage("", row.is_admin)),
     // The league's own requirements for an award, as a plan for picking nominees, and as typed.
