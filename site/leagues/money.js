@@ -1,5 +1,5 @@
 /* Contracts and salaries in an added league. Sleeper and ESPN don't keep them, so the admin turns them on or off, sets the
-   numbers and types in each player's contract on Branding > Settings. Kept in the league's saved "shows": "money" is the choices
+   numbers and types in each player's contract on Branding > Contracts. Kept in the league's saved "shows": "money" is the choices
    and "contracts" is { player: { name, pos, nfl, sleeper, salary, through, team } }. */
 import * as look from "./look.js";
 import { clean, cleanPlayer, idOf, numberOf } from "./world.js";

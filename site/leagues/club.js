@@ -4,7 +4,7 @@ import * as account from "./account.js";
 import { AccountError, call } from "./account.js";
 import { LeagueError } from "./connectors/index.js";
 import * as look from "./look.js";
-import { settingsPages, LISTS, SUBTABS } from "./settings.js";
+import { settingsPages, known, place, SUBTABS } from "./settings.js";
 import { tint } from "./tint.js";
 import { edits } from "./edits.js";
 import { idOf, numberOf } from "./world.js";
@@ -28,8 +28,8 @@ const explain = (error) => {
 export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   const ADMIN = `league-site.${row.id}.admin`;
   // The settings were tabs on the Account page once; those addresses open the Branding page.
-  const moved = () => { const [base, tab] = location.hash.slice(1).split("/"); if (base === "account" && Object.hasOwn(SUBTABS, tab || "")) history.replaceState(null, "", location.hash.replace("#account", "#branding")); };
-  let adminOn = /^#(account\/.|branding\/setup)/.test(location.hash); // the link in an email, or a league just added, opens the admin's tabs
+  const moved = () => { const [base, tab] = location.hash.slice(1).split("/"); if (base === "account" && known(tab || "")) history.replaceState(null, "", location.hash.replace("#account", "#branding")); };
+  let adminOn = /^#(account\/.|branding\/pages)/.test(location.hash); // the link in an email, or a league just added, opens the admin's tabs
   // It is kept, so Admin is still on when the pages are opened fresh after a change.
   try { if (adminOn && row.is_admin) localStorage.setItem(ADMIN, "on"); adminOn ||= localStorage.getItem(ADMIN) === "on"; } catch { /* off */ }
   moved();
@@ -45,7 +45,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
   // The part of the settings an address shows: Account has the people, and Branding opens on its first subtab.
   const rest = () => {
     const [base, ...more] = location.hash.slice(1).split("/").map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
-    return base === "branding" ? [more[0] || "setup", ...more.slice(1)] : ["members"];
+    return base === "branding" ? place([more[0] || "style", ...more.slice(1)]) : ["members"];
   };
   const settingsOpen = () => /^#(account|branding)(\/|$)/.test(location.hash);
   const to = (...parts) => `#${parts.map(encodeURIComponent).join("/")}`;
@@ -167,7 +167,7 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     const hash = location.hash;
     const mine = ++turn;
     const [tab, ...more] = rest();
-    if (!isAdmin() || !settingsOpen() || (tab !== "members" && !Object.hasOwn(SUBTABS, tab))) return;
+    if (!isAdmin() || !settingsOpen() || (tab !== "members" && !known(tab))) return;
     let html;
     try { html = await settings.draw([tab, ...more]); } catch (error) { html = notice(explain(error), true); }
     const box = document.getElementById("lgset");
@@ -239,16 +239,14 @@ export function makeAccount({ league, row, site, GUEST, arrange, clean }) {
     },
     page: (b) => {
       const { tab } = b.dataset;
-      // An awards page turned on brings awards back with it.
-      if (!look.awardsOn() && ["awards", "voting"].includes(tab)) return change({ pages: { ...look.get("pages"), [tab]: true }, shows: { ...look.get("shows"), awards: true } }, "Awards are on.");
-      change({ pages: { ...look.get("pages"), [b.dataset.tab]: !look.isOn(b.dataset.tab) } }, `${look.label(b.dataset.tab)} is ${look.isOn(b.dataset.tab) ? "off" : "on"}.`);
+      const on = !look.isOn(tab);
+      // Voting needs awards, so it brings them back.
+      change({ pages: { ...look.get("pages"), [tab]: on, ...(on && tab === "voting" ? { awards: true } : {}) } }, `${look.label(tab)} is ${on ? "on" : "off"}.`);
     },
-    awards: () => (look.awardsOn() ? change({ shows: { ...look.get("shows"), awards: false } }, "Awards are off.")
-      : change({ shows: { ...look.get("shows"), awards: true }, pages: { ...look.get("pages"), awards: true } }, "Awards are on.")),
     gives: (b) => change({ shows: { ...look.get("shows"), gives: { ...look.get("shows").gives, [b.dataset.award]: !look.picked(b.dataset.award) } } }),
     teamtab: (b) => {
       const { tab } = b.dataset;
-      if (tab === "accolades" && !look.awardsOn()) return toast("Turn Awards on first, on the Setup tab.", true);
+      if (tab === "accolades" && !look.awardsOn()) return toast("Turn on the Awards page first.", true);
       change({ shows: { ...look.get("shows"), tabs: { ...look.get("shows").tabs, [tab]: !look.tabOn(tab) } } });
     },
     show: (b) => change({ shows: { ...look.get("shows"), [b.dataset.what]: !look.shows(b.dataset.what) } }),

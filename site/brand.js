@@ -2,7 +2,7 @@
    and jerseys, and which pages show. It shares its pages with added leagues (leagues/settings.js); database/branding.sql
    keeps what is set. Until something is set there, the site looks just as it always has. */
 import * as look from "./leagues/look.js";
-import { settingsPages } from "./leagues/settings.js";
+import { SUBTABS, known, place, settingsPages } from "./leagues/settings.js";
 import { tint } from "./leagues/tint.js";
 import { edits } from "./leagues/edits.js";
 import { awards, clean, cleanPlayer, madeUp, rulesPage } from "./leagues/world.js";
@@ -12,7 +12,6 @@ const app = window.MPFFL_APP;
 const account = window.ACCOUNT;
 const H = window.HELMETS;
 const L = window.LEAGUE;
-const TABS = { style: "Look", teams: "Teams & Photos", pages: "Pages", awards: "Awards", champions: "Champions", rules: "Rules", settings: "Settings" };
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-5 1.500-9.500 5.500-11.500 9.500l2.500 2.500C15 14 18.500 9 20 4Z"/><path d="M8 14.500c-2.500 0-3.500 1.800-3.500 3.500 0 1-.5 1.700-1.500 2 4 1 8-.5 7.500-4"/></svg>';
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const to = (...parts) => `#${parts.map(encodeURIComponent).join("/")}`;
@@ -31,10 +30,10 @@ let working = false;
 let turn = 0;
 
 const shown = () => location.hash.split("/")[0] === "#branding";
-const rest = () => { const [, tab, ...more] = location.hash.slice(1).split("/"); return [tab || "style", ...more]; };
+const rest = () => { const [, tab, ...more] = location.hash.slice(1).split("/"); return place([tab || "style", ...more]); };
 const notice = (text, bad) => `<p class="notice${bad ? " bad" : ""}" role="${bad ? "alert" : "status"}">${esc(text)}</p>`;
 const logo = (t, cls = "") => `<span class="lglogo ${cls}"><img src="${esc(H.logo(t.id))}" alt=""></span>`;
-const settings = settingsPages({ esc, notice, icon: () => "", logo, league, site: { name: "ESPN" }, row: {}, to, tabs: TABS, own: true, current,
+const settings = settingsPages({ esc, notice, icon: () => "", logo, league, site: { name: "ESPN" }, row: {}, to, tabs: SUBTABS, own: true, current,
   winners: (title) => app.awardWinners(title), usualRules: asText(window.RULES), moneyPage: (id) => moneyPage(id),
   more: [["The 8/9 Classic", "The winner of the games between the 8th and 9th pick teams.", [], "Nobody votes on this."]] });
 
@@ -98,7 +97,7 @@ function moneyPage(id) {
       `<label class="dollars"><span aria-hidden="true">$</span><input id="c-${esc(keyOf(p))}" type="number" inputmode="numeric" step="1" min="0" max="100000" value="${p.salary}" required aria-label="Salary for ${esc(p.name)}"></label>` +
       `<select id="y-${esc(keyOf(p))}" aria-label="Last season of ${esc(p.name)}'s contract">${years.map((y) => `<option value="${y}"${y === p.through ? " selected" : ""}>Through ${y}</option>`).join("")}</select></li>`;
   }).join("");
-  return `<p class="back set"><a href="${esc(to("branding", "settings"))}">← Settings</a></p><section class="card set"><h2>${esc(league.teams.find((x) => x.id === id).name)}</h2>` +
+  return `<p class="back set"><a href="${esc(to("branding", "settings"))}">← Contracts</a></p><section class="card set"><h2>${esc(league.teams.find((x) => x.id === id).name)}</h2>` +
     `<p class="note">These start out as the contracts on the site now. Changes here count everywhere on the site.</p><form data-form="contracts" data-team="${esc(id)}"><ul class="rows signlist">${rows}</ul><button class="button">Save contracts</button></form></section>`;
 }
 
@@ -207,7 +206,7 @@ async function fill({ forget = false } = {}) {
   const hash = location.hash;
   const mine = ++turn;
   const [tab, ...more] = rest();
-  if (!account.isAdmin() || !shown() || !Object.hasOwn(TABS, tab)) return;
+  if (!account.isAdmin() || !shown() || !known(tab)) return;
   let html;
   try {
     if (!ready) await load();

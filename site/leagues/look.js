@@ -38,13 +38,14 @@ const object = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {})
 export const get = (part) => object(set[part]);
 export const list = (part) => (Array.isArray(set[part]) ? set[part].filter((x) => x && typeof x === "object" && typeof x.id === "string") : []);
 export const text = (part) => (typeof set[part] === "string" ? set[part] : "");
-// Awards as a whole can be off, which takes both awards pages, the Trophy Case and every award with it. So can one award.
+// Turning off the Awards page turns awards off: that takes both awards pages, the Trophy Case and every award with it. So can one award.
 // A champion is always shown. The All Pro teams go together.
-export const awardsOn = () => get("shows").awards !== false;
+// (MPFFL's awards stay where they are when its page is off, as they always have.)
+export const awardsOn = () => whose === "mpffl" || get("pages").awards !== false;
 export const unitOf = (title) => (/^All Pro\b/i.test(title) ? "All Pro" : title);
 export const picked = (title) => object(get("shows").gives)[unitOf(title)] !== false;
 export const gives = (title) => title === "Champion" || (awardsOn() && picked(title));
-export const isOn = (tab) => get("pages")[tab] !== false && (awardsOn() || !["awards", "voting"].includes(tab));
+export const isOn = (tab) => get("pages")[tab] !== false && (tab !== "voting" || awardsOn());
 export const tabOn = (tab) => object(get("shows").tabs)[tab] !== false && (awardsOn() || tab !== "accolades");
 export const label = (tab) => get("labels")[tab] || TABS[tab];
 export const shows = (what) => get("shows")[what] ?? SHOWS[what][2];

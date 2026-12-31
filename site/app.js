@@ -905,7 +905,7 @@
       `<small>Salary color compares ${current ? "this season’s" : season} points with what that production costs in our league.</small></p>` : "";
     return rows.length
       ? table([["Pos"], ["Player"], ["NFL", 0, 1], ...(G ? [] : [["Age", 1, 1]]), ["Salary", 1], ...(TERMS ? [["Last year", 1]] : []), ...(G ? [] : [["Bye", 1, 1]])], rows) + key
-      : `<p class="sub">No contracts recorded for ${season}.${G && isAdmin() ? ' <a href="#branding/settings">Add them in Settings</a>.' : ""}</p>`;
+      : `<p class="sub">No contracts recorded for ${season}.${G && isAdmin() ? ' <a href="#branding/settings">Add them on the Branding page</a>.' : ""}</p>`;
   }
 
   // Contracts signed in the first season (2025) run through 2026 (two-year deals, since removed) or 2027.
@@ -1372,7 +1372,7 @@
   let awardYear = 0; // the Awards page has its own year menu; it opens on the newest season with a champion
   // The six cards under the champion, in order. Any other award is added once it has a winner.
   const AWARD_CARDS = ["MVP", "Coach of the Year", "Super Bowl MVP", "League Winner of the Year", "Game of the Year", "Runner Up", "The 8/9 Classic",
-    "Comeback Team of the Year"];
+    "Comeback Team of the Year"].filter((title) => !G || title !== "The 8/9 Classic"); // (that game is MPFFL's own)
   const OPEN_AWARDS = 0; // boxes held for awards that have not been chosen yet
   // Not boxes on Award Winners any more: the runner up is a figure on the champion's banner. Award History still lists them.
   const NOT_BOXED = ["Runner Up", "The 8/9 Classic"];

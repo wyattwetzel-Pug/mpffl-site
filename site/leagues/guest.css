@@ -123,9 +123,6 @@ html[data-theme="dark"] body:has(.moneytab) { background-color: #0a2016; }
   .standpage .division:only-child .standings td.team a.long span { font-size: 1em; }
   .standpage .division:only-child .standings th:nth-child(1) { width: 7%; } .standpage .division:only-child .standings th:nth-child(2) { width: 37%; } .standpage .division:only-child .standings th:nth-child(n + 3) { width: 14%; }
 }
-/* Setup: what the league uses, and where to go next. */
-.lgset .yours .pickteam a > span { flex: 1; min-width: 0; } .lgset .yours .pickteam svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 640px) { .lgset .uses li { flex-wrap: wrap; } .lgset .uses .who { flex: 1 1 60%; } .lgset .uses li > span { padding-left: 62px; } }
 /* An award's own switch sits at the end of its line; what the ? opens goes underneath. */
 .lgset .award:has(> .switch) .who { flex: 1 1 0; min-width: 0; } .lgset .award > .switch { flex: none; } .lgset .award > .whybox { flex: 1 1 100%; }
 /* Home, with some of its buttons turned off: the ones left fill the row. */
