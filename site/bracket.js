@@ -231,14 +231,34 @@
       `<div class="bk-cols${weekend ? " one" : ""}"><div class="bk-main"><nav class="bk-tabs" aria-label="Playoff views">${tabs}</nav>${main}</div>${weekend ? "" : aside(d)}</div></div>`;
   }
 
+  // Whether a spot on the screen is on a word or number inside "box", rather than on the space around it. (A line of text is
+  // a little taller than its letters, so a strip along its top and bottom counts as space.)
+  function onWords(box, x, y) {
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (walker.nextNode()) {
+      if (!walker.currentNode.nodeValue.trim()) continue;
+      range.selectNodeContents(walker.currentNode);
+      if ([...range.getClientRects()].some((r) => x >= r.left && x <= r.right && y >= r.top + r.height * 0.15 && y <= r.bottom - r.height * 0.15)) return true;
+    }
+    return false;
+  }
+
   function attach(helpers) {
     h = helpers;
     const page = document.getElementById("page");
-    // A click on a game card's empty space opens the full matchup; words, numbers and links keep to themselves.
+    // A click anywhere on a game card opens the full matchup, except on its words and numbers. The pointer follows the same rule.
+    const opens = (event) => {
+      const card = event.target.closest?.(".wc-game.linked");
+      return card && !event.target.closest("a, button") && !onWords(card, event.clientX, event.clientY) ? card : null;
+    };
     page.addEventListener("click", (event) => {
-      const card = event.target.closest(".wc-game.linked");
-      if (!card || event.target.closest("a, button, .wc-seed, b, small, .wc-score, .wc-half, .wc-top, .wc-vs, h3, .wc-wait")) return;
-      location.hash = `matchup/${card.dataset.matchup}`;
+      const card = opens(event);
+      if (card) location.hash = `matchup/${card.dataset.matchup}`;
+    });
+    page.addEventListener("mousemove", (event) => {
+      const card = event.target.closest?.(".wc-game.linked");
+      if (card) card.classList.toggle("onwords", !opens(event));
     });
     page.addEventListener("click", (event) => {
       const shows = event.target.closest("button[data-bk-round]");
